@@ -34,7 +34,7 @@ If a feature supports none of these three, it waits.
 - **Haul:** gremlins carry loose things home. Better ways of hauling come later.
 - **Too heavy:** big things don't budge until the tools are good enough. Breaking one is a big moment.
 - **Bonk:** gremlins get knocked about, fly, and get up again. It is slapstick: you cannot lose.
-- **The counter:** "Mountain removed: 0.000001%". It is always visible and only goes up.
+- **The counter:** "Mountain removed: 0.000001%". It is always visible, only goes up, and counts what arrived home.
 
 ## 5. Getting stronger
 
@@ -67,7 +67,7 @@ and the mountain shows how big it really is. You always have something of your o
 1. **Removing must feel good** before anything else is built.
 2. **Chill:** no timers, no fail state, no enemies. Gremlins are never lost.
 3. **No forced resets, no waiting walls, no required fast clicking** (holding the mouse button works).
-4. **Honest percentage:** it reflects what was really removed, and reaching 100% means empty.
+4. **Honest percentage:** it counts what really arrived home, and reaching 100% means empty.
 5. **Never lose progress:** autosave.
 6. **Readable chaos:** however big the army, you can see what is going on.
 
