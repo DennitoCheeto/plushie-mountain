@@ -3,11 +3,15 @@ extends Node2D
 ## The player's hand: one of four tools, working while the left mouse button is held.
 
 signal tool_changed(tool: Tool)
+## The tool picked up or stirred a thing of this material.
+signal touched(stuff: ThingKind.Stuff)
 
 enum Tool { GRAB, SCOOP, BRUSH, BLOW }
 
 const NAMES: PackedStringArray = ["Grab", "Scoop", "Brush", "Blow"]
 const RING: Color = Color(1.0, 0.96, 0.86, 0.75)
+## Seconds between two rustles while brushing or blowing.
+const RUSTLE_GAP: float = 0.12
 
 var pile: Pile
 var rules: ToolRules
@@ -20,6 +24,7 @@ var _carried: Array[Thing] = []
 var _offsets: Array[Vector2] = []
 var _last_pointer: Vector2
 var _pointer_velocity: Vector2
+var _rustle_wait: float = 0.0
 
 
 func _init(new_pile: Pile, new_rules: ToolRules) -> void:
@@ -48,6 +53,8 @@ func press(at: Vector2) -> void:
 		Tool.SCOOP:
 			for thing: Thing in pile.things_near(at, rules.scoop_radius, rules.scoop_count):
 				_carry(thing, (thing.position - at) * rules.scoop_squeeze)
+	if not _carried.is_empty():
+		touched.emit(_carried[0].kind.stuff)
 	queue_redraw()
 
 
@@ -87,6 +94,7 @@ func reach() -> float:
 func _physics_process(delta: float) -> void:
 	_pointer_velocity = (pointer - _last_pointer) / delta
 	_last_pointer = pointer
+	_rustle_wait = maxf(_rustle_wait - delta, 0.0)
 	if not held:
 		return
 	match tool:
@@ -121,19 +129,31 @@ func _drag(stiffness: float) -> void:
 func _brush() -> void:
 	if _pointer_velocity.length() < rules.brush_min_speed:
 		return
-	for thing: Thing in pile.things_near(pointer, rules.brush_radius):
+	var stirred: Array[Thing] = pile.things_near(pointer, rules.brush_radius)
+	for thing: Thing in stirred:
 		thing.sleeping = false
 		thing.linear_velocity = DigMath.sweep(
 			thing.linear_velocity, _pointer_velocity, rules.brush_strength, rules.brush_min_speed
 		)
+	_rustle(stirred)
 
 
 func _blow() -> void:
-	for thing: Thing in pile.things_near(pointer, rules.blow_radius):
+	var stirred: Array[Thing] = pile.things_near(pointer, rules.blow_radius)
+	for thing: Thing in stirred:
 		thing.sleeping = false
 		thing.apply_central_force(
 			DigMath.gust(pointer, thing.position, rules.blow_radius, rules.blow_force)
 		)
+	_rustle(stirred)
+
+
+## Now and then, one of the stirred things makes itself heard.
+func _rustle(stirred: Array[Thing]) -> void:
+	if stirred.is_empty() or _rustle_wait > 0.0:
+		return
+	_rustle_wait = RUSTLE_GAP
+	touched.emit(stirred.pick_random().kind.stuff)
 
 
 func _draw() -> void:

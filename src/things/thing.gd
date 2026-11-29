@@ -10,6 +10,8 @@ var kind: ThingKind
 ## How much bigger than its ThingKind this thing is drawn.
 var draw_scale: float = 1.0
 var max_speed: float = 1600.0
+## Speed at the previous physics step, to notice bumps.
+var last_speed: float = 0.0
 
 
 static func create(new_kind: ThingKind, rules: PileRules) -> Thing:

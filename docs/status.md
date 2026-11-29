@@ -6,9 +6,14 @@ _Last updated: 2026-11-29_
 
 ## Where we are
 
-- Vision approved (2026-11-29).
-- M0 factory setup done: public repo, CI, Windows build in the "latest" release.
+- Vision approved, spec 01 (digging toy) approved and merged (2026-11-29).
+- M0 factory and M1 digging toy are built (issues #4-#7). Play the "latest" release.
 
 ## Next step
 
-- Product owner reviews and merges the spec 01 PR (digging toy, M1). Then Claude creates issues and builds it.
+- Product owner playtests M1 and answers spec 01 section 6. Then spec 02 (M2, first loop).
+
+## Open points
+
+- Nobody has judged the sounds by ear yet.
+- Pile settings were measured on the PO's PC: 400 things, 140+ fps.
