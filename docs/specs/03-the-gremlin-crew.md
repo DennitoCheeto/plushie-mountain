@@ -1,6 +1,6 @@
 # 03 — The gremlin crew
 
-Status: **DRAFT** (spec PR, waiting for the product owner).
+Status: **APPROVED** (product owner, 2026-11-29).
 Milestone: **M2**. Based on vision revision 3. Replaces [spec 02](02-the-first-bite.md) and the earlier draft
 "removing feels great".
 

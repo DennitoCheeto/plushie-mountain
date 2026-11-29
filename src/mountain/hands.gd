@@ -17,6 +17,8 @@ var holding: bool = false
 ## Where the mouse points, in the world.
 var pointer: Vector2 = Vector2.ZERO
 var target: Vector2i = Mountain.NONE
+## The id of the thing being pulled.
+var target_id: int = -1
 ## 0..1 of the way to popping loose.
 var progress: float = 0.0
 
@@ -70,33 +72,36 @@ func _aim() -> void:
 			_complained = true
 			buried.emit(pointer)
 		at = Mountain.NONE
-	if at == target:
+	# The thing under the pointer can change while the pointer rests: what fell there is next.
+	if at == target and (at == Mountain.NONE or mountain.grid.id_at(at) == target_id):
 		return
 	_drop()
-	if at != Mountain.NONE:
+	if at != Mountain.NONE and mountain.is_resting(mountain.grid.id_at(at)):
 		_grab(at)
 
 
 func _grab(at: Vector2i) -> void:
 	target = at
+	target_id = mountain.grid.id_at(at)
 	progress = 0.0
-	mountain.lift(at)
-	var pose: Transform2D = ChunkMesh.pose(mountain.grid, at)
+	mountain.lift(target_id)
+	var pose: Transform2D = ThingLook.pose(mountain.grid, target_id, at)
 	_tilt = pose.get_rotation()
 	_held = MeshInstance2D.new()
-	_held.mesh = ChunkMesh.shape_of(mountain.grid, at, false).mesh()
+	_held.mesh = ThingLook.shape_of(mountain.grid, target_id).mesh()
 	_held.material = ThingMesh.felt()
 	_held.position = pose.origin
 	_held.rotation = _tilt
 	_held.scale = Vector2.ONE * HELD_SCALE
 	add_child(_held)
-	grabbed.emit(ChunkMesh.kind_of(mountain.grid, at))
+	grabbed.emit(ThingLook.kind_of(mountain.grid, target_id))
 
 
 func _drop() -> void:
 	if target == Mountain.NONE:
 		return
 	target = Mountain.NONE
+	target_id = -1
 	_held.queue_free()
 	_held = null
 	mountain.put_back()
@@ -105,8 +110,9 @@ func _drop() -> void:
 func _pop() -> void:
 	var at: Vector2i = target
 	var flyer: MeshInstance2D = _held
-	var kind: ThingKind = ChunkMesh.kind_of(mountain.grid, at)
+	var kind: ThingKind = ThingLook.kind_of(mountain.grid, target_id)
 	target = Mountain.NONE
+	target_id = -1
 	_held = null
 	remove_child(flyer)
 	mountain.remove(at)

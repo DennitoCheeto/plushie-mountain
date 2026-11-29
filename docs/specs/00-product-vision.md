@@ -1,6 +1,6 @@
 # 00 — Product vision: Lost & Found Mountain (working title)
 
-Status: **REVISION 3, waiting for the product owner** (spec PR): a gremlin army replaces the plushies and things
+Status: **APPROVED, revision 3** (product owner, 2026-11-29): a gremlin army replaces the plushies and things
 fall. Revision 1 was approved on 2026-11-29 and revision 2 after the M1 playtest.
 Based on: [`docs/research/01-incremental-market-research.md`](../research/01-incremental-market-research.md)
 

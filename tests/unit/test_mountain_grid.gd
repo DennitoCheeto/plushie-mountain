@@ -1,14 +1,11 @@
 extends GutTest
-## What can be taken from the mountain, and what that leaves behind.
+## What can be taken from the mountain, and how the rest falls and slides afterwards.
 
 var _grid: MountainGrid
 
 
 func before_each() -> void:
-	var rules: MountainRules = MountainRules.new()
-	rules.columns = 20
-	rules.rows = 10
-	_grid = MountainGrid.new(rules)
+	_grid = _mountain(100)
 
 
 func test_things_at_the_face_are_reachable_and_buried_ones_are_not() -> void:
@@ -17,21 +14,70 @@ func test_things_at_the_face_are_reachable_and_buried_ones_are_not() -> void:
 	assert_false(_grid.is_reachable(_face(3) + Vector2i(6, 0)))
 
 
-func test_removing_a_thing_leaves_a_hole_and_opens_the_one_behind() -> void:
-	var front: Vector2i = _face(0)
-	var behind: Vector2i = front + Vector2i(3, 0)
-	for column: int in range(front.x, behind.x):
-		assert_true(_grid.remove(Vector2i(column, 0)))
-		assert_false(_grid.is_solid(Vector2i(column, 0)))
-	assert_true(_grid.is_reachable(behind))
-	assert_eq(_grid.removed_count, 3)
+func test_what_lay_above_drops_by_one() -> void:
+	var above: int = _grid.id_at(Vector2i(0, 1))
+	var top: int = _grid.id_at(Vector2i(0, 2))
+	assert_true(_grid.remove(Vector2i(0, 0)))
+	assert_eq(_grid.id_at(Vector2i(0, 0)), above)
+	assert_eq(_grid.id_at(Vector2i(0, 1)), top)
+	assert_eq(_grid.height(0), 2)
 
 
-func test_buried_and_already_removed_things_do_not_count() -> void:
+func test_the_untouched_mountain_stands_still() -> void:
+	assert_true(_grid.is_settled())
+	_assert_nowhere_too_steep(_mountain(60))
+
+
+func test_a_too_steep_side_slides_one_wave_at_a_time() -> void:
+	# Steps of 3 everywhere: heights 3, 6, 9, 10.
+	var second: int = _grid.id_at(Vector2i(1, 5))
+	var third: int = _grid.id_at(Vector2i(2, 8))
+	_grid.remove(Vector2i(0, 0))
+	_grid.settle_step()
+	assert_eq(_grid.id_at(Vector2i(0, 2)), second)
+	assert_eq(_grid.height(1), 5)
+	assert_eq(_grid.height(2), 9)
+	_grid.settle_step()
+	assert_eq(_grid.id_at(Vector2i(1, 5)), third)
+	assert_eq(_grid.height(2), 8)
+	_settle(_grid)
+	_assert_nowhere_too_steep(_grid)
+
+
+func test_a_cliff_comes_down_in_bigger_waves() -> void:
+	# Dig the two front columns away without letting anything slide.
+	for column: int in [0, 1]:
+		while _grid.height(column) > 0:
+			_grid.remove(Vector2i(column, 0))
+	var tall: int = _grid.height(2)
+	_grid.settle_step()
+	assert_lt(_grid.height(2), tall - 1)
+	_settle(_grid)
+	_assert_nowhere_too_steep(_grid)
+
+
+func test_no_thing_is_lost_or_doubled() -> void:
+	var before: int = _grid.count()
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = 3
+	while _grid.removed_count < 120:
+		var column: int = random.randi_range(-_grid.rules.apron, _grid.rules.columns - 1)
+		_grid.remove(Vector2i(column, random.randi_range(0, _grid.rules.rows - 1)))
+		_grid.settle_step()
+	_settle(_grid)
+	var seen: Dictionary[int, bool] = {}
+	for column: int in range(-_grid.rules.apron, _grid.rules.columns):
+		for row: int in _grid.height(column):
+			seen[_grid.id_at(Vector2i(column, row))] = true
+	assert_eq(_grid.count(), before - 120)
+	assert_eq(seen.size(), before - 120)
+	_assert_nowhere_too_steep(_grid)
+
+
+func test_buried_and_missing_things_do_not_count() -> void:
 	assert_false(_grid.remove(_face(3) + Vector2i(6, 0)))
-	assert_true(_grid.remove(_face(3)))
-	assert_false(_grid.remove(_face(3)))
-	assert_eq(_grid.removed_count, 1)
+	assert_false(_grid.remove(Vector2i(-1, 0)))
+	assert_eq(_grid.removed_count, 0)
 
 
 func test_ground_and_far_side_are_not_open() -> void:
@@ -43,8 +89,32 @@ func test_ground_and_far_side_are_not_open() -> void:
 
 
 func test_cells_and_world_points_match() -> void:
-	for at: Vector2i in [Vector2i(0, 0), Vector2i(7, 3), Vector2i(19, 9)]:
+	for at: Vector2i in [Vector2i(-2, 0), Vector2i(0, 0), Vector2i(7, 3), Vector2i(19, 9)]:
 		assert_eq(_grid.cell_at(_grid.centre(at)), at)
+
+
+## A small mountain with `critical` percent of its steps as steep as they can be.
+func _mountain(critical: int) -> MountainGrid:
+	var rules: MountainRules = MountainRules.new()
+	rules.columns = 20
+	rules.rows = 10
+	rules.max_step = 3
+	rules.critical_percent = critical
+	return MountainGrid.new(rules)
+
+
+func _settle(grid: MountainGrid) -> void:
+	for wave: int in 1000:
+		if grid.is_settled():
+			return
+		grid.settle_step()
+	fail_test("never stopped sliding")
+
+
+func _assert_nowhere_too_steep(grid: MountainGrid) -> void:
+	for column: int in range(-grid.rules.apron, grid.rules.columns - 1):
+		var step: int = absi(grid.height(column + 1) - grid.height(column))
+		assert_lte(step, grid.rules.max_step, "too steep at column %d" % column)
 
 
 func _face(row: int) -> Vector2i:
