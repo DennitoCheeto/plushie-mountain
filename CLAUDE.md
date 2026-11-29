@@ -71,6 +71,6 @@ tools/          helper scripts
 6. **Product test.** After a session the player should be able to say: *"We took a real bite out of that
    mountain, my crew is much stronger, and I want to see the next thing I can give them."* Features that serve none of
    this wait.
-7. **Respect "Not in the first version"** (vision §9).
+7. **Respect "Not in the first version"** (vision §10).
 8. **Balance lives in data**, not in code.
 9. **Never lose progress.** Anything that saves is covered by a save, reload and compare test.

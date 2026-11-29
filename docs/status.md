@@ -6,30 +6,28 @@ _Last updated: 2026-11-29_
 
 ## Where we are
 
-- M0 (factory) and M1 (digging toy) are done. The toy's code is deleted.
-- **#13 built:** a massive solid mountain, hold to remove, honest percentage ([numbers](notes/mountain.md)).
-  **#20:** pulling takes 0.15 s. Playtest: looks massive, but slow, static, weak sound and graphics.
-- **The PO loved the "glowing squishy blobs" test scene** (outside the repo, folder `GremlinBlobTest` on the
-  PO's desktop) and wants an army that gets machines, better tools and helmets.
-- The spec PR for **vision revision 3** and [spec 03, the gremlin crew](specs/03-the-gremlin-crew.md) is open.
+- **Approved and merged:** vision revision 3 (a gremlin army, things fall) and
+  [spec 03, the gremlin crew](specs/03-the-gremlin-crew.md).
+- M0 (factory) and M1 (digging toy) are done. Spec 02 is replaced; its issues #14-#17 are closed.
+- **#23 built (spec step 1):** things fall and steep sides slide ([how it works](notes/mountain.md)). Speed is
+  fine. The Z preview is gone. **Waiting for the product owner's short playtest.**
 
 ## Next step
 
-1. Product owner merges the spec PR (or asks for changes).
-2. Create issues from spec 03 section 7; close the old plushie issues #14-#17.
-3. Build step 1: falling things, speed check first.
+1. Playtest of falling things: does a slide feel good? Too small, too slow? Stutter?
+2. Spec step 2: #24 glowing gremlins and a smasher, #25 bonks, #26 recorded sounds.
+3. Then step 3 (#27 haulers and buttons, #28 hiring) and step 4 (#29 catapult, #30 heavy things, #31 clock).
 
-- Pull time, cell and thing size are in `data/mountain_rules.tres`.
-- Test scene speed on the PO's PC: about 110 fps with 8 gremlins, 75 with 30, 50 with 60. Draw gremlins and
-  mountain in batches in the real game.
-- Z (look further) stays until a real zoom-out exists. Nothing is saved yet.
+- Still from the old theme until #24: Pip, the evening sky, knocked-loose things flying to Pip.
+- The percentage counts on removal until haulers exist (#27).
+- Unused so far: `TreasureBook`, `Sparkle`, `Sounds.FOUND` / `DONE`. Nothing is saved yet (not in spec 03).
 
 ## Open points
 
-- The PO asked whether 2D still works: yes; first person 3D would feel bigger but costs far more.
+- Assumed, not explicitly confirmed: buttons as the money; side view.
+- One hit makes a small slide; the catapult (#29) is what should make big ones.
 - The game's name is undecided.
-- Stutter: an empty Godot window on the PO's PC (144 Hz) has slow frames too (worst 15 ms, mountain 19 ms).
-  Ask again after #20, and when they see it.
+- Stutter: an empty Godot window on the PO's PC (144 Hz) has slow frames too (worst 15 ms). Ask when they see it.
 
 ## PO direction
 

@@ -19,7 +19,8 @@ func test_pulling_each_material_plays_its_own_sound() -> void:
 	var wanted: Array = ThingKind.Stuff.values()
 	for row: int in 20:
 		var at: Vector2i = Vector2i(grid.face(row), row)
-		var stuff: ThingKind.Stuff = ChunkMesh.kind_of(grid, at).stuff
+		var id: int = grid.id_at(at)
+		var stuff: ThingKind.Stuff = ThingLook.kind_of(grid, id).stuff
 		if not wanted.has(stuff) or not grid.is_reachable(at):
 			continue
 		wanted.erase(stuff)
@@ -28,7 +29,7 @@ func test_pulling_each_material_plays_its_own_sound() -> void:
 		_main.hands.press(grid.centre(at))
 		await wait_seconds(0.6)
 		_main.hands.release()
-		assert_false(grid.is_solid(at))
+		assert_ne(grid.id_at(at), id)
 		# Once when grabbed, once when it pops loose.
 		assert_gt(_heard.count(Sounds.of_stuff(stuff)), 1)
 	assert_eq(wanted.size(), 0, "no thing of these materials at the face: %s" % [wanted])

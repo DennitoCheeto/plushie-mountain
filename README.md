@@ -1,7 +1,7 @@
 # Lost & Found Mountain (working title)
 
-A calm, active 2D incremental game for PC: dig through a gigantic mountain of lost things, find what your
-plushie friends are missing, and watch their village grow as the mountain shrinks.
+An active 2D incremental game for PC: hire and equip an army of glowing gremlins and remove a gigantic mountain
+of lost things, smashing along with them.
 
 - Vision: [docs/specs/00-product-vision.md](docs/specs/00-product-vision.md)
 - How we build it: [docs/process.md](docs/process.md)
