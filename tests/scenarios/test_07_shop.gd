@@ -60,11 +60,17 @@ func test_hiring_a_smasher_adds_a_teal_gremlin_that_gets_to_work() -> void:
 
 
 func test_hired_haulers_each_fetch_their_own_thing() -> void:
+	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_give(RICH)
 	await _click(Upgrades.Item.HAULER)
 	await _click(Upgrades.Item.HAULER)
 	assert_eq(_main.haulers.size(), 3)
 	assert_eq(_main.haulers[2].tint, Hauler.ORANGE)
+	# Things spread out on the ground: more than one hauler carries at once.
+	for i: int in 12:
+		var piece: MeshInstance2D = _main.mountain.copy_of(Vector2i(0, 0))
+		piece.position = Vector2(560 + i * 40, 800)
+		_main.debris.throw(piece)
 	var apart: bool = false
 	var fetched: Array[bool] = [false, false, false]
 	for frame: int in 900:
@@ -76,10 +82,11 @@ func test_hired_haulers_each_fetch_their_own_thing() -> void:
 			if hauler.state == Hauler.State.FETCH:
 				targets[_main.debris.claim(hauler.get_instance_id())] = true
 		apart = apart or targets.size() == 3
+		if apart and not fetched.has(false):
+			break
 	assert_true(apart, "the haulers never went for three different things")
 	assert_eq(fetched, [true, true, true], "a hauler never fetched anything")
-	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
-	var all_home: Callable = func() -> bool: return _main.stock.arrived == _grid.removed_count
+	var all_home: Callable = func() -> bool: return _main.stock.arrived == 12
 	assert_true(await wait_until(all_home, 30.0), "something was lost on the way")
 
 
