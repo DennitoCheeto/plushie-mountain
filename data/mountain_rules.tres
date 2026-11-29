@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MountainRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/mountain/mountain_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+total_things = 50000000
+columns = 400
+rows = 120
+cell = 40.0
+face_x = 480.0
+ground_y = 1000.0
+face_lean = 0.3
+face_jitter = 1
+mountain_seed = 7
+pull_seconds = 0.4
+thing_size = 52.0
+chunk_cells = 8
+simple_zoom = 0.7
+peek_zoom = 0.35
+chunks_per_frame = 6
