@@ -9,17 +9,18 @@ _Last updated: 2026-11-29_
 - **Approved and merged:** vision revision 3 (a gremlin army, things fall) and
   [spec 03, the gremlin crew](specs/03-the-gremlin-crew.md).
 - M0 (factory) and M1 (digging toy) are done. Spec 02 is replaced; its issues #14-#17 are closed.
-- **#23 built (spec step 1):** things fall and steep sides slide ([how it works](notes/mountain.md)). Speed is
-  fine. The Z preview is gone. **Waiting for the product owner's short playtest.**
+- #23 falling things: playtested, looks good (may need another look with the gremlins).
+- **#24 built:** night look and one teal smasher ([how it works](notes/crew.md)). Pip and the evening sky are
+  gone. **Waiting for the product owner's short playtest.**
 
 ## Next step
 
-1. Playtest of falling things: does a slide feel good? Too small, too slow? Stutter?
-2. Spec step 2: #24 glowing gremlins and a smasher, #25 bonks, #26 recorded sounds.
+1. Playtest of the look and the smasher: like it? Too slow, too weak? Mountain too dim? Does falling still
+   feel good?
+2. #25 bonks, then #26 recorded sounds.
 3. Then step 3 (#27 haulers and buttons, #28 hiring) and step 4 (#29 catapult, #30 heavy things, #31 clock).
 
-- Still from the old theme until #24: Pip, the evening sky, knocked-loose things flying to Pip.
-- The percentage counts on removal until haulers exist (#27).
+- No hauler yet (#27): loose things fly off and fade, and the percentage counts on removal.
 - Unused so far: `TreasureBook`, `Sparkle`, `Sounds.FOUND` / `DONE`. Nothing is saved yet (not in spec 03).
 
 ## Open points
