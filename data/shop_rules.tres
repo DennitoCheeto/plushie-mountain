@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ShopRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/shop/shop_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+smasher_price = 20
+hauler_price = 15
+hire_growth = 1.28
+start_gremlins = 2
+max_gremlins = 40
+helmet_prices = Array[int]([60, 250, 900])
+helmet_bonk_factor = Array[float]([0.6, 0.35, 0.15])
+helmet_daze_factor = Array[float]([0.7, 0.45, 0.25])
+tool_prices = Array[int]([80, 350, 1200])
+tool_time_factor = Array[float]([0.85, 0.7, 0.55])
+tool_extra_things = Array[int]([1, 1, 2])
+cart_prices = Array[int]([120, 600])
+cart_extra_carry = Array[int]([3, 7])
+fist_prices = Array[int]([40, 200, 800])
+fist_pull_factor = Array[float]([0.75, 0.55, 0.4])
+fist_radius = Array[float]([50.0, 85.0, 130.0])
+fist_most = 12

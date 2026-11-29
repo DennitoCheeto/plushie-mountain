@@ -7,10 +7,16 @@ const TITLE: String = "Lost & Found Mountain"
 const RULES: MountainRules = preload("res://data/mountain_rules.tres")
 const SCREEN: Vector2 = Vector2(1920, 1080)
 const CREW: CrewRules = preload("res://data/crew_rules.tres")
+const SHOP: ShopRules = preload("res://data/shop_rules.tres")
 ## Where the first two gremlins start, and how far below the ground line they walk.
 const SMASHER_AT: float = 300.0
 const HAULER_AT: float = 220.0
 const GREMLIN_DEPTH: float = 12.0
+## Hired smashers wait up to this much further back, so that a big crew spreads out.
+const SMASHER_SPREAD: float = 170.0
+## Below this many gremlins every light shines fully; above it they are dimmed together.
+const FULL_GLOW_CREW: float = 9.0
+const BUY_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 const MAX_SHAKE: float = 9.0
 const SHAKE_FADE: float = 30.0
 const INK: Color = Color("#eae4ff")
@@ -18,15 +24,21 @@ const OUTLINE: Color = Color("#0b0a1d")
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
 const HELP: String = (
-	"Hold left mouse on a thing to knock it loose\n" + "F3 speed  ·  F11 fullscreen  ·  Esc quit"
+	"Hold left mouse on a thing to knock it loose  ·  1-6 buy\n"
+	+ "F3 speed  ·  F11 fullscreen  ·  Esc quit"
 )
 
 var mountain: Mountain
 var hands: Hands
 var sounds: Sounds
+## The first smasher and hauler; every gremlin is in `smashers` and `haulers`.
 var smasher: Smasher
 var hauler: Hauler
+var smashers: Array[Smasher] = []
+var haulers: Array[Hauler] = []
 var stock: Stock = Stock.new()
+var upgrades: Upgrades = Upgrades.new(SHOP)
+var shop: ShopPanel
 var effects: Effects
 var debris: Debris
 var bonks: Bonks
@@ -59,21 +71,12 @@ func _ready() -> void:
 	world.add_child(home)
 	debris = Debris.new(RULES.ground_y, CREW.home_x + 90.0)
 	world.add_child(debris)
-	smasher = Smasher.new(mountain, CREW)
-	smasher.floor_y = RULES.ground_y + GREMLIN_DEPTH
-	smasher.position = Vector2(SMASHER_AT, smasher.floor_y)
-	world.add_child(smasher)
-	hauler = Hauler.new(debris, CREW)
-	hauler.floor_y = RULES.ground_y + GREMLIN_DEPTH
-	hauler.position = Vector2(HAULER_AT, hauler.floor_y)
-	hauler.delivered.connect(_on_delivered)
-	world.add_child(hauler)
-	bonks = Bonks.new(mountain, debris, CREW)
-	bonks.gremlins.append(smasher)
-	bonks.gremlins.append(hauler)
+	bonks = Bonks.new(mountain, debris, CREW, upgrades)
 	bonks.bonked.connect(_on_bonked)
 	add_child(bonks)
-	hands = Hands.new(mountain)
+	smasher = _add_smasher(SMASHER_AT)
+	hauler = _add_hauler(HAULER_AT)
+	hands = Hands.new(mountain, upgrades)
 	world.add_child(hands)
 	effects = Effects.new()
 	world.add_child(effects)
@@ -82,8 +85,6 @@ func _ready() -> void:
 	hands.grabbed.connect(func(kind: ThingKind) -> void: sounds.bump(kind.stuff, 0.3))
 	hands.pulled.connect(_on_pulled)
 	hands.buried.connect(_on_buried)
-	smasher.knocked.connect(_on_loose)
-	smasher.hit.connect(_on_hit)
 	add_child(_ui)
 	title_label = _label(TITLE, Vector2(30, 20), 34)
 	percent_label = _label("", Vector2(1270, 16), 40)
@@ -99,6 +100,10 @@ func _ready() -> void:
 	note_label.visible = false
 	fps_label = _label("", Vector2(30, 140), 24)
 	fps_label.visible = false
+	shop = ShopPanel.new(upgrades)
+	shop.position = Vector2(30, 180)
+	shop.chosen.connect(buy)
+	_ui.add_child(shop)
 	_show_counts()
 
 
@@ -136,6 +141,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			fps_label.visible = not fps_label.visible
 		KEY_F11:
 			_toggle_fullscreen()
+		_:
+			var slot: int = BUY_KEYS.find(key.keycode)
+			if slot >= 0:
+				buy(slot as Upgrades.Item)
+
+
+## Buys the next level of `item` if the buttons are there; a hire walks out of the home door.
+func buy(item: Upgrades.Item) -> bool:
+	if not upgrades.buy(item, stock):
+		return false
+	var door: float = CREW.home_x + 20.0
+	match item:
+		Upgrades.Item.SMASHER:
+			_add_smasher(door).spread = randf_range(0.0, SMASHER_SPREAD)
+		Upgrades.Item.HAULER:
+			_add_hauler(door)
+	sounds.bump(ThingKind.Stuff.METAL, 0.6)
+	effects.impact(Vector2(door, RULES.ground_y - 60.0), Home.WARM, 60.0)
+	_show_counts()
+	return true
 
 
 ## Your own hand pulled something out.
@@ -158,9 +183,10 @@ func _on_delivered(things: int) -> void:
 	_show_counts()
 
 
-func _on_hit(at: Vector2) -> void:
-	effects.impact(at, smasher.tint, 70.0)
-	_shake = minf(MAX_SHAKE, _shake + 3.5)
+## A big crew hits all the time, so each hit shakes the screen less.
+func _on_hit(at: Vector2, by: Smasher) -> void:
+	effects.impact(at, by.tint, 70.0)
+	_shake = minf(MAX_SHAKE, _shake + 3.5 / sqrt(smashers.size()))
 	_heat = minf(1.0, _heat + 0.4)
 
 
@@ -176,10 +202,42 @@ func _on_buried(at: Vector2) -> void:
 	_note_left = NOTE_SECONDS
 
 
+func _add_smasher(x: float) -> Smasher:
+	var gremlin: Smasher = Smasher.new(mountain, CREW, upgrades)
+	gremlin.knocked.connect(_on_loose)
+	gremlin.hit.connect(_on_hit.bind(gremlin))
+	smashers.append(gremlin)
+	_place(gremlin, x)
+	return gremlin
+
+
+func _add_hauler(x: float) -> Hauler:
+	var gremlin: Hauler = Hauler.new(debris, CREW, upgrades)
+	gremlin.delivered.connect(_on_delivered)
+	haulers.append(gremlin)
+	_place(gremlin, x)
+	return gremlin
+
+
+func _place(gremlin: Gremlin, x: float) -> void:
+	gremlin.floor_y = RULES.ground_y + GREMLIN_DEPTH
+	gremlin.position = Vector2(x, gremlin.floor_y)
+	world.add_child(gremlin)
+	# Gremlins stand in front of the mountain and behind the hands and the sparks.
+	if hands != null:
+		world.move_child(gremlin, hands.get_index())
+	gremlin.kick(8.0)
+	bonks.gremlins.append(gremlin)
+	var glow: float = minf(1.0, sqrt(FULL_GLOW_CREW / bonks.gremlins.size()))
+	for each: Gremlin in bonks.gremlins:
+		each.brightness = glow
+
+
 func _show_counts() -> void:
 	var share: String = Percent.text(stock.arrived, RULES.total_things)
 	percent_label.text = "Mountain removed: " + share
 	buttons_label.text = "Buttons: %d" % stock.buttons
+	shop.refresh(stock.buttons)
 
 
 func _toggle_fullscreen() -> void:

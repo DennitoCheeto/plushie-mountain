@@ -22,8 +22,15 @@ const FALL: float = 2000.0
 const BOUNCE_MIN: float = 240.0
 const LEFT_EDGE: float = 50.0
 
+const HELMET: Color = Color("#ffd23f")
+const HELMET_RIM: Color = Color("#c98a12")
+
 ## The colour shows the job.
 var tint: Color
+## What the player bought; the helmet and the tools come from here.
+var gear: Upgrades
+## 1 for a small crew; lower in a big one, so that many lights together do not burn to white.
+var brightness: float = 1.0
 var floor_y: float = 0.0
 var mood: Mood = Mood.HAPPY
 var squash: float = 0.0
@@ -56,10 +63,13 @@ var _face: Node2D
 var _tool: Node2D
 var _skin: ShaderMaterial
 var _drawn_face: int = -1
+var _helmet: Node2D
+var _drawn_helmet: int = 0
 
 
-func _init(new_tint: Color) -> void:
+func _init(new_tint: Color, new_gear: Upgrades) -> void:
 	tint = new_tint
+	gear = new_gear
 
 
 func _ready() -> void:
@@ -83,6 +93,9 @@ func _ready() -> void:
 	_face = Node2D.new()
 	_face.draw.connect(_draw_face)
 	_rig.add_child(_face)
+	_helmet = Node2D.new()
+	_helmet.draw.connect(_draw_helmet)
+	_rig.add_child(_helmet)
 	_tool = Node2D.new()
 	_tool.position = Vector2(33, -17)
 	_tool.draw.connect(_draw_tool)
@@ -112,6 +125,11 @@ func _process(delta: float) -> void:
 ## The middle of its head, in the world.
 func head() -> Vector2:
 	return position + Vector2(0, -HEAD_HEIGHT - hop)
+
+
+## The helmet level it wears right now.
+func helmet() -> int:
+	return _drawn_helmet
 
 
 func is_bonked() -> bool:
@@ -165,6 +183,16 @@ func _got_up() -> void:
 ## What the job does the moment it is hit.
 func _was_bonked() -> void:
 	pass
+
+
+## Lets the job redraw its own gear once a purchase changed it.
+func _check_gear() -> void:
+	pass
+
+
+## Redraws the tool in the hand.
+func _redraw_tool() -> void:
+	_tool.queue_redraw()
 
 
 ## Hops along the ground towards `x`. True once it is there.
@@ -250,14 +278,18 @@ func _animate(delta: float) -> void:
 	# The pool of light stays on the ground under a leaping gremlin.
 	var height: float = maxf(0.0, floor_y - position.y + hop)
 	_pool.position = Vector2(0, floor_y - position.y + 2.0)
-	_pool.modulate.a = 0.42 * clampf(1.0 - height / 420.0, 0.15, 1.0)
+	_pool.modulate.a = 0.42 * clampf(1.0 - height / 420.0, 0.15, 1.0) * brightness
 	_halo.position = Vector2(0, -hop - 36.0)
-	_halo.modulate.a = 0.27 + 0.04 * sin(_time * 4.0) + flash * 0.35
-	# The face is redrawn only when it changes, which keeps a big crew cheap.
+	_halo.modulate.a = (0.27 + 0.04 * sin(_time * 4.0) + flash * 0.35) * brightness
+	# The face and the gear are redrawn only when they change, which keeps a big crew cheap.
 	var face: int = mood * 2 + int(_blink > 0.0)
 	if face != _drawn_face:
 		_drawn_face = face
 		_face.queue_redraw()
+	if gear.level(Upgrades.Item.HELMET) != _drawn_helmet:
+		_drawn_helmet = gear.level(Upgrades.Item.HELMET)
+		_helmet.queue_redraw()
+	_check_gear()
 
 
 func _draw_face() -> void:
@@ -286,6 +318,30 @@ func _draw_face() -> void:
 	else:
 		_face.draw_arc(mouth + Vector2(0, -3), 7, 0.3, PI - 0.3, 12, INK, 3.5, true)
 		_face.draw_rect(Rect2(mouth.x + 1, mouth.y + 2, 4, 4), Color.WHITE)
+
+
+## A yellow hard hat that grows with each level; from the second one it has a lamp.
+func _draw_helmet() -> void:
+	var level: int = _drawn_helmet
+	if level <= 0:
+		return
+	var width: float = 25.0 + 5.0 * level
+	var height: float = 13.0 + 5.0 * level
+	var base: Vector2 = Vector2(6, -60)
+	var dome: PackedVector2Array = []
+	for i: int in 17:
+		var angle: float = PI + i * PI / 16.0
+		dome.append(base + Vector2(cos(angle) * width, sin(angle) * height))
+	_helmet.draw_colored_polygon(dome, HELMET)
+	dome.append(dome[0])
+	_helmet.draw_polyline(dome, HELMET_RIM, 3.0, true)
+	_helmet.draw_line(base + Vector2(0, -height), base + Vector2(0, -2), HELMET_RIM, 4.0, true)
+	var brim: Rect2 = Rect2(base.x - width - 8.0, base.y - 3.0, width * 2.0 + 16.0, 6.0)
+	_helmet.draw_rect(brim, HELMET_RIM)
+	if level >= 2:
+		var lamp: Vector2 = base + Vector2(width * 0.62, -height * 0.55)
+		_helmet.draw_circle(lamp, 4.0 + 2.0 * level, INK, true, -1.0, true)
+		_helmet.draw_circle(lamp, 2.5 + 2.0 * level, Color("#fff6c2"), true, -1.0, true)
 
 
 ## The tool and the little hand around it.
