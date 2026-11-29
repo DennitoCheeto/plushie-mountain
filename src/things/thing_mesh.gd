@@ -1,51 +1,80 @@
 class_name ThingMesh
 extends RefCounted
-## Turns a ThingKind into one mesh (shade, fill, outline, lines). Drawing 400 meshes is far
-## cheaper than drawing every polygon and outline of 400 things.
+## The triangles of one ThingKind (shade, fill, outline, lines), ready to be drawn alone or
+## baked together with thousands of others. The `simple` version has the fills only.
 
+const FELT: Shader = preload("res://src/things/felt.gdshader")
 const OUTLINE_DARKEN: float = 0.4
 const SHADE_DARKEN: float = 0.45
 const SHADE_OFFSET: Vector2 = Vector2(1.5, 3.5)
 const LINE_WIDTH: float = 2.0
 
-static var _cache: Dictionary[StringName, ArrayMesh] = {}
+static var _felt: ShaderMaterial
 
-var _points: PackedVector2Array = []
-var _colors: PackedColorArray = []
+## How much bigger than its ThingKind this drawing is.
+var scale_by: float = 1.0
+var points: PackedVector2Array = []
+var colors: PackedColorArray = []
 
-
-static func of(kind: ThingKind, scale_by: float) -> ArrayMesh:
-	var key: StringName = StringName("%s@%.2f" % [kind.id, scale_by])
-	if not _cache.has(key):
-		_cache[key] = ThingMesh.new()._build(kind, scale_by)
-	return _cache[key]
+var _mesh: ArrayMesh
 
 
-func _build(kind: ThingKind, scale_by: float) -> ArrayMesh:
+## `tint` above 0 brightens, below 0 darkens.
+func _init(kind: ThingKind, new_scale: float, tint: float = 0.0, simple: bool = false) -> void:
+	scale_by = new_scale
 	var grow: Transform2D = Transform2D().scaled(Vector2.ONE * scale_by)
 	for i: int in kind.parts.size():
 		var shape: PackedVector2Array = grow * kind.parts[i]
-		var color: Color = kind.colors[i]
-		_fill(Transform2D(0.0, SHADE_OFFSET) * shape, color.darkened(SHADE_DARKEN))
+		var color: Color = _tinted(kind.colors[i], tint)
+		if not simple:
+			_fill(Transform2D(0.0, SHADE_OFFSET) * shape, color.darkened(SHADE_DARKEN))
 		_fill(shape, color)
-		var outline: PackedVector2Array = shape.duplicate()
-		outline.append(shape[0])
-		_stroke(outline, color.darkened(OUTLINE_DARKEN))
+		if not simple:
+			var outline: PackedVector2Array = shape.duplicate()
+			outline.append(shape[0])
+			_stroke(outline, color.darkened(OUTLINE_DARKEN))
+	if simple:
+		return
 	for i: int in kind.lines.size():
-		_stroke(grow * kind.lines[i], kind.line_colors[i])
+		_stroke(grow * kind.lines[i], _tinted(kind.line_colors[i], tint))
+
+
+## The felt grain every thing is drawn with.
+static func felt() -> ShaderMaterial:
+	if _felt == null:
+		_felt = ShaderMaterial.new()
+		_felt.shader = FELT
+	return _felt
+
+
+## A mesh of these triangles, or null when there are none.
+static func to_mesh(from_points: PackedVector2Array, from_colors: PackedColorArray) -> ArrayMesh:
+	if from_points.is_empty():
+		return null
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = _points
-	arrays[Mesh.ARRAY_COLOR] = _colors
-	var mesh: ArrayMesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+	arrays[Mesh.ARRAY_VERTEX] = from_points
+	arrays[Mesh.ARRAY_COLOR] = from_colors
+	var result: ArrayMesh = ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return result
+
+
+## This drawing alone.
+func mesh() -> ArrayMesh:
+	if _mesh == null:
+		_mesh = to_mesh(points, colors)
+	return _mesh
+
+
+func _tinted(color: Color, tint: float) -> Color:
+	return color.lightened(tint) if tint >= 0.0 else color.darkened(-tint)
 
 
 func _fill(shape: PackedVector2Array, color: Color) -> void:
 	for index: int in Geometry2D.triangulate_polygon(shape):
-		_points.append(shape[index])
-		_colors.append(color)
+		points.append(shape[index])
+		colors.append(color)
 
 
 func _stroke(path: PackedVector2Array, color: Color) -> void:
@@ -55,5 +84,5 @@ func _stroke(path: PackedVector2Array, color: Color) -> void:
 			path[i] + side, path[i + 1] + side, path[i + 1] - side, path[i] - side
 		]
 		for index: int in [0, 1, 2, 0, 2, 3]:
-			_points.append(corners[index])
-			_colors.append(color)
+			points.append(corners[index])
+			colors.append(color)
