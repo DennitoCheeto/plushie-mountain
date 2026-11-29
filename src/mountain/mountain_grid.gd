@@ -1,49 +1,78 @@
 class_name MountainGrid
 extends RefCounted
-## What is in the mountain and what has been removed. A cell is (column, row); row 0 lies on the
-## ground and column 0 is furthest left. No drawing here.
+## What is in the mountain. Every column is a stack of things, so nothing can ever float: removing a
+## thing drops the ones above it, and a side that is too steep slides. A cell is (column, row); row 0
+## lies on the ground. Columns below 0 are the empty ground in front, where things can tumble to.
+## Every thing has an id that it keeps wherever it falls. No drawing here.
 
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
 var rules: MountainRules
 var removed_count: int = 0
 
-var _gone: PackedByteArray = []
-## First column that holds a thing, per row.
-var _face: PackedInt32Array = []
+## Ids from the ground up, one list per column, starting at column -rules.apron.
+var _stacks: Array[PackedInt32Array] = []
+## Columns that may be too steep against a neighbour.
+var _unsettled: Dictionary[int, bool] = {}
 
 
 func _init(new_rules: MountainRules) -> void:
 	rules = new_rules
-	_gone.resize(rules.columns * rules.rows)
-	_face.resize(rules.rows)
-	for row: int in rules.rows:
-		var jitter: int = noise(Vector2i(0, row), 1) % (rules.face_jitter + 1)
-		_face[row] = int(row * rules.face_lean) + jitter
+	var tall: int = 0
+	for column: int in range(-rules.apron, rules.columns):
+		var stack: PackedInt32Array = []
+		if column >= 0:
+			# Often as steep as it can stand, so that digging sets things sliding.
+			var critical: bool = noise(Vector2i(column, 0), 1) % 100 < rules.critical_percent
+			tall = mini(tall + (rules.max_step if critical else rules.max_step - 1), rules.rows)
+			for row: int in tall:
+				stack.append(row * rules.columns + column)
+		_stacks.append(stack)
+
+
+## How many things lie in this column. Past the last column the mountain goes on as a wall.
+func height(column: int) -> int:
+	if column >= rules.columns:
+		return rules.rows
+	if column < -rules.apron:
+		return 0
+	return _stacks[column + rules.apron].size()
+
+
+## The id of the thing in this cell, or -1.
+func id_at(at: Vector2i) -> int:
+	return _stacks[at.x + rules.apron][at.y] if is_solid(at) else -1
+
+
+## Where the thing with this id first lay: its look comes from there.
+func origin(id: int) -> Vector2i:
+	@warning_ignore("integer_division")
+	return Vector2i(id % rules.columns, id / rules.columns)
+
+
+## Things in the mountain right now.
+func count() -> int:
+	var total: int = 0
+	for stack: PackedInt32Array in _stacks:
+		total += stack.size()
+	return total
 
 
 ## First column that holds a thing in this row.
 func face(row: int) -> int:
-	return _face[row]
+	for column: int in range(-rules.apron, rules.columns):
+		if height(column) > row:
+			return column
+	return rules.columns
 
 
-## True when the mountain originally had a thing here.
-func in_shape(at: Vector2i) -> bool:
-	if at.y < 0 or at.y >= rules.rows or at.x >= rules.columns:
-		return false
-	return at.x >= _face[at.y]
-
-
-## True when a thing is still here.
 func is_solid(at: Vector2i) -> bool:
-	return in_shape(at) and _gone[at.y * rules.columns + at.x] == 0
+	return at.y >= 0 and at.x >= -rules.apron and at.x < rules.columns and at.y < height(at.x)
 
 
-## True for air and for dug-out holes. The ground and what lies past the last column are not open.
+## True for air. The ground and what lies past the last column are not open.
 func is_open(at: Vector2i) -> bool:
-	if at.y < 0 or at.x >= rules.columns:
-		return false
-	return not is_solid(at)
+	return at.y >= 0 and at.x < rules.columns and not is_solid(at)
 
 
 ## A thing can be taken when it touches open space on one of its four sides.
@@ -56,13 +85,44 @@ func is_reachable(at: Vector2i) -> bool:
 	return false
 
 
-## Removes the thing for good. False when there is none or it is buried.
+## Removes the thing for good; the things above drop by one. False when there is none or it is buried.
 func remove(at: Vector2i) -> bool:
 	if not is_reachable(at):
 		return false
-	_gone[at.y * rules.columns + at.x] = 1
+	_stacks[at.x + rules.apron].remove_at(at.y)
 	removed_count += 1
+	_disturb(at.x, _unsettled)
 	return true
+
+
+## True when no side may be too steep.
+func is_settled() -> bool:
+	return _unsettled.is_empty()
+
+
+## One wave of sliding: each too steep column lets things off its top tumble one column down, more of
+## them the steeper it is, so that fast digging never leaves a cliff standing for long.
+## Returns the columns that changed.
+func settle_step() -> PackedInt32Array:
+	var waiting: Array[int] = []
+	waiting.assign(_unsettled.keys())
+	waiting.sort()
+	var next: Dictionary[int, bool] = {}
+	var changed: Dictionary[int, bool] = {}
+	for column: int in waiting:
+		var to: int = _slide_target(column)
+		if to == column:
+			continue
+		var excess: int = height(column) - height(to) - rules.max_step
+		for i: int in ceili(excess / 2.0):
+			var last: int = height(column) - 1
+			_stacks[to + rules.apron].append(_stacks[column + rules.apron][last])
+			_stacks[column + rules.apron].remove_at(last)
+		for moved: int in [column, to]:
+			changed[moved] = true
+			_disturb(moved, next)
+	_unsettled = next
+	return PackedInt32Array(changed.keys())
 
 
 ## A repeatable random number for one cell; `salt` picks independent numbers.
@@ -83,3 +143,20 @@ func cell_at(point: Vector2) -> Vector2i:
 		floori((point.x - rules.face_x) / rules.cell),
 		floori((rules.ground_y - point.y) / rules.cell)
 	)
+
+
+## The neighbour that this column's top thing slides to, or the column itself.
+func _slide_target(column: int) -> int:
+	for to: int in [column - 1, column + 1]:
+		if to < -rules.apron or to >= rules.columns:
+			continue
+		if height(column) - height(to) > rules.max_step:
+			return to
+	return column
+
+
+## A column changed: it and its neighbours need a look.
+func _disturb(column: int, into: Dictionary[int, bool]) -> void:
+	for near: int in [column - 1, column, column + 1]:
+		if near >= -rules.apron and near < rules.columns:
+			into[near] = true

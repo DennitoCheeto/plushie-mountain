@@ -1,17 +1,20 @@
 # The mountain
 
-- `MountainGrid` is the truth: one thing per cell, one byte per cell for "removed". What lies in a cell (sort,
-  tilt, tint) comes from a hash, so nothing else is stored. **Saving only needs the removed cells.**
-- Reachable = touches open space on one of four sides. Holes are always connected to the outside, because only
-  reachable things can be removed.
-- Drawing: blocks of 8x8 cells, each baked into one mesh. Only blocks in view exist; removing redraws the block
-  and its neighbours (about 1 ms). Below `simple_zoom`, shading and outlines are left out.
-- The shadow squares are drawn only behind buried things. Behind edge things and in holes there is sky:
-  black squares in the holes looked broken.
-- `Main.zoom` moves the camera and tells `Mountain` what is visible. The Z key (look further) is only a preview
-  until the real zoom-out (#17).
-- **Measured** on the product owner's PC (high-end gaming PC, 1920x1080, vsync off): 330+ fps average up close
-  (20 blocks, 400k triangle corners) and zoomed out to 0.35 (150 blocks, 700k corners), also while removing
-  ten things a second. Single frames of 12-23 ms occur even when idle. A weaker PC was not measured.
-- Pulling back much further than 0.35 needs a coarser drawing (one picture per block); every cell is still
-  drawn now.
+- `MountainGrid` is the truth: **every column is a stack of thing ids**, so nothing can float and there are no
+  holes. An id is the thing's first cell; its sort, tint, tilt and nudge follow from it (`ThingLook`).
+  **Saving needs the stacks.** Columns below 0 are the empty ground in front (`apron`).
+- Removing drops what lay above. A column more than `max_step` above a neighbour slides, in waves
+  (`slide_seconds`); the steeper, the more things per wave. With one thing per wave, fast digging outran the
+  slides and left cliffs standing.
+- The untouched face is partly at the limit (`critical_percent`), so digging sets things sliding. One removal at
+  the face: median 8 slides, 90th percentile 25, most 33.
+- Reachable = touches open space on one of four sides. Only those can be removed, so **one hit drops only the
+  few things above a surface cell**; about 40 things move at once at most. Big avalanches need something that
+  takes a lot at once (the catapult, #29).
+- Drawing: one `MeshInstance2D` per thing in view (about 1000), which simply moves when it falls; four layers
+  hide the row order. `ShadowWall` draws the dark behind buried things. Nothing outside the view is drawn.
+- The view is fixed. The Z preview (look further) was removed: 10,000 separate things run at only 40 fps. A
+  real zoom-out needs a coarser drawing for the far part (one picture per block or column).
+- **Measured** on the product owner's PC (RTX 4080 SUPER, 1920x1080, vsync off): 360-410 fps average with
+  slides running, worst frame 11 ms. Synthetic: 1500 things all moving, 217 fps. A weaker PC was not measured.
+- Pull time, slide limits, gravity and sizes are in `data/mountain_rules.tres`.

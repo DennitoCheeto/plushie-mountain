@@ -1,21 +1,19 @@
 class_name Main
 extends Node2D
-## The first bite: a massive wall of lost things that you remove by hand.
+## A massive mountain of lost things that you knock loose by hand; what rested on them falls.
 
 const TITLE: String = "Lost & Found Mountain"
 const RULES: MountainRules = preload("res://data/mountain_rules.tres")
 const SCREEN: Vector2 = Vector2(1920, 1080)
 const PIP_AT: Vector2 = Vector2(230, 1000)
 const PIP_UNIT: float = 34.0
-## Removed things fly here (the bag comes later).
+## Removed things fly here (haulers carry them later).
 const DROP_AT: Vector2 = Vector2(350, 965)
 const FLY_SECONDS: float = 0.45
-const PEEK_SECONDS: float = 1.2
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
 const HELP: String = (
-	"Hold left mouse on a thing to pull it out\n"
-	+ "Z look further  ·  F3 speed  ·  F11 fullscreen  ·  Esc quit"
+	"Hold left mouse on a thing to knock it loose\n" + "F3 speed  ·  F11 fullscreen  ·  Esc quit"
 )
 
 var mountain: Mountain
@@ -25,30 +23,24 @@ var title_label: Label
 var percent_label: Label
 var note_label: Label
 var fps_label: Label
-var peeking: bool = false
-## 1 is normal; smaller pulls the camera back.
-var zoom: float = 1.0:
-	set = _set_zoom
 
-var _world: Node2D = Node2D.new()
 var _flyers: Node2D = Node2D.new()
 var _ui: CanvasLayer = CanvasLayer.new()
 var _note_left: float = 0.0
-var _zoom_tween: Tween
 
 
 func _ready() -> void:
 	add_child(Backdrop.new(RULES.ground_y))
-	add_child(_world)
 	mountain = Mountain.new(RULES)
-	_world.add_child(mountain)
+	mountain.view = Rect2(Vector2.ZERO, SCREEN)
+	add_child(mountain)
 	var pip: Pip = Pip.new()
 	pip.unit = PIP_UNIT
 	pip.position = PIP_AT
-	_world.add_child(pip)
+	add_child(pip)
 	hands = Hands.new(mountain)
-	_world.add_child(hands)
-	_world.add_child(_flyers)
+	add_child(hands)
+	add_child(_flyers)
 	sounds = Sounds.new()
 	add_child(sounds)
 	hands.grabbed.connect(func(kind: ThingKind) -> void: sounds.bump(kind.stuff, 0.3))
@@ -76,37 +68,17 @@ func _process(delta: float) -> void:
 	note_label.visible = _note_left > 0.0
 
 
-## The world point under a point of the screen.
-func to_world(screen: Vector2) -> Vector2:
-	return _world.transform.affine_inverse() * screen
-
-
-## The point of the screen where a world point is drawn.
-func to_screen(world: Vector2) -> Vector2:
-	return _world.transform * world
-
-
-## Looks further: pulls the camera back, or returns.
-func peek() -> void:
-	peeking = not peeking
-	if _zoom_tween != null:
-		_zoom_tween.kill()
-	_zoom_tween = create_tween()
-	var goal: float = RULES.peek_zoom if peeking else 1.0
-	_zoom_tween.tween_property(self, "zoom", goal, PEEK_SECONDS).set_trans(Tween.TRANS_SINE)
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click != null and click.button_index == MOUSE_BUTTON_LEFT:
 		if click.pressed:
-			hands.press(to_world(click.position))
+			hands.press(click.position)
 		else:
 			hands.release()
 		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null:
-		hands.move(to_world(motion.position))
+		hands.move(motion.position)
 		return
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
@@ -114,21 +86,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	match key.keycode:
 		KEY_ESCAPE:
 			get_tree().quit()
-		KEY_Z:
-			peek()
 		KEY_F3:
 			fps_label.visible = not fps_label.visible
 		KEY_F11:
 			_toggle_fullscreen()
-
-
-## Zooms around the left end of the ground line, so the ground stays where it is.
-func _set_zoom(value: float) -> void:
-	zoom = value
-	_world.scale = Vector2.ONE * value
-	_world.position = Vector2(0.0, RULES.ground_y * (1.0 - value))
-	mountain.zoom = value
-	mountain.view = Rect2(to_world(Vector2.ZERO), SCREEN / value)
 
 
 func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
@@ -144,7 +105,7 @@ func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 
 func _on_buried(at: Vector2) -> void:
 	note_label.text = BURIED_NOTE
-	note_label.position = to_screen(at) + Vector2(24, -50)
+	note_label.position = at + Vector2(24, -50)
 	note_label.visible = true
 	_note_left = NOTE_SECONDS
 

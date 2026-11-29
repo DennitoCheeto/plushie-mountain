@@ -13,4 +13,4 @@ Closes #
 - [ ] Acceptance criteria of the issue are met
 - [ ] Tests added/updated (scenario test for every player-visible criterion)
 - [ ] Lint, format, import and tests pass (CI green)
-- [ ] Passes the product test: good digging, something to smile about, or visible progress
+- [ ] Passes the product test: a bite out of the mountain, a stronger crew, or a next thing to want
