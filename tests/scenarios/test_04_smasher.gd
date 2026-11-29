@@ -40,8 +40,7 @@ func test_a_hit_sparks_and_the_loose_things_fly_off_and_land() -> void:
 	assert_gt(_main.effects.rings.size(), 0)
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
-	var landed: Callable = func() -> bool:
-		return _main.debris.lying_count() == _main.debris.count()
+	var landed: Callable = func() -> bool: return _main.debris.lying_count() == _main.debris.count()
 	assert_true(await wait_until(landed, 4.0), "things never came to rest")
 	assert_gt(_main.debris.lying_count(), 0)
 
