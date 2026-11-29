@@ -1,0 +1,99 @@
+class_name Sounds
+extends Node
+## Every sound of the toy, made in code (no audio files).
+
+signal played(sound: StringName)
+
+const SOFT: StringName = &"soft"
+const WOOD: StringName = &"wood"
+const METAL: StringName = &"metal"
+const FOUND: StringName = &"found"
+const DONE: StringName = &"done"
+const VOICES: int = 10
+
+static var _bank: Dictionary[StringName, AudioStreamWAV] = {}
+
+var gate: SoundGate = SoundGate.new()
+
+var _players: Array[AudioStreamPlayer] = []
+var _next: int = 0
+
+
+static func of_stuff(stuff: ThingKind.Stuff) -> StringName:
+	match stuff:
+		ThingKind.Stuff.SOFT:
+			return SOFT
+		ThingKind.Stuff.WOOD:
+			return WOOD
+		_:
+			return METAL
+
+
+static func stream(sound: StringName) -> AudioStreamWAV:
+	if _bank.is_empty():
+		_bank[SOFT] = Synth.render(0.14, _soft)
+		_bank[WOOD] = Synth.render(0.13, _wood)
+		_bank[METAL] = Synth.render(0.35, _metal)
+		_bank[FOUND] = Synth.render(0.6, _chime.bind([72, 76, 79, 84]))
+		_bank[DONE] = Synth.render(1.3, _chime.bind([67, 72, 76, 79, 76, 79, 84]))
+	return _bank[sound]
+
+
+func _ready() -> void:
+	for i: int in VOICES:
+		var player: AudioStreamPlayer = AudioStreamPlayer.new()
+		add_child(player)
+		_players.append(player)
+
+
+## A thing of this material was touched or landed; `strength` 0..1 sets how loud.
+func bump(stuff: ThingKind.Stuff, strength: float) -> void:
+	var sound: StringName = of_stuff(stuff)
+	if not gate.allow(sound, Time.get_ticks_msec() / 1000.0):
+		return
+	_play(sound, linear_to_db(clampf(strength, 0.15, 1.0)) - 8.0, randf_range(0.85, 1.15))
+
+
+## A moment that must always be heard (a find, the end of a round).
+func cheer(sound: StringName) -> void:
+	_play(sound, -6.0, 1.0)
+
+
+func _play(sound: StringName, volume_db: float, pitch: float) -> void:
+	var player: AudioStreamPlayer = _players[_next]
+	_next = (_next + 1) % _players.size()
+	player.stream = stream(sound)
+	player.volume_db = volume_db
+	player.pitch_scale = pitch
+	player.play()
+	played.emit(sound)
+
+
+## A muffled cloth "fump": slow noise over a low tone.
+static func _soft(t: float) -> float:
+	var rustle: float = Synth.noise(floorf(t * 1400.0) / 1400.0) * 0.45
+	return (rustle + Synth.sine(t * 110.0) * 0.6) * Synth.pluck(t, 0.012, 34.0)
+
+
+## A short hollow knock.
+static func _wood(t: float) -> float:
+	var knock: float = Synth.triangle(t * 330.0) * 0.6 + Synth.sine(t * 790.0) * 0.3
+	return knock * Synth.pluck(t, 0.002, 42.0)
+
+
+## A bright little "tink" that rings for a moment.
+static func _metal(t: float) -> float:
+	var ring: float = Synth.sine(t * 1720.0) + Synth.sine(t * 2610.0) * 0.6
+	return ring * 0.3 * Synth.pluck(t, 0.001, 13.0)
+
+
+## Notes one after another, each ringing out.
+static func _chime(t: float, notes: Array) -> float:
+	var value: float = 0.0
+	for i: int in notes.size():
+		var since: float = t - i * 0.09
+		if since >= 0.0:
+			var note: float = notes[i]
+			var tone: float = Synth.sine(since * Synth.midi_hz(note))
+			value += tone * Synth.pluck(since, 0.005, 7.0) * 0.28
+	return value

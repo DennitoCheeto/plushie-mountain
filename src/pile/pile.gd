@@ -3,6 +3,11 @@ extends Node2D
 ## The mountain of things, its walls and floor. Later children are drawn on top.
 
 signal settled
+## A thing lost speed suddenly: it landed or hit something. `strength` is 0..1.
+signal bumped(stuff: ThingKind.Stuff, strength: float)
+
+## Losing this much speed (pixels per second) within one step counts as a bump.
+const BUMP_DROP: float = 120.0
 
 ## The space things live in.
 const AREA: Rect2 = Rect2(440, 0, 1470, 1050)
@@ -116,12 +121,25 @@ func calm_share() -> float:
 
 func _physics_process(delta: float) -> void:
 	_keep_inside()
+	_notice_bumps()
 	if is_settled or _things.get_child_count() == 0:
 		return
 	_age += delta
 	if _age >= MAX_SETTLE or (_age >= MIN_SETTLE and calm_share() >= CALM_SHARE):
 		is_settled = true
 		settled.emit()
+
+
+func _notice_bumps() -> void:
+	for child: Node in _things.get_children():
+		var thing: Thing = child as Thing
+		if thing.sleeping:
+			thing.last_speed = 0.0
+			continue
+		var speed: float = thing.linear_velocity.length()
+		if thing.last_speed - speed > BUMP_DROP:
+			bumped.emit(thing.kind.stuff, (thing.last_speed - speed) / (BUMP_DROP * 5.0))
+		thing.last_speed = speed
 
 
 ## Safety net: anything that got past a wall comes back in from the top.
