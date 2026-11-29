@@ -119,6 +119,18 @@ func moving_count() -> int:
 	return _goals.size()
 
 
+## A thing of the mountain falling at least `min_speed` fast onto `at` (its middle above, within
+## `reach`), that has not had its try at bonking yet; or null.
+func falling_at(at: Vector2, reach: float, min_speed: float) -> MeshInstance2D:
+	for id: int in _goals:
+		var node: MeshInstance2D = _sprites[id]
+		if _speeds[id] < min_speed or node.has_meta(Bonks.SPENT):
+			continue
+		if node.position.y <= at.y and node.position.distance_to(at) <= reach:
+			return node
+	return null
+
+
 ## The drawing of a thing, or null when it was never in view.
 func sprite(id: int) -> MeshInstance2D:
 	return _sprites.get(id)
