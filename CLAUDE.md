@@ -31,6 +31,9 @@ owner in the chat what was merged.
 - End **every** reply with a clearly marked section **"👉 Your task now"**: concrete numbered steps (exact clicks,
   expected result, what to report back). If nothing is needed, say so.
 - Code, comments, commit messages, issues, PRs and docs in the repo are in **English**.
+- **Keep chats short.** After a finished step (a merged ticket or two, an approved spec, a playtest), update
+  `docs/status.md` and the notes, then tell the product owner to start a new chat and give them the one line
+  to paste.
 
 ## This repository is public
 
