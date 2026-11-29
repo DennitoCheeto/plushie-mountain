@@ -74,9 +74,12 @@ func test_the_percentage_matches_what_was_removed() -> void:
 		await wait_physics_frames(_pull_frames())
 		_release(at)
 		assert_gt(_grid.removed_count, i)
-		var total: int = Main.RULES.total_things
-		var expected: String = "Mountain removed: " + Percent.text(_grid.removed_count, total)
-		assert_eq(_main.percent_label.text, expected)
+	# It counts once the hauler has brought it all home.
+	var removed: int = _grid.removed_count
+	var all_home: Callable = func() -> bool: return _main.stock.arrived == removed
+	assert_true(await wait_until(all_home, 20.0), "not everything came home")
+	var share: String = Percent.text(removed, Main.RULES.total_things)
+	assert_eq(_main.percent_label.text, "Mountain removed: " + share)
 
 
 func test_the_mountain_runs_off_the_screen_and_only_the_visible_part_is_drawn() -> void:

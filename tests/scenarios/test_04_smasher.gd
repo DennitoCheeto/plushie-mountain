@@ -1,5 +1,5 @@
 extends GutTest
-## Spec 03: a teal smasher walks up and knocks things loose by itself, they fly off and vanish, and
+## Spec 03: a teal smasher walks up and knocks things loose by itself, they fly off and land, and
 ## your own hits flash too. Nobody touches the mouse unless a test says so.
 
 var _main: Main
@@ -17,8 +17,6 @@ func test_the_smasher_knocks_the_first_thing_loose_within_two_seconds() -> void:
 	var before: int = _grid.count()
 	assert_true(await wait_until(_something_removed, 2.0), "nothing knocked loose")
 	assert_eq(_grid.count(), before - _grid.removed_count)
-	var expected: String = Percent.text(_grid.removed_count, Main.RULES.total_things)
-	assert_eq(_main.percent_label.text, "Mountain removed: " + expected)
 
 
 func test_it_keeps_going_on_its_own() -> void:
@@ -35,15 +33,16 @@ func test_it_walks_up_to_the_mountain() -> void:
 	assert_lt(_main.smasher.position.x, _main.smasher.stand_x() + 1.0)
 
 
-func test_a_hit_sparks_and_the_loose_things_fly_off_and_vanish() -> void:
+func test_a_hit_sparks_and_the_loose_things_fly_off_and_land() -> void:
 	assert_true(await wait_until(_something_removed, 2.0))
 	assert_gt(_main.debris.count(), 0)
 	assert_gt(_main.effects.sparks.size(), 0)
 	assert_gt(_main.effects.rings.size(), 0)
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
-	var gone: Callable = func() -> bool:
-		return _main.debris.count() == 0 and _main.debris.get_child_count() == 0
-	assert_true(await wait_until(gone, 4.0), "things stayed lying around")
+	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
+	var landed: Callable = func() -> bool: return _main.debris.lying_count() == _main.debris.count()
+	assert_true(await wait_until(landed, 4.0), "things never came to rest")
+	assert_gt(_main.debris.lying_count(), 0)
 
 
 func test_your_own_hits_flash_too() -> void:

@@ -1,14 +1,15 @@
 class_name Main
 extends Node2D
-## A massive mountain of lost things at night. You knock things loose by hand, a glowing gremlin
-## smashes along, and what rested on them falls.
+## A massive mountain of lost things at night. You knock things loose by hand, glowing gremlins
+## smash along and carry it all home, and what rested on a removed thing falls.
 
 const TITLE: String = "Lost & Found Mountain"
 const RULES: MountainRules = preload("res://data/mountain_rules.tres")
 const SCREEN: Vector2 = Vector2(1920, 1080)
 const CREW: CrewRules = preload("res://data/crew_rules.tres")
-## Where the first smasher starts, and how far below the ground line it walks.
-const SMASHER_AT: float = 260.0
+## Where the first two gremlins start, and how far below the ground line they walk.
+const SMASHER_AT: float = 300.0
+const HAULER_AT: float = 220.0
 const GREMLIN_DEPTH: float = 12.0
 const MAX_SHAKE: float = 9.0
 const SHAKE_FADE: float = 30.0
@@ -24,6 +25,8 @@ var mountain: Mountain
 var hands: Hands
 var sounds: Sounds
 var smasher: Smasher
+var hauler: Hauler
+var stock: Stock = Stock.new()
 var effects: Effects
 var debris: Debris
 var bonks: Bonks
@@ -31,6 +34,7 @@ var bonks: Bonks
 var world: Node2D = Node2D.new()
 var title_label: Label
 var percent_label: Label
+var buttons_label: Label
 var note_label: Label
 var fps_label: Label
 
@@ -50,14 +54,23 @@ func _ready() -> void:
 	world.add_child(mountain)
 	_face_light = Glow.light(Color(Smasher.TEAL, 0.0), Vector2(620, 620))
 	world.add_child(_face_light)
-	debris = Debris.new(RULES.ground_y)
+	var home: Home = Home.new()
+	home.position = Vector2(CREW.home_x, RULES.ground_y)
+	world.add_child(home)
+	debris = Debris.new(RULES.ground_y, CREW.home_x + 90.0)
 	world.add_child(debris)
 	smasher = Smasher.new(mountain, CREW)
 	smasher.floor_y = RULES.ground_y + GREMLIN_DEPTH
 	smasher.position = Vector2(SMASHER_AT, smasher.floor_y)
 	world.add_child(smasher)
+	hauler = Hauler.new(debris, CREW)
+	hauler.floor_y = RULES.ground_y + GREMLIN_DEPTH
+	hauler.position = Vector2(HAULER_AT, hauler.floor_y)
+	hauler.delivered.connect(_on_delivered)
+	world.add_child(hauler)
 	bonks = Bonks.new(mountain, debris, CREW)
 	bonks.gremlins.append(smasher)
+	bonks.gremlins.append(hauler)
 	bonks.bonked.connect(_on_bonked)
 	add_child(bonks)
 	hands = Hands.new(mountain)
@@ -78,12 +91,15 @@ func _ready() -> void:
 	percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	percent_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	percent_label.add_theme_stylebox_override("normal", _panel())
-	_label(HELP, Vector2(24, 1010), 19)
+	buttons_label = _label("", Vector2(1270, 92), 34)
+	buttons_label.custom_minimum_size = Vector2(630, 0)
+	buttons_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label(HELP, Vector2(30, 76), 19)
 	note_label = _label("", Vector2.ZERO, 30)
 	note_label.visible = false
-	fps_label = _label("", Vector2(30, 70), 24)
+	fps_label = _label("", Vector2(30, 140), 24)
 	fps_label.visible = false
-	_show_percent()
+	_show_counts()
 
 
 func _process(delta: float) -> void:
@@ -132,8 +148,14 @@ func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 ## A thing came loose, by hand or by gremlin.
 func _on_loose(kind: ThingKind, flyer: MeshInstance2D) -> void:
 	sounds.bump(kind.stuff, 1.0)
-	_show_percent()
 	debris.throw(flyer)
+
+
+## Only what arrives home counts.
+func _on_delivered(things: int) -> void:
+	stock.deliver(things, CREW.buttons_per_thing)
+	effects.impact(Vector2(CREW.home_x, RULES.ground_y - 50.0), Home.WARM, 40.0)
+	_show_counts()
 
 
 func _on_hit(at: Vector2) -> void:
@@ -154,9 +176,10 @@ func _on_buried(at: Vector2) -> void:
 	_note_left = NOTE_SECONDS
 
 
-func _show_percent() -> void:
-	var share: String = Percent.text(mountain.grid.removed_count, RULES.total_things)
+func _show_counts() -> void:
+	var share: String = Percent.text(stock.arrived, RULES.total_things)
 	percent_label.text = "Mountain removed: " + share
+	buttons_label.text = "Buttons: %d" % stock.buttons
 
 
 func _toggle_fullscreen() -> void:

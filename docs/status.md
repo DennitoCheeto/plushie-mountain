@@ -8,19 +8,22 @@ _Last updated: 2026-11-29_
 
 - **Approved and merged:** vision revision 3 (a gremlin army, things fall) and
   [spec 03, the gremlin crew](specs/03-the-gremlin-crew.md).
-- M0 (factory) and M1 (digging toy) are done. Spec 02 is replaced; its issues #14-#17 are closed.
-- #23 falling things: playtested, looks good (may need another look with more gremlins).
-- #24 night look and teal smasher: playtested, **liked**.
-- **#25 built:** falling things bonk the gremlin ([how it works](notes/crew.md)), about one bonk every
-  12 s. **Waiting for a short playtest:** funny or annoying?
+- M0 (factory) and M1 (digging toy) are done.
+- #23 falling things: looks good (may need another look with more gremlins).
+- #24 night look and teal smasher: **liked**. #25 bonks: **funny**, they stay.
+- **#27 built:** an orange hauler carries loose things home; only what arrives counts and pays buttons
+  ([how it works](notes/crew.md)). **Waiting for a short playtest.** Buttons cannot be spent yet.
 
 ## Next step
 
-1. The product owner says **"it all comes down to the upgrades"**. Offered: do step 3 (#27 haulers and
-   buttons, #28 hiring and upgrades) before #26 recorded sounds. Follow their answer.
-2. Then step 4 (#29 catapult, #30 heavy things, #31 clock).
+1. **Upgrades first:** #28 (hiring, helmets, tools, carts, your own fist), then #26 recorded sounds.
+2. The PO wants **wilder upgrade ideas**: several were offered in chat (2026-11-29, listed below). What they
+   pick goes into a spec PR for their approval; nothing wild is approved yet.
+3. Then step 4 (#29 catapult, #30 heavy things, #31 clock).
 
-- No hauler yet (#27): loose things fly off and fade, and the percentage counts on removal.
+Offered wild ideas: (A) giant mallet gremlin, (B) bomb gremlins, (C) magnet balloon, (D) conveyor belt home,
+(E) wrecking ball made of a gremlin, (F) moon pull, (G) golden things, (H) gremlin tower.
+
 - Unused so far: `TreasureBook`, `Sparkle`, `Sounds.FOUND` / `DONE`. Nothing is saved yet (not in spec 03).
 
 ## Open points

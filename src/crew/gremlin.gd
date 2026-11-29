@@ -47,6 +47,7 @@ var _grace_seconds: float = 0.0
 var _grace_left: float = 0.0
 var _stars: Node2D
 var _time: float = 0.0
+var _steps: float = 0.0
 var _blink: float = 1.0
 var _halo: Sprite2D
 var _pool: Sprite2D
@@ -137,6 +138,7 @@ func bonk(daze_seconds: float, grace_seconds: float) -> void:
 	tool_target = 1.4
 	flash = 0.8
 	kick(-8.0)
+	_was_bonked()
 
 
 ## A push on the jelly: positive stretches, negative flattens.
@@ -158,6 +160,25 @@ func _draw_tool_shape(_on: Node2D) -> void:
 ## The job starts over after a bonk.
 func _got_up() -> void:
 	pass
+
+
+## What the job does the moment it is hit.
+func _was_bonked() -> void:
+	pass
+
+
+## Hops along the ground towards `x`. True once it is there.
+func _step_towards(x: float, speed: float, delta: float) -> bool:
+	if absf(position.x - x) <= 2.0:
+		return true
+	position.x = move_toward(position.x, x, speed * delta)
+	var before: float = sin(_steps)
+	_steps += delta * 11.0
+	hop = absf(sin(_steps)) * 16.0
+	if signf(before) != signf(sin(_steps)):
+		kick(-1.3)
+		wobble = 0.35
+	return false
 
 
 func _fly(delta: float) -> void:

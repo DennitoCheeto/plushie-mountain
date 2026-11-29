@@ -6,6 +6,10 @@
 script = ExtResource("1")
 walk_speed = 200.0
 stand_off = 120.0
+home_x = 90.0
+carry = 3
+pickup_reach = 60.0
+buttons_per_thing = 1
 windup_seconds = 0.42
 leap_seconds = 0.3
 back_seconds = 0.42

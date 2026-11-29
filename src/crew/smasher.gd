@@ -21,7 +21,6 @@ var state: State = State.WALK
 var target: Vector2i = Mountain.NONE
 
 var _clock: float = 0.0
-var _steps: float = 0.0
 var _from: Vector2
 var _to: Vector2
 
@@ -79,16 +78,8 @@ func _got_up() -> void:
 func _walk(delta: float) -> void:
 	mood = Mood.HAPPY
 	tool_target = TOOL_AT_EASE
-	var stop: float = stand_x()
 	position.y = move_toward(position.y, floor_y, 600.0 * delta)
-	if absf(position.x - stop) > 2.0:
-		position.x = move_toward(position.x, stop, rules.walk_speed * delta)
-		var before: float = sin(_steps)
-		_steps += delta * 11.0
-		hop = absf(sin(_steps)) * 16.0
-		if signf(before) != signf(sin(_steps)):
-			kick(-1.3)
-			wobble = 0.35
+	if not _step_towards(stand_x(), rules.walk_speed, delta):
 		return
 	target = cell_in_row(mountain.grid, randi() % rules.reach_rows)
 	if target == Mountain.NONE:
