@@ -1,6 +1,6 @@
 # 02 — The first bite
 
-Status: **DRAFT** (spec PR, waiting for the product owner).
+Status: **REPLACED** by [spec 03, the gremlin crew](03-the-gremlin-crew.md). Only its mountain (#13) was built.
 Milestone: **M2**. Based on vision revision 2. Replaces the digging toy of spec 01.
 
 ## 1. Goal
