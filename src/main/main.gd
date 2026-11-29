@@ -4,8 +4,11 @@ extends Node2D
 
 const TITLE: String = "Lost & Found Mountain"
 const RULES: PileRules = preload("res://data/pile_rules.tres")
+const TOOL_RULES: ToolRules = preload("res://data/tool_rules.tres")
 
 var pile: Pile
+var digger: Digger
+var tool_bar: ToolBar
 var title_label: Label
 var help_label: Label
 var fps_label: Label
@@ -19,10 +22,19 @@ func _ready() -> void:
 	add_child(Backdrop.new())
 	pile = Pile.new(RULES)
 	add_child(pile)
+	digger = Digger.new(pile, TOOL_RULES)
+	add_child(digger)
 	add_child(_ui)
 	title_label = _label(TITLE, Vector2(30, 20), 34)
+	tool_bar = ToolBar.new()
+	tool_bar.position = Vector2(800, 24)
+	tool_bar.picked.connect(digger.select)
+	digger.tool_changed.connect(tool_bar.show_active)
+	_ui.add_child(tool_bar)
 	help_label = _label(
-		"R  new pile\nF11  fullscreen\nF3  speed readout\nEsc  quit", Vector2(30, 930), 22
+		"Hold left mouse to dig\n1-4  tools\nR  new pile\nF11  fullscreen\nF3  speed\nEsc  quit",
+		Vector2(30, 880),
+		22
 	)
 	fps_label = _label("", Vector2(1780, 20), 24)
 	fps_label.visible = false
@@ -30,6 +42,7 @@ func _ready() -> void:
 
 
 func new_pile() -> void:
+	digger.release()
 	pile.build(fixed_seed if fixed_seed >= 0 else randi())
 
 
@@ -39,12 +52,25 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click != null and click.button_index == MOUSE_BUTTON_LEFT:
+		if click.pressed:
+			digger.press(click.position)
+		else:
+			digger.release()
+		return
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion != null:
+		digger.move(motion.position)
+		return
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
 	match key.keycode:
 		KEY_ESCAPE:
 			get_tree().quit()
+		KEY_1, KEY_2, KEY_3, KEY_4:
+			digger.select(key.keycode - KEY_1 as Digger.Tool)
 		KEY_R:
 			new_pile()
 		KEY_F3:
