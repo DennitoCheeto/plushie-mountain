@@ -26,7 +26,9 @@ glowing squishy gremlins that light their surroundings.*
 
 ## 3. What the player experiences
 
-1. You start at the foot of the mountain with **one gremlin**. Top corner: **"Mountain removed: 0.000000%"**.
+1. You start at the foot of the mountain with **two gremlins: one smasher and one hauler**. Top corner:
+   **"Mountain removed: 0.000000%"**. It goes up when a thing **arrives home**, so 100% means nothing is left
+   lying around.
 2. **Hold the left mouse button** on a thing to knock it loose yourself.
 3. **Things fall:** what was above drops into the gap, and steep sides tumble towards you. A well chosen hit at
    the bottom can set off a small avalanche. There are no more holes or tunnels.
@@ -58,7 +60,7 @@ it never becomes noise. No music yet.
 
 ## 5. Numbers
 
-All in data files, tuned in the playtest. Starting point: first thing removed within 2 seconds, second gremlin
+All in data files, tuned in the playtest. Starting point: first thing knocked loose within 2 seconds, first hire
 within 30 seconds, something new to buy every 1-2 minutes, catapult after about 10 minutes.
 
 At most **40 gremlins** on screen in this spec (the test scene stayed readable up to about 30, and slowed down
@@ -66,10 +68,12 @@ beyond that).
 
 ## 6. Acceptance criteria
 
-- [ ] Removing a thing makes the things above it fall, a too steep side slides, and afterwards nothing floats
-- [ ] No thing is lost or doubled by falling, and the percentage only counts removed things and only goes up
+- [ ] Knocking a thing loose makes the things above it fall, a too steep side slides, and afterwards nothing floats
+- [ ] No thing is lost or doubled by falling, and the percentage only counts things that arrived home and only
+      goes up
+- [ ] The game starts with one smasher and one hauler, so the first buttons arrive without buying anything
 - [ ] Holding the mouse knocks things loose, including what falls under the pointer next
-- [ ] A hired smasher removes things by itself
+- [ ] A smasher knocks things loose by itself
 - [ ] Haulers carry loose things home, and only arrived things give buttons
 - [ ] A falling thing can bonk a gremlin, who gets up again; a helmet makes this rarer and shorter
 - [ ] Every purchase can be bought when affordable and visibly changes the game
@@ -85,7 +89,7 @@ beyond that).
 Each step ends with a short playtest.
 
 1. Falling things, with a speed check first (moving many things at once is the technical risk).
-2. The look: gremlins and mountain, one smasher and your own hits, with sound.
+2. The look: gremlins and mountain, one smasher and your own hits, with sound (hauling follows in step 3).
 3. The army: haulers, buttons, hiring, helmets, tools.
 4. The catapult, heavy things and the grandfather clock.
 
