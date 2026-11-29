@@ -1,6 +1,6 @@
 # 00 — Product vision: Lost & Found Mountain (working title)
 
-Status: **REVISION 2, waiting for the product owner** (spec PR). Revision 1 was approved on 2026-11-29; the M1
+Status: **REVISION 3, waiting for the product owner** (spec PR): things fall, see [spec 03](03-removing-feels-great.md). The M1
 playtest showed that moving things around isn't the fun part. Removing them is.
 Based on: [`docs/research/01-incremental-market-research.md`](../research/01-incremental-market-research.md)
 
@@ -82,9 +82,9 @@ small chubby seal).
 
 - **2D, side view:** you eat into the mountain from the side, the village is next to it.
 - **Art drawn in code**, nothing bought. Soft felt look, to be confirmed by the product owner.
-- Every material has its own soft sound.
+- Every material has its own soft sound (recorded CC0 sounds or made in code).
 - **Godot 4.7.2, GDScript with static typing**, Windows build. Same factory as Stuffed.
-- The mountain is solid: things stay in place until you remove them. A far-away part is drawn and counted in
+- Things fall: remove one and what rested on it tumbles into the gap. A far-away part is drawn and counted in
   larger chunks, so the mountain can be enormous.
 
 ## 10. Not in the first version
