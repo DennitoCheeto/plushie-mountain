@@ -47,7 +47,8 @@ func release() -> void:
 	_drop()
 
 
-func _physics_process(delta: float) -> void:
+## Every drawn frame, so the wobble is smooth on fast screens too.
+func _process(delta: float) -> void:
 	if not holding:
 		return
 	# The pointer may rest while the mountain changes under it.

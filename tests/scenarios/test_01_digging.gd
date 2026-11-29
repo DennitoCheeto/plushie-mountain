@@ -30,11 +30,19 @@ func test_holding_on_a_thing_removes_it_and_leaves_a_hole() -> void:
 	assert_eq(_main.hands.target, Mountain.NONE)
 
 
+func test_a_thing_pops_loose_within_a_quarter_second() -> void:
+	var at: Vector2i = _face(ROW)
+	_press(at)
+	await wait_seconds(0.25)
+	assert_false(_grid.is_solid(at))
+	_release(at)
+
+
 func test_letting_go_early_keeps_the_thing() -> void:
 	var at: Vector2i = _face(ROW)
 	var corners: int = _main.mountain.vertex_count()
 	_press(at)
-	await wait_physics_frames(5)
+	await wait_physics_frames(3)
 	assert_eq(_main.hands.target, at)
 	_release(at)
 	await wait_seconds(HOLD)
