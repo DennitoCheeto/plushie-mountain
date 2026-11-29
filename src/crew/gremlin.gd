@@ -1,15 +1,26 @@
 class_name Gremlin
 extends Node2D
 ## A tiny glowing squishy blob: how it looks, squashes, wobbles and blinks. What it does comes from
-## its job (a subclass that overrides `_act`). Its position is where it touches the ground.
+## its job (a subclass that overrides `_act`). Its position is where it touches the ground. Any
+## gremlin can be bonked: it flies, bounces, sees stars and gets up again.
 
-enum Mood { HAPPY, ANGRY, SHOUT }
+enum Mood { HAPPY, ANGRY, SHOUT, DIZZY }
+## What a bonk is doing to it right now.
+enum Bonk { NONE, FLYING, DAZED }
 
 const BLOB: Shader = preload("res://src/crew/blob.gdshader")
 const SIZE: float = 92.0
 const INK: Color = Color("#14102b")
 ## How far the tool is swung back when nothing is going on, in radians.
 const TOOL_AT_EASE: float = -0.7
+## How high above its feet the middle of the head is.
+const HEAD_HEIGHT: float = 46.0
+## A bonked gremlin is thrown with this speed, and pulled down this fast.
+const THROWN: Vector2 = Vector2(-230.0, -620.0)
+const FALL: float = 2000.0
+## It stops bouncing below this landing speed, and never flies further left than this.
+const BOUNCE_MIN: float = 240.0
+const LEFT_EDGE: float = 50.0
 
 ## The colour shows the job.
 var tint: Color
@@ -25,7 +36,16 @@ var flash: float = 0.0
 var hop: float = 0.0
 var tool_angle: float = TOOL_AT_EASE
 var tool_target: float = TOOL_AT_EASE
+var bonk_state: Bonk = Bonk.NONE
+## How far the body is turned, in radians.
+var tumble: float = 0.0
 
+var _thrown: Vector2
+var _spin: float = 0.0
+var _daze_left: float = 0.0
+var _grace_seconds: float = 0.0
+var _grace_left: float = 0.0
+var _stars: Node2D
 var _time: float = 0.0
 var _blink: float = 1.0
 var _halo: Sprite2D
@@ -66,6 +86,10 @@ func _ready() -> void:
 	_tool.position = Vector2(33, -17)
 	_tool.draw.connect(_draw_tool)
 	_rig.add_child(_tool)
+	_stars = Node2D.new()
+	_stars.visible = false
+	_stars.draw.connect(_draw_stars)
+	add_child(_stars)
 
 
 func _process(delta: float) -> void:
@@ -73,8 +97,46 @@ func _process(delta: float) -> void:
 	_blink -= delta
 	if _blink < -randf_range(1.5, 5.0):
 		_blink = 0.12
-	_act(delta)
+	match bonk_state:
+		Bonk.NONE:
+			_grace_left = maxf(0.0, _grace_left - delta)
+			_act(delta)
+		Bonk.FLYING:
+			_fly(delta)
+		Bonk.DAZED:
+			_see_stars(delta)
 	_animate(delta)
+
+
+## The middle of its head, in the world.
+func head() -> Vector2:
+	return position + Vector2(0, -HEAD_HEIGHT - hop)
+
+
+func is_bonked() -> bool:
+	return bonk_state != Bonk.NONE
+
+
+func can_be_bonked() -> bool:
+	return bonk_state == Bonk.NONE and _grace_left <= 0.0
+
+
+## Something landed on its head: it flies, bounces, lies seeing stars for `daze_seconds` and gets up.
+## For `grace_seconds` after that nothing can bonk it again.
+func bonk(daze_seconds: float, grace_seconds: float) -> void:
+	if not can_be_bonked():
+		return
+	bonk_state = Bonk.FLYING
+	_daze_left = daze_seconds
+	_grace_seconds = grace_seconds
+	_thrown = THROWN * Vector2(randf_range(0.8, 1.25), randf_range(0.85, 1.15))
+	_spin = -randf_range(9.0, 13.0)
+	mood = Mood.DIZZY
+	hop = 0.0
+	squash_held = false
+	tool_target = 1.4
+	flash = 0.8
+	kick(-8.0)
 
 
 ## A push on the jelly: positive stretches, negative flattens.
@@ -93,6 +155,59 @@ func _draw_tool_shape(_on: Node2D) -> void:
 	pass
 
 
+## The job starts over after a bonk.
+func _got_up() -> void:
+	pass
+
+
+func _fly(delta: float) -> void:
+	_thrown.y += FALL * delta
+	position += _thrown * delta
+	position.x = maxf(position.x, LEFT_EDGE)
+	tumble += _spin * delta
+	if position.y < floor_y or _thrown.y <= 0.0:
+		return
+	position.y = floor_y
+	kick(-6.0)
+	if _thrown.y > BOUNCE_MIN:
+		_thrown = Vector2(_thrown.x * 0.5, -_thrown.y * 0.45)
+		_spin *= 0.6
+		return
+	bonk_state = Bonk.DAZED
+	tumble = wrapf(tumble, -PI, PI)
+	_stars.visible = true
+
+
+func _see_stars(delta: float) -> void:
+	tumble = lerp_angle(tumble, -0.3, minf(1.0, delta * 12.0))
+	squash = -0.22
+	squash_speed = 0.0
+	_stars.queue_redraw()
+	_daze_left -= delta
+	if _daze_left > 0.0:
+		return
+	bonk_state = Bonk.NONE
+	_grace_left = _grace_seconds
+	_stars.visible = false
+	tumble = 0.0
+	mood = Mood.HAPPY
+	tool_target = TOOL_AT_EASE
+	kick(7.0)
+	_got_up()
+
+
+## Little stars circling above the head.
+func _draw_stars() -> void:
+	for i: int in 3:
+		var angle: float = _time * 5.0 + i * TAU / 3.0
+		var at: Vector2 = Vector2(cos(angle) * 38.0, -82.0 + sin(angle) * 11.0)
+		var points: PackedVector2Array = []
+		for corner: int in 10:
+			var radius: float = 11.0 if corner % 2 == 0 else 4.5
+			points.append(at + Vector2.from_angle(corner * TAU / 10.0 + _time * 3.0) * radius)
+		_stars.draw_colored_polygon(points, Color("#ffd977"))
+
+
 func _animate(delta: float) -> void:
 	if not squash_held:
 		# A slow frame must not make the spring fly apart.
@@ -104,7 +219,10 @@ func _animate(delta: float) -> void:
 	tool_angle = lerp_angle(tool_angle, tool_target, minf(1.0, delta * 14.0))
 	var stretch: float = squash + 0.025 * sin(_time * 3.2)
 	_rig.scale = Vector2(1.0 / (1.0 + stretch * 0.85), 1.0 + stretch)
-	_rig.position = Vector2(0, -hop)
+	# A tumbling body turns around its middle, not around its feet.
+	var middle: Vector2 = Vector2(0, -HEAD_HEIGHT * 0.75)
+	_rig.rotation = tumble
+	_rig.position = middle - middle.rotated(tumble) + Vector2(0, -hop)
 	_tool.rotation = tool_angle
 	_skin.set_shader_parameter("wobble", wobble)
 	_skin.set_shader_parameter("flash", flash)
@@ -124,7 +242,12 @@ func _animate(delta: float) -> void:
 func _draw_face() -> void:
 	for side: float in [-1.0, 1.0]:
 		var at: Vector2 = Vector2(9.0 + side * 13.0, -38.0)
-		if _blink > 0.0:
+		if mood == Mood.DIZZY:
+			# Crossed-out eyes.
+			for slant: float in [-1.0, 1.0]:
+				var arm: Vector2 = Vector2(7, 7 * slant)
+				_face.draw_line(at - arm, at + arm, INK, 4.0, true)
+		elif _blink > 0.0:
 			_face.draw_arc(at + Vector2(0, -2), 7, 0.25, PI - 0.25, 10, INK, 3.5, true)
 		else:
 			_oval(_face, at, 9.5, 11.0, INK)
@@ -136,7 +259,7 @@ func _draw_face() -> void:
 				_face.draw_line(brow_from, at + Vector2(9, -13 + side * 4), INK, 4.0, true)
 		_oval(_face, Vector2(9.0 + side * 25.0, -25), 6, 3.5, Color(1.0, 0.45, 0.7, 0.55))
 	var mouth: Vector2 = Vector2(10, -23)
-	if mood == Mood.SHOUT:
+	if mood == Mood.SHOUT or mood == Mood.DIZZY:
 		_oval(_face, mouth + Vector2(0, 2), 6, 7, INK)
 		_oval(_face, mouth + Vector2(0, 5), 3.5, 2.5, Color("#ff7fa6"))
 	else:

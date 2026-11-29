@@ -16,3 +16,13 @@ extends Resource
 @export var things_per_hit: int = 2
 ## It aims at one of this many rows above the ground.
 @export var reach_rows: int = 6
+
+@export_group("Bonks")
+## Chance that a thing coming down on a head bonks it.
+@export var bonk_chance: float = 0.45
+## A thing must come down at least this fast to hurt, in pixels per second.
+@export var bonk_fall_speed: float = 120.0
+## How long a bonked gremlin sees stars after it has landed.
+@export var daze_seconds: float = 1.6
+## After getting up, it cannot be bonked for this long.
+@export var bonk_grace_seconds: float = 6.0

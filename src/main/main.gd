@@ -26,6 +26,7 @@ var sounds: Sounds
 var smasher: Smasher
 var effects: Effects
 var debris: Debris
+var bonks: Bonks
 ## Everything that shakes on a hit (all but the interface).
 var world: Node2D = Node2D.new()
 var title_label: Label
@@ -55,6 +56,10 @@ func _ready() -> void:
 	smasher.floor_y = RULES.ground_y + GREMLIN_DEPTH
 	smasher.position = Vector2(SMASHER_AT, smasher.floor_y)
 	world.add_child(smasher)
+	bonks = Bonks.new(mountain, debris, CREW)
+	bonks.gremlins.append(smasher)
+	bonks.bonked.connect(_on_bonked)
+	add_child(bonks)
 	hands = Hands.new(mountain)
 	world.add_child(hands)
 	effects = Effects.new()
@@ -135,6 +140,11 @@ func _on_hit(at: Vector2) -> void:
 	effects.impact(at, smasher.tint, 70.0)
 	_shake = minf(MAX_SHAKE, _shake + 3.5)
 	_heat = minf(1.0, _heat + 0.4)
+
+
+func _on_bonked(gremlin: Gremlin, at: Vector2) -> void:
+	effects.impact(at, gremlin.tint, 56.0)
+	_shake = minf(MAX_SHAKE, _shake + 3.0)
 
 
 func _on_buried(at: Vector2) -> void:

@@ -71,6 +71,11 @@ func _act(delta: float) -> void:
 				_enter(State.WALK)
 
 
+## A bonk interrupts whatever it was doing, so it walks up again.
+func _got_up() -> void:
+	_enter(State.WALK)
+
+
 func _walk(delta: float) -> void:
 	mood = Mood.HAPPY
 	tool_target = TOOL_AT_EASE
