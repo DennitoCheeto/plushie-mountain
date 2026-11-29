@@ -75,3 +75,20 @@ func test_a_bonked_hauler_drops_its_load_and_nothing_is_lost() -> void:
 	assert_true(await wait_until(all_home, 30.0), "something stayed behind")
 	assert_eq(_main.debris.count(), 0)
 	assert_eq(_main.debris.get_child_count(), 0)
+
+
+func test_a_big_pile_draws_only_its_top_and_nothing_hidden_is_lost() -> void:
+	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
+	_hauler.process_mode = Node.PROCESS_MODE_DISABLED
+	for i: int in 60:
+		var piece: MeshInstance2D = _main.mountain.copy_of(Vector2i(0, 0))
+		piece.position = Vector2(600, 700)
+		_main.debris.throw(piece)
+	var all_down: Callable = func() -> bool: return _main.debris.lying_count() == 60
+	assert_true(await wait_until(all_down, 6.0), "not everything came to rest")
+	var drawn: Callable = func(node: Node) -> bool: return (node as CanvasItem).visible
+	var shown: int = _main.debris.get_children().filter(drawn).size()
+	assert_lt(shown, 60, "a deep pile should not draw every thing")
+	_hauler.process_mode = Node.PROCESS_MODE_INHERIT
+	var gone: Callable = func() -> bool: return _main.stock.arrived == 60
+	assert_true(await wait_until(gone, 60.0), "hidden things were never fetched")

@@ -5,7 +5,7 @@ extends Node2D
 const SCREEN: Vector2 = Vector2(1920, 1080)
 ## Painted past the screen edges, so that a screen shake shows no gap.
 const BLEED: float = 20.0
-const MOON: Vector2 = Vector2(390, 250)
+const MOON: Vector2 = Vector2(590, 170)
 const STARS: int = 130
 const SKY_TOP: Color = Color("#0b0a1d")
 const SKY_LOW: Color = Color("#2a1c4a")
