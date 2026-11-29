@@ -20,6 +20,7 @@ var board: QuestBoard
 var quest: Quest
 var treasures: Array[Thing] = []
 var done_panel: Control
+var sounds: Sounds
 var title_label: Label
 var help_label: Label
 var fps_label: Label
@@ -38,6 +39,10 @@ func _ready() -> void:
 	add_child(pile)
 	digger = Digger.new(pile, TOOL_RULES)
 	add_child(digger)
+	sounds = Sounds.new()
+	add_child(sounds)
+	pile.bumped.connect(sounds.bump)
+	digger.touched.connect(sounds.bump.bind(0.6))
 	add_child(_ui)
 	board = QuestBoard.new()
 	_ui.add_child(board)
@@ -83,7 +88,9 @@ func try_collect(point: Vector2) -> bool:
 	_fly(kind, from, board.celebrate(kind.id))
 	_effects.add_child(Sparkle.confetti(from))
 	thing_found.emit(kind.id)
+	sounds.cheer(Sounds.FOUND)
 	if quest.is_complete():
+		sounds.cheer(Sounds.DONE)
 		board.finish()
 		done_panel.visible = true
 	return true
