@@ -37,8 +37,9 @@ Offered wild ideas: (A) giant mallet gremlin, (B) bomb gremlins, (C) magnet ball
 ## PO direction
 
 - **The upgrades are what matters most.**
-- After 2-3 hours it should **go insane**: cranes, assembly lines, big machines (hauler playtest,
-  2026-11-29). Fits idea (D); a future spec, not approved yet.
+- After 2-3 hours it should **go insane**: one **BIG massive machine** you build and keep making crazier
+  (assembly lines, cranes). Hauling grows: by hand, then cars, then planes (2026-11-29). A future spec,
+  not approved yet; #28's carts are the first step on that road.
 - It must be what people love; make removing feel cool. Money doesn't matter.
 - Explain in plain language. The PO likes being offered several ideas.
 - **Start new chats often to save context.**
