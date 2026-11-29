@@ -10,8 +10,8 @@
 - The night look of the mountain is in `felt.gdshader` (`night`, `fade`), so it covers the mountain, the held
   thing and debris at once. `Backdrop` is the sky; `Glow` makes the additive lights; `Effects` the sparks.
 - Screen shake moves `Main.world`; the interface stays still.
-- Not done yet for a big crew: dimming the glow so that many gremlins don't burn to white (the test scene
-  scaled it by `sqrt(9 / count)`), needed with hiring (#28).
+- A big crew is dimmed together: `Main` sets each gremlin's `brightness` to `min(1, sqrt(9 / count))`.
+  Each hit shakes the screen by `3.5 / sqrt(smashers)`, so twenty smashers don't shake it non-stop.
 - Measured on the product owner's PC with one smasher and the mouse held: 313 fps, worst frame 6 ms.
 
 ## Bonks
@@ -20,9 +20,9 @@
   (`Debris.falling_at`) and things falling inside the mountain (`Mountain.falling_at`). Each thing gets one
   try (a meta flag on its drawing), so the chance does not depend on the frame rate.
 - The flight, stars and getting up live in `Gremlin`, so haulers get them for free; a job resets itself in
-  `_got_up`. Helmets (#28) should lower `bonk_chance` and `daze_seconds` per gremlin.
+  `_got_up`. Helmets are crew-wide: `Bonks.chance()` and `daze_seconds()` multiply the base numbers by
+  the helmet factors.
 - Measured with one smasher and nobody at the mouse: 26 bonks in 5 minutes (headless, `--fixed-fps 60`).
-- With 40 gremlins both checks run 40 times a frame; measure that during a big avalanche (#28).
 
 ## Hauling
 
@@ -31,6 +31,24 @@
   `Stock` only, never from `MountainGrid.removed_count`.
 - A hauler fetches the thing that has lain longest, fills up to `carry` and walks home (`home_x`). A bonk
   throws its load back into `Debris`.
-- For #28: with several haulers they would all walk to the same oldest thing, so each needs to claim its
-  target. Carts raise `carry` per hauler. Thousands of lying things have not been speed-tested.
+- Each hauler claims the thing it walks to (`Debris.claim`, a meta on the drawing), so a crowd of haulers
+  spreads out. A full or bonked hauler releases its claim; picking a thing up or throwing it clears it.
+- A big pile is cheap: the ground is split into 24 px spots and only the 4 oldest things per spot are drawn;
+  the others are hidden underneath and show again when the top is carried off. Without this, 2000 lying
+  things halved the frame rate (every thing is its own draw call).
 - Measured with one smasher and one hauler, nobody at the mouse, 90 s: 108 things loose, 93 home, 12 bonks.
+
+## The shop (#28)
+
+- `Upgrades` (src/shop) is the pure logic: levels, prices, `buy(item, stock)` and what each level does
+  (`bonk_factor`, `tool_time_factor`, `things_per_hit`, `carry`, `pull_factor`, `fist_radius`). Numbers are in
+  `data/shop_rules.tres`; in each list the first entry is level 1. Base numbers stay in `crew_rules.tres`.
+- Every gremlin holds the same `Upgrades` as `gear` and redraws its helmet, tool or cart itself when the
+  level changes, so hires made later get the current gear for free.
+- `ShopPanel` is one `Button` per purchase (keys 1-6 too); `Main.buy` hires a gremlin at the home door.
+- Spending buttons never touches `Stock.arrived`, so the percentage still only goes up.
+- Tools: level 0 is the little mallet, then big mallet, pickaxe, drill. "Can break heavier things" is #30.
+- The fist punches loose everything reachable within `fist_radius` of the popped thing, nearest first, at
+  most `fist_most`. The ring around the pointer shows that reach.
+- Measured on the product owner's PC, windowed, 40 gremlins with every upgrade, ~17 s: 145 fps (the
+  screen's limit), worst frame 6.9 ms. A pile of 2000 lying things: 133 fps.

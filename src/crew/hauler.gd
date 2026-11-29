@@ -1,7 +1,7 @@
 class_name Hauler
 extends Gremlin
-## An orange gremlin: picks up what lies around, stacks it on its head and carries it home. A bonk
-## makes it drop everything.
+## An orange gremlin: fetches what lies around and carries it home, on its head or, once carts are
+## bought, in a cart it pushes. A bonk makes it drop everything.
 
 ## This many things arrived home.
 signal delivered(things: int)
@@ -13,8 +13,14 @@ const ORANGE: Color = Color("#ffa24a")
 const LOAD_AT: float = 96.0
 const LOAD_STEP: float = 26.0
 const LOAD_SCALE: float = 0.62
+## In a cart things lie in rows of this many, from this spot on.
+const CART_ROW: int = 3
+const CART_LOAD_AT: Vector2 = Vector2(66, -34)
+const CART_STEP: Vector2 = Vector2(18, -17)
 ## Where it waits when nothing lies around, seen from home.
 const WAIT_AT: float = 130.0
+const CART_RED: Color = Color("#e0475b")
+const CART_BLUE: Color = Color("#4a7dff")
 
 var debris: Debris
 var rules: CrewRules
@@ -23,22 +29,36 @@ var state: State = State.IDLE
 ## Holds the drawings of what it carries; it hops along with the body.
 var _load: Node2D = Node2D.new()
 var _carried: Array[MeshInstance2D] = []
+var _cart: Node2D = Node2D.new()
+var _drawn_cart: int = 0
 
 
-func _init(new_debris: Debris, new_rules: CrewRules) -> void:
-	super(ORANGE)
+func _init(new_debris: Debris, new_rules: CrewRules, new_gear: Upgrades) -> void:
+	super(ORANGE, new_gear)
 	debris = new_debris
 	rules = new_rules
 
 
 func _ready() -> void:
 	super()
+	_cart.draw.connect(_draw_cart)
+	add_child(_cart)
 	add_child(_load)
 
 
-## How many things it has on its head.
+## How many things it has on its head or in its cart.
 func carried() -> int:
 	return _carried.size()
+
+
+## How many things fit.
+func capacity() -> int:
+	return gear.carry(rules.carry)
+
+
+## The cart level it pushes right now (0: none).
+func cart_level() -> int:
+	return _drawn_cart
 
 
 func _act(delta: float) -> void:
@@ -46,24 +66,29 @@ func _act(delta: float) -> void:
 	tool_target = TOOL_AT_EASE
 	hop = 0.0
 	position.y = move_toward(position.y, floor_y, 600.0 * delta)
-	var waiting: MeshInstance2D = debris.oldest_lying()
-	if carried() >= rules.carry or (waiting == null and carried() > 0):
-		_go_home(delta)
-	elif waiting != null:
+	var waiting: MeshInstance2D = null
+	if carried() < capacity():
+		waiting = debris.claim(get_instance_id())
+	if waiting != null:
 		_fetch(waiting.position.x, delta)
+	elif carried() > 0:
+		_go_home(delta)
 	else:
 		state = State.IDLE
 		_step_towards(rules.home_x + WAIT_AT, rules.walk_speed, delta)
 	_load.position.y = -hop
+	_cart.position.y = -hop * 0.3
 
 
 func _fetch(at: float, delta: float) -> void:
 	state = State.FETCH
 	if not _step_towards(at, rules.walk_speed, delta):
 		return
-	var room: int = rules.carry - carried()
+	var room: int = capacity() - carried()
 	for node: MeshInstance2D in debris.take(position.x, rules.pickup_reach, room):
 		_carry(node)
+	if carried() >= capacity():
+		debris.release(get_instance_id())
 
 
 func _go_home(delta: float) -> void:
@@ -80,7 +105,13 @@ func _go_home(delta: float) -> void:
 
 func _carry(node: MeshInstance2D) -> void:
 	_load.add_child(node)
-	node.position = Vector2(randf_range(-6.0, 6.0), -LOAD_AT - carried() * LOAD_STEP)
+	var place: int = carried()
+	if _drawn_cart > 0:
+		var row: int = floori(float(place) / CART_ROW)
+		var spot: Vector2 = Vector2(place % CART_ROW, row) * CART_STEP
+		node.position = CART_LOAD_AT + spot + Vector2(randf_range(-3.0, 3.0), 0)
+	else:
+		node.position = Vector2(randf_range(-6.0, 6.0), -LOAD_AT - place * LOAD_STEP)
 	node.scale = Vector2.ONE * LOAD_SCALE
 	_carried.append(node)
 	kick(-3.0)
@@ -88,6 +119,7 @@ func _carry(node: MeshInstance2D) -> void:
 
 ## Everything it carried flies off and lies around again.
 func _was_bonked() -> void:
+	debris.release(get_instance_id())
 	for node: MeshInstance2D in _carried:
 		var at: Vector2 = position + _load.position + node.position
 		_load.remove_child(node)
@@ -97,8 +129,40 @@ func _was_bonked() -> void:
 	state = State.IDLE
 
 
-## A sack.
+func _check_gear() -> void:
+	if gear.level(Upgrades.Item.CART) != _drawn_cart:
+		_drawn_cart = gear.level(Upgrades.Item.CART)
+		_cart.queue_redraw()
+		_redraw_tool()
+		flash = 0.6
+		kick(6.0)
+	# The cart stays upright on the ground while the gremlin tumbles through the air.
+	_cart.visible = bonk_state == Bonk.NONE
+
+
+## A sack, until it pushes a cart.
 func _draw_tool_shape(on: Node2D) -> void:
+	if _drawn_cart > 0:
+		return
 	on.draw_line(Vector2(2, 0), Vector2(20, -10), INK, 5.0, true)
 	_oval(on, Vector2(22, 6), 17, 19, INK)
 	_oval(on, Vector2(22, 6), 14, 16, Color("#d9a36a"))
+
+
+## A little red cart, then a big blue wagon with three wheels.
+func _draw_cart() -> void:
+	if _drawn_cart <= 0:
+		return
+	var big: bool = _drawn_cart >= 2
+	var length: float = 84.0 if big else 62.0
+	var depth: float = 34.0 if big else 26.0
+	var body: Rect2 = Rect2(48, -14 - depth, length, depth)
+	_cart.draw_line(Vector2(30, -20), body.position + Vector2(0, 6), INK, 6.0, true)
+	_cart.draw_rect(body.grow(3.0), INK)
+	_cart.draw_rect(body, CART_BLUE if big else CART_RED)
+	_cart.draw_rect(Rect2(body.position, Vector2(length, 5)), Color(1, 1, 1, 0.35))
+	var wheels: int = 3 if big else 2
+	for i: int in wheels:
+		var x: float = body.position.x + 12.0 + i * (length - 24.0) / (wheels - 1)
+		_cart.draw_circle(Vector2(x, -9), 11.0, INK, true, -1.0, true)
+		_cart.draw_circle(Vector2(x, -9), 5.0, Color("#cfc8ff"), true, -1.0, true)

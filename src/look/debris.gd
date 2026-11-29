@@ -6,6 +6,14 @@ const GRAVITY: float = 1700.0
 ## A thing that would bounce slower than this stays down.
 const REST_BELOW: float = 130.0
 const LYING_SCALE: float = 0.7
+## Set on a drawing while it lies on the ground.
+const LYING: StringName = &"lying"
+## Set on a lying drawing to the id of the hauler that is on its way to it.
+const CLAIMED: StringName = &"claimed_by"
+## The ground is split into spots this wide; only the oldest few things in each spot are drawn, the
+## rest lie hidden underneath. A big pile then costs no more to draw than a small one.
+const SPOT: float = 24.0
+const SHOWN_PER_SPOT: int = 4
 
 
 class Bit:
@@ -24,6 +32,10 @@ var left_edge: float
 var _flying: Array[Bit] = []
 ## In the order they came to rest.
 var _lying: Array[MeshInstance2D] = []
+## Which thing each hauler (by id) is on its way to. Values may have been freed in the meantime.
+var _claims: Dictionary[int, Variant] = {}
+## What lies in each spot, oldest first.
+var _spots: Dictionary[int, Array] = {}
 
 
 func _init(new_ground_y: float, new_left_edge: float) -> void:
@@ -38,6 +50,8 @@ func throw(node: MeshInstance2D) -> void:
 	bit.speed = Vector2(randf_range(-520.0, -110.0), randf_range(-620.0, -150.0))
 	bit.spin = randf_range(-9.0, 9.0)
 	bit.floor_y = ground_y + randf_range(0.0, 30.0)
+	node.remove_meta(LYING)
+	node.remove_meta(CLAIMED)
 	node.scale = Vector2.ONE
 	add_child(node)
 	_flying.append(bit)
@@ -68,8 +82,36 @@ func take(x: float, reach: float, most: int) -> Array[MeshInstance2D]:
 			taken.append(node)
 	for node: MeshInstance2D in taken:
 		_lying.erase(node)
+		_leave_spot(node)
+		node.remove_meta(LYING)
+		node.remove_meta(CLAIMED)
 		remove_child(node)
 	return taken
+
+
+## The thing hauler `who` goes to fetch: the one it already claimed while that still lies here, else
+## the one lying longest that no other hauler has claimed (now claimed for `who`); or null.
+func claim(who: int) -> MeshInstance2D:
+	var mine: Variant = _claims.get(who)
+	if is_instance_valid(mine) and (mine as Node).has_meta(LYING):
+		var node: MeshInstance2D = mine
+		if node.get_meta(CLAIMED, 0) == who:
+			return node
+	release(who)
+	for node: MeshInstance2D in _lying:
+		if not node.has_meta(CLAIMED):
+			node.set_meta(CLAIMED, who)
+			_claims[who] = node
+			return node
+	return null
+
+
+## Hauler `who` no longer goes for what it claimed.
+func release(who: int) -> void:
+	var mine: Variant = _claims.get(who)
+	_claims.erase(who)
+	if is_instance_valid(mine) and (mine as Node).get_meta(CLAIMED, 0) == who:
+		(mine as Node).remove_meta(CLAIMED)
 
 
 ## A thing coming down at least `min_speed` fast with its middle within `reach` of `at`, that has not
@@ -98,7 +140,7 @@ func _process(delta: float) -> void:
 		if _move(bit, delta):
 			still_flying.append(bit)
 		else:
-			_lying.append(bit.node)
+			_lie(bit.node)
 	_flying = still_flying
 
 
@@ -122,3 +164,24 @@ func _move(bit: Bit, delta: float) -> bool:
 	bit.speed = Vector2(bit.speed.x * 0.6, -bit.speed.y * 0.35)
 	bit.spin *= 0.5
 	return true
+
+
+func _lie(node: MeshInstance2D) -> void:
+	node.set_meta(LYING, true)
+	_lying.append(node)
+	var here: Array = _spots.get_or_add(_spot_of(node), [])
+	here.append(node)
+	node.visible = here.size() <= SHOWN_PER_SPOT
+
+
+## The thing is picked up: it shows again, and the next hidden one in its spot comes to the top.
+func _leave_spot(node: MeshInstance2D) -> void:
+	node.visible = true
+	var here: Array = _spots.get(_spot_of(node), [])
+	here.erase(node)
+	for i: int in mini(SHOWN_PER_SPOT, here.size()):
+		(here[i] as MeshInstance2D).visible = true
+
+
+func _spot_of(node: MeshInstance2D) -> int:
+	return floori(node.position.x / SPOT)
