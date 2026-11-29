@@ -1,7 +1,7 @@
 # CLAUDE.md — Rules of the Lost & Found Mountain software factory
 
-Lost & Found Mountain (working title) is a calm, active 2D incremental game for PC: dig through a mountain of
-lost things, find what the plushies are missing, watch their village grow. The product source of truth is
+Lost & Found Mountain (working title) is an active 2D incremental game for PC: hire and equip an army of glowing
+gremlins and remove a massive mountain of lost things. The product source of truth is
 [docs/specs/00-product-vision.md](docs/specs/00-product-vision.md). The workflow is in
 [docs/process.md](docs/process.md).
 **Current status and next step** (one page at most; update it in the same PR as the work):
@@ -68,8 +68,9 @@ tools/          helper scripts
 4. **Tests are part of done.** Pure logic needs unit tests; every player-visible acceptance criterion gets a
    scenario test. Prove new tests can fail.
 5. **CI must be green** (lint, format, type check, tests, Windows export).
-6. **Product test.** After a session the player should be able to say: *"Digging felt good, I found something
-   that made me smile, and I can see how far I've come."* Features that serve none of this wait.
+6. **Product test.** After a session the player should be able to say: *"We took a real bite out of that
+   mountain, my crew is much stronger, and I want to see the next thing I can give them."* Features that serve none of
+   this wait.
 7. **Respect "Not in the first version"** (vision §9).
 8. **Balance lives in data**, not in code.
 9. **Never lose progress.** Anything that saves is covered by a save, reload and compare test.
