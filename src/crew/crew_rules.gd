@@ -8,6 +8,16 @@ extends Resource
 ## How far in front of the foot of the mountain a gremlin stands, in pixels.
 @export var stand_off: float = 120.0
 
+@export_group("Hauling")
+## Where home is: the haulers carry everything to this spot.
+@export var home_x: float = 90.0
+## Things a hauler carries at once.
+@export var carry: int = 3
+## How close a lying thing must be to be picked up, in pixels.
+@export var pickup_reach: float = 60.0
+## What one thing that arrives home is worth.
+@export var buttons_per_thing: int = 1
+
 @export_group("Smashing")
 @export var windup_seconds: float = 0.42
 @export var leap_seconds: float = 0.3
