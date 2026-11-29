@@ -22,7 +22,7 @@ extends Resource
 
 @export_group("Hands")
 ## Seconds of holding before a thing pops loose.
-@export var pull_seconds: float = 0.4
+@export var pull_seconds: float = 0.15
 
 @export_group("Drawing")
 ## Typical size of a drawn thing in pixels; above `cell` so that things overlap.
