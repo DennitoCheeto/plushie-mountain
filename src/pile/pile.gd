@@ -73,6 +73,27 @@ func topmost_at(point: Vector2) -> Thing:
 	return null
 
 
+## Things whose middle is within `radius` of `point`, nearest first; at most `limit` (0 = all).
+func things_near(point: Vector2, radius: float, limit: int = 0) -> Array[Thing]:
+	var result: Array[Thing] = []
+	for thing: Thing in things():
+		if thing.position.distance_squared_to(point) <= radius * radius:
+			result.append(thing)
+	if limit > 0 and result.size() > limit:
+		result.sort_custom(
+			func(a: Thing, b: Thing) -> bool:
+				return a.position.distance_squared_to(point) < b.position.distance_squared_to(point)
+		)
+		result.resize(limit)
+	return result
+
+
+## Lets every resting thing check again whether it still has something under it.
+func wake_all() -> void:
+	for thing: Thing in things():
+		thing.sleeping = false
+
+
 func bring_to_front(thing: Thing) -> void:
 	_things.move_child(thing, -1)
 
@@ -81,8 +102,7 @@ func take_out(thing: Thing) -> void:
 	_things.remove_child(thing)
 	thing.queue_free()
 	# Whatever rested on it has to notice that it is gone.
-	for other: Thing in things():
-		other.sleeping = false
+	wake_all()
 
 
 ## Share of things that are (nearly) still.
