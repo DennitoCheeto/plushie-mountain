@@ -78,6 +78,16 @@ func put_back() -> void:
 	_lifted = -1
 
 
+## A loose drawing of the thing in this cell, lying just as it is drawn now.
+func copy_of(at: Vector2i) -> MeshInstance2D:
+	var id: int = grid.id_at(at)
+	var node: MeshInstance2D = MeshInstance2D.new()
+	node.mesh = ThingLook.shape_of(grid, id).mesh()
+	node.material = ThingMesh.felt()
+	node.transform = _sprites[id].transform if _sprites.has(id) else ThingLook.pose(grid, id, at)
+	return node
+
+
 ## Takes the thing out for good, and what lay on it starts to fall. False when it is buried.
 func remove(at: Vector2i) -> bool:
 	var id: int = grid.id_at(at)

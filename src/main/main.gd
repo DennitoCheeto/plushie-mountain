@@ -1,15 +1,19 @@
 class_name Main
 extends Node2D
-## A massive mountain of lost things that you knock loose by hand; what rested on them falls.
+## A massive mountain of lost things at night. You knock things loose by hand, a glowing gremlin
+## smashes along, and what rested on them falls.
 
 const TITLE: String = "Lost & Found Mountain"
 const RULES: MountainRules = preload("res://data/mountain_rules.tres")
 const SCREEN: Vector2 = Vector2(1920, 1080)
-const PIP_AT: Vector2 = Vector2(230, 1000)
-const PIP_UNIT: float = 34.0
-## Removed things fly here (haulers carry them later).
-const DROP_AT: Vector2 = Vector2(350, 965)
-const FLY_SECONDS: float = 0.45
+const CREW: CrewRules = preload("res://data/crew_rules.tres")
+## Where the first smasher starts, and how far below the ground line it walks.
+const SMASHER_AT: float = 260.0
+const GREMLIN_DEPTH: float = 12.0
+const MAX_SHAKE: float = 9.0
+const SHAKE_FADE: float = 30.0
+const INK: Color = Color("#eae4ff")
+const OUTLINE: Color = Color("#0b0a1d")
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
 const HELP: String = (
@@ -19,33 +23,49 @@ const HELP: String = (
 var mountain: Mountain
 var hands: Hands
 var sounds: Sounds
+var smasher: Smasher
+var effects: Effects
+var debris: Debris
+## Everything that shakes on a hit (all but the interface).
+var world: Node2D = Node2D.new()
 var title_label: Label
 var percent_label: Label
 var note_label: Label
 var fps_label: Label
 
-var _flyers: Node2D = Node2D.new()
+var _face_light: Sprite2D
 var _ui: CanvasLayer = CanvasLayer.new()
 var _note_left: float = 0.0
+var _shake: float = 0.0
+## 0..1: how much hitting is going on at the face.
+var _heat: float = 0.0
 
 
 func _ready() -> void:
-	add_child(Backdrop.new(RULES.ground_y))
+	add_child(world)
+	world.add_child(Backdrop.new(RULES.ground_y))
 	mountain = Mountain.new(RULES)
 	mountain.view = Rect2(Vector2.ZERO, SCREEN)
-	add_child(mountain)
-	var pip: Pip = Pip.new()
-	pip.unit = PIP_UNIT
-	pip.position = PIP_AT
-	add_child(pip)
+	world.add_child(mountain)
+	_face_light = Glow.light(Color(Smasher.TEAL, 0.0), Vector2(620, 620))
+	world.add_child(_face_light)
+	debris = Debris.new(RULES.ground_y)
+	world.add_child(debris)
+	smasher = Smasher.new(mountain, CREW)
+	smasher.floor_y = RULES.ground_y + GREMLIN_DEPTH
+	smasher.position = Vector2(SMASHER_AT, smasher.floor_y)
+	world.add_child(smasher)
 	hands = Hands.new(mountain)
-	add_child(hands)
-	add_child(_flyers)
+	world.add_child(hands)
+	effects = Effects.new()
+	world.add_child(effects)
 	sounds = Sounds.new()
 	add_child(sounds)
 	hands.grabbed.connect(func(kind: ThingKind) -> void: sounds.bump(kind.stuff, 0.3))
 	hands.pulled.connect(_on_pulled)
 	hands.buried.connect(_on_buried)
+	smasher.knocked.connect(_on_loose)
+	smasher.hit.connect(_on_hit)
 	add_child(_ui)
 	title_label = _label(TITLE, Vector2(30, 20), 34)
 	percent_label = _label("", Vector2(1270, 16), 40)
@@ -66,6 +86,11 @@ func _process(delta: float) -> void:
 		fps_label.text = "%d fps" % Engine.get_frames_per_second()
 	_note_left = maxf(_note_left - delta, 0.0)
 	note_label.visible = _note_left > 0.0
+	_shake = move_toward(_shake, 0.0, delta * SHAKE_FADE)
+	world.position = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake
+	_heat = move_toward(_heat, 0.0, delta * 0.8)
+	_face_light.position = mountain.grid.centre(Vector2i(mountain.grid.face(2), 2))
+	_face_light.modulate.a = 0.08 + 0.2 * _heat
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -92,15 +117,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_fullscreen()
 
 
+## Your own hand pulled something out.
 func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
+	effects.impact(flyer.position, Smasher.TEAL, 46.0)
+	_shake = minf(MAX_SHAKE, _shake + 1.5)
+	_on_loose(kind, flyer)
+
+
+## A thing came loose, by hand or by gremlin.
+func _on_loose(kind: ThingKind, flyer: MeshInstance2D) -> void:
 	sounds.bump(kind.stuff, 1.0)
 	_show_percent()
-	_flyers.add_child(flyer)
-	var tween: Tween = flyer.create_tween()
-	tween.tween_property(flyer, "position", DROP_AT, FLY_SECONDS).set_trans(Tween.TRANS_BACK)
-	tween.parallel().tween_property(flyer, "scale", Vector2.ONE * 0.4, FLY_SECONDS)
-	tween.parallel().tween_property(flyer, "rotation", flyer.rotation + TAU, FLY_SECONDS)
-	tween.tween_callback(flyer.queue_free)
+	debris.throw(flyer)
+
+
+func _on_hit(at: Vector2) -> void:
+	effects.impact(at, smasher.tint, 70.0)
+	_shake = minf(MAX_SHAKE, _shake + 3.5)
+	_heat = minf(1.0, _heat + 0.4)
 
 
 func _on_buried(at: Vector2) -> void:
@@ -125,7 +159,7 @@ func _toggle_fullscreen() -> void:
 ## A dark plate, so that text stays readable over the things.
 func _panel() -> StyleBoxFlat:
 	var panel: StyleBoxFlat = StyleBoxFlat.new()
-	panel.bg_color = Color(0.11, 0.09, 0.13, 0.85)
+	panel.bg_color = Color(0.05, 0.04, 0.11, 0.85)
 	panel.set_corner_radius_all(14)
 	return panel
 
@@ -135,7 +169,8 @@ func _label(text: String, at: Vector2, font_size: int) -> Label:
 	label.text = text
 	label.position = at
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_outline_color", Color("#221b25"))
+	label.add_theme_color_override("font_color", INK)
+	label.add_theme_color_override("font_outline_color", OUTLINE)
 	label.add_theme_constant_override("outline_size", 8)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(label)

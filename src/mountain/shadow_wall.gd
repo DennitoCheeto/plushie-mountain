@@ -3,7 +3,7 @@ extends Node2D
 ## The dark behind buried things, so no sky shows through the inside. Things at the edge get none.
 
 ## The shadow between buried things.
-const BEHIND: Color = Color("#3a2f37")
+const BEHIND: Color = Color("#171230")
 
 var grid: MountainGrid
 var first_column: int = 0

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CrewRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/crew/crew_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+walk_speed = 200.0
+stand_off = 120.0
+windup_seconds = 0.42
+leap_seconds = 0.3
+back_seconds = 0.42
+things_per_hit = 2
+reach_rows = 6
