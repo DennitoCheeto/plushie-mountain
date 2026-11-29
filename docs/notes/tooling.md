@@ -13,3 +13,6 @@
   the GUT runner's own window.
 - Screenshots and speed: a scratch `extends SceneTree` script (typed code only) that instantiates
   `main.tscn`, run with `-s <script>` without `--headless`, saving `root.get_texture().get_image()`.
+- Scenario tests aim at cells with `main.to_screen(grid.centre(cell))`, so they keep working when the camera
+  moves.
+- For a speed check, also turn vsync off and record the worst frame, not only the average.
