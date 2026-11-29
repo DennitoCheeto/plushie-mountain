@@ -13,3 +13,13 @@
 - Not done yet for a big crew: dimming the glow so that many gremlins don't burn to white (the test scene
   scaled it by `sqrt(9 / count)`), needed with hiring (#28).
 - Measured on the product owner's PC with one smasher and the mouse held: 313 fps, worst frame 6 ms.
+
+## Bonks
+
+- `Bonks` checks each gremlin that can be bonked against things coming down on its head: loose pieces
+  (`Debris.falling_at`) and things falling inside the mountain (`Mountain.falling_at`). Each thing gets one
+  try (a meta flag on its drawing), so the chance does not depend on the frame rate.
+- The flight, stars and getting up live in `Gremlin`, so haulers get them for free; a job resets itself in
+  `_got_up`. Helmets (#28) should lower `bonk_chance` and `daze_seconds` per gremlin.
+- Measured with one smasher and nobody at the mouse: 26 bonks in 5 minutes (headless, `--fixed-fps 60`).
+- With 40 gremlins both checks run 40 times a frame; measure that during a big avalanche (#28).
