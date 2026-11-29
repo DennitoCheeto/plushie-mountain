@@ -6,7 +6,7 @@
   front of that row *when the mallet lands*, so falling things never leave it hitting air. It stands just in
   front of the lowest row's front, so it follows the mountain as that recedes or slides out.
 - Numbers are in `data/crew_rules.tres`: about one hit every 1.2 s, 2 things each.
-- Knocked-loose things go to `Debris` (fly, bounce, fade). Haulers replace that in #27.
+- Knocked-loose things go to `Debris`: they fly, bounce and stay lying until a hauler takes them.
 - The night look of the mountain is in `felt.gdshader` (`night`, `fade`), so it covers the mountain, the held
   thing and debris at once. `Backdrop` is the sky; `Glow` makes the additive lights; `Effects` the sparks.
 - Screen shake moves `Main.world`; the interface stays still.
@@ -23,3 +23,14 @@
   `_got_up`. Helmets (#28) should lower `bonk_chance` and `daze_seconds` per gremlin.
 - Measured with one smasher and nobody at the mouse: 26 bonks in 5 minutes (headless, `--fixed-fps 60`).
 - With 40 gremlins both checks run 40 times a frame; measure that during a big avalanche (#28).
+
+## Hauling
+
+- Every removed thing is in exactly one place: `Debris` (flying or lying), on a `Hauler`'s head, or counted
+  in `Stock.arrived`. `test_06_hauling` checks that sum every frame. The percentage and the buttons come from
+  `Stock` only, never from `MountainGrid.removed_count`.
+- A hauler fetches the thing that has lain longest, fills up to `carry` and walks home (`home_x`). A bonk
+  throws its load back into `Debris`.
+- For #28: with several haulers they would all walk to the same oldest thing, so each needs to claim its
+  target. Carts raise `carry` per hauler. Thousands of lying things have not been speed-tested.
+- Measured with one smasher and one hauler, nobody at the mouse, 90 s: 108 things loose, 93 home, 12 bonks.
