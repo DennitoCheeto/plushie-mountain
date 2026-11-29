@@ -1,0 +1,99 @@
+class_name Effects
+extends Node2D
+## Glowing sparks, shock rings, impact flashes and drifting motes (all drawn additively).
+
+const RING_SECONDS: float = 0.35
+const MOTES: int = 70
+const SPARK_GRAVITY: float = 900.0
+
+
+class Spark:
+	var at: Vector2
+	var speed: Vector2
+	var life: float
+	var color: Color
+	var size: float
+
+
+class Ring:
+	var at: Vector2
+	var age: float = 0.0
+	var color: Color
+	var size: float
+
+
+var sparks: Array[Spark] = []
+var rings: Array[Ring] = []
+
+## x, y and a 0..1 number that makes each mote different.
+var _motes: Array[Vector3] = []
+var _time: float = 0.0
+
+
+func _ready() -> void:
+	material = Glow.additive()
+	for i: int in MOTES:
+		_motes.append(Vector3(randf() * 1920.0, randf() * 940.0, randf()))
+
+
+## Something was hit at `at`: sparks fly back from the mountain and a ring goes out.
+func impact(at: Vector2, color: Color, size: float) -> void:
+	_burst(at, color, 12, 620.0)
+	_burst(at, Color("#ffd977"), 5, 460.0)
+	var ring: Ring = Ring.new()
+	ring.at = at
+	ring.color = color
+	ring.size = size
+	rings.append(ring)
+
+
+func _burst(at: Vector2, color: Color, count: int, power: float) -> void:
+	for i: int in count:
+		var spark: Spark = Spark.new()
+		spark.at = at
+		var angle: float = randf_range(PI * 0.55, PI * 1.6)
+		spark.speed = Vector2.from_angle(angle) * randf_range(0.25, 1.0) * power
+		spark.life = randf_range(0.35, 0.9)
+		spark.color = color
+		spark.size = randf_range(3.0, 8.0)
+		sparks.append(spark)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	for spark: Spark in sparks:
+		spark.speed.y += SPARK_GRAVITY * delta
+		spark.at += spark.speed * delta
+		spark.life -= delta
+	sparks = sparks.filter(func(spark: Spark) -> bool: return spark.life > 0.0)
+	for ring: Ring in rings:
+		ring.age += delta
+	rings = rings.filter(func(ring: Ring) -> bool: return ring.age < RING_SECONDS)
+	queue_redraw()
+
+
+func _dot(at: Vector2, radius: float, color: Color) -> void:
+	var rect: Rect2 = Rect2(at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
+	draw_texture_rect(Glow.soft(), rect, false, color)
+
+
+func _draw() -> void:
+	for mote: Vector3 in _motes:
+		var at: Vector2 = Vector2(
+			mote.x + sin(_time * 0.3 + mote.z * 20.0) * 30.0,
+			fposmod(mote.y - _time * (6.0 + mote.z * 14.0), 940.0)
+		)
+		var shine: float = 0.18 + 0.2 * sin(_time * 1.5 + mote.z * 40.0)
+		_dot(at, 4.0 + mote.z * 7.0, Color(0.6, 0.75, 1.0, shine))
+	for ring: Ring in rings:
+		var share: float = ring.age / RING_SECONDS
+		var radius: float = 14.0 + ring.size * sqrt(share)
+		var edge: Color = Color(ring.color, 0.7 * (1.0 - share))
+		draw_arc(ring.at, radius, 0.0, TAU, 48, edge, 10.0 * (1.0 - share) + 1.0, true)
+		var flash: float = maxf(0.0, 0.6 - share * 1.6)
+		_dot(ring.at, ring.size * 1.3, Color(ring.color.lightened(0.5), flash))
+	for spark: Spark in sparks:
+		var alpha: float = minf(1.0, spark.life * 3.0)
+		_dot(spark.at, spark.size * 3.2, Color(spark.color, alpha * 0.75))
+		var tail: Vector2 = spark.at - spark.speed * 0.025
+		draw_line(spark.at, tail, Color(spark.color.lightened(0.6), alpha), spark.size * 0.45, true)

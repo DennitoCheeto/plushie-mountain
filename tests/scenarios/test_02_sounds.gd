@@ -9,6 +9,8 @@ func before_each() -> void:
 	var scene: PackedScene = load("res://src/main/main.tscn")
 	_main = scene.instantiate()
 	add_child_autofree(_main)
+	# Only the test removes things here.
+	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	await wait_physics_frames(2)
 	_heard.clear()
 	_main.sounds.played.connect(func(sound: StringName) -> void: _heard.append(sound))

@@ -85,13 +85,8 @@ func _grab(at: Vector2i) -> void:
 	target_id = mountain.grid.id_at(at)
 	progress = 0.0
 	mountain.lift(target_id)
-	var pose: Transform2D = ThingLook.pose(mountain.grid, target_id, at)
-	_tilt = pose.get_rotation()
-	_held = MeshInstance2D.new()
-	_held.mesh = ThingLook.shape_of(mountain.grid, target_id).mesh()
-	_held.material = ThingMesh.felt()
-	_held.position = pose.origin
-	_held.rotation = _tilt
+	_held = mountain.copy_of(at)
+	_tilt = _held.rotation
 	_held.scale = Vector2.ONE * HELD_SCALE
 	add_child(_held)
 	grabbed.emit(ThingLook.kind_of(mountain.grid, target_id))
