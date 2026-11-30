@@ -149,20 +149,24 @@ func _enter(next: State) -> void:
 
 
 ## A little mallet, then a big mallet, a pickaxe and a drill.
-func _draw_tool_shape(on: Node2D) -> void:
+func _tool_look() -> int:
+	return _drawn_tool
+
+
+func _draw_tool_shape(pen: Pen) -> void:
 	match _drawn_tool:
 		0:
-			_box(on, Rect2(-6, -4, 44, 8), 4, WOOD)
-			_box(on, Rect2(29, -20, 24, 40), 8, INK)
-			_box(on, Rect2(32, -17, 18, 34), 6, STEEL)
-			_box(on, Rect2(34, -15, 6, 28), 3, SHINE)
+			pen.round_box(Rect2(-6, -4, 44, 8), 4, WOOD)
+			pen.round_box(Rect2(29, -20, 24, 40), 8, INK)
+			pen.round_box(Rect2(32, -17, 18, 34), 6, STEEL)
+			pen.round_box(Rect2(34, -15, 6, 28), 3, SHINE)
 		1:
-			_box(on, Rect2(-6, -5, 54, 10), 5, WOOD)
-			_box(on, Rect2(36, -30, 34, 60), 10, INK)
-			_box(on, Rect2(40, -26, 26, 52), 8, Color("#9fe8ff"))
-			_box(on, Rect2(43, -23, 8, 44), 4, SHINE)
+			pen.round_box(Rect2(-6, -5, 54, 10), 5, WOOD)
+			pen.round_box(Rect2(36, -30, 34, 60), 10, INK)
+			pen.round_box(Rect2(40, -26, 26, 52), 8, Color("#9fe8ff"))
+			pen.round_box(Rect2(43, -23, 8, 44), 4, SHINE)
 		2:
-			_box(on, Rect2(-6, -5, 62, 10), 5, WOOD)
+			pen.round_box(Rect2(-6, -5, 62, 10), 5, WOOD)
 			var pick: PackedVector2Array = [
 				Vector2(52, -4),
 				Vector2(30, -40),
@@ -172,18 +176,18 @@ func _draw_tool_shape(on: Node2D) -> void:
 				Vector2(30, 40),
 				Vector2(52, 4),
 			]
-			on.draw_colored_polygon(pick, INK)
-			on.draw_colored_polygon(_shrunk(pick, Vector2(52, 0), 0.82), Color("#ffb3f0"))
+			pen.polygon(pick, INK)
+			pen.polygon(_shrunk(pick, Vector2(52, 0), 0.82), Color("#ffb3f0"))
 		_:
-			_box(on, Rect2(-6, -12, 34, 24), 8, INK)
-			_box(on, Rect2(-3, -9, 28, 18), 6, Color("#ff7a59"))
+			pen.round_box(Rect2(-6, -12, 34, 24), 8, INK)
+			pen.round_box(Rect2(-3, -9, 28, 18), 6, Color("#ff7a59"))
 			var bit: PackedVector2Array = [Vector2(26, -14), Vector2(78, 0), Vector2(26, 14)]
-			on.draw_colored_polygon(bit, INK)
-			on.draw_colored_polygon(_shrunk(bit, Vector2(40, 0), 0.8), STEEL)
+			pen.polygon(bit, INK)
+			pen.polygon(_shrunk(bit, Vector2(40, 0), 0.8), STEEL)
 			for groove: int in 3:
 				var x: float = 34.0 + groove * 12.0
 				var half: float = 11.0 * (1.0 - (x - 26.0) / 52.0)
-				on.draw_line(Vector2(x, -half), Vector2(x + 7.0, half), INK, 2.5, true)
+				pen.line(Vector2(x, -half), Vector2(x + 7.0, half), INK, 2.5)
 
 
 func _shrunk(points: PackedVector2Array, centre: Vector2, factor: float) -> PackedVector2Array:
@@ -191,10 +195,3 @@ func _shrunk(points: PackedVector2Array, centre: Vector2, factor: float) -> Pack
 	for point: Vector2 in points:
 		smaller.append(centre + (point - centre) * factor)
 	return smaller
-
-
-func _box(on: Node2D, rect: Rect2, radius: int, color: Color) -> void:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(radius)
-	on.draw_style_box(style, rect)

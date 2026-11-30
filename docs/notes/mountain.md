@@ -11,10 +11,11 @@
 - Reachable = touches open space on one of four sides. Only those can be removed, so **one hit drops only the
   few things above a surface cell**; about 40 things move at once at most. Big avalanches need something that
   takes a lot at once (the catapult, #29).
-- Drawing: one `MeshInstance2D` per thing in view (about 1000), which simply moves when it falls; four layers
-  hide the row order. `ShadowWall` draws the dark behind buried things. Nothing outside the view is drawn.
-- The view is fixed. The Z preview (look further) was removed: 10,000 separate things run at only 40 fps. A
-  real zoom-out needs a coarser drawing for the far part (one picture per block or column).
+- Drawing: every thing in view has a pose (`Mountain.Drawn`) that simply moves when it falls; things of one
+  shape are drawn in one `ThingBatch`, in four layers that hide the row order. `ShadowWall` draws the dark
+  behind buried things. Nothing outside the view is drawn. Tests ask `is_drawn`, `is_shown`, `drawn_pose`.
+- The view moves: `Main.camera`, `Main.zoom_to`, `Main.look_at_point`, `Main.to_world` (clicks). Zoomed out
+  below 0.3, `FarMountain` draws the whole mountain as one picture instead ([speed.md](speed.md)).
 - **Measured** on the product owner's PC (RTX 4080 SUPER, 1920x1080, vsync off): 360-410 fps average with
   slides running, worst frame 11 ms. Synthetic: 1500 things all moving, 217 fps. A weaker PC was not measured.
 - Pull time, slide limits, gravity and sizes are in `data/mountain_rules.tres`.

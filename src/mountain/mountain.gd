@@ -1,53 +1,89 @@
 class_name Mountain
 extends Node2D
-## Draws the mountain and lets things fall. Every thing in view is its own small drawing that can
-## simply move; `MountainGrid` says where it belongs, and it falls there.
+## Draws the mountain and lets things fall. Every thing in view has a pose that can simply move;
+## `MountainGrid` says where it belongs, and it falls there. Things of one shape are drawn together
+## in a `ThingBatch`. Zoomed far out, `FarMountain` draws the whole mountain as one coarse picture.
 
 ## No cell: nothing is there.
 const NONE: Vector2i = Vector2i(-99999, -99999)
-## Things overlap; this many layers keep the order from looking like rows.
+## Things overlap; this many layers keep the order from looking like rows or sorted by shape.
 const LAYERS: int = 4
 ## Cells around the view that are drawn too.
 const MARGIN: int = 2
 ## How far a thing turns while it tumbles sideways.
 const TUMBLE: float = 2.4
+## A pose that draws nothing, for the thing in the player's hand.
+const HIDDEN: Transform2D = Transform2D(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
+
+
+## A thing in view: where it is drawn right now, and in which batch and slot.
+class Drawn:
+	var pose: Transform2D
+	## The cell it lies in or is falling to.
+	var cell: Vector2i
+	var batch: ThingBatch
+	var slot: int
+	## It has had its try at bonking a gremlin.
+	var spent: bool = false
+
 
 var grid: MountainGrid
-## The part of the world the player can see; set it before adding the mountain to the tree.
+## The part of the world the player can see; change it with `set_view`.
 var view: Rect2 = Rect2(0, 0, 1920, 1080)
+## The whole mountain as one coarse picture, shown instead of the things when zoomed out.
+var far: FarMountain
+## True while things are drawn one by one; false when zoomed out.
+var detailed: bool = true
 
 var _wall: ShadowWall
 var _layers: Array[Node2D] = []
-var _sprites: Dictionary[int, MeshInstance2D] = {}
+## The batches of each layer, by shape.
+var _batches: Array[Dictionary] = []
+var _drawn: Dictionary[int, Drawn] = {}
 ## Where each moving thing is heading, and how fast it falls.
 var _goals: Dictionary[int, Transform2D] = {}
 var _speeds: Dictionary[int, float] = {}
 ## This thing is in the player's hand, so it is not drawn here.
 var _lifted: int = -1
 var _wait: float = 0.0
+## The rows below this one are drawn in the columns in view.
+var _top: int = 0
 
 
 func _init(rules: MountainRules) -> void:
 	grid = MountainGrid.new(rules)
+	far = FarMountain.new(grid)
+	far.visible = false
+	add_child(far)
 	_wall = ShadowWall.new(grid)
+	# Nothing is drawn yet.
+	_wall.last_column = _wall.first_column - 1
 	add_child(_wall)
 	for i: int in LAYERS:
 		var layer: Node2D = Node2D.new()
 		layer.material = ThingMesh.felt()
 		add_child(layer)
 		_layers.append(layer)
+		_batches.append({})
 
 
 func _ready() -> void:
-	_wall.first_column = maxi(grid.cell_at(view.position).x - MARGIN, -grid.rules.apron)
-	_wall.last_column = mini(grid.cell_at(view.end).x + MARGIN, grid.rules.columns - 1)
-	for column: int in range(_wall.first_column, _wall.last_column + 1):
-		_sync(column, false)
+	_fill_view()
 
 
 func _process(delta: float) -> void:
 	_slide(delta)
 	_fall(delta)
+
+
+## Shows this part of the world: thing by thing when `new_detailed`, else as the coarse picture.
+func set_view(new_view: Rect2, new_detailed: bool) -> void:
+	if new_view == view and new_detailed == detailed:
+		return
+	view = new_view
+	detailed = new_detailed
+	if is_inside_tree():
+		_fill_view()
 
 
 ## The thing the player means when pointing at `point`: the one in that cell if it can be taken,
@@ -68,13 +104,14 @@ func pick(point: Vector2) -> Vector2i:
 func lift(id: int) -> void:
 	put_back()
 	_lifted = id
-	if _sprites.has(id):
-		_sprites[id].visible = false
+	if _drawn.has(id):
+		_drawn[id].batch.place(_drawn[id].slot, HIDDEN)
 
 
 func put_back() -> void:
-	if _sprites.has(_lifted):
-		_sprites[_lifted].visible = true
+	if _drawn.has(_lifted):
+		var drawn: Drawn = _drawn[_lifted]
+		drawn.batch.place(drawn.slot, drawn.pose)
 	_lifted = -1
 
 
@@ -84,7 +121,7 @@ func copy_of(at: Vector2i) -> MeshInstance2D:
 	var node: MeshInstance2D = MeshInstance2D.new()
 	node.mesh = ThingLook.shape_of(grid, id).mesh()
 	node.material = ThingMesh.felt()
-	node.transform = _sprites[id].transform if _sprites.has(id) else ThingLook.pose(grid, id, at)
+	node.transform = _drawn[id].pose if _drawn.has(id) else ThingLook.pose(grid, id, at)
 	return node
 
 
@@ -95,11 +132,7 @@ func remove(at: Vector2i) -> bool:
 		return false
 	if _lifted == id:
 		_lifted = -1
-	if _sprites.has(id):
-		_sprites[id].queue_free()
-		_sprites.erase(id)
-		_goals.erase(id)
-		_speeds.erase(id)
+	_undraw(id)
 	_sync(at.x, true)
 	_wall.queue_redraw()
 	return true
@@ -119,21 +152,39 @@ func moving_count() -> int:
 	return _goals.size()
 
 
-## A thing of the mountain falling at least `min_speed` fast onto `at` (its middle above, within
-## `reach`), that has not had its try at bonking yet; or null.
-func falling_at(at: Vector2, reach: float, min_speed: float) -> MeshInstance2D:
+## How many things are drawn one by one right now.
+func drawn_count() -> int:
+	return _drawn.size()
+
+
+## True when the thing is drawn one by one (it is in view and the view is zoomed in).
+func is_drawn(id: int) -> bool:
+	return _drawn.has(id)
+
+
+## True when the thing is drawn and not hidden in the player's hand.
+func is_shown(id: int) -> bool:
+	return _drawn.has(id) and id != _lifted
+
+
+## Where the thing is drawn right now; only for drawn things.
+func drawn_pose(id: int) -> Transform2D:
+	return _drawn[id].pose
+
+
+## Ids of things falling at least `min_speed` fast that have not had their try at bonking.
+func falling(min_speed: float) -> PackedInt32Array:
+	var found: PackedInt32Array = []
 	for id: int in _goals:
-		var node: MeshInstance2D = _sprites[id]
-		if _speeds[id] < min_speed or node.has_meta(Bonks.SPENT):
-			continue
-		if node.position.y <= at.y and node.position.distance_to(at) <= reach:
-			return node
-	return null
+		if _speeds[id] >= min_speed and not _drawn[id].spent:
+			found.append(id)
+	return found
 
 
-## The drawing of a thing, or null when it was never in view.
-func sprite(id: int) -> MeshInstance2D:
-	return _sprites.get(id)
+## The falling thing has had its try at bonking.
+func spend(id: int) -> void:
+	if _drawn.has(id):
+		_drawn[id].spent = true
 
 
 ## Lets the next wave of sliding happen when its time has come.
@@ -154,59 +205,118 @@ func _slide(delta: float) -> void:
 
 func _fall(delta: float) -> void:
 	for id: int in _goals.keys():
-		var node: MeshInstance2D = _sprites[id]
+		var drawn: Drawn = _drawn[id]
 		var goal: Transform2D = _goals[id]
 		var speed: float = _speeds[id] + grid.rules.gravity * delta
-		var left: float = goal.origin.y - node.position.y
+		var left: float = goal.origin.y - drawn.pose.origin.y
 		if speed * delta >= left:
-			node.position = goal.origin
-			node.rotation = goal.get_rotation()
+			drawn.pose = goal
 			_goals.erase(id)
 			_speeds.erase(id)
-			continue
-		var share: float = speed * delta / left
-		node.position = node.position.lerp(goal.origin, share)
-		node.rotation = lerpf(node.rotation, goal.get_rotation(), share)
-		_speeds[id] = speed
+		else:
+			var share: float = speed * delta / left
+			drawn.pose = Transform2D(
+				lerpf(drawn.pose.get_rotation(), goal.get_rotation(), share),
+				drawn.pose.origin.lerp(goal.origin, share)
+			)
+			_speeds[id] = speed
+		if id != _lifted:
+			drawn.batch.place(drawn.slot, drawn.pose)
 
 
 ## Brings the drawings of one column in line with the grid. With `falling`, they move there.
 func _sync(column: int, falling: bool) -> void:
+	far.mark(column)
 	# Things only ever move down, so what lies above the view needs no drawing yet.
 	var top: int = mini(grid.height(column), grid.cell_at(view.position).y + MARGIN + 1)
 	var in_view: bool = column >= _wall.first_column and column <= _wall.last_column
 	for row: int in top:
 		var at: Vector2i = Vector2i(column, row)
 		var id: int = grid.id_at(at)
+		var drawn: Drawn = _drawn.get(id)
+		if drawn != null and drawn.cell == at:
+			continue
 		var goal: Transform2D = ThingLook.pose(grid, id, at)
-		if not _sprites.has(id):
+		if drawn == null:
 			if not in_view:
 				continue
 			# A thing that comes into view drops in from just above.
 			var above: Vector2 = Vector2(0, -grid.rules.cell) if falling else Vector2.ZERO
-			_add_sprite(id, Transform2D(goal.get_rotation(), goal.origin + above))
-		var node: MeshInstance2D = _sprites[id]
-		var heading: Vector2 = _goals[id].origin if _goals.has(id) else node.position
+			drawn = _draw_thing(id, Transform2D(goal.get_rotation(), goal.origin + above))
+		drawn.cell = at
+		var heading: Vector2 = _goals[id].origin if _goals.has(id) else drawn.pose.origin
 		if heading.is_equal_approx(goal.origin):
 			continue
-		node.rotation -= signf(roundf(goal.origin.x - heading.x)) * TUMBLE
+		var turn: float = -signf(roundf(goal.origin.x - heading.x)) * TUMBLE
+		drawn.pose = Transform2D(drawn.pose.get_rotation() + turn, drawn.pose.origin)
 		_goals[id] = goal
 		if not _speeds.has(id):
 			_speeds[id] = 0.0
 
 
-func _add_sprite(id: int, pose: Transform2D) -> void:
-	var node: MeshInstance2D = MeshInstance2D.new()
-	node.mesh = ThingLook.shape_of(grid, id).mesh()
-	node.use_parent_material = true
-	node.position = pose.origin
-	node.rotation = pose.get_rotation()
-	node.visible = id != _lifted
-	_layers[grid.noise(grid.origin(id), 7) % LAYERS].add_child(node)
-	_sprites[id] = node
+func _draw_thing(id: int, pose: Transform2D) -> Drawn:
+	var shape: ThingMesh = ThingLook.shape_of(grid, id)
+	var layer: int = grid.noise(grid.origin(id), 7) % LAYERS
+	var batches: Dictionary = _batches[layer]
+	var key: int = shape.get_instance_id()
+	if not batches.has(key):
+		var batch: ThingBatch = ThingBatch.new(shape.mesh())
+		_layers[layer].add_child(batch)
+		batches[key] = batch
+	var drawn: Drawn = Drawn.new()
+	drawn.pose = pose
+	drawn.batch = batches[key]
+	drawn.slot = drawn.batch.add(id, HIDDEN if id == _lifted else pose)
+	_drawn[id] = drawn
+	return drawn
+
+
+## The thing is no longer drawn one by one.
+func _undraw(id: int) -> void:
+	if not _drawn.has(id):
+		return
+	var drawn: Drawn = _drawn[id]
+	var moved: int = drawn.batch.remove(drawn.slot)
+	if moved >= 0:
+		_drawn[moved].slot = drawn.slot
+	_drawn.erase(id)
+	_goals.erase(id)
+	_speeds.erase(id)
 
 
 func _covers(at: Vector2i, point: Vector2) -> bool:
 	var id: int = grid.id_at(at)
 	var local: Vector2 = ThingLook.pose(grid, id, at).affine_inverse() * point
 	return ThingLook.kind_of(grid, id).covers(local / ThingLook.shape_of(grid, id).scale_by)
+
+
+## Draws what came into view and drops the drawings that left it. Only the columns and rows at the
+## edges that moved are touched, so that moving the view stays cheap with thousands of things drawn.
+func _fill_view() -> void:
+	far.visible = not detailed
+	_wall.visible = detailed
+	var old_first: int = _wall.first_column
+	var old_last: int = _wall.last_column
+	var old_top: int = _top
+	_wall.first_column = maxi(grid.cell_at(view.position).x - MARGIN, -grid.rules.apron)
+	_wall.last_column = mini(grid.cell_at(view.end).x + MARGIN, grid.rules.columns - 1)
+	_top = grid.cell_at(view.position).y + MARGIN + 1
+	if not detailed:
+		# An empty range: no column is drawn thing by thing.
+		_wall.last_column = _wall.first_column - 1
+	for column: int in range(old_first, old_last + 1):
+		if column < _wall.first_column or column > _wall.last_column:
+			_undraw_rows(column, 0)
+		elif _top < old_top:
+			_undraw_rows(column, _top)
+	for column: int in range(_wall.first_column, _wall.last_column + 1):
+		var was_in: bool = column >= old_first and column <= old_last
+		if not was_in or _top > old_top:
+			_sync(column, false)
+	_wall.queue_redraw()
+
+
+## Drops the drawings of this column from `from_row` up.
+func _undraw_rows(column: int, from_row: int) -> void:
+	for row: int in range(from_row, grid.height(column)):
+		_undraw(grid.id_at(Vector2i(column, row)))

@@ -39,21 +39,49 @@ func daze_seconds() -> float:
 
 
 func _process(_delta: float) -> void:
+	# Gremlins sorted into strips of the ground, so that each falling thing only looks at the few
+	# heads below it. Checking every head against every thing was too slow for a big crew.
+	var strips: Dictionary[int, Array] = {}
 	for gremlin: Gremlin in gremlins:
 		if gremlin.can_be_bonked():
-			_check(gremlin)
-
-
-func _check(gremlin: Gremlin) -> void:
-	var head: Vector2 = gremlin.head()
-	var thing: MeshInstance2D = _debris.falling_at(head, REACH, rules.bonk_fall_speed)
-	if thing == null:
-		thing = _mountain.falling_at(head, REACH, rules.bonk_fall_speed)
-	if thing == null:
+			strips.get_or_add(_strip(gremlin.head().x), []).append(gremlin)
+	if strips.is_empty():
 		return
-	thing.set_meta(SPENT, true)
+	var min_speed: float = rules.bonk_fall_speed
+	for thing: MeshInstance2D in _debris.falling(min_speed):
+		var gremlin: Gremlin = _head_under(thing.position, strips)
+		if gremlin != null:
+			thing.set_meta(SPENT, true)
+			_try(gremlin, thing)
+	for id: int in _mountain.falling(min_speed):
+		var gremlin: Gremlin = _head_under(_mountain.drawn_pose(id).origin, strips)
+		if gremlin != null:
+			_mountain.spend(id)
+			_try(gremlin, null)
+
+
+## A gremlin that can be bonked with its head within reach below `at`, or null.
+func _head_under(at: Vector2, strips: Dictionary[int, Array]) -> Gremlin:
+	var strip: int = _strip(at.x)
+	for near: int in [strip - 1, strip, strip + 1]:
+		for gremlin: Gremlin in strips.get(near, []):
+			var head: Vector2 = gremlin.head()
+			# From above: a thing below the head does not count.
+			if gremlin.can_be_bonked() and at.y <= head.y and at.distance_to(head) <= REACH:
+				return gremlin
+	return null
+
+
+## A thing has its one try at this gremlin; a loose `thing` springs off its head.
+func _try(gremlin: Gremlin, thing: MeshInstance2D) -> void:
 	if randf() >= chance():
 		return
-	_debris.bounce_off(thing)
+	if thing != null:
+		_debris.bounce_off(thing)
+	var head: Vector2 = gremlin.head()
 	gremlin.bonk(daze_seconds(), rules.bonk_grace_seconds)
 	bonked.emit(gremlin, head)
+
+
+func _strip(x: float) -> int:
+	return floori(x / (REACH * 2.0))

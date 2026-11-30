@@ -28,7 +28,7 @@ func test_holding_on_a_thing_removes_it_for_good() -> void:
 	_release(at)
 	await wait_physics_frames(2)
 	assert_ne(_grid.id_at(at), id)
-	assert_null(_main.mountain.sprite(id))
+	assert_false(_main.mountain.is_drawn(id))
 	assert_eq(_main.hands.target, Mountain.NONE)
 
 
@@ -52,7 +52,7 @@ func test_letting_go_early_keeps_the_thing() -> void:
 	assert_eq(_grid.id_at(at), id)
 	assert_eq(_grid.removed_count, 0)
 	# It is drawn in the mountain again.
-	assert_true(_main.mountain.sprite(id).visible)
+	assert_true(_main.mountain.is_shown(id))
 
 
 func test_a_buried_thing_stays_and_says_why() -> void:
@@ -86,8 +86,8 @@ func test_the_mountain_runs_off_the_screen_and_only_the_visible_part_is_drawn() 
 	var far_corner: Vector2i = Vector2i(_grid.rules.columns - 1, _grid.rules.rows - 1)
 	assert_true(_grid.is_solid(far_corner))
 	assert_false(Rect2(Vector2.ZERO, Main.SCREEN).has_point(_grid.centre(far_corner)))
-	assert_null(_main.mountain.sprite(_grid.id_at(far_corner)))
-	assert_not_null(_main.mountain.sprite(_grid.id_at(_face(ROW))))
+	assert_false(_main.mountain.is_drawn(_grid.id_at(far_corner)))
+	assert_true(_main.mountain.is_drawn(_grid.id_at(_face(ROW))))
 
 
 func _face(row: int) -> Vector2i:
