@@ -20,8 +20,9 @@ _Last updated: 2026-11-30_
 ## Next step
 
 1. **Draft a spec for the new direction** (see PO direction, 2026-11-30): ramp-up, more room and zoom,
-   separate menus (skill tree, hiring new kinds, vehicles). Ask the PO first what felt amazing in the
-   skill tree of "The Horde is Coming" (a game they like; not to be copied).
+   separate menus (skill tree, hiring new kinds, vehicles), a factory that turns trash into diamonds, a
+   nicer home. Ask the PO what felt amazing in the skill tree of "Here Comes the Horde" (a game they
+   like; not to be copied; web search found nothing about it).
 2. #26 recorded sounds.
 3. The PO wants **wilder upgrade ideas**: several were offered in chat (2026-11-29, listed below), plus
    cranes and assembly lines for the late game. What they pick goes into a spec PR for their approval;
@@ -35,7 +36,7 @@ Offered wild ideas: (A) giant mallet gremlin, (B) bomb gremlins, (C) magnet ball
 
 ## Open points
 
-- Assumed, not explicitly confirmed: buttons as the money; side view.
+- Assumed, not explicitly confirmed: side view. (Buttons as money: replaced by diamonds, 2026-11-30.)
 - Tool levels: the little mallet is level 0, so the three bought levels are big mallet, pickaxe, drill.
 - With many smashers, things pile up faster than haulers carry them: balance for the playtest.
 - One hit makes a small slide; the catapult (#29) is what should make big ones.
@@ -53,6 +54,10 @@ Offered wild ideas: (A) giant mallet gremlin, (B) bomb gremlins, (C) magnet ball
     (spec 03 left zoom out; vision has it in M3).
   - **Separate menus:** a really cool **skill tree**; a **hiring** menu with new kinds (crazy golems, big
     gremlins); a **vehicles** menu.
+    All three are needed; no order preferred.
+  - **No more buttons.** Haulers bring the trash to the gremlins' **factory**, which turns it into
+    **diamonds**: that is the money.
+  - **Better graphics** where needed; the house on the left looks bad.
 - After 2-3 hours it should **go insane**: one **BIG massive machine** you build and keep making crazier
   (assembly lines, cranes). Hauling grows: by hand, then cars, then planes (2026-11-29). A future spec,
   not approved yet; #28's carts are the first step on that road.
