@@ -7,6 +7,9 @@ extends Node2D
 enum Mood { HAPPY, ANGRY, SHOUT, DIZZY }
 ## What a bonk is doing to it right now.
 enum Bonk { NONE, FLYING, DAZED }
+## How much is drawn: everything; the body and helmet only (a face and a tool are a few pixels
+## then); or only a dot of light.
+enum Look { NEAR, MIDDLE, FAR }
 
 const BLOB: Shader = preload("res://src/crew/blob.gdshader")
 const SIZE: float = 92.0
@@ -22,8 +25,19 @@ const FALL: float = 2000.0
 const BOUNCE_MIN: float = 240.0
 const LEFT_EDGE: float = 50.0
 
+## The lights of all gremlins are drawn together, before the gremlins, so that they cost one draw
+## call instead of two per gremlin.
+const LIGHT_Z: int = -1
+## How big a gremlin's dot of light is when the view is zoomed far out.
+const DOT_SIZE: float = 190.0
+
 const HELMET: Color = Color("#ffd23f")
 const HELMET_RIM: Color = Color("#c98a12")
+
+## How much of every gremlin is drawn; set from how far the view is zoomed out.
+static var look: Look = Look.NEAR
+## The meshes of faces, helmets and tools, shared by every gremlin that looks the same.
+static var _meshes: Dictionary[String, ArrayMesh] = {}
 
 ## The colour shows the job.
 var tint: Color
@@ -59,11 +73,16 @@ var _blink: float = 1.0
 var _halo: Sprite2D
 var _pool: Sprite2D
 var _rig: Node2D
-var _face: Node2D
-var _tool: Node2D
+var _face: MeshInstance2D
+var _tool: MeshInstance2D
 var _skin: ShaderMaterial
 var _drawn_face: int = -1
-var _helmet: Node2D
+var _helmet: MeshInstance2D
+var _dot: Sprite2D
+var _drawn_look: Look = Look.NEAR
+## The shader numbers last sent, so that they are only sent again when they change.
+var _sent_wobble: float = -1.0
+var _sent_flash: float = -1.0
 var _drawn_helmet: int = 0
 
 
@@ -76,8 +95,15 @@ func _ready() -> void:
 	_time = randf() * 9.0
 	_pool = Glow.light(Color(tint, 0.42), Vector2(250, 62))
 	add_child(_pool)
+	_pool.z_index = LIGHT_Z
 	_halo = Glow.light(Color(tint, 0.3), Vector2(270, 250))
+	_halo.z_index = LIGHT_Z
 	add_child(_halo)
+	_dot = Glow.light(tint.lightened(0.35), Vector2(DOT_SIZE, DOT_SIZE))
+	_dot.position = Vector2(0, -HEAD_HEIGHT)
+	_dot.z_index = LIGHT_Z
+	_dot.visible = false
+	add_child(_dot)
 	_rig = Node2D.new()
 	add_child(_rig)
 	_skin = ShaderMaterial.new()
@@ -90,16 +116,14 @@ func _ready() -> void:
 	body.position = Vector2(-SIZE / 2.0, -SIZE * 0.84)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rig.add_child(body)
-	_face = Node2D.new()
-	_face.draw.connect(_draw_face)
+	_face = MeshInstance2D.new()
 	_rig.add_child(_face)
-	_helmet = Node2D.new()
-	_helmet.draw.connect(_draw_helmet)
+	_helmet = MeshInstance2D.new()
 	_rig.add_child(_helmet)
-	_tool = Node2D.new()
+	_tool = MeshInstance2D.new()
 	_tool.position = Vector2(33, -17)
-	_tool.draw.connect(_draw_tool)
 	_rig.add_child(_tool)
+	_redraw_tool()
 	_stars = Node2D.new()
 	_stars.visible = false
 	_stars.draw.connect(_draw_stars)
@@ -130,6 +154,16 @@ func head() -> Vector2:
 ## The helmet level it wears right now.
 func helmet() -> int:
 	return _drawn_helmet
+
+
+## True when its face is drawn (up close).
+func shows_face() -> bool:
+	return _rig.visible and _face.visible
+
+
+## True when it is drawn as a dot of light only (zoomed far out).
+func shows_as_dot() -> bool:
+	return _dot.visible and not _rig.visible
 
 
 func is_bonked() -> bool:
@@ -171,8 +205,13 @@ func _act(_delta: float) -> void:
 
 
 ## What the job holds, drawn from the hand towards the right.
-func _draw_tool_shape(_on: Node2D) -> void:
+func _draw_tool_shape(_pen: Pen) -> void:
 	pass
+
+
+## Which of its tools the job holds; each one is drawn once and shared.
+func _tool_look() -> int:
+	return 0
 
 
 ## The job starts over after a bonk.
@@ -192,7 +231,17 @@ func _check_gear() -> void:
 
 ## Redraws the tool in the hand.
 func _redraw_tool() -> void:
-	_tool.queue_redraw()
+	var key: String = "%s %s tool %d" % [get_script().resource_path, tint.to_html(), _tool_look()]
+	_tool.mesh = shared_mesh(key, _draw_tool)
+
+
+## The mesh drawn by `draw` (called with a Pen), made only the first time this key is asked for.
+static func shared_mesh(key: String, draw: Callable) -> ArrayMesh:
+	if not _meshes.has(key):
+		var pen: Pen = Pen.new()
+		draw.call(pen)
+		_meshes[key] = pen.mesh()
+	return _meshes[key]
 
 
 ## Hops along the ground towards `x`. True once it is there.
@@ -273,8 +322,23 @@ func _animate(delta: float) -> void:
 	_rig.rotation = tumble
 	_rig.position = middle - middle.rotated(tumble) + Vector2(0, -hop)
 	_tool.rotation = tool_angle
-	_skin.set_shader_parameter("wobble", wobble)
-	_skin.set_shader_parameter("flash", flash)
+	if look != _drawn_look:
+		_drawn_look = look
+		_rig.visible = look != Look.FAR
+		_pool.visible = look != Look.FAR
+		_face.visible = look == Look.NEAR
+		_tool.visible = look == Look.NEAR
+		_dot.visible = look == Look.FAR
+	if look == Look.FAR:
+		_dot.modulate.a = brightness
+		_check_gear()
+		return
+	if wobble != _sent_wobble:
+		_sent_wobble = wobble
+		_skin.set_shader_parameter("wobble", wobble)
+	if flash != _sent_flash:
+		_sent_flash = flash
+		_skin.set_shader_parameter("flash", flash)
 	# The pool of light stays on the ground under a leaping gremlin.
 	var height: float = maxf(0.0, floor_y - position.y + hop)
 	_pool.position = Vector2(0, floor_y - position.y + 2.0)
@@ -285,44 +349,43 @@ func _animate(delta: float) -> void:
 	var face: int = mood * 2 + int(_blink > 0.0)
 	if face != _drawn_face:
 		_drawn_face = face
-		_face.queue_redraw()
+		_face.mesh = shared_mesh("face %d" % face, _draw_face.bind(mood, _blink > 0.0))
 	if gear.level(Upgrades.Item.HELMET) != _drawn_helmet:
 		_drawn_helmet = gear.level(Upgrades.Item.HELMET)
-		_helmet.queue_redraw()
+		_helmet.mesh = shared_mesh("helmet %d" % _drawn_helmet, _draw_helmet.bind(_drawn_helmet))
 	_check_gear()
 
 
-func _draw_face() -> void:
+static func _draw_face(pen: Pen, face_mood: Mood, blinking: bool) -> void:
 	for side: float in [-1.0, 1.0]:
 		var at: Vector2 = Vector2(9.0 + side * 13.0, -38.0)
-		if mood == Mood.DIZZY:
+		if face_mood == Mood.DIZZY:
 			# Crossed-out eyes.
 			for slant: float in [-1.0, 1.0]:
 				var arm: Vector2 = Vector2(7, 7 * slant)
-				_face.draw_line(at - arm, at + arm, INK, 4.0, true)
-		elif _blink > 0.0:
-			_face.draw_arc(at + Vector2(0, -2), 7, 0.25, PI - 0.25, 10, INK, 3.5, true)
+				pen.line(at - arm, at + arm, INK, 4.0)
+		elif blinking:
+			pen.arc(at + Vector2(0, -2), 7, 0.25, PI - 0.25, 10, INK, 3.5)
 		else:
-			_oval(_face, at, 9.5, 11.0, INK)
-			_oval(_face, at, 7.8, 9.3, Color.WHITE)
-			_face.draw_circle(at + Vector2(2.5, 1), 4.6, INK, true, -1.0, true)
-			_face.draw_circle(at + Vector2(4, -1.5), 1.8, Color.WHITE, true, -1.0, true)
-			if mood != Mood.HAPPY:
+			pen.oval(at, 9.5, 11.0, INK)
+			pen.oval(at, 7.8, 9.3, Color.WHITE)
+			pen.circle(at + Vector2(2.5, 1), 4.6, INK)
+			pen.circle(at + Vector2(4, -1.5), 1.8, Color.WHITE)
+			if face_mood != Mood.HAPPY:
 				var brow_from: Vector2 = at + Vector2(-9, -13 - side * 4)
-				_face.draw_line(brow_from, at + Vector2(9, -13 + side * 4), INK, 4.0, true)
-		_oval(_face, Vector2(9.0 + side * 25.0, -25), 6, 3.5, Color(1.0, 0.45, 0.7, 0.55))
+				pen.line(brow_from, at + Vector2(9, -13 + side * 4), INK, 4.0)
+		pen.oval(Vector2(9.0 + side * 25.0, -25), 6, 3.5, Color(1.0, 0.45, 0.7, 0.55))
 	var mouth: Vector2 = Vector2(10, -23)
-	if mood == Mood.SHOUT or mood == Mood.DIZZY:
-		_oval(_face, mouth + Vector2(0, 2), 6, 7, INK)
-		_oval(_face, mouth + Vector2(0, 5), 3.5, 2.5, Color("#ff7fa6"))
+	if face_mood == Mood.SHOUT or face_mood == Mood.DIZZY:
+		pen.oval(mouth + Vector2(0, 2), 6, 7, INK)
+		pen.oval(mouth + Vector2(0, 5), 3.5, 2.5, Color("#ff7fa6"))
 	else:
-		_face.draw_arc(mouth + Vector2(0, -3), 7, 0.3, PI - 0.3, 12, INK, 3.5, true)
-		_face.draw_rect(Rect2(mouth.x + 1, mouth.y + 2, 4, 4), Color.WHITE)
+		pen.arc(mouth + Vector2(0, -3), 7, 0.3, PI - 0.3, 12, INK, 3.5)
+		pen.rect(Rect2(mouth.x + 1, mouth.y + 2, 4, 4), Color.WHITE)
 
 
 ## A yellow hard hat that grows with each level; from the second one it has a lamp.
-func _draw_helmet() -> void:
-	var level: int = _drawn_helmet
+static func _draw_helmet(pen: Pen, level: int) -> void:
 	if level <= 0:
 		return
 	var width: float = 25.0 + 5.0 * level
@@ -332,27 +395,20 @@ func _draw_helmet() -> void:
 	for i: int in 17:
 		var angle: float = PI + i * PI / 16.0
 		dome.append(base + Vector2(cos(angle) * width, sin(angle) * height))
-	_helmet.draw_colored_polygon(dome, HELMET)
+	pen.polygon(dome, HELMET)
 	dome.append(dome[0])
-	_helmet.draw_polyline(dome, HELMET_RIM, 3.0, true)
-	_helmet.draw_line(base + Vector2(0, -height), base + Vector2(0, -2), HELMET_RIM, 4.0, true)
+	pen.polyline(dome, HELMET_RIM, 3.0)
+	pen.line(base + Vector2(0, -height), base + Vector2(0, -2), HELMET_RIM, 4.0)
 	var brim: Rect2 = Rect2(base.x - width - 8.0, base.y - 3.0, width * 2.0 + 16.0, 6.0)
-	_helmet.draw_rect(brim, HELMET_RIM)
+	pen.rect(brim, HELMET_RIM)
 	if level >= 2:
 		var lamp: Vector2 = base + Vector2(width * 0.62, -height * 0.55)
-		_helmet.draw_circle(lamp, 4.0 + 2.0 * level, INK, true, -1.0, true)
-		_helmet.draw_circle(lamp, 2.5 + 2.0 * level, Color("#fff6c2"), true, -1.0, true)
+		pen.circle(lamp, 4.0 + 2.0 * level, INK)
+		pen.circle(lamp, 2.5 + 2.0 * level, Color("#fff6c2"))
 
 
 ## The tool and the little hand around it.
-func _draw_tool() -> void:
-	_draw_tool_shape(_tool)
-	_oval(_tool, Vector2.ZERO, 8, 7.5, INK)
-	_oval(_tool, Vector2.ZERO, 6, 5.5, tint.lightened(0.25))
-
-
-func _oval(on: CanvasItem, at: Vector2, rx: float, ry: float, color: Color) -> void:
-	var points: PackedVector2Array = Shapes.ellipse(at, rx, ry, 24)
-	on.draw_colored_polygon(points, color)
-	points.append(points[0])
-	on.draw_polyline(points, color, 1.0, true)
+func _draw_tool(pen: Pen) -> void:
+	_draw_tool_shape(pen)
+	pen.oval(Vector2.ZERO, 8, 7.5, INK)
+	pen.oval(Vector2.ZERO, 6, 5.5, tint.lightened(0.25))

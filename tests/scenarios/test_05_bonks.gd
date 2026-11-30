@@ -75,8 +75,8 @@ func test_with_no_chance_nothing_bonks() -> void:
 
 ## Puts the smasher's head where the second thing of the first column is about to fall through.
 func _stand_under_the_first_column() -> void:
-	var above: MeshInstance2D = _main.mountain.sprite(_grid.id_at(Vector2i(0, 1)))
-	_smasher.position = above.position + Vector2(0, Gremlin.HEAD_HEIGHT + 30.0)
+	var above: Vector2 = _main.mountain.drawn_pose(_grid.id_at(Vector2i(0, 1))).origin
+	_smasher.position = above + Vector2(0, Gremlin.HEAD_HEIGHT + 30.0)
 
 
 ## A thing that came loose, high up where nothing else is.

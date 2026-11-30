@@ -19,6 +19,14 @@ const FULL_GLOW_CREW: float = 9.0
 const BUY_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 const MAX_SHAKE: float = 9.0
 const SHAKE_FADE: float = 30.0
+## Zoomed in at least this far the mountain is drawn thing by thing; further out it is one coarse
+## picture. Gremlins show their faces and tools from `FACE_ZOOM` on and are dots of light below
+## `DOT_ZOOM`. Measured in #44 (docs/notes/speed.md).
+const DETAIL_ZOOM: float = 0.3
+const FACE_ZOOM: float = 0.5
+const DOT_ZOOM: float = 0.3
+## Drawn before the crew's lights (Gremlin.LIGHT_Z), so that those lights shine on them.
+const BEHIND_LIGHTS_Z: int = -2
 const INK: Color = Color("#eae4ff")
 const OUTLINE: Color = Color("#0b0a1d")
 const NOTE_SECONDS: float = 1.6
@@ -44,6 +52,8 @@ var debris: Debris
 var bonks: Bonks
 ## Everything that shakes on a hit (all but the interface).
 var world: Node2D = Node2D.new()
+## Looks at the world; zoom and position say what part of it the player sees.
+var camera: Camera2D = Camera2D.new()
 var title_label: Label
 var percent_label: Label
 var buttons_label: Label
@@ -60,15 +70,21 @@ var _heat: float = 0.0
 
 func _ready() -> void:
 	add_child(world)
-	world.add_child(Backdrop.new(RULES.ground_y))
+	Gremlin.look = Gremlin.Look.NEAR
+	camera.position = SCREEN / 2.0
+	add_child(camera)
+	var backdrop: Backdrop = Backdrop.new(RULES.ground_y)
+	world.add_child(backdrop)
 	mountain = Mountain.new(RULES)
-	mountain.view = Rect2(Vector2.ZERO, SCREEN)
+	mountain.view = view_rect()
 	world.add_child(mountain)
 	_face_light = Glow.light(Color(Smasher.TEAL, 0.0), Vector2(620, 620))
 	world.add_child(_face_light)
 	var home: Home = Home.new()
 	home.position = Vector2(CREW.home_x, RULES.ground_y)
 	world.add_child(home)
+	for behind: CanvasItem in [backdrop, mountain, _face_light, home]:
+		behind.z_index = BEHIND_LIGHTS_Z
 	debris = Debris.new(RULES.ground_y, CREW.home_x + 90.0)
 	world.add_child(debris)
 	bonks = Bonks.new(mountain, debris, CREW, upgrades)
@@ -108,6 +124,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_follow_view()
 	if fps_label.visible:
 		fps_label.text = "%d fps" % Engine.get_frames_per_second()
 	_note_left = maxf(_note_left - delta, 0.0)
@@ -123,13 +140,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click != null and click.button_index == MOUSE_BUTTON_LEFT:
 		if click.pressed:
-			hands.press(click.position)
+			hands.press(to_world(click.position))
 		else:
 			hands.release()
 		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null:
-		hands.move(motion.position)
+		hands.move(to_world(motion.position))
 		return
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
@@ -145,6 +162,29 @@ func _unhandled_input(event: InputEvent) -> void:
 			var slot: int = BUY_KEYS.find(key.keycode)
 			if slot >= 0:
 				buy(slot as Upgrades.Item)
+
+
+## Zooms the view (1: as close as the game starts, smaller: further out), around its middle.
+func zoom_to(zoom: float) -> void:
+	camera.zoom = Vector2.ONE * zoom
+	_follow_view()
+
+
+## Moves the middle of the view to this world point.
+func look_at_point(centre: Vector2) -> void:
+	camera.position = centre
+	_follow_view()
+
+
+## The part of the world on screen (without the screen shake).
+func view_rect() -> Rect2:
+	var size: Vector2 = SCREEN / camera.zoom
+	return Rect2(camera.position - size / 2.0, size)
+
+
+## The world point under a point on the screen.
+func to_world(screen_point: Vector2) -> Vector2:
+	return camera.position + (screen_point - SCREEN / 2.0) / camera.zoom
 
 
 ## Buys the next level of `item` if the buttons are there; a hire walks out of the home door.
@@ -185,7 +225,7 @@ func _on_delivered(things: int) -> void:
 
 ## A big crew hits all the time, so each hit shakes the screen less.
 func _on_hit(at: Vector2, by: Smasher) -> void:
-	effects.impact(at, by.tint, 70.0)
+	effects.impact(at, by.tint, 70.0, minf(1.0, 3.0 / sqrt(smashers.size())))
 	_shake = minf(MAX_SHAKE, _shake + 3.5 / sqrt(smashers.size()))
 	_heat = minf(1.0, _heat + 0.4)
 
@@ -231,6 +271,17 @@ func _place(gremlin: Gremlin, x: float) -> void:
 	var glow: float = minf(1.0, sqrt(FULL_GLOW_CREW / bonks.gremlins.size()))
 	for each: Gremlin in bonks.gremlins:
 		each.brightness = glow
+
+
+## Tells the mountain and the crew what is in view and how far away it is.
+func _follow_view() -> void:
+	var zoom: float = camera.zoom.x
+	mountain.set_view(view_rect(), zoom >= DETAIL_ZOOM)
+	Gremlin.look = (
+		Gremlin.Look.NEAR
+		if zoom >= FACE_ZOOM
+		else Gremlin.Look.MIDDLE if zoom >= DOT_ZOOM else Gremlin.Look.FAR
+	)
 
 
 func _show_counts() -> void:

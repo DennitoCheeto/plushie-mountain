@@ -29,7 +29,7 @@ var state: State = State.IDLE
 ## Holds the drawings of what it carries; it hops along with the body.
 var _load: Node2D = Node2D.new()
 var _carried: Array[MeshInstance2D] = []
-var _cart: Node2D = Node2D.new()
+var _cart: MeshInstance2D = MeshInstance2D.new()
 var _drawn_cart: int = 0
 
 
@@ -41,7 +41,6 @@ func _init(new_debris: Debris, new_rules: CrewRules, new_gear: Upgrades) -> void
 
 func _ready() -> void:
 	super()
-	_cart.draw.connect(_draw_cart)
 	add_child(_cart)
 	add_child(_load)
 
@@ -132,37 +131,43 @@ func _was_bonked() -> void:
 func _check_gear() -> void:
 	if gear.level(Upgrades.Item.CART) != _drawn_cart:
 		_drawn_cart = gear.level(Upgrades.Item.CART)
-		_cart.queue_redraw()
+		_cart.mesh = shared_mesh("cart %d" % _drawn_cart, _draw_cart.bind(_drawn_cart))
 		_redraw_tool()
 		flash = 0.6
 		kick(6.0)
 	# The cart stays upright on the ground while the gremlin tumbles through the air.
-	_cart.visible = bonk_state == Bonk.NONE
+	_cart.visible = bonk_state == Bonk.NONE and look != Look.FAR
+	# From far away a gremlin is only a dot of light.
+	_load.visible = look != Look.FAR
+
+
+func _tool_look() -> int:
+	return _drawn_cart
 
 
 ## A sack, until it pushes a cart.
-func _draw_tool_shape(on: Node2D) -> void:
+func _draw_tool_shape(pen: Pen) -> void:
 	if _drawn_cart > 0:
 		return
-	on.draw_line(Vector2(2, 0), Vector2(20, -10), INK, 5.0, true)
-	_oval(on, Vector2(22, 6), 17, 19, INK)
-	_oval(on, Vector2(22, 6), 14, 16, Color("#d9a36a"))
+	pen.line(Vector2(2, 0), Vector2(20, -10), INK, 5.0)
+	pen.oval(Vector2(22, 6), 17, 19, INK)
+	pen.oval(Vector2(22, 6), 14, 16, Color("#d9a36a"))
 
 
 ## A little red cart, then a big blue wagon with three wheels.
-func _draw_cart() -> void:
-	if _drawn_cart <= 0:
+static func _draw_cart(pen: Pen, level: int) -> void:
+	if level <= 0:
 		return
-	var big: bool = _drawn_cart >= 2
+	var big: bool = level >= 2
 	var length: float = 84.0 if big else 62.0
 	var depth: float = 34.0 if big else 26.0
 	var body: Rect2 = Rect2(48, -14 - depth, length, depth)
-	_cart.draw_line(Vector2(30, -20), body.position + Vector2(0, 6), INK, 6.0, true)
-	_cart.draw_rect(body.grow(3.0), INK)
-	_cart.draw_rect(body, CART_BLUE if big else CART_RED)
-	_cart.draw_rect(Rect2(body.position, Vector2(length, 5)), Color(1, 1, 1, 0.35))
+	pen.line(Vector2(30, -20), body.position + Vector2(0, 6), INK, 6.0)
+	pen.rect(body.grow(3.0), INK)
+	pen.rect(body, CART_BLUE if big else CART_RED)
+	pen.rect(Rect2(body.position, Vector2(length, 5)), Color(1, 1, 1, 0.35))
 	var wheels: int = 3 if big else 2
 	for i: int in wheels:
 		var x: float = body.position.x + 12.0 + i * (length - 24.0) / (wheels - 1)
-		_cart.draw_circle(Vector2(x, -9), 11.0, INK, true, -1.0, true)
-		_cart.draw_circle(Vector2(x, -9), 5.0, Color("#cfc8ff"), true, -1.0, true)
+		pen.circle(Vector2(x, -9), 11.0, INK)
+		pen.circle(Vector2(x, -9), 5.0, Color("#cfc8ff"))

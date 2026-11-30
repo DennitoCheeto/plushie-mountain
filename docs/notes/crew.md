@@ -1,7 +1,10 @@
 # The crew and the look
 
 - `Gremlin` (src/crew) is only the look: glow, gel shader, squash spring, blinking face, tool in the hand.
-  A job is a subclass that overrides `_act` and `_draw_tool_shape`. Ported from the judge-only test scene.
+  A job is a subclass that overrides `_act`, `_draw_tool_shape(pen)` and `_tool_look`. Face, helmet, tool and
+  cart are drawn with a `Pen` into meshes shared by every gremlin that looks the same; never draw them shape
+  by shape on a canvas item (one draw call per shape, see [speed.md](speed.md)).
+- `Gremlin.look` (NEAR, MIDDLE, FAR) is set by `Main` from the zoom: far out a gremlin is a dot of light.
 - `Smasher`: walk, wind up, leap, strike, hop back. It aims at a row (`reach_rows`) and takes what is at the
   front of that row *when the mallet lands*, so falling things never leave it hitting air. It stands just in
   front of the lowest row's front, so it follows the mountain as that recedes or slides out.
@@ -16,9 +19,9 @@
 
 ## Bonks
 
-- `Bonks` checks each gremlin that can be bonked against things coming down on its head: loose pieces
-  (`Debris.falling_at`) and things falling inside the mountain (`Mountain.falling_at`). Each thing gets one
-  try (a meta flag on its drawing), so the chance does not depend on the frame rate.
+- `Bonks` checks the things coming down (`Debris.falling`, `Mountain.falling`) against the heads below them
+  (gremlins sorted into strips of the ground). Each thing gets one try (a meta flag on a loose drawing,
+  `Mountain.spend` for the mountain), so the chance does not depend on the frame rate.
 - The flight, stars and getting up live in `Gremlin`, so haulers get them for free; a job resets itself in
   `_got_up`. Helmets are crew-wide: `Bonks.chance()` and `daze_seconds()` multiply the base numbers by
   the helmet factors.
@@ -34,8 +37,8 @@
 - Each hauler claims the thing it walks to (`Debris.claim`, a meta on the drawing), so a crowd of haulers
   spreads out. A full or bonked hauler releases its claim; picking a thing up or throwing it clears it.
 - A big pile is cheap: the ground is split into 24 px spots and only the 4 oldest things per spot are drawn;
-  the others are hidden underneath and show again when the top is carried off. Without this, 2000 lying
-  things halved the frame rate (every thing is its own draw call).
+  the others are hidden underneath and show again when the top is carried off. Flying and shown lying things
+  are drawn in `ThingBatch`es (their nodes stay hidden); `Debris.is_shown` tells which are drawn.
 - Measured with one smasher and one hauler, nobody at the mouse, 90 s: 108 things loose, 93 home, 12 bonks.
 
 ## The shop (#28)

@@ -20,12 +20,12 @@ func before_each() -> void:
 
 func test_what_lay_above_falls_into_the_gap() -> void:
 	var above: int = _grid.id_at(Vector2i(0, 1))
-	var start: float = _mountain.sprite(above).position.y
+	var start: float = _mountain.drawn_pose(above).origin.y
 	assert_true(_mountain.remove(Vector2i(0, 0)))
 	await wait_process_frames(2)
 	# On its way: lower than before, not there yet.
 	assert_false(_mountain.is_resting(above))
-	assert_gt(_mountain.sprite(above).position.y, start)
+	assert_gt(_mountain.drawn_pose(above).origin.y, start)
 	await _wait_until_still()
 	_assert_nothing_floats()
 
@@ -87,11 +87,12 @@ func _assert_nothing_floats() -> void:
 		for row: int in mini(_grid.height(column), 25):
 			var at: Vector2i = Vector2i(column, row)
 			var id: int = _grid.id_at(at)
-			var node: MeshInstance2D = _mountain.sprite(id)
 			drawn += 1
-			if node == null:
+			if not _mountain.is_drawn(id):
 				wrong += 1
-			elif not node.position.is_equal_approx(ThingLook.pose(_grid, id, at).origin):
+			elif not _mountain.drawn_pose(id).origin.is_equal_approx(
+				ThingLook.pose(_grid, id, at).origin
+			):
 				wrong += 1
 	assert_gt(drawn, 100)
 	assert_eq(wrong, 0, "things missing or not where they belong")

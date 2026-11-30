@@ -1,6 +1,6 @@
 # 04 — Going big
 
-Status: **DRAFT** (waiting for product owner approval; answers to the first questions worked in, 2026-11-30).
+Status: **APPROVED** (product owner, 2026-11-30).
 Milestone: **M3**. Based on vision revision 4. Builds on [spec 03](03-the-gremlin-crew.md): its last step
 (#29 catapult, #30 heavy things, #31 clock) moves into this spec, see §12.
 
