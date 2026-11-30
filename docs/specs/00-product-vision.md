@@ -1,7 +1,8 @@
 # 00 — Product vision: Lost & Found Mountain (working title)
 
-Status: **APPROVED, revision 3** (product owner, 2026-11-29): a gremlin army replaces the plushies and things
-fall. Revision 1 was approved on 2026-11-29 and revision 2 after the M1 playtest.
+Status: **revision 4, DRAFT** (with [spec 04](04-going-big.md)): diamonds from a gremlin factory replace buttons,
+and the home is far from the mountain. Revision 3 (a gremlin army, things fall) was approved on 2026-11-29,
+revision 1 on 2026-11-29 and revision 2 after the M1 playtest.
 Based on: [`docs/research/01-incremental-market-research.md`](../research/01-incremental-market-research.md)
 
 ## 1. One sentence
@@ -26,12 +27,13 @@ If a feature supports none of these three, it waits.
 ## 4. The loop
 
 ```
- smash  ->  gremlins haul it home  ->  earn buttons  ->  hire and equip  ->  remove more, faster
+ smash  ->  gremlins haul it to the factory  ->  diamonds  ->  hire, upgrade, build  ->  remove more, faster
 ```
 
 - **Smash:** your gremlins work on their own, and you can always knock things loose yourself.
 - **Fall:** what rested on a removed thing tumbles down. Good hits start avalanches.
-- **Haul:** gremlins carry loose things home. Better ways of hauling come later.
+- **Haul:** gremlins carry loose things to their factory far away, which turns them into **diamonds**, the only
+  money. Hauling grows: by hand, carts, trucks, later planes.
 - **Too heavy:** big things don't budge until the tools are good enough. Breaking one is a big moment.
 - **Bonk:** gremlins get knocked about, fly, and get up again. It is slapstick: you cannot lose.
 - **The counter:** "Mountain removed: 0.000001%". It is always visible, only goes up, and counts what arrived home.
@@ -73,7 +75,8 @@ and the mountain shows how big it really is. You always have something of your o
 
 ## 9. Look, sound and tech
 
-- **2D, side view:** the mountain on one side, home on the other.
+- **2D, side view:** the mountain on one side, the gremlin factory far away on the other. The player zooms in
+  and out.
 - **Glowing squishy blobs at night**, art drawn in code, nothing bought.
 - Every material has its own sound (recorded CC0 sounds or made in code).
 - **Godot 4.7.2, GDScript with static typing**, Windows build. Same factory as Stuffed.
@@ -103,8 +106,9 @@ mountain, translations.
 - **A gremlin army instead of plushies.** The player smashes and manages.
 - Gremlins haul the loot home; no bag to empty.
 - Glowing squishy blob style (judged in a test scene); colour shows the job.
+- (2026-11-30) Diamonds, made by the gremlins' factory, are the one money. No prestige for now.
 
 ## 13. Open questions
 
 1. A name for the game. "Lost & Found" is already used by other games.
-2. Assumed, not yet confirmed: buttons as the money; side view.
+2. Assumed, not yet confirmed: side view. (Money: diamonds, decided 2026-11-30.)
