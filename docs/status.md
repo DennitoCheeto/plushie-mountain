@@ -24,7 +24,10 @@ _Last updated: 2026-11-30_
    nicer home. Reference the PO loves (not to be copied): "Here Comes the Horde" (Steam app 5066010), an
    incremental auto-battler: gold during a level buys buildings that send more soldiers, souls between
    levels unlock new unit types and "hundreds of upgrades"; tens of thousands of units. Its store page does
-   not show the tree itself; ask the PO what felt amazing.
+   not show the tree itself. PO (2026-11-30): it felt good because the tree had **different directions** and
+   every upgrade had **real impact** and clearly improved things. **One currency** (diamonds) is enough: we
+   have no battles or runs. No prestige for now; maybe later different, **bigger mountains** as levels
+   (just an idea, not for this spec).
 2. #26 recorded sounds.
 3. The PO wants **wilder upgrade ideas**: several were offered in chat (2026-11-29, listed below), plus
    cranes and assembly lines for the late game. What they pick goes into a spec PR for their approval;
