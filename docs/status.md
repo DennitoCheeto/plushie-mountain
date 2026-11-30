@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-11-30_
 
 ## Where we are
 
@@ -14,14 +14,15 @@ _Last updated: 2026-11-29_
 - **#28 built:** a shop on the left (buttons or keys 1-6): hire smashers and haulers (up to 40 gremlins),
   helmets (3), tools (big mallet, pickaxe, drill), carts (2) and your own fist (3, a punch circle around
   the pointer). Everything shows on the gremlins. Prices in `data/shop_rules.tres`
-  ([how it works](notes/crew.md)). The moon moved right to make room. **Needs a playtest.**
+  ([how it works](notes/crew.md)). Playtest (2026-11-30): **"feels good for a very first prototype"**.
 - Big crews: only the top of a pile on the ground is drawn, which keeps 40 gremlins at full speed.
 
 ## Next step
 
-1. **Playtest #28:** is buying fun, does each purchase feel like something, too many bonks with a big
-   crew, can you still see what is going on, any slow frames (F3)?
-2. Then #26 recorded sounds.
+1. **Draft a spec for the new direction** (see PO direction, 2026-11-30): ramp-up, more room and zoom,
+   separate menus (skill tree, hiring new kinds, vehicles). Ask the PO first what felt amazing in the
+   skill tree of "The Horde is Coming" (a game they like; not to be copied).
+2. #26 recorded sounds.
 3. The PO wants **wilder upgrade ideas**: several were offered in chat (2026-11-29, listed below), plus
    cranes and assembly lines for the late game. What they pick goes into a spec PR for their approval;
    nothing wild is approved yet.
@@ -40,10 +41,18 @@ Offered wild ideas: (A) giant mallet gremlin, (B) bomb gremlins, (C) magnet ball
 - One hit makes a small slide; the catapult (#29) is what should make big ones.
 - The game's name is undecided.
 - Stutter: an empty Godot window on the PO's PC (144 Hz) has slow frames too (worst 15 ms). Ask when they see it.
+- Smart App Control on the PO's PC now blocks the unsigned exe; the PO plays from the project with local
+  Godot (`Godot_..._console.exe --path .`) instead. Signing only matters once others play.
 
 ## PO direction
 
 - **The upgrades are what matters most.**
+- **New direction (2026-11-30), not specced yet:**
+  - It must feel **massive**: slow at the start, then ramping up nicely.
+  - Home (village/factory) is too close to the mountain; more distance, and the player can **zoom in/out**
+    (spec 03 left zoom out; vision has it in M3).
+  - **Separate menus:** a really cool **skill tree**; a **hiring** menu with new kinds (crazy golems, big
+    gremlins); a **vehicles** menu.
 - After 2-3 hours it should **go insane**: one **BIG massive machine** you build and keep making crazier
   (assembly lines, cranes). Hauling grows: by hand, then cars, then planes (2026-11-29). A future spec,
   not approved yet; #28's carts are the first step on that road.
