@@ -21,8 +21,10 @@ _Last updated: 2026-11-30_
 
 1. **Draft a spec for the new direction** (see PO direction, 2026-11-30): ramp-up, more room and zoom,
    separate menus (skill tree, hiring new kinds, vehicles), a factory that turns trash into diamonds, a
-   nicer home. Ask the PO what felt amazing in the skill tree of "Here Comes the Horde" (a game they
-   like; not to be copied; web search found nothing about it).
+   nicer home. Reference the PO loves (not to be copied): "Here Comes the Horde" (Steam app 5066010), an
+   incremental auto-battler: gold during a level buys buildings that send more soldiers, souls between
+   levels unlock new unit types and "hundreds of upgrades"; tens of thousands of units. Its store page does
+   not show the tree itself; ask the PO what felt amazing.
 2. #26 recorded sounds.
 3. The PO wants **wilder upgrade ideas**: several were offered in chat (2026-11-29, listed below), plus
    cranes and assembly lines for the late game. What they pick goes into a spec PR for their approval;
