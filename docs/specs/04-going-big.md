@@ -32,7 +32,8 @@ the road to it.
    and **diamonds** pop out. Diamonds are the only money. Buttons are gone.
 4. Three menus, opened with buttons along the bottom of the screen or keys:
    **Crew (C)**, **Skill tree (T)** and **Vehicles (V)**. The game keeps running behind them.
-5. Sometimes a **find** sparkles in the mountain; you click it and collect it yourself (§8).
+5. Sometimes a **find** sparkles in the mountain; you click it, and it becomes a statue at the base that the
+   gremlins worship and that makes the whole crew stronger (§8).
 6. You raise the base through **eras** (§3): tent, workshop, factory. Each era is built by the gremlins in
    front of you and opens new tools, kinds and vehicles.
 7. The counter "Mountain removed: 0.000000%" stays. It counts what arrived **at the base**.
@@ -109,7 +110,7 @@ because **the tree went in different directions** and **every upgrade had real i
 | **Smash** | teal | the tools of each era, more things per hit, a chance for a mega hit that starts a slide |
 | **Haul** | orange | faster walking, carry more, a shortcut path, haulers picking up whole piles, truck upgrades |
 | **Crew** | purple | the helmets, getting up faster after a bonk, cheaper hires, big gremlin and golem upgrades |
-| **You** | yellow | your fist: faster, bigger circle, a shockwave on click; better finds (§8) |
+| **You** | yellow | your fist: faster, bigger circle, a shockwave on click; more finds (§8) |
 
 Today's shop items move into the tree (tools, helmets, fist) and into the menus (hiring, carts). The left shop
 panel is removed.
@@ -127,21 +128,24 @@ Each vehicle is bought one at a time and has its own levels. Driven by gremlins,
 
 Planes, cranes and conveyor lines come with the machine age (next spec).
 
-## 8. Finds: collecting yourself
+## 8. Finds: statues the gremlins worship
 
 Besides smashing with your fist, you have your own thing to collect.
 
-- Now and then, digging uncovers a **find**: something special that sparkles (a golden cup, a lost crown, a
-  music box). Finds are bright and different from the junk, so you spot them even zoomed out.
-- **Click it** and it flies to you: a burst of diamonds worth about **one to two minutes of your current
-  income**, so a find always shortens the way to the next purchase, early or late.
-- Every find goes into a **finds book** (about 30 in this spec). Completing a page (for example "all the
-  crowns") gives a lasting bonus.
-- **Golden things** are rare golden versions of normal things that fall out of slides; catch one with a click
-  for extra diamonds.
-- Never required, never a timer: if you don't click a find, a hauler brings it home later for its normal
-  diamonds and it still goes into the book.
-- The You branch makes finds show up more often and be worth more.
+- Now and then, digging uncovers a **find**: a perfectly ordinary lost thing that glows and sparkles, such as
+  a single shoe, a sock, a rubber duck, a TV remote or a garden gnome. Finds glow, so you spot them even
+  zoomed out.
+- **Click it** and it flies home. Gremlins carry it to the base and set it up on a pedestal as a **statue**.
+- Every statue is a **lasting passive upgrade**, for example the shoe: haulers walk faster, the sock: helmets
+  work better, the duck: more diamonds per thing. Each one is a real step (at least +10%, many bigger), and
+  they add up.
+- **Gremlins worship them:** idle gremlins gather around the statues, bow, dance and bring little offerings.
+  The more statues, the bigger the shrine garden at the base becomes.
+- About 20 finds in this spec. Some come in pairs: finding the second shoe turns the statue into a bigger one
+  with a bigger bonus.
+- Never required, never a timer: if you don't click a find, a hauler brings it home later and it still
+  becomes a statue. Clicking just gets it there sooner.
+- The You branch makes finds show up more often.
 
 ## 9. No waiting walls
 
@@ -174,7 +178,7 @@ All in data files, tuned in the playtest. Starting point:
 
 - Autosave every 30 seconds and when the game closes; on start, the game continues where you left it.
 - Saved: the mountain, loose things, diamonds, the percentage, the crew, the tree, the base, the vehicles, the
-  finds book.
+  statues.
 - A "start over" button behind a confirm, in a small settings corner.
 
 ## 12. What happens to spec 03's last step
@@ -202,7 +206,8 @@ stomp for the golem. No music yet.
 - [ ] Every node and every level visibly changes the game
 - [ ] The big gremlin and the junk golem can be unlocked, hired, and do their own job
 - [ ] Carts, trucks, the catapult and the digger can be bought and do their own job
-- [ ] Finds sparkle, can be clicked for diamonds, and fill the finds book; an unclicked find still arrives
+- [ ] Finds sparkle and can be clicked; each becomes a statue at the base that gives its lasting bonus, and
+      idle gremlins gather to worship it; an unclicked find still arrives and becomes a statue
 - [ ] The balance check shows no gap longer than about 3 minutes before the next purchase
 - [ ] Heavy things need the drill or a big gremlin; bringing down the grandfather clock is celebrated
 - [ ] Closing and starting the game continues exactly where it was (save, reload and compare test)
@@ -219,7 +224,7 @@ Each step ends with a short playtest.
 4. **Saving.**
 5. **The three menus**, with today's items moved in, and era 1 of the tree; the balance check.
 6. **Building eras:** builders, the workshop and its tier.
-7. **Finds** and the finds book.
+7. **Finds** and their statues.
 8. **Era 2 and 3 content:** big gremlin, heavy things (#30), the clock (#31), the factory, junk golem.
 9. **Vehicles:** trucks, catapult (#29), digger.
 
@@ -236,6 +241,8 @@ story, music, progress while the game is closed.
 - The game keeps running while a menu is open.
 - Instead of wild capstones: a civilization that grows through eras, built by the gremlins, fun to watch.
 - No long waits for the next upgrade; the player can also collect things themselves.
+- Finds are mundane things (a shoe and so on) that become statues: passive upgrades the gremlins worship.
+- Watching the gremlins build and do things matters a lot.
 
 ## 18. Playtest questions
 
@@ -243,5 +250,5 @@ story, music, progress while the game is closed.
 2. Did the base feel like it was growing? Did you enjoy watching the builders?
 3. Which tree node felt best? Did any feel like nothing?
 4. Was there ever a moment of just waiting?
-5. Are the finds fun to collect, or easy to ignore?
+5. Are the finds fun to collect? Do you like watching the gremlins worship the statues?
 6. Do you zoom out? Does the mountain look huge from far away?

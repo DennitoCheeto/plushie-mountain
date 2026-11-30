@@ -22,7 +22,7 @@ _Last updated: 2026-11-30_
 1. **PO reviews the [spec 04 "Going big"](specs/04-going-big.md) PR** (drafted 2026-11-30, with vision
    revision 4: diamonds, the far base). Zoom and a long road, a base that grows through eras (tent,
    workshop, factory) built by pink builder gremlins, Crew / Skill tree / Vehicles menus, five branches,
-   big gremlin and junk golem, trucks, catapult, digger, finds to click and collect, saving, up to 200
+   big gremlin and junk golem, trucks, catapult, digger, finds (mundane things like a shoe) that become statues: passive upgrades the gremlins worship, saving, up to 200
    gremlins, and a rule: never more than ~3 minutes to the next purchase. The PO's first answers are in
    (spec §17); waiting for approval. Reference (not to be copied): "Here Comes the Horde"; it felt good
    because the tree had **different directions** and every upgrade had **real impact**.
