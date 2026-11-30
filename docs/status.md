@@ -19,25 +19,23 @@ _Last updated: 2026-11-30_
 
 ## Next step
 
-1. **Draft a spec for the new direction** (see PO direction, 2026-11-30): ramp-up, more room and zoom,
-   separate menus (skill tree, hiring new kinds, vehicles), a factory that turns trash into diamonds, a
-   nicer home. Reference the PO loves (not to be copied): "Here Comes the Horde" (Steam app 5066010), an
-   incremental auto-battler: gold during a level buys buildings that send more soldiers, souls between
-   levels unlock new unit types and "hundreds of upgrades"; tens of thousands of units. Its store page does
-   not show the tree itself. PO (2026-11-30): it felt good because the tree had **different directions** and
-   every upgrade had **real impact** and clearly improved things. **One currency** (diamonds) is enough: we
-   have no battles or runs. No prestige for now; maybe later different, **bigger mountains** as levels
-   (just an idea, not for this spec).
-2. #26 recorded sounds.
-3. The PO wants **wilder upgrade ideas**: several were offered in chat (2026-11-29, listed below), plus
-   cranes and assembly lines for the late game. What they pick goes into a spec PR for their approval;
-   nothing wild is approved yet.
-4. Then step 4 (#29 catapult, #30 heavy things, #31 clock).
+1. **PO reviews the [spec 04 "Going big"](specs/04-going-big.md) PR** (drafted 2026-11-30, with vision
+   revision 4: diamonds, the far base). Zoom and a long road, a base that grows through eras (tent,
+   workshop, factory) built by pink builder gremlins, Crew / Skill tree / Vehicles menus, five branches,
+   big gremlin and junk golem, trucks, catapult, digger, finds (mundane things like a shoe) that become statues: passive upgrades the gremlins worship, saving, up to 200
+   gremlins, and a rule: never more than ~3 minutes to the next purchase. The PO's first answers are in
+   (spec §17); waiting for approval. Reference (not to be copied): "Here Comes the Horde"; it felt good
+   because the tree had **different directions** and every upgrade had **real impact**.
+2. After approval: issues for spec 04's build order; step 1 is a speed check (200 gremlins and a coarse
+   far-away mountain for zoom). #29 and #31 get re-scoped to spec 04, #30 stays.
+3. #26 recorded sounds.
 
-Offered wild ideas: (A) giant mallet gremlin, (B) bomb gremlins, (C) magnet balloon, (D) conveyor belt home,
-(E) wrecking ball made of a gremlin, (F) moon pull, (G) golden things, (H) gremlin tower.
+Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
+(B) bomb gremlins, (C) magnet balloon, (D) conveyor belt home, (E) wrecking ball made of a gremlin, (F) moon
+pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 
-- Unused so far: `TreasureBook`, `Sparkle`, `Sounds.FOUND` / `DONE`. Nothing is saved yet (not in spec 03).
+- Unused so far: `TreasureBook` (its lines still speak of plushies), `Sparkle`, `Sounds.FOUND` / `DONE`;
+  spec 04's finds can reuse them. Nothing is saved yet (not in spec 03).
 
 ## Open points
 
