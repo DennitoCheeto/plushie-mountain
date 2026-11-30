@@ -1,6 +1,8 @@
 class_name Effects
 extends Node2D
 ## Glowing sparks, shock rings, impact flashes and drifting motes (all drawn additively).
+## Everything is a soft texture drawn as a rectangle, so that all of it is drawn in one batch: lines
+## and arcs each cost a draw call of their own, which a big crew hitting all the time made slow.
 
 const RING_SECONDS: float = 0.35
 const MOTES: int = 70
@@ -37,9 +39,10 @@ func _ready() -> void:
 
 
 ## Something was hit at `at`: sparks fly back from the mountain and a ring goes out.
-func impact(at: Vector2, color: Color, size: float) -> void:
-	_burst(at, color, 12, 620.0)
-	_burst(at, Color("#ffd977"), 5, 460.0)
+## `share` below 1 makes fewer sparks, for when a whole crowd hits at once.
+func impact(at: Vector2, color: Color, size: float, share: float = 1.0) -> void:
+	_burst(at, color, maxi(1, roundi(12 * share)), 620.0)
+	_burst(at, Color("#ffd977"), maxi(1, roundi(5 * share)), 460.0)
 	var ring: Ring = Ring.new()
 	ring.at = at
 	ring.color = color
@@ -78,6 +81,13 @@ func _dot(at: Vector2, radius: float, color: Color) -> void:
 
 
 func _draw() -> void:
+	# All rings first and then all soft dots: a change of texture ends a batch.
+	for ring: Ring in rings:
+		var share: float = ring.age / RING_SECONDS
+		var radius: float = 14.0 + ring.size * sqrt(share)
+		var edge: Color = Color(ring.color, 0.7 * (1.0 - share))
+		var box: Rect2 = Rect2(ring.at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
+		draw_texture_rect(Glow.ring(), box, false, edge)
 	for mote: Vector3 in _motes:
 		var at: Vector2 = Vector2(
 			mote.x + sin(_time * 0.3 + mote.z * 20.0) * 30.0,
@@ -87,13 +97,12 @@ func _draw() -> void:
 		_dot(at, 4.0 + mote.z * 7.0, Color(0.6, 0.75, 1.0, shine))
 	for ring: Ring in rings:
 		var share: float = ring.age / RING_SECONDS
-		var radius: float = 14.0 + ring.size * sqrt(share)
-		var edge: Color = Color(ring.color, 0.7 * (1.0 - share))
-		draw_arc(ring.at, radius, 0.0, TAU, 48, edge, 10.0 * (1.0 - share) + 1.0, true)
 		var flash: float = maxf(0.0, 0.6 - share * 1.6)
 		_dot(ring.at, ring.size * 1.3, Color(ring.color.lightened(0.5), flash))
 	for spark: Spark in sparks:
 		var alpha: float = minf(1.0, spark.life * 3.0)
 		_dot(spark.at, spark.size * 3.2, Color(spark.color, alpha * 0.75))
-		var tail: Vector2 = spark.at - spark.speed * 0.025
-		draw_line(spark.at, tail, Color(spark.color.lightened(0.6), alpha), spark.size * 0.45, true)
+		# A bright core and a fading dot behind it, for the streak.
+		var core: Color = Color(spark.color.lightened(0.6), alpha)
+		_dot(spark.at, spark.size * 0.9, core)
+		_dot(spark.at - spark.speed * 0.02, spark.size * 0.6, Color(core, alpha * 0.5))

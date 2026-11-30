@@ -6,6 +6,7 @@ const SIZE: int = 256
 
 static var _soft: GradientTexture2D
 static var _additive: CanvasItemMaterial
+static var _ring: GradientTexture2D
 
 
 ## A round spot that fades out to nothing.
@@ -24,6 +25,24 @@ static func soft() -> GradientTexture2D:
 		_soft.fill_from = Vector2(0.5, 0.5)
 		_soft.fill_to = Vector2(1.0, 0.5)
 	return _soft
+
+
+## A thin bright ring that fades to nothing inside and outside, for shock rings.
+static func ring() -> GradientTexture2D:
+	if _ring == null:
+		var gradient: Gradient = Gradient.new()
+		gradient.offsets = PackedFloat32Array([0.0, 0.72, 0.88, 1.0])
+		gradient.colors = PackedColorArray(
+			[Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+		)
+		_ring = GradientTexture2D.new()
+		_ring.gradient = gradient
+		_ring.width = SIZE
+		_ring.height = SIZE
+		_ring.fill = GradientTexture2D.FILL_RADIAL
+		_ring.fill_from = Vector2(0.5, 0.5)
+		_ring.fill_to = Vector2(1.0, 0.5)
+	return _ring
 
 
 static func additive() -> CanvasItemMaterial:

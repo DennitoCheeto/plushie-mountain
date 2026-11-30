@@ -36,11 +36,18 @@ var _lying: Array[MeshInstance2D] = []
 var _claims: Dictionary[int, Variant] = {}
 ## What lies in each spot, oldest first.
 var _spots: Dictionary[int, Array] = {}
+## Loose things are drawn in batches, one per shape (the nodes stay hidden); the slot of each shown
+## thing, by its node id. One draw call per thing made big piles and a big crew slow.
+var _pile: Node2D = Node2D.new()
+var _batches: Dictionary[int, ThingBatch] = {}
+var _slots: Dictionary[int, int] = {}
 
 
 func _init(new_ground_y: float, new_left_edge: float) -> void:
 	ground_y = new_ground_y
 	left_edge = new_left_edge
+	_pile.material = ThingMesh.felt()
+	add_child(_pile)
 
 
 ## Takes over the drawing of a thing that came loose (or was dropped).
@@ -54,6 +61,9 @@ func throw(node: MeshInstance2D) -> void:
 	node.remove_meta(CLAIMED)
 	node.scale = Vector2.ONE
 	add_child(node)
+	# Drawn in the batch of its shape, like the lying things.
+	node.visible = false
+	_show(node)
 	_flying.append(bit)
 
 
@@ -114,16 +124,13 @@ func release(who: int) -> void:
 		(mine as Node).remove_meta(CLAIMED)
 
 
-## A thing coming down at least `min_speed` fast with its middle within `reach` of `at`, that has not
-## had its try at bonking yet; or null.
-func falling_at(at: Vector2, reach: float, min_speed: float) -> MeshInstance2D:
+## Things coming down from above at least `min_speed` fast that have not had their try at bonking.
+func falling(min_speed: float) -> Array[MeshInstance2D]:
+	var found: Array[MeshInstance2D] = []
 	for bit: Bit in _flying:
-		if bit.landed or bit.speed.y < min_speed or bit.node.has_meta(Bonks.SPENT):
-			continue
-		# From above: a thing below the head does not count.
-		if bit.node.position.y <= at.y and bit.node.position.distance_to(at) <= reach:
-			return bit.node
-	return null
+		if not bit.landed and bit.speed.y >= min_speed and not bit.node.has_meta(Bonks.SPENT):
+			found.append(bit.node)
+	return found
 
 
 ## The thing springs off the head it hit (nothing happens when it is not a loose one).
@@ -139,6 +146,7 @@ func _process(delta: float) -> void:
 	for bit: Bit in _flying:
 		if _move(bit, delta):
 			still_flying.append(bit)
+			_place(bit.node)
 		else:
 			_lie(bit.node)
 	_flying = still_flying
@@ -171,16 +179,56 @@ func _lie(node: MeshInstance2D) -> void:
 	_lying.append(node)
 	var here: Array = _spots.get_or_add(_spot_of(node), [])
 	here.append(node)
-	node.visible = here.size() <= SHOWN_PER_SPOT
+	if here.size() <= SHOWN_PER_SPOT:
+		_place(node)
+	else:
+		_unshow(node)
 
 
 ## The thing is picked up: it shows again, and the next hidden one in its spot comes to the top.
 func _leave_spot(node: MeshInstance2D) -> void:
+	_unshow(node)
 	node.visible = true
 	var here: Array = _spots.get(_spot_of(node), [])
 	here.erase(node)
 	for i: int in mini(SHOWN_PER_SPOT, here.size()):
-		(here[i] as MeshInstance2D).visible = true
+		_show(here[i] as MeshInstance2D)
+
+
+## True when this loose thing is drawn: it flies, or lies on top of its spot.
+func is_shown(node: MeshInstance2D) -> bool:
+	return _slots.has(node.get_instance_id())
+
+
+## Draws a lying thing in the batch of its shape.
+func _show(node: MeshInstance2D) -> void:
+	var id: int = node.get_instance_id()
+	if _slots.has(id):
+		return
+	var key: int = node.mesh.get_instance_id()
+	if not _batches.has(key):
+		var batch: ThingBatch = ThingBatch.new(node.mesh)
+		_pile.add_child(batch)
+		_batches[key] = batch
+	_slots[id] = _batches[key].add(id, node.transform)
+
+
+## Moves the drawing of a shown thing to where the thing is now.
+func _place(node: MeshInstance2D) -> void:
+	var id: int = node.get_instance_id()
+	if _slots.has(id):
+		_batches[node.mesh.get_instance_id()].place(_slots[id], node.transform)
+
+
+func _unshow(node: MeshInstance2D) -> void:
+	var id: int = node.get_instance_id()
+	if not _slots.has(id):
+		return
+	var slot: int = _slots[id]
+	var moved: int = _batches[node.mesh.get_instance_id()].remove(slot)
+	if moved >= 0:
+		_slots[moved] = slot
+	_slots.erase(id)
 
 
 func _spot_of(node: MeshInstance2D) -> int:
