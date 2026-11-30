@@ -8,6 +8,8 @@
   on the product owner's PC.
 - No Python on the dev PC: lint/format run from a portable Python in a temporary folder (python.org 3.12
   embeddable zip, `import site` enabled, `pip install gdtoolkit==4.5.0`).
+  Smart App Control blocks the `gdformat.exe` / `gdlint.exe` launchers: run `python.exe -m gdtoolkit.formatter
+  src tests` and `python.exe -m gdtoolkit.linter src tests` instead.
 - Long Bash heredocs containing apostrophes can fail to parse: write files with the Write tool.
 - In scenario tests, call `main._unhandled_input(event)`: clicks pushed into the viewport can be swallowed by
   the GUT runner's own window.
