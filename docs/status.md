@@ -31,9 +31,9 @@ _Last updated: 2026-12-01_
 
 ## Next step
 
-1. **PO plays #46:** the camp, the press and diamonds. Does the base look better than the old house? Is
-   income still too slow on the long road?
-2. Then #47 (Big 4): saving.
+1. #47 (Big 4): saving. Then #48, #49 ... in spec 04's build order, without playtests in between.
+2. **PO playtest at the milestone**, when all of spec 04 is built (its §18 questions). Things to ask then:
+   does the camp look better than the old house, and is income on the long road OK?
 3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
@@ -73,3 +73,5 @@ pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 - It must be what people love; make removing feel cool. Money doesn't matter.
 - Explain in plain language. The PO likes being offered several ideas.
 - **Start new chats often to save context.**
+- **Playtest only milestones** (2026-12-01), not each ticket. This replaces spec 04 §15's "each step ends
+  with a short playtest".
