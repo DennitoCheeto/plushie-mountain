@@ -32,7 +32,10 @@
 - Every removed thing is in exactly one place: `Debris` (flying or lying), on a `Hauler`'s head, or counted
   in `Stock.arrived`. `test_06_hauling` checks that sum every frame. The percentage and the buttons come from
   `Stock` only, never from `MountainGrid.removed_count`.
-- A hauler fetches the thing that has lain longest, fills up to `carry` and walks home (`home_x`). A bonk
+- A hauler fetches the thing that has lain longest, fills up to `carry` and walks home (`home_x`, about three
+  screens left of the mountain since #45: ~28 s one way). With nothing to fetch it waits at `wait_x`, at the
+  foot of the mountain. Tests about hauling or buying swap in `Main.crew` with a short road before the scene
+  enters the tree; `test_09_road` covers the long one (with `Engine.time_scale`). A bonk
   throws its load back into `Debris`.
 - Each hauler claims the thing it walks to (`Debris.claim`, a meta on the drawing), so a crowd of haulers
   spreads out. A full or bonked hauler releases its claim; picking a thing up or throwing it clears it.
@@ -52,6 +55,7 @@
 - Spending buttons never touches `Stock.arrived`, so the percentage still only goes up.
 - Tools: level 0 is the little mallet, then big mallet, pickaxe, drill. "Can break heavier things" is #30.
 - The fist punches loose everything reachable within `fist_radius` of the popped thing, nearest first, at
-  most `fist_most`. The ring around the pointer shows that reach.
+  most `fist_most`. The ring around the pointer shows that reach in world size, with a line that keeps its
+  width on screen (`Hands.zoom`); it works at any zoom, also on the far picture.
 - Measured on the product owner's PC, windowed, 40 gremlins with every upgrade, ~17 s: 145 fps (the
   screen's limit), worst frame 6.9 ms. A pile of 2000 lying things: 133 fps.

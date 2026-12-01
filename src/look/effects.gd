@@ -7,6 +7,9 @@ extends Node2D
 const RING_SECONDS: float = 0.35
 const MOTES: int = 70
 const SPARK_GRAVITY: float = 900.0
+## The motes fill this much of the world above the ground, and repeat to the sides.
+const MOTE_TILE: Vector2 = Vector2(1920, 940)
+const MOST_MOTE_TILES: int = 4
 
 
 class Spark:
@@ -26,6 +29,8 @@ class Ring:
 
 var sparks: Array[Spark] = []
 var rings: Array[Ring] = []
+## The part of the world on screen.
+var view: Rect2 = Rect2(Vector2.ZERO, MOTE_TILE)
 
 ## x, y and a 0..1 number that makes each mote different.
 var _motes: Array[Vector3] = []
@@ -35,7 +40,7 @@ var _time: float = 0.0
 func _ready() -> void:
 	material = Glow.additive()
 	for i: int in MOTES:
-		_motes.append(Vector3(randf() * 1920.0, randf() * 940.0, randf()))
+		_motes.append(Vector3(randf() * MOTE_TILE.x, randf() * MOTE_TILE.y, randf()))
 
 
 ## Something was hit at `at`: sparks fly back from the mountain and a ring goes out.
@@ -88,13 +93,19 @@ func _draw() -> void:
 		var edge: Color = Color(ring.color, 0.7 * (1.0 - share))
 		var box: Rect2 = Rect2(ring.at - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
 		draw_texture_rect(Glow.ring(), box, false, edge)
-	for mote: Vector3 in _motes:
-		var at: Vector2 = Vector2(
-			mote.x + sin(_time * 0.3 + mote.z * 20.0) * 30.0,
-			fposmod(mote.y - _time * (6.0 + mote.z * 14.0), 940.0)
-		)
-		var shine: float = 0.18 + 0.2 * sin(_time * 1.5 + mote.z * 40.0)
-		_dot(at, 4.0 + mote.z * 7.0, Color(0.6, 0.75, 1.0, shine))
+	# The motes repeat every `MOTE_TILE` along the ground. Zoomed far out they would be specks.
+	var first: int = floori(view.position.x / MOTE_TILE.x)
+	var last: int = floori(view.end.x / MOTE_TILE.x)
+	if last - first >= MOST_MOTE_TILES:
+		last = first - 1
+	for tile: int in range(first, last + 1):
+		for mote: Vector3 in _motes:
+			var at: Vector2 = Vector2(
+				tile * MOTE_TILE.x + mote.x + sin(_time * 0.3 + mote.z * 20.0) * 30.0,
+				fposmod(mote.y - _time * (6.0 + mote.z * 14.0), MOTE_TILE.y)
+			)
+			var shine: float = 0.18 + 0.2 * sin(_time * 1.5 + mote.z * 40.0)
+			_dot(at, 4.0 + mote.z * 7.0, Color(0.6, 0.75, 1.0, shine))
 	for ring: Ring in rings:
 		var share: float = ring.age / RING_SECONDS
 		var flash: float = maxf(0.0, 0.6 - share * 1.6)
