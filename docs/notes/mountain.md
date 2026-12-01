@@ -14,7 +14,10 @@
 - Drawing: every thing in view has a pose (`Mountain.Drawn`) that simply moves when it falls; things of one
   shape are drawn in one `ThingBatch`, in four layers that hide the row order. `ShadowWall` draws the dark
   behind buried things. Nothing outside the view is drawn. Tests ask `is_drawn`, `is_shown`, `drawn_pose`.
-- The view moves: `Main.camera`, `Main.zoom_to`, `Main.look_at_point`, `Main.to_world` (clicks). Zoomed out
+- The view moves: `Main.camera`, `Main.zoom_to` (around a screen point), `Main.look_at_point`, `Main.to_world`
+  (clicks), `Main.to_screen` (labels). `ViewBounds` keeps it between zoom 1 and the whole world (`Main.world_rect`:
+  base, road, mountain) and inside that world; a view taller than the world rests on the ground. Wheel zooms around
+  the pointer, right drag and A/D or the arrow keys move it (#45). Zoomed out
   below 0.3, `FarMountain` draws the whole mountain as one picture instead ([speed.md](speed.md)).
 - **Measured** on the product owner's PC (RTX 4080 SUPER, 1920x1080, vsync off): 360-410 fps average with
   slides running, worst frame 11 ms. Synthetic: 1500 things all moving, 217 fps. A weaker PC was not measured.

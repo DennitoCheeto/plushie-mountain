@@ -67,7 +67,8 @@ func test_in_between_things_stay_and_gremlins_leave_out_face_and_tool() -> void:
 func test_zooming_back_in_draws_the_things_again() -> void:
 	_main.zoom_to(0.1)
 	await wait_process_frames(2)
-	_main.zoom_to(1.0)
+	# Zoomed all the way out the view is centred on everything; zoom back in where the face is.
+	_main.zoom_to(1.0, _main.to_screen(_grid.centre(_face(0))))
 	await wait_process_frames(2)
 	assert_true(_mountain.detailed)
 	assert_false(_mountain.far.visible)

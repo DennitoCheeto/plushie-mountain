@@ -24,6 +24,12 @@ var target: Vector2i = Mountain.NONE
 var target_id: int = -1
 ## 0..1 of the way to popping loose.
 var progress: float = 0.0
+## How close the view is; the ring keeps the same width on the screen at any zoom.
+var zoom: float = 1.0:
+	set(value):
+		if value != zoom:
+			zoom = value
+			queue_redraw()
 
 var _held: MeshInstance2D
 var _tilt: float = 0.0
@@ -82,7 +88,7 @@ func _draw() -> void:
 	if radius <= 0.0:
 		return
 	var alpha: float = 0.7 if holding else 0.25
-	draw_arc(pointer, radius, 0.0, TAU, 48, Color(RING, alpha), 3.0, true)
+	draw_arc(pointer, radius, 0.0, TAU, 48, Color(RING, alpha), 3.0 / zoom, true)
 	draw_circle(pointer, radius, Color(RING, alpha * 0.12), true, -1.0, true)
 
 

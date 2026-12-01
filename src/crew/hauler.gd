@@ -17,7 +17,7 @@ const LOAD_SCALE: float = 0.62
 const CART_ROW: int = 3
 const CART_LOAD_AT: Vector2 = Vector2(66, -34)
 const CART_STEP: Vector2 = Vector2(18, -17)
-## Where it waits when nothing lies around, seen from home.
+## Where it waits when nothing lies around, seen from home, unless `wait_x` is set.
 const WAIT_AT: float = 130.0
 const CART_RED: Color = Color("#e0475b")
 const CART_BLUE: Color = Color("#4a7dff")
@@ -25,6 +25,8 @@ const CART_BLUE: Color = Color("#4a7dff")
 var debris: Debris
 var rules: CrewRules
 var state: State = State.IDLE
+## Where it waits when nothing lies around.
+var wait_x: float
 
 ## Holds the drawings of what it carries; it hops along with the body.
 var _load: Node2D = Node2D.new()
@@ -37,6 +39,7 @@ func _init(new_debris: Debris, new_rules: CrewRules, new_gear: Upgrades) -> void
 	super(ORANGE, new_gear)
 	debris = new_debris
 	rules = new_rules
+	wait_x = rules.home_x + WAIT_AT
 
 
 func _ready() -> void:
@@ -74,7 +77,7 @@ func _act(delta: float) -> void:
 		_go_home(delta)
 	else:
 		state = State.IDLE
-		_step_towards(rules.home_x + WAIT_AT, rules.walk_speed, delta)
+		_step_towards(wait_x, rules.walk_speed, delta)
 	_load.position.y = -hop
 	_cart.position.y = -hop * 0.3
 

@@ -31,9 +31,19 @@ const INK: Color = Color("#eae4ff")
 const OUTLINE: Color = Color("#0b0a1d")
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
+## Moving the view with the keys, in screen pixels per second.
+const PAN_SPEED: float = 1600.0
+## One notch of the mouse wheel zooms by this much.
+const ZOOM_STEP: float = 1.15
+## Room left around the base and the mountain when zoomed all the way out, and how much ground shows
+## below the ground line at most, in world pixels.
+const WORLD_MARGIN: float = 500.0
+const BELOW_GROUND: float = 260.0
+const PAN_LEFT_KEYS: Array[Key] = [KEY_A, KEY_LEFT]
+const PAN_RIGHT_KEYS: Array[Key] = [KEY_D, KEY_RIGHT]
 const HELP: String = (
 	"Hold left mouse on a thing to knock it loose  ·  1-6 buy\n"
-	+ "F3 speed  ·  F11 fullscreen  ·  Esc quit"
+	+ "Wheel zoom  ·  right mouse or A/D move  ·  F3 speed  ·  F11 fullscreen  ·  Esc quit"
 )
 
 var mountain: Mountain
@@ -54,6 +64,10 @@ var bonks: Bonks
 var world: Node2D = Node2D.new()
 ## Looks at the world; zoom and position say what part of it the player sees.
 var camera: Camera2D = Camera2D.new()
+## How far the view may zoom and move.
+var bounds: ViewBounds
+## Balance of the crew. A test may swap in a copy (a short road) before the scene enters the tree.
+var crew: CrewRules = CREW
 var title_label: Label
 var percent_label: Label
 var buttons_label: Label
@@ -66,14 +80,22 @@ var _note_left: float = 0.0
 var _shake: float = 0.0
 ## 0..1: how much hitting is going on at the face.
 var _heat: float = 0.0
+## The right mouse button is held: moving the mouse drags the view.
+var _dragging: bool = false
+var _pan_left: bool = false
+var _pan_right: bool = false
+## Where the mouse is on the screen, once it has moved.
+var _mouse: Vector2 = Vector2.ZERO
+var _mouse_known: bool = false
 
 
 func _ready() -> void:
 	add_child(world)
 	Gremlin.look = Gremlin.Look.NEAR
+	bounds = ViewBounds.new(world_rect(), SCREEN)
 	camera.position = SCREEN / 2.0
 	add_child(camera)
-	var backdrop: Backdrop = Backdrop.new(RULES.ground_y)
+	var backdrop: Backdrop = Backdrop.new(RULES.ground_y, crew.home_x, RULES.face_x)
 	world.add_child(backdrop)
 	mountain = Mountain.new(RULES)
 	mountain.view = view_rect()
@@ -81,13 +103,13 @@ func _ready() -> void:
 	_face_light = Glow.light(Color(Smasher.TEAL, 0.0), Vector2(620, 620))
 	world.add_child(_face_light)
 	var home: Home = Home.new()
-	home.position = Vector2(CREW.home_x, RULES.ground_y)
+	home.position = Vector2(crew.home_x, RULES.ground_y)
 	world.add_child(home)
 	for behind: CanvasItem in [backdrop, mountain, _face_light, home]:
 		behind.z_index = BEHIND_LIGHTS_Z
-	debris = Debris.new(RULES.ground_y, CREW.home_x + 90.0)
+	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
 	world.add_child(debris)
-	bonks = Bonks.new(mountain, debris, CREW, upgrades)
+	bonks = Bonks.new(mountain, debris, crew, upgrades)
 	bonks.bonked.connect(_on_bonked)
 	add_child(bonks)
 	smasher = _add_smasher(SMASHER_AT)
@@ -124,6 +146,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var pan: float = float(_pan_right) - float(_pan_left)
+	if pan != 0.0:
+		look_at_point(camera.position + Vector2(pan * PAN_SPEED * delta / camera.zoom.x, 0.0))
 	_follow_view()
 	if fps_label.visible:
 		fps_label.text = "%d fps" % Engine.get_frames_per_second()
@@ -138,18 +163,25 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
-	if click != null and click.button_index == MOUSE_BUTTON_LEFT:
-		if click.pressed:
-			hands.press(to_world(click.position))
-		else:
-			hands.release()
+	if click != null:
+		_on_mouse_button(click)
 		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null:
+		_mouse = motion.position
+		_mouse_known = true
+		if _dragging:
+			look_at_point(camera.position - motion.relative / camera.zoom.x)
 		hands.move(to_world(motion.position))
 		return
 	var key: InputEventKey = event as InputEventKey
-	if key == null or not key.pressed or key.echo:
+	if key == null:
+		return
+	if key.keycode in PAN_LEFT_KEYS:
+		_pan_left = key.pressed
+	elif key.keycode in PAN_RIGHT_KEYS:
+		_pan_right = key.pressed
+	if not key.pressed or key.echo:
 		return
 	match key.keycode:
 		KEY_ESCAPE:
@@ -164,16 +196,56 @@ func _unhandled_input(event: InputEvent) -> void:
 				buy(slot as Upgrades.Item)
 
 
-## Zooms the view (1: as close as the game starts, smaller: further out), around its middle.
-func zoom_to(zoom: float) -> void:
-	camera.zoom = Vector2.ONE * zoom
-	_follow_view()
+## Left: your hands. Right: drag the view. Wheel: zoom around the pointer.
+func _on_mouse_button(click: InputEventMouseButton) -> void:
+	match click.button_index:
+		MOUSE_BUTTON_LEFT:
+			if click.pressed:
+				hands.press(to_world(click.position))
+			else:
+				hands.release()
+		MOUSE_BUTTON_RIGHT:
+			_dragging = click.pressed
+		MOUSE_BUTTON_WHEEL_UP:
+			if click.pressed:
+				zoom_to(camera.zoom.x * ZOOM_STEP, click.position)
+		MOUSE_BUTTON_WHEEL_DOWN:
+			if click.pressed:
+				zoom_to(camera.zoom.x / ZOOM_STEP, click.position)
 
 
-## Moves the middle of the view to this world point.
+## A held key would stay held while another window has the keys.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_pan_left = false
+		_pan_right = false
+		_dragging = false
+
+
+## Zooms the view (1: as close as the game starts, smaller: further out) so that the world point
+## under `around` (a screen point, the middle by default) stays put. Stays within `bounds`.
+func zoom_to(zoom: float, around: Vector2 = SCREEN / 2.0) -> void:
+	var old: float = camera.zoom.x
+	var new_zoom: float = bounds.clamp_zoom(zoom)
+	camera.zoom = Vector2.ONE * new_zoom
+	look_at_point(bounds.zoom_around(camera.position, old, new_zoom, around))
+
+
+## Moves the middle of the view to this world point, or as near as the edges of the world allow.
 func look_at_point(centre: Vector2) -> void:
-	camera.position = centre
+	camera.position = bounds.clamp_centre(centre, camera.zoom.x)
 	_follow_view()
+	# The world moved under a resting pointer.
+	if _mouse_known:
+		hands.move(to_world(_mouse))
+
+
+## Everything worth seeing: the base, the road and the whole mountain, with some room around.
+func world_rect() -> Rect2:
+	var left: float = crew.home_x - WORLD_MARGIN
+	var right: float = RULES.face_x + RULES.columns * RULES.cell + WORLD_MARGIN
+	var top: float = RULES.ground_y - RULES.rows * RULES.cell - WORLD_MARGIN
+	return Rect2(left, top, right - left, RULES.ground_y + BELOW_GROUND - top)
 
 
 ## The part of the world on screen (without the screen shake).
@@ -187,11 +259,16 @@ func to_world(screen_point: Vector2) -> Vector2:
 	return camera.position + (screen_point - SCREEN / 2.0) / camera.zoom
 
 
+## Where a world point is on the screen.
+func to_screen(world_point: Vector2) -> Vector2:
+	return (world_point - camera.position) * camera.zoom + SCREEN / 2.0
+
+
 ## Buys the next level of `item` if the buttons are there; a hire walks out of the home door.
 func buy(item: Upgrades.Item) -> bool:
 	if not upgrades.buy(item, stock):
 		return false
-	var door: float = CREW.home_x + 20.0
+	var door: float = crew.home_x + 20.0
 	match item:
 		Upgrades.Item.SMASHER:
 			_add_smasher(door).spread = randf_range(0.0, SMASHER_SPREAD)
@@ -218,8 +295,8 @@ func _on_loose(kind: ThingKind, flyer: MeshInstance2D) -> void:
 
 ## Only what arrives home counts.
 func _on_delivered(things: int) -> void:
-	stock.deliver(things, CREW.buttons_per_thing)
-	effects.impact(Vector2(CREW.home_x, RULES.ground_y - 50.0), Home.WARM, 40.0)
+	stock.deliver(things, crew.buttons_per_thing)
+	effects.impact(Vector2(crew.home_x, RULES.ground_y - 50.0), Home.WARM, 40.0)
 	_show_counts()
 
 
@@ -237,13 +314,13 @@ func _on_bonked(gremlin: Gremlin, at: Vector2) -> void:
 
 func _on_buried(at: Vector2) -> void:
 	note_label.text = BURIED_NOTE
-	note_label.position = at + Vector2(24, -50)
+	note_label.position = to_screen(at) + Vector2(24, -50)
 	note_label.visible = true
 	_note_left = NOTE_SECONDS
 
 
 func _add_smasher(x: float) -> Smasher:
-	var gremlin: Smasher = Smasher.new(mountain, CREW, upgrades)
+	var gremlin: Smasher = Smasher.new(mountain, crew, upgrades)
 	gremlin.knocked.connect(_on_loose)
 	gremlin.hit.connect(_on_hit.bind(gremlin))
 	smashers.append(gremlin)
@@ -252,7 +329,9 @@ func _add_smasher(x: float) -> Smasher:
 
 
 func _add_hauler(x: float) -> Hauler:
-	var gremlin: Hauler = Hauler.new(debris, CREW, upgrades)
+	var gremlin: Hauler = Hauler.new(debris, crew, upgrades)
+	# With nothing to carry it waits at the foot of the mountain, where the work comes from.
+	gremlin.wait_x = HAULER_AT
 	gremlin.delivered.connect(_on_delivered)
 	haulers.append(gremlin)
 	_place(gremlin, x)
@@ -277,6 +356,8 @@ func _place(gremlin: Gremlin, x: float) -> void:
 func _follow_view() -> void:
 	var zoom: float = camera.zoom.x
 	mountain.set_view(view_rect(), zoom >= DETAIL_ZOOM)
+	effects.view = view_rect()
+	hands.zoom = zoom
 	Gremlin.look = (
 		Gremlin.Look.NEAR
 		if zoom >= FACE_ZOOM

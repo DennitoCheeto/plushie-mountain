@@ -2,6 +2,9 @@ extends GutTest
 ## Spec 03: the game starts with a smasher and a hauler, the hauler carries loose things home, only
 ## what arrives counts and pays buttons, and nothing is lost or doubled on the way.
 
+## Home right next to the mountain, as before spec 04.
+const SHORT_ROAD_HOME: float = 90.0
+
 var _main: Main
 var _grid: MountainGrid
 var _hauler: Hauler
@@ -10,6 +13,9 @@ var _hauler: Hauler
 func before_each() -> void:
 	var scene: PackedScene = load("res://src/main/main.tscn")
 	_main = scene.instantiate()
+	# These tests are about digging, hauling and buying, not the long road (test_09).
+	_main.crew = Main.CREW.duplicate()
+	_main.crew.home_x = SHORT_ROAD_HOME
 	add_child_autofree(_main)
 	_grid = _main.mountain.grid
 	_hauler = _main.hauler

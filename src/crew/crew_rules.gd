@@ -9,7 +9,8 @@ extends Resource
 @export var stand_off: float = 120.0
 
 @export_group("Hauling")
-## Where home is: the haulers carry everything to this spot.
+## Where home is: the haulers carry everything to this spot. The mountain starts at about 480, so
+## -5300 is about three screens away.
 @export var home_x: float = 90.0
 ## Things a hauler carries at once.
 @export var carry: int = 3

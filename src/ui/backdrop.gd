@@ -1,6 +1,6 @@
 class_name Backdrop
 extends Node2D
-## Night sky, moon, far hills and the ground in front of the mountain. The sky stays fixed on the
+## Night sky, moon, far hills, the ground and the road from home to the mountain. The sky stays fixed on the
 ## screen while the view moves and zooms; the ground belongs to the world and runs a long way.
 
 const SCREEN: Vector2 = Vector2(1920, 1080)
@@ -15,15 +15,25 @@ const SKY_TOP: Color = Color("#0b0a1d")
 const SKY_LOW: Color = Color("#2a1c4a")
 const GROUND_TOP: Color = Color("#2b2050")
 const GROUND_LOW: Color = Color("#0d0a1c")
+const ROAD: Color = Color("#3a2c68")
+const PEBBLE: Color = Color("#4d3d85")
+## The road is this wide (from the ground line down) and has a pebble about every `PEBBLE_EVERY`.
+const ROAD_DEPTH: float = 26.0
+const PEBBLE_EVERY: float = 70.0
 
 var ground_y: float
+## Where the road starts (home) and ends (the foot of the mountain).
+var road_from: float
+var road_to: float
 
 ## x, y and radius.
 var _stars: Array[Vector3] = []
 
 
-func _init(new_ground_y: float) -> void:
+func _init(new_ground_y: float, new_road_from: float, new_road_to: float) -> void:
 	ground_y = new_ground_y
+	road_from = new_road_from
+	road_to = new_road_to
 
 
 func _ready() -> void:
@@ -55,6 +65,18 @@ func _draw() -> void:
 	_ground_band(edge, faded, GROUND_TOP, GROUND_LOW)
 	_ground_band(faded, ground_y + GROUND_DEPTH, GROUND_LOW, GROUND_LOW)
 	draw_line(Vector2(-GROUND_REACH, edge), Vector2(GROUND_REACH, edge), Color("#6a54b0", 0.7), 2.0)
+	_road(edge + 2.0)
+
+
+## A trodden path with pebbles. The pebbles are placed the same way every time.
+func _road(top: float) -> void:
+	draw_rect(Rect2(road_from, top, road_to - road_from, ROAD_DEPTH), ROAD)
+	var pebbles: int = floori((road_to - road_from) / PEBBLE_EVERY)
+	for i: int in pebbles:
+		var luck: int = hash(i)
+		var x: float = road_from + (i + (luck % 100) / 100.0) * PEBBLE_EVERY
+		var y: float = top + 5.0 + (luck / 100 % 17)
+		draw_circle(Vector2(x, y), 2.0 + (luck / 2000 % 3), PEBBLE, true, -1.0, true)
 
 
 func _ground_band(top: float, bottom: float, from: Color, to: Color) -> void:

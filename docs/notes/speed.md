@@ -55,4 +55,4 @@ is far harsher than real play.
 
 - Carried things are one draw call each (~300 with 80 haulers).
 - A gremlin's body has its own shader material (tint, wobble), so 200 bodies are 200 calls.
-- The far picture's lumps look like dots at 0.3; the switch is visible. Fine-tune in step 2 (zoom).
+- The far picture's lumps look like dots at 0.3; the switch is visible. Not changed in #45: ask the PO first.
