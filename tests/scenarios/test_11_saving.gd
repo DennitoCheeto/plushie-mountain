@@ -1,0 +1,152 @@
+extends GutTest
+## Spec 04 (#47): the game saves itself every 30 seconds and when it is closed, and the next start
+## continues exactly where it was. "Start over" in the settings corner asks first, then resets
+## everything.
+
+const PATH: String = "user://test_11_saving.dat"
+const RICH: int = 10_000_000
+## Home right next to the mountain, so that loads are carried within the test (the long road is
+## test_09).
+const SHORT_ROAD_HOME: float = 90.0
+const MAIN: PackedScene = preload("res://src/main/main.tscn")
+
+
+func before_each() -> void:
+	SaveFile.erase(PATH)
+
+
+func after_all() -> void:
+	SaveFile.erase(PATH)
+
+
+func test_a_test_game_never_touches_the_players_save() -> void:
+	var main: Main = MAIN.instantiate()
+	add_child_autofree(main)
+	assert_eq(main.save_path, "")
+	assert_false(main.save())
+
+
+func test_closing_and_starting_continues_exactly_where_it_was() -> void:
+	var first: Main = _start()
+	first.stock.diamonds += RICH
+	for item: Upgrades.Item in [
+		Upgrades.Item.SMASHER,
+		Upgrades.Item.SMASHER,
+		Upgrades.Item.HAULER,
+		Upgrades.Item.TOOL,
+		Upgrades.Item.CART,
+		Upgrades.Item.HELMET,
+	]:
+		assert_true(first.buy(item))
+	# Dig a while, until things lie around and a hauler is carrying some.
+	var busy: Callable = func() -> bool:
+		return first.debris.lying_count() >= 2 and _carrying(first) > 0 and first.stock.arrived > 0
+	assert_true(await wait_until(busy, 30.0), "the crew never got busy")
+	first.zoom_to(0.6)
+	first.look_at_point(Vector2(1400, 600))
+	var before: Dictionary = first.save_data()
+	var mountain_left: int = first.mountain.grid.count()
+	var diamonds: int = first.stock.diamonds
+	var percent: String = first.percent_label.text
+	var loose: int = first.debris.count()
+	var carrying: int = _carrying(first)
+	var view: Vector2 = first.camera.position
+	var spots: Array[float] = []
+	for each: Gremlin in first.smashers + first.haulers:
+		spots.append(each.position.x)
+	# Closing the window saves.
+	first.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	remove_child(first)
+
+	var second: Main = _start()
+	assert_eq_deep(second.save_data(), before)
+	assert_eq(second.mountain.grid.count(), mountain_left)
+	assert_eq(second.stock.diamonds, diamonds)
+	assert_eq(second.percent_label.text, percent)
+	assert_eq(second.smashers.size(), 3)
+	assert_eq(second.haulers.size(), 2)
+	assert_eq(second.upgrades.level(Upgrades.Item.TOOL), 1)
+	assert_eq(second.upgrades.level(Upgrades.Item.CART), 1)
+	assert_eq(second.debris.lying_count(), loose, "what was loose lies where it was")
+	assert_eq(_carrying(second), carrying, "the haulers still carry their loads")
+	for i: int in spots.size():
+		var gremlin: Gremlin = (second.smashers + second.haulers)[i]
+		assert_eq(gremlin.position.x, spots[i])
+	assert_almost_eq(second.camera.zoom.x, 0.6, 0.0001)
+	assert_eq(second.camera.position, view)
+	# And it plays on: the loads arrive and are worth diamonds.
+	var arrived: int = second.stock.arrived
+	var paid: Callable = func() -> bool: return second.stock.arrived > arrived
+	assert_true(await wait_until(paid, 30.0), "the saved loads never arrived")
+	assert_gt(second.stock.diamonds, diamonds)
+
+
+func test_the_game_saves_itself_every_30_seconds() -> void:
+	var main: Main = _start()
+	var timers: Array[Node] = main.find_children("", "Timer", false, false)
+	assert_eq(timers.size(), 1)
+	var autosave: Timer = timers[0]
+	assert_eq(autosave.wait_time, 30.0)
+	assert_false(autosave.is_stopped(), "the autosave clock runs")
+	assert_false(FileAccess.file_exists(PATH))
+	main.stock.diamonds = 4321
+	autosave.timeout.emit()
+	assert_eq(SaveFile.read(PATH)["stock"]["diamonds"], 4321)
+
+
+func test_start_over_asks_first_then_resets_everything() -> void:
+	var first: Main = _start()
+	var fresh_mountain: int = first.mountain.grid.count()
+	first.stock.diamonds += RICH
+	assert_true(first.buy(Upgrades.Item.SMASHER))
+	assert_true(first.buy(Upgrades.Item.FIST))
+	var dug: Callable = func() -> bool: return first.debris.count() > 0
+	assert_true(await wait_until(dug, 20.0), "nothing was dug")
+	assert_true(first.save())
+	var corner: SettingsCorner = first.settings
+	assert_false(corner.start_over_button.is_visible_in_tree(), "hidden until settings is opened")
+	corner.settings_button.pressed.emit()
+	assert_true(corner.start_over_button.is_visible_in_tree())
+	corner.start_over_button.pressed.emit()
+	assert_true(corner.question_label.is_visible_in_tree(), "it asks first")
+	assert_string_contains(corner.question_label.text, "lost for good")
+	assert_true(FileAccess.file_exists(PATH), "asking changes nothing yet")
+	corner.no_button.pressed.emit()
+	assert_false(corner.question_label.is_visible_in_tree())
+	assert_true(FileAccess.file_exists(PATH), "no keeps everything")
+	corner.settings_button.pressed.emit()
+	corner.start_over_button.pressed.emit()
+	corner.yes_button.pressed.emit()
+	assert_false(FileAccess.file_exists(PATH), "the save is gone")
+	assert_false(first.save(), "the old game is never saved again")
+	remove_child(first)
+
+	var second: Main = _start()
+	assert_eq(second.stock.diamonds, 0)
+	assert_eq(second.stock.arrived, 0)
+	assert_eq(second.mountain.grid.count(), fresh_mountain)
+	assert_eq(second.mountain.grid.removed_count, 0)
+	assert_eq(second.debris.count(), 0)
+	assert_eq(second.smashers.size(), 1)
+	assert_eq(second.haulers.size(), 1)
+	for item: Upgrades.Item in Upgrades.Item.values():
+		assert_eq(second.upgrades.level(item), 0)
+
+
+## A game that saves to the test's own file.
+func _start() -> Main:
+	var main: Main = MAIN.instantiate()
+	main.save_path = PATH
+	main.crew = Main.CREW.duplicate()
+	main.crew.home_x = SHORT_ROAD_HOME
+	add_child_autofree(main)
+	main.bonks.rules = Main.CREW.duplicate()
+	main.bonks.rules.bonk_chance = 0.0
+	return main
+
+
+func _carrying(main: Main) -> int:
+	var total: int = 0
+	for each: Hauler in main.haulers:
+		total += each.carried()
+	return total

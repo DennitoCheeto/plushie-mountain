@@ -15,23 +15,21 @@ _Last updated: 2026-12-01_
 - **Issues for spec 04** (titles "Big N"): #44 speed check, #45 road and zoom, #46 camp and diamonds,
   #47 saving, #48 menus, era 1 tree and balance check, #49 builders and workshop, #50 finds, #51 big gremlin,
   factory, golem, #52 trucks and digger. Moved in from spec 03: #30 heavy things, #31 clock, #29 catapult.
-- **#44 speed check built:** 200 gremlins (worst case, all with drills): 104 fps close up, 71 at zoom 0.3,
-  154 far out (before: 15). 40 gremlins: 248 fps (before: 78). Far out the mountain is one coarse picture
-  and gremlins are glowing dots. [How it was measured](notes/speed.md).
-- **#45 road and zoom built:** home is about three screens left of the mountain at the end of a pebbly road
-  (~28 s walk). Mouse wheel zooms around the pointer, right mouse drag or A/D (arrows too) moves the view,
-  zoomed all the way out the base and the whole mountain fit. Idle haulers wait at the mountain. The fist
-  works at any zoom. **Income is much slower now** (long road, still buttons): on purpose, #46 brings
-  diamonds and #48 the balance check.
-- **PO playtest of #44 + #45 (2026-12-01):** "the zooming and so on works".
+- **#44 speed check built:** 200 gremlins: 104 fps close up, 71 at zoom 0.3, 154 far out
+  ([how](notes/speed.md)). **#45:** home about three screens left of the mountain (~28 s walk), wheel zoom,
+  right drag or A/D moves the view. PO (2026-12-01): "the zooming and so on works".
 - **#46 camp and diamonds built:** the house is gone; the base is a striped tent (hires come out of it), a
   campfire and a hand-cranked junk press. Haulers tip their load into the press, it shakes and puffs, and
   diamonds pop out. Diamonds are the only money; each kind of thing has its own worth (a book 3, a button
   1, in `data/camp_rules.tres`). Big numbers are short (1.2K, 34M). The shop panel stays until #48.
+- **#47 saving built:** autosave every 30 s, on closing the window and on Esc; the next start continues
+  exactly where it was (mountain, loose things, diamonds, percentage, purchases, crew and their loads, view).
+  A small "Settings" button bottom right holds "Start over", which asks first. [How](notes/saving.md).
 
 ## Next step
 
-1. #47 (Big 4): saving. Then #48, #49 ... in spec 04's build order, without playtests in between.
+1. #48 (Big 5): the three menus, era 1 of the tree, balance check. Then #49 ... in spec 04's build
+   order, without playtests in between.
 2. **PO playtest at the milestone**, when all of spec 04 is built (its §18 questions). Things to ask then:
    does the camp look better than the old house, and is income on the long road OK?
 3. #26 recorded sounds.
@@ -41,7 +39,7 @@ Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): 
 pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 
 - Unused so far: `TreasureBook` (its lines still speak of plushies), `Sparkle`, `Sounds.FOUND` / `DONE`;
-  spec 04's finds can reuse them. Nothing is saved yet (#47).
+  spec 04's finds can reuse them. New things that must survive closing: see [saving.md](notes/saving.md).
 
 ## Open points
 
@@ -50,6 +48,8 @@ pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 - With many smashers, things pile up faster than haulers carry them: balance for the playtest.
 - One hit makes a small slide; the catapult (#29) is what should make big ones.
 - The game's name is undecided.
+- The squash merges up to #57 show the account's main email as author (GitHub used it). New merges use
+  the noreply address ([tooling.md](notes/tooling.md)). The PO decides about the old ones.
 - Stutter: an empty Godot window on the PO's PC (144 Hz) has slow frames too (worst 15 ms). Ask when they see it.
 - Smart App Control on the PO's PC now blocks the unsigned exe; the PO plays from the project with local
   Godot (`Godot_..._console.exe --path .`) instead. Signing only matters once others play.

@@ -14,6 +14,8 @@ const MARGIN: int = 2
 const TUMBLE: float = 2.4
 ## A pose that draws nothing, for the thing in the player's hand.
 const HIDDEN: Transform2D = Transform2D(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
+## Set on every loose drawing to the id of its thing.
+const THING: StringName = &"thing"
 
 
 ## A thing in view: where it is drawn right now, and in which batch and slot.
@@ -118,10 +120,19 @@ func put_back() -> void:
 ## A loose drawing of the thing in this cell, lying just as it is drawn now.
 func copy_of(at: Vector2i) -> MeshInstance2D:
 	var id: int = grid.id_at(at)
+	var node: MeshInstance2D = drawing_of(id)
+	node.transform = _drawn[id].pose if _drawn.has(id) else ThingLook.pose(grid, id, at)
+	return node
+
+
+## A loose drawing of the thing with this id. It knows its id (`THING`) and its kind
+## (`Debris.KIND`), so that the press knows its worth and a save can draw it again.
+func drawing_of(id: int) -> MeshInstance2D:
 	var node: MeshInstance2D = MeshInstance2D.new()
 	node.mesh = ThingLook.shape_of(grid, id).mesh()
 	node.material = ThingMesh.felt()
-	node.transform = _drawn[id].pose if _drawn.has(id) else ThingLook.pose(grid, id, at)
+	node.set_meta(THING, id)
+	node.set_meta(Debris.KIND, ThingLook.kind_of(grid, id).id)
 	return node
 
 

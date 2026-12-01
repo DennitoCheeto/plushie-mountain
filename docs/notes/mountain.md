@@ -2,7 +2,7 @@
 
 - `MountainGrid` is the truth: **every column is a stack of thing ids**, so nothing can float and there are no
   holes. An id is the thing's first cell; its sort, tint, tilt and nudge follow from it (`ThingLook`).
-  **Saving needs the stacks.** Columns below 0 are the empty ground in front (`apron`).
+  Saved by `to_save` / `load_save` ([saving.md](saving.md)). Columns below 0 are the empty ground in front (`apron`).
 - Removing drops what lay above. A column more than `max_step` above a neighbour slides, in waves
   (`slide_seconds`); the steeper, the more things per wave. With one thing per wave, fast digging outran the
   slides and left cliffs standing.

@@ -119,3 +119,29 @@ func _assert_nowhere_too_steep(grid: MountainGrid) -> void:
 
 func _face(row: int) -> Vector2i:
 	return Vector2i(_grid.face(row), row)
+
+
+func test_a_saved_grid_comes_back_exactly_even_while_sliding() -> void:
+	_grid.remove(Vector2i(0, 0))
+	_grid.settle_step()
+	_grid.remove(_face(0))
+	var saved: Dictionary = _grid.to_save()
+	var loaded: MountainGrid = _mountain(100)
+	assert_true(loaded.load_save(saved))
+	assert_eq_deep(loaded.to_save(), saved)
+	assert_eq(loaded.count(), _grid.count())
+	assert_eq(loaded.removed_count, 2)
+	assert_false(loaded.is_settled(), "what was sliding goes on sliding")
+	_settle(_grid)
+	_settle(loaded)
+	assert_eq_deep(loaded.to_save(), _grid.to_save())
+
+
+func test_a_saved_grid_of_another_size_is_refused() -> void:
+	var saved: Dictionary = _grid.to_save()
+	saved["heights"] = (saved["heights"] as PackedInt32Array).slice(1)
+	var other: MountainGrid = _mountain(100)
+	var before: Dictionary = other.to_save()
+	assert_false(other.load_save(saved))
+	assert_false(other.load_save({}))
+	assert_eq_deep(other.to_save(), before)

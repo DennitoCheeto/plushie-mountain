@@ -125,6 +125,51 @@ func settle_step() -> PackedInt32Array:
 	return PackedInt32Array(changed.keys())
 
 
+## Everything needed to build this grid again: how tall each column is, the ids from the first
+## column's bottom up, what was removed and the columns that may still slide.
+func to_save() -> Dictionary:
+	var heights: PackedInt32Array = []
+	var ids: PackedInt32Array = []
+	for stack: PackedInt32Array in _stacks:
+		heights.append(stack.size())
+		ids.append_array(stack)
+	var unsettled: PackedInt32Array = []
+	for column: int in _unsettled:
+		unsettled.append(column)
+	return {
+		"heights": heights,
+		"ids": ids,
+		"removed": removed_count,
+		"unsettled": unsettled,
+	}
+
+
+## Takes over a grid saved by `to_save`. False (and nothing changes) when it does not fit this
+## mountain's size.
+func load_save(data: Dictionary) -> bool:
+	var heights: PackedInt32Array = data.get("heights", PackedInt32Array())
+	var ids: PackedInt32Array = data.get("ids", PackedInt32Array())
+	if heights.size() != _stacks.size():
+		return false
+	var total: int = 0
+	for tall: int in heights:
+		if tall < 0 or tall > rules.rows:
+			return false
+		total += tall
+	if total != ids.size():
+		return false
+	var next: int = 0
+	for i: int in heights.size():
+		_stacks[i] = ids.slice(next, next + heights[i])
+		next += heights[i]
+	removed_count = data.get("removed", 0)
+	_unsettled.clear()
+	for column: int in data.get("unsettled", PackedInt32Array()) as PackedInt32Array:
+		if column >= -rules.apron and column < rules.columns:
+			_unsettled[column] = true
+	return true
+
+
 ## A repeatable random number for one cell; `salt` picks independent numbers.
 func noise(at: Vector2i, salt: int) -> int:
 	return hash(Vector4i(at.x, at.y, salt, rules.mountain_seed))

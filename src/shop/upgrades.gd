@@ -115,3 +115,25 @@ func _prices(item: Item) -> Array[int]:
 ## The value for the bought level, or `bare` before the first one.
 func _step(values: Array[float], item: Item, bare: float) -> float:
 	return bare if level(item) == 0 else values[level(item) - 1]
+
+
+## The level of every item, by its name, so that adding items later keeps old saves working.
+func to_save() -> Dictionary:
+	var saved: Dictionary = {}
+	for name: String in Item.keys():
+		saved[name] = level(Item[name])
+	return saved
+
+
+## Takes over levels saved by `to_save`; unknown names are skipped, and no level goes past the last
+## one or past a full crew.
+func load_save(data: Dictionary) -> void:
+	_levels.fill(0)
+	for name: String in Item.keys():
+		var item: Item = Item[name]
+		var wanted: int = maxi(data.get(name, 0), 0)
+		if not _is_hire(item):
+			wanted = mini(wanted, _prices(item).size())
+		else:
+			wanted = mini(wanted, rules.max_gremlins - gremlins())
+		_levels[item] = wanted

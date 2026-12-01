@@ -53,6 +53,19 @@ func carried() -> int:
 	return _carried.size()
 
 
+## The ids (`Mountain.THING`) of what it carries.
+func load_ids() -> PackedInt32Array:
+	var ids: PackedInt32Array = []
+	for node: MeshInstance2D in _carried:
+		ids.append(node.get_meta(Mountain.THING, -1))
+	return ids
+
+
+## Picks up a thing it carried when the game was saved.
+func carry_again(node: MeshInstance2D) -> void:
+	_carry(node)
+
+
 ## How many things fit.
 func capacity() -> int:
 	return gear.carry(rules.carry)
