@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-01_
 
 ## Where we are
 
@@ -17,13 +17,18 @@ _Last updated: 2026-11-30_
   factory, golem, #52 trucks and digger. Moved in from spec 03: #30 heavy things, #31 clock, #29 catapult.
 - **#44 speed check built:** 200 gremlins (worst case, all with drills): 104 fps close up, 71 at zoom 0.3,
   154 far out (before: 15). 40 gremlins: 248 fps (before: 78). Far out the mountain is one coarse picture
-  and gremlins are glowing dots. Zoom is only in code so far; #45 adds the controls.
-  [How it was measured](notes/speed.md).
+  and gremlins are glowing dots. [How it was measured](notes/speed.md).
+- **#45 road and zoom built:** home is about three screens left of the mountain at the end of a pebbly road
+  (~28 s walk). Mouse wheel zooms around the pointer, right mouse drag or A/D (arrows too) moves the view,
+  zoomed all the way out the base and the whole mountain fit. Idle haulers wait at the mountain. The fist
+  works at any zoom. **Income is much slower now** (long road, still buttons): on purpose, #46 brings
+  diamonds and #48 the balance check.
 
 ## Next step
 
-1. **PO plays once after #44:** it should look and play as before, only smoother.
-2. Then #45 (Big 2): the long road, mouse-wheel zoom and moving the view.
+1. **PO plays #44 + #45:** smoother, the long road, zoom and moving the view. Does it feel bigger? Is the
+   slow income OK until diamonds come, or should the road be shorter for now?
+2. Then #46 (Big 3): the camp, the junk press and diamonds; buttons gone.
 3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
