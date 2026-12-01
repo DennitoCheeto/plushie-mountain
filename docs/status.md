@@ -48,8 +48,8 @@ pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 - With many smashers, things pile up faster than haulers carry them: balance for the playtest.
 - One hit makes a small slide; the catapult (#29) is what should make big ones.
 - The game's name is undecided.
-- The squash merges up to #57 show the account's main email as author (GitHub used it). New merges use
-  the noreply address ([tooling.md](notes/tooling.md)). The PO decides about the old ones.
+- The squash merges up to #57 show the account's main email as author (GitHub used it). New merges keep
+  the noreply address by rebase merging ([tooling.md](notes/tooling.md)). The PO decides about the old ones.
 - Stutter: an empty Godot window on the PO's PC (144 Hz) has slow frames too (worst 15 ms). Ask when they see it.
 - Smart App Control on the PO's PC now blocks the unsigned exe; the PO plays from the project with local
   Godot (`Godot_..._console.exe --path .`) instead. Signing only matters once others play.

@@ -17,6 +17,6 @@
   `main.tscn`, run with `-s <script>` without `--headless`, saving `root.get_texture().get_image()`.
 - Scenario tests about your own hands stand the gremlin still (`smasher.process_mode`), or it takes things too.
 - For a speed check, also turn vsync off and record the worst frame, not only the average.
-- **Merging:** GitHub's squash merge signs the commit with the account's main email unless told otherwise.
-  Always merge with `gh pr merge <nr> --squash --delete-branch --author-email
-  216903375+DennitoCheeto@users.noreply.github.com` (the repo is public).
+- **Merging:** a squash merge on GitHub makes the account's main email the author, and `--author-email` refuses
+  the noreply address. The repo is public, so merge ticket PRs with `gh pr merge <nr> --rebase --delete-branch`:
+  that keeps each commit's own (noreply) author. Keep ticket branches to one commit (amend before pushing).
