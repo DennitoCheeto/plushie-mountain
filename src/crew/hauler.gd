@@ -3,8 +3,8 @@ extends Gremlin
 ## An orange gremlin: fetches what lies around and carries it home, on its head or, once carts are
 ## bought, in a cart it pushes. A bonk makes it drop everything.
 
-## This many things arrived home.
-signal delivered(things: int)
+## These things (the ids of their kinds) arrived at the base.
+signal delivered(kinds: Array[StringName])
 
 enum State { IDLE, FETCH, HOME }
 
@@ -97,12 +97,13 @@ func _go_home(delta: float) -> void:
 	state = State.HOME
 	if not _step_towards(rules.home_x, rules.walk_speed, delta):
 		return
-	var things: int = carried()
+	var kinds: Array[StringName] = []
 	for node: MeshInstance2D in _carried:
+		kinds.append(node.get_meta(Debris.KIND, &""))
 		node.queue_free()
 	_carried.clear()
 	kick(-5.0)
-	delivered.emit(things)
+	delivered.emit(kinds)
 
 
 func _carry(node: MeshInstance2D) -> void:

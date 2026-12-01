@@ -1,6 +1,6 @@
 extends GutTest
 ## Spec 03: the game starts with a smasher and a hauler, the hauler carries loose things home, only
-## what arrives counts and pays buttons, and nothing is lost or doubled on the way.
+## what arrives counts and pays diamonds, and nothing is lost or doubled on the way.
 
 ## Home right next to the mountain, as before spec 04.
 const SHORT_ROAD_HOME: float = 90.0
@@ -27,13 +27,13 @@ func before_each() -> void:
 func test_it_starts_with_a_teal_smasher_and_an_orange_hauler() -> void:
 	assert_eq(_main.smasher.tint, Smasher.TEAL)
 	assert_eq(_hauler.tint, Hauler.ORANGE)
-	assert_eq(_main.buttons_label.text, "Buttons: 0")
+	assert_eq(_main.diamonds_label.text, "Diamonds: 0")
 
 
-func test_the_first_buttons_arrive_without_touching_anything() -> void:
-	var paid: Callable = func() -> bool: return _main.stock.buttons > 0
+func test_the_first_diamonds_arrive_without_touching_anything() -> void:
+	var paid: Callable = func() -> bool: return _main.stock.diamonds > 0
 	assert_true(await wait_until(paid, 10.0), "nothing came home")
-	assert_eq(_main.buttons_label.text, "Buttons: %d" % _main.stock.buttons)
+	assert_eq(_main.diamonds_label.text, "Diamonds: " + Short.number(_main.stock.diamonds))
 	var expected: String = Percent.text(_main.stock.arrived, Main.RULES.total_things)
 	assert_eq(_main.percent_label.text, "Mountain removed: " + expected)
 

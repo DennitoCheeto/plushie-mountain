@@ -10,6 +10,8 @@ const LYING_SCALE: float = 0.7
 const LYING: StringName = &"lying"
 ## Set on a lying drawing to the id of the hauler that is on its way to it.
 const CLAIMED: StringName = &"claimed_by"
+## Set on every loose drawing to the id of its kind of thing, so that the press knows what it is worth.
+const KIND: StringName = &"kind"
 ## The ground is split into spots this wide; only the oldest few things in each spot are drawn, the
 ## rest lie hidden underneath. A big pile then costs no more to draw than a small one.
 const SPOT: float = 24.0
