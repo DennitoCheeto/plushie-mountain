@@ -47,13 +47,13 @@ func price(item: Item) -> int:
 	return _prices(item)[level(item)]
 
 
-func can_buy(item: Item, buttons: int) -> bool:
-	return not is_maxed(item) and buttons >= price(item)
+func can_buy(item: Item, diamonds: int) -> bool:
+	return not is_maxed(item) and diamonds >= price(item)
 
 
 ## Pays for the next level out of `stock`. False (and nothing changes) when that is not possible.
 func buy(item: Item, stock: Stock) -> bool:
-	if not can_buy(item, stock.buttons) or not stock.spend(price(item)):
+	if not can_buy(item, stock.diamonds) or not stock.spend(price(item)):
 		return false
 	_levels[item] += 1
 	bought.emit(item)

@@ -1,21 +1,23 @@
 class_name Stock
 extends RefCounted
-## What has arrived home: the honest count behind the percentage, and the buttons it earned.
+## What has arrived at the base: the honest count behind the percentage, and the diamonds the press
+## made of it.
 
 var arrived: int = 0
-var buttons: int = 0
+var diamonds: int = 0
 
 
-func deliver(things: int, buttons_per_thing: int) -> void:
+## `things` arrived and were pressed into `worth` diamonds.
+func deliver(things: int, worth: int) -> void:
 	if things <= 0:
 		return
 	arrived += things
-	buttons += things * buttons_per_thing
+	diamonds += maxi(worth, 0)
 
 
-## Pays with buttons. Spending never touches what arrived. False when there are not enough.
+## Pays with diamonds. Spending never touches what arrived. False when there are not enough.
 func spend(amount: int) -> bool:
-	if amount < 0 or amount > buttons:
+	if amount < 0 or amount > diamonds:
 		return false
-	buttons -= amount
+	diamonds -= amount
 	return true

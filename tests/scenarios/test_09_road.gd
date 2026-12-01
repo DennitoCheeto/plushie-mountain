@@ -53,8 +53,9 @@ func test_zoomed_all_the_way_out_the_base_and_the_whole_mountain_fit() -> void:
 	_wheel(MOUSE_BUTTON_WHEEL_DOWN, Main.SCREEN / 2.0)
 	assert_eq(_main.camera.zoom.x, farthest, "it stops somewhere")
 	var view: Rect2 = _main.view_rect()
-	var home: Rect2 = Rect2(Main.CREW.home_x - 100.0, Main.RULES.ground_y - 200.0, 200.0, 200.0)
-	assert_true(view.encloses(home), "the base is on screen")
+	var left: float = Main.CREW.home_x + Camp.TENT_X - 150.0
+	var home: Rect2 = Rect2(left, Main.RULES.ground_y - 260.0, -Camp.TENT_X + 300.0, 260.0)
+	assert_true(view.encloses(home), "the whole camp is on screen")
 	var mountain: Rect2 = Rect2(
 		_mountain.far.position, Vector2(_mountain.far.image.get_size()) * Main.RULES.cell
 	)
@@ -122,7 +123,7 @@ func test_a_hauler_carries_home_along_the_long_road() -> void:
 
 
 func test_the_fist_works_far_out_and_its_ring_keeps_its_width_on_screen() -> void:
-	_main.stock.buttons += RICH
+	_main.stock.diamonds += RICH
 	for i: int in 3:
 		assert_true(_main.buy(Upgrades.Item.FIST))
 	var at: Vector2i = _face(3)

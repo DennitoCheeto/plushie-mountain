@@ -32,7 +32,7 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 
 
-func test_without_buttons_nothing_can_be_bought() -> void:
+func test_without_diamonds_nothing_can_be_bought() -> void:
 	for item: Upgrades.Item in Upgrades.Item.values():
 		assert_true(_main.shop.buttons[item].disabled)
 	await _click(Upgrades.Item.SMASHER)
@@ -46,7 +46,8 @@ func test_a_button_lights_up_once_it_can_be_paid() -> void:
 	assert_true(_main.shop.buttons[Upgrades.Item.HAULER].disabled)
 	_give(1)
 	assert_false(_main.shop.buttons[Upgrades.Item.HAULER].disabled)
-	assert_string_contains(_main.shop.buttons[Upgrades.Item.HAULER].text, "%d buttons" % price)
+	var text: String = _main.shop.buttons[Upgrades.Item.HAULER].text
+	assert_string_contains(text, "%s diamonds" % Short.number(price))
 
 
 func test_hiring_a_smasher_adds_a_teal_gremlin_that_gets_to_work() -> void:
@@ -55,8 +56,8 @@ func test_hiring_a_smasher_adds_a_teal_gremlin_that_gets_to_work() -> void:
 	_give(price + 5)
 	await _click(Upgrades.Item.SMASHER)
 	assert_eq(_main.smashers.size(), 2)
-	assert_eq(_main.stock.buttons, 5)
-	assert_eq(_main.buttons_label.text, "Buttons: 5")
+	assert_eq(_main.stock.diamonds, 5)
+	assert_eq(_main.diamonds_label.text, "Diamonds: 5")
 	var hired: Smasher = _main.smashers[1]
 	assert_true(hired.is_inside_tree())
 	assert_eq(hired.tint, Smasher.TEAL)
@@ -198,8 +199,9 @@ func test_a_full_crew_of_forty_still_works() -> void:
 	assert_string_contains(_main.shop.buttons[Upgrades.Item.HAULER].text, "crew is full")
 	assert_lt(_main.smasher.brightness, 1.0, "a big crew is dimmed so it does not burn to white")
 	var start: int = _grid.removed_count
-	await wait_seconds(3.0)
-	assert_gt(_grid.removed_count, start + 20)
+	# The hires walk out of the tent to the mountain first.
+	var busy: Callable = func() -> bool: return _grid.removed_count > start + 20
+	assert_true(await wait_until(busy, 10.0), "the big crew hardly smashes")
 	var home: Callable = func() -> bool: return _main.stock.arrived > 0
 	assert_true(await wait_until(home, 10.0))
 
@@ -213,9 +215,9 @@ func _on_hit(_at: Vector2) -> void:
 	_knocks_at_hit.append(_knocks)
 
 
-func _give(buttons: int) -> void:
-	_main.stock.buttons += buttons
-	_main.shop.refresh(_main.stock.buttons)
+func _give(diamonds: int) -> void:
+	_main.stock.diamonds += diamonds
+	_main.shop.refresh(_main.stock.diamonds)
 
 
 ## A real left click on the shop button, through the viewport like a player's mouse.

@@ -53,7 +53,7 @@ func _init(new_gear: Upgrades) -> void:
 		buttons[item] = button
 
 
-## Updates every button for this many buttons in the stock.
+## Updates every button for this many diamonds in the stock.
 func refresh(money: int) -> void:
 	var key: int = 1
 	for item: Upgrades.Item in buttons:
@@ -76,7 +76,7 @@ func _title(item: Upgrades.Item) -> String:
 func _cost(item: Upgrades.Item) -> String:
 	if gear.is_maxed(item):
 		return "crew is full" if _is_hire(item) else "all bought"
-	return "%d buttons  ·  %s" % [gear.price(item), HINTS[item]]
+	return "%s diamonds  ·  %s" % [Short.number(gear.price(item)), HINTS[item]]
 
 
 ## How many of this job there are now (the game starts with one of each).

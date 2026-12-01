@@ -20,28 +20,28 @@ func test_nothing_is_bought_at_the_start() -> void:
 	assert_eq(_gear.price(Upgrades.Item.HELMET), _rules.helmet_prices[0])
 
 
-func test_too_few_buttons_buy_nothing() -> void:
-	_stock.buttons = _gear.price(Upgrades.Item.HAULER) - 1
-	assert_false(_gear.can_buy(Upgrades.Item.HAULER, _stock.buttons))
+func test_too_few_diamonds_buy_nothing() -> void:
+	_stock.diamonds = _gear.price(Upgrades.Item.HAULER) - 1
+	assert_false(_gear.can_buy(Upgrades.Item.HAULER, _stock.diamonds))
 	assert_false(_gear.buy(Upgrades.Item.HAULER, _stock))
 	assert_eq(_gear.level(Upgrades.Item.HAULER), 0)
-	assert_eq(_stock.buttons, _gear.price(Upgrades.Item.HAULER) - 1)
+	assert_eq(_stock.diamonds, _gear.price(Upgrades.Item.HAULER) - 1)
 
 
 func test_buying_pays_raises_the_level_and_says_so() -> void:
 	watch_signals(_gear)
-	_stock.deliver(500, 1)
+	_stock.deliver(500, 500)
 	var price: int = _gear.price(Upgrades.Item.TOOL)
 	assert_true(_gear.buy(Upgrades.Item.TOOL, _stock))
 	assert_eq(_gear.level(Upgrades.Item.TOOL), 1)
-	assert_eq(_stock.buttons, 500 - price)
+	assert_eq(_stock.diamonds, 500 - price)
 	assert_eq(_stock.arrived, 500, "spending must not touch what arrived")
 	assert_signal_emitted_with_parameters(_gear, "bought", [Upgrades.Item.TOOL])
 	assert_eq(_gear.price(Upgrades.Item.TOOL), _rules.tool_prices[1])
 
 
 func test_each_hire_costs_more_than_the_last() -> void:
-	_stock.buttons = 1000000
+	_stock.diamonds = 1000000
 	var last: int = 0
 	for i: int in 5:
 		var price: int = _gear.price(Upgrades.Item.SMASHER)
@@ -53,7 +53,7 @@ func test_each_hire_costs_more_than_the_last() -> void:
 
 func test_the_crew_stops_at_the_most_gremlins() -> void:
 	_rules.max_gremlins = 5
-	_stock.buttons = 1000000
+	_stock.diamonds = 1000000
 	assert_true(_gear.buy(Upgrades.Item.SMASHER, _stock))
 	assert_true(_gear.buy(Upgrades.Item.HAULER, _stock))
 	assert_true(_gear.buy(Upgrades.Item.HAULER, _stock))
@@ -66,18 +66,18 @@ func test_the_crew_stops_at_the_most_gremlins() -> void:
 
 
 func test_levels_run_out() -> void:
-	_stock.buttons = 1000000
+	_stock.diamonds = 1000000
 	for i: int in _rules.cart_prices.size():
 		assert_true(_gear.buy(Upgrades.Item.CART, _stock))
 	assert_true(_gear.is_maxed(Upgrades.Item.CART))
-	var left: int = _stock.buttons
+	var left: int = _stock.diamonds
 	assert_false(_gear.buy(Upgrades.Item.CART, _stock))
-	assert_eq(_stock.buttons, left)
+	assert_eq(_stock.diamonds, left)
 	assert_eq(_gear.level(Upgrades.Item.CART), _rules.cart_prices.size())
 
 
 func test_every_helmet_makes_bonks_rarer_and_shorter() -> void:
-	_stock.buttons = 1000000
+	_stock.diamonds = 1000000
 	var chance: float = _gear.bonk_factor()
 	var daze: float = _gear.daze_factor()
 	assert_eq(chance, 1.0)
@@ -91,7 +91,7 @@ func test_every_helmet_makes_bonks_rarer_and_shorter() -> void:
 
 
 func test_every_tool_swings_faster_and_never_hits_less() -> void:
-	_stock.buttons = 1000000
+	_stock.diamonds = 1000000
 	var pace: float = _gear.tool_time_factor()
 	var things: int = _gear.things_per_hit(2)
 	assert_eq(things, 2)
@@ -105,7 +105,7 @@ func test_every_tool_swings_faster_and_never_hits_less() -> void:
 
 
 func test_carts_carry_more() -> void:
-	_stock.buttons = 1000000
+	_stock.diamonds = 1000000
 	assert_eq(_gear.carry(3), 3)
 	_gear.buy(Upgrades.Item.CART, _stock)
 	var first: int = _gear.carry(3)
@@ -115,7 +115,7 @@ func test_carts_carry_more() -> void:
 
 
 func test_the_fist_pulls_faster_in_a_growing_circle() -> void:
-	_stock.buttons = 1000000
+	_stock.diamonds = 1000000
 	assert_eq(_gear.fist_radius(), 0.0)
 	assert_eq(_gear.pull_factor(), 1.0)
 	var radius: float = 0.0

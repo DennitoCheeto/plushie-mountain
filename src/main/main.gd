@@ -8,6 +8,7 @@ const RULES: MountainRules = preload("res://data/mountain_rules.tres")
 const SCREEN: Vector2 = Vector2(1920, 1080)
 const CREW: CrewRules = preload("res://data/crew_rules.tres")
 const SHOP: ShopRules = preload("res://data/shop_rules.tres")
+const CAMP: CampRules = preload("res://data/camp_rules.tres")
 ## Where the first two gremlins start, and how far below the ground line they walk.
 const SMASHER_AT: float = 300.0
 const HAULER_AT: float = 220.0
@@ -58,6 +59,7 @@ var stock: Stock = Stock.new()
 var upgrades: Upgrades = Upgrades.new(SHOP)
 var shop: ShopPanel
 var effects: Effects
+var camp: Camp
 var debris: Debris
 var bonks: Bonks
 ## Everything that shakes on a hit (all but the interface).
@@ -70,7 +72,7 @@ var bounds: ViewBounds
 var crew: CrewRules = CREW
 var title_label: Label
 var percent_label: Label
-var buttons_label: Label
+var diamonds_label: Label
 var note_label: Label
 var fps_label: Label
 
@@ -102,10 +104,10 @@ func _ready() -> void:
 	world.add_child(mountain)
 	_face_light = Glow.light(Color(Smasher.TEAL, 0.0), Vector2(620, 620))
 	world.add_child(_face_light)
-	var home: Home = Home.new()
-	home.position = Vector2(crew.home_x, RULES.ground_y)
-	world.add_child(home)
-	for behind: CanvasItem in [backdrop, mountain, _face_light, home]:
+	camp = Camp.new()
+	camp.position = Vector2(crew.home_x, RULES.ground_y)
+	world.add_child(camp)
+	for behind: CanvasItem in [backdrop, mountain, _face_light, camp]:
 		behind.z_index = BEHIND_LIGHTS_Z
 	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
 	world.add_child(debris)
@@ -130,9 +132,10 @@ func _ready() -> void:
 	percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	percent_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	percent_label.add_theme_stylebox_override("normal", _panel())
-	buttons_label = _label("", Vector2(1270, 92), 34)
-	buttons_label.custom_minimum_size = Vector2(630, 0)
-	buttons_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	diamonds_label = _label("", Vector2(1270, 92), 34)
+	diamonds_label.custom_minimum_size = Vector2(630, 0)
+	diamonds_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	diamonds_label.add_theme_color_override("font_color", Camp.DIAMOND)
 	_label(HELP, Vector2(30, 76), 19)
 	note_label = _label("", Vector2.ZERO, 30)
 	note_label.visible = false
@@ -242,7 +245,7 @@ func look_at_point(centre: Vector2) -> void:
 
 ## Everything worth seeing: the base, the road and the whole mountain, with some room around.
 func world_rect() -> Rect2:
-	var left: float = crew.home_x - WORLD_MARGIN
+	var left: float = crew.home_x + Camp.TENT_X - WORLD_MARGIN
 	var right: float = RULES.face_x + RULES.columns * RULES.cell + WORLD_MARGIN
 	var top: float = RULES.ground_y - RULES.rows * RULES.cell - WORLD_MARGIN
 	return Rect2(left, top, right - left, RULES.ground_y + BELOW_GROUND - top)
@@ -264,18 +267,18 @@ func to_screen(world_point: Vector2) -> Vector2:
 	return (world_point - camera.position) * camera.zoom + SCREEN / 2.0
 
 
-## Buys the next level of `item` if the buttons are there; a hire walks out of the home door.
+## Buys the next level of `item` if the diamonds are there; a hire walks out of the tent.
 func buy(item: Upgrades.Item) -> bool:
 	if not upgrades.buy(item, stock):
 		return false
-	var door: float = crew.home_x + 20.0
+	var door: float = crew.home_x + Camp.DOOR_X
 	match item:
 		Upgrades.Item.SMASHER:
 			_add_smasher(door).spread = randf_range(0.0, SMASHER_SPREAD)
 		Upgrades.Item.HAULER:
 			_add_hauler(door)
 	sounds.bump(ThingKind.Stuff.METAL, 0.6)
-	effects.impact(Vector2(door, RULES.ground_y - 60.0), Home.WARM, 60.0)
+	effects.impact(Vector2(door, RULES.ground_y - 60.0), Camp.WARM, 60.0)
 	_show_counts()
 	return true
 
@@ -290,13 +293,16 @@ func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 ## A thing came loose, by hand or by gremlin.
 func _on_loose(kind: ThingKind, flyer: MeshInstance2D) -> void:
 	sounds.bump(kind.stuff, 1.0)
+	flyer.set_meta(Debris.KIND, kind.id)
 	debris.throw(flyer)
 
 
-## Only what arrives home counts.
-func _on_delivered(things: int) -> void:
-	stock.deliver(things, crew.buttons_per_thing)
-	effects.impact(Vector2(crew.home_x, RULES.ground_y - 50.0), Home.WARM, 40.0)
+## Only what arrives at the base counts: the press turns it into diamonds.
+func _on_delivered(kinds: Array[StringName]) -> void:
+	var worth: int = CAMP.worth_of_load(kinds)
+	stock.deliver(kinds.size(), worth)
+	camp.press(worth)
+	sounds.bump(ThingKind.Stuff.METAL, 0.5)
 	_show_counts()
 
 
@@ -368,8 +374,8 @@ func _follow_view() -> void:
 func _show_counts() -> void:
 	var share: String = Percent.text(stock.arrived, RULES.total_things)
 	percent_label.text = "Mountain removed: " + share
-	buttons_label.text = "Buttons: %d" % stock.buttons
-	shop.refresh(stock.buttons)
+	diamonds_label.text = "Diamonds: " + Short.number(stock.diamonds)
+	shop.refresh(stock.diamonds)
 
 
 func _toggle_fullscreen() -> void:
