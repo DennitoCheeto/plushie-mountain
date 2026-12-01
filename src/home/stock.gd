@@ -21,3 +21,12 @@ func spend(amount: int) -> bool:
 		return false
 	diamonds -= amount
 	return true
+
+
+func to_save() -> Dictionary:
+	return {"arrived": arrived, "diamonds": diamonds}
+
+
+func load_save(data: Dictionary) -> void:
+	arrived = maxi(data.get("arrived", 0), 0)
+	diamonds = maxi(data.get("diamonds", 0), 0)

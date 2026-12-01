@@ -42,6 +42,8 @@ const WORLD_MARGIN: float = 500.0
 const BELOW_GROUND: float = 260.0
 const PAN_LEFT_KEYS: Array[Key] = [KEY_A, KEY_LEFT]
 const PAN_RIGHT_KEYS: Array[Key] = [KEY_D, KEY_RIGHT]
+## The game saves itself this often, and when it is closed.
+const AUTOSAVE_SECONDS: float = 30.0
 const HELP: String = (
 	"Hold left mouse on a thing to knock it loose  ·  1-6 buy\n"
 	+ "Wheel zoom  ·  right mouse or A/D move  ·  F3 speed  ·  F11 fullscreen  ·  Esc quit"
@@ -75,6 +77,10 @@ var percent_label: Label
 var diamonds_label: Label
 var note_label: Label
 var fps_label: Label
+var settings: SettingsCorner
+## Where the game is saved; empty: nothing is saved or loaded. The real game uses
+## `SaveFile.PATH`; a test sets its own file before the scene enters the tree.
+var save_path: String = ""
 
 var _face_light: Sprite2D
 var _ui: CanvasLayer = CanvasLayer.new()
@@ -91,7 +97,16 @@ var _mouse: Vector2 = Vector2.ZERO
 var _mouse_known: bool = false
 
 
+## Only the game itself (the scene it starts with) uses the player's save; a test sets its own.
+func _enter_tree() -> void:
+	if save_path.is_empty() and get_tree().current_scene == self:
+		save_path = SaveFile.PATH
+
+
 func _ready() -> void:
+	var saved: Dictionary = {} if save_path.is_empty() else SaveFile.read(save_path)
+	stock.load_save(saved.get("stock", {}))
+	upgrades.load_save(saved.get("upgrades", {}))
 	add_child(world)
 	Gremlin.look = Gremlin.Look.NEAR
 	bounds = ViewBounds.new(world_rect(), SCREEN)
@@ -100,6 +115,8 @@ func _ready() -> void:
 	var backdrop: Backdrop = Backdrop.new(RULES.ground_y, crew.home_x, RULES.face_x)
 	world.add_child(backdrop)
 	mountain = Mountain.new(RULES)
+	if saved.has("mountain") and not mountain.grid.load_save(saved["mountain"]):
+		push_warning("The saved mountain does not fit this one; it starts untouched.")
 	mountain.view = view_rect()
 	world.add_child(mountain)
 	_face_light = Glow.light(Color(Smasher.TEAL, 0.0), Vector2(620, 620))
@@ -114,8 +131,7 @@ func _ready() -> void:
 	bonks = Bonks.new(mountain, debris, crew, upgrades)
 	bonks.bonked.connect(_on_bonked)
 	add_child(bonks)
-	smasher = _add_smasher(SMASHER_AT)
-	hauler = _add_hauler(HAULER_AT)
+	_add_crew(saved)
 	hands = Hands.new(mountain, upgrades)
 	world.add_child(hands)
 	effects = Effects.new()
@@ -145,6 +161,26 @@ func _ready() -> void:
 	shop.position = Vector2(30, 180)
 	shop.chosen.connect(buy)
 	_ui.add_child(shop)
+	settings = SettingsCorner.new()
+	settings.start_over.connect(start_over)
+	_ui.add_child(settings)
+	# Pinned to the bottom right corner; it grows up and to the left when it opens.
+	settings.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	settings.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	settings.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	settings.offset_left = -30.0
+	settings.offset_right = -30.0
+	settings.offset_top = -24.0
+	settings.offset_bottom = -24.0
+	_load_loose(saved)
+	var view: Dictionary = saved.get("view", {})
+	zoom_to(view.get("zoom", 1.0))
+	look_at_point(view.get("centre", camera.position))
+	var autosave: Timer = Timer.new()
+	autosave.wait_time = AUTOSAVE_SECONDS
+	autosave.autostart = true
+	autosave.timeout.connect(save)
+	add_child(autosave)
 	_show_counts()
 
 
@@ -188,6 +224,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key.keycode:
 		KEY_ESCAPE:
+			save()
 			get_tree().quit()
 		KEY_F3:
 			fps_label.visible = not fps_label.visible
@@ -219,6 +256,9 @@ func _on_mouse_button(click: InputEventMouseButton) -> void:
 
 ## A held key would stay held while another window has the keys.
 func _notification(what: int) -> void:
+	# Closing the window saves, so that the next start continues right here.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_pan_left = false
 		_pan_right = false
@@ -283,6 +323,45 @@ func buy(item: Upgrades.Item) -> bool:
 	return true
 
 
+## Writes the game to `save_path`. False when nothing was saved.
+func save() -> bool:
+	return not save_path.is_empty() and SaveFile.write(save_path, save_data())
+
+
+## Everything that a fresh start would not bring back: the mountain, what lies around, the
+## diamonds and the percentage, what was bought, where each gremlin is and what it carries, and
+## the view.
+func save_data() -> Dictionary:
+	var smasher_spots: PackedVector2Array = []
+	for each: Smasher in smashers:
+		smasher_spots.append(Vector2(each.position.x, each.spread))
+	var hauler_spots: PackedFloat32Array = []
+	var loads: Array = []
+	for each: Hauler in haulers:
+		hauler_spots.append(each.position.x)
+		loads.append(each.load_ids())
+	return {
+		"mountain": mountain.grid.to_save(),
+		"loose": debris.to_save(),
+		"stock": stock.to_save(),
+		"upgrades": upgrades.to_save(),
+		"smashers": smasher_spots,
+		"haulers": hauler_spots,
+		"loads": loads,
+		"view": {"centre": camera.position, "zoom": camera.zoom.x},
+	}
+
+
+## Forgets the save and starts the game afresh.
+func start_over() -> void:
+	if not save_path.is_empty():
+		SaveFile.erase(save_path)
+	# Nothing of this game may be saved again, not even on the way out.
+	save_path = ""
+	if get_tree().current_scene == self:
+		get_tree().reload_current_scene()
+
+
 ## Your own hand pulled something out.
 func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 	effects.impact(flyer.position, Smasher.TEAL, 46.0)
@@ -293,7 +372,6 @@ func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 ## A thing came loose, by hand or by gremlin.
 func _on_loose(kind: ThingKind, flyer: MeshInstance2D) -> void:
 	sounds.bump(kind.stuff, 1.0)
-	flyer.set_meta(Debris.KIND, kind.id)
 	debris.throw(flyer)
 
 
@@ -323,6 +401,50 @@ func _on_buried(at: Vector2) -> void:
 	note_label.position = to_screen(at) + Vector2(24, -50)
 	note_label.visible = true
 	_note_left = NOTE_SECONDS
+
+
+## The first smasher and hauler and everyone hired since, where they were when the game was saved
+## (hires without a saved spot come out of the tent).
+func _add_crew(saved: Dictionary) -> void:
+	var door: float = crew.home_x + Camp.DOOR_X
+	var smasher_spots: PackedVector2Array = saved.get("smashers", PackedVector2Array())
+	for i: int in 1 + upgrades.level(Upgrades.Item.SMASHER):
+		var spot: Vector2 = Vector2(SMASHER_AT if i == 0 else door, 0.0)
+		if i < smasher_spots.size():
+			spot = smasher_spots[i]
+		elif i > 0:
+			spot.y = randf_range(0.0, SMASHER_SPREAD)
+		_add_smasher(spot.x).spread = spot.y
+	var hauler_spots: PackedFloat32Array = saved.get("haulers", PackedFloat32Array())
+	for i: int in 1 + upgrades.level(Upgrades.Item.HAULER):
+		var x: float = HAULER_AT if i == 0 else door
+		_add_hauler(hauler_spots[i] if i < hauler_spots.size() else x)
+	smasher = smashers[0]
+	hauler = haulers[0]
+
+
+## Lays down again what lay around and puts back on the haulers what they carried.
+func _load_loose(saved: Dictionary) -> void:
+	var loose: Dictionary = saved.get("loose", {})
+	var ids: PackedInt32Array = loose.get("ids", PackedInt32Array())
+	var spots: PackedVector2Array = loose.get("spots", PackedVector2Array())
+	var turns: PackedFloat32Array = loose.get("turns", PackedFloat32Array())
+	for i: int in mini(ids.size(), mini(spots.size(), turns.size())):
+		if _is_thing(ids[i]):
+			var node: MeshInstance2D = mountain.drawing_of(ids[i])
+			node.position = spots[i]
+			node.rotation = turns[i]
+			debris.lay(node)
+	var loads: Array = saved.get("loads", [])
+	for i: int in mini(loads.size(), haulers.size()):
+		var load_ids: PackedInt32Array = loads[i]
+		for id: int in load_ids:
+			if _is_thing(id):
+				haulers[i].carry_again(mountain.drawing_of(id))
+
+
+func _is_thing(id: int) -> bool:
+	return id >= 0 and id < RULES.columns * RULES.rows
 
 
 func _add_smasher(x: float) -> Smasher:

@@ -69,6 +69,32 @@ func throw(node: MeshInstance2D) -> void:
 	_flying.append(bit)
 
 
+## Puts a loose thing straight down where it is, as if it had landed there.
+func lay(node: MeshInstance2D) -> void:
+	node.scale = Vector2.ONE * LYING_SCALE
+	add_child(node)
+	node.visible = false
+	_show(node)
+	_lie(node)
+
+
+## Every loose thing (`Mountain.THING`) and where it lies: the lying ones oldest first, then those
+## still in the air, where they will land.
+func to_save() -> Dictionary:
+	var ids: PackedInt32Array = []
+	var spots: PackedVector2Array = []
+	var turns: PackedFloat32Array = []
+	for node: MeshInstance2D in _lying:
+		ids.append(node.get_meta(Mountain.THING, -1))
+		spots.append(node.position)
+		turns.append(node.rotation)
+	for bit: Bit in _flying:
+		ids.append(bit.node.get_meta(Mountain.THING, -1))
+		spots.append(Vector2(bit.node.position.x, bit.floor_y))
+		turns.append(bit.node.rotation)
+	return {"ids": ids, "spots": spots, "turns": turns}
+
+
 ## Everything loose, in the air or on the ground.
 func count() -> int:
 	return _flying.size() + _lying.size()

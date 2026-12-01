@@ -126,3 +126,21 @@ func test_the_fist_pulls_faster_in_a_growing_circle() -> void:
 		assert_lt(_gear.pull_factor(), pull)
 		radius = _gear.fist_radius()
 		pull = _gear.pull_factor()
+
+
+func test_saved_levels_come_back() -> void:
+	_stock.diamonds = 100_000_000
+	for item: Upgrades.Item in [Upgrades.Item.SMASHER, Upgrades.Item.SMASHER, Upgrades.Item.TOOL]:
+		assert_true(_gear.buy(item, _stock))
+	var loaded: Upgrades = Upgrades.new(_rules)
+	loaded.load_save(_gear.to_save())
+	for item: Upgrades.Item in Upgrades.Item.values():
+		assert_eq(loaded.level(item), _gear.level(item))
+	assert_eq(loaded.level(Upgrades.Item.SMASHER), 2)
+
+
+func test_saved_levels_never_go_past_the_last_one_or_a_full_crew() -> void:
+	_gear.load_save({"TOOL": 99, "SMASHER": 9999, "HAULER": 9999, "NO_SUCH_THING": 3, "FIST": -4})
+	assert_eq(_gear.level(Upgrades.Item.TOOL), _rules.tool_prices.size())
+	assert_eq(_gear.gremlins(), _rules.max_gremlins)
+	assert_eq(_gear.level(Upgrades.Item.FIST), 0)
