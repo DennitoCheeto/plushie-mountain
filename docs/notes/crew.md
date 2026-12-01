@@ -30,7 +30,7 @@
 ## Hauling
 
 - Every removed thing is in exactly one place: `Debris` (flying or lying), on a `Hauler`'s head, or counted
-  in `Stock.arrived`. `test_06_hauling` checks that sum every frame. The percentage and the buttons come from
+  in `Stock.arrived`. `test_06_hauling` checks that sum every frame. The percentage and the diamonds come from
   `Stock` only, never from `MountainGrid.removed_count`.
 - A hauler fetches the thing that has lain longest, fills up to `carry` and walks home (`home_x`, about three
   screens left of the mountain since #45: ~28 s one way). With nothing to fetch it waits at `wait_x`, at the
@@ -52,10 +52,21 @@
 - Every gremlin holds the same `Upgrades` as `gear` and redraws its helmet, tool or cart itself when the
   level changes, so hires made later get the current gear for free.
 - `ShopPanel` is one `Button` per purchase (keys 1-6 too); `Main.buy` hires a gremlin at the home door.
-- Spending buttons never touches `Stock.arrived`, so the percentage still only goes up.
+- Spending diamonds never touches `Stock.arrived`, so the percentage still only goes up.
 - Tools: level 0 is the little mallet, then big mallet, pickaxe, drill. "Can break heavier things" is #30.
 - The fist punches loose everything reachable within `fist_radius` of the popped thing, nearest first, at
   most `fist_most`. The ring around the pointer shows that reach in world size, with a line that keeps its
   width on screen (`Hands.zoom`); it works at any zoom, also on the far picture.
 - Measured on the product owner's PC, windowed, 40 gremlins with every upgrade, ~17 s: 145 fps (the
   screen's limit), worst frame 6.9 ms. A pile of 2000 lying things: 133 fps.
+
+## The camp and diamonds (#46)
+
+- `Camp` (src/home) replaced the house: tent (new hires come out of it, `Camp.DOOR_X`), campfire and the
+  junk press. Its position is the doorstep (`home_x`), where haulers tip their load into the press hopper.
+- Every loose drawing carries the id of its kind (`Debris.KIND` meta, set in `Main._on_loose`), so a hauler
+  reports `delivered(kinds)`. `CampRules.worth_of_load` turns that into diamonds; the worth of each kind is
+  in `data/camp_rules.tres` (a test checks that every kind in `ThingBook.junk()` has one).
+- `Camp.press(worth)` only shows it (shake, puff, at most 6 diamonds per load and 40 at once); the count is
+  already in `Stock` by then.
+- Big numbers on screen go through `Short.number` (1.2K, 34M), which rounds down.

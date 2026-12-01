@@ -23,12 +23,17 @@ _Last updated: 2026-12-01_
   zoomed all the way out the base and the whole mountain fit. Idle haulers wait at the mountain. The fist
   works at any zoom. **Income is much slower now** (long road, still buttons): on purpose, #46 brings
   diamonds and #48 the balance check.
+- **PO playtest of #44 + #45 (2026-12-01):** "the zooming and so on works".
+- **#46 camp and diamonds built:** the house is gone; the base is a striped tent (hires come out of it), a
+  campfire and a hand-cranked junk press. Haulers tip their load into the press, it shakes and puffs, and
+  diamonds pop out. Diamonds are the only money; each kind of thing has its own worth (a book 3, a button
+  1, in `data/camp_rules.tres`). Big numbers are short (1.2K, 34M). The shop panel stays until #48.
 
 ## Next step
 
-1. **PO plays #44 + #45:** smoother, the long road, zoom and moving the view. Does it feel bigger? Is the
-   slow income OK until diamonds come, or should the road be shorter for now?
-2. Then #46 (Big 3): the camp, the junk press and diamonds; buttons gone.
+1. **PO plays #46:** the camp, the press and diamonds. Does the base look better than the old house? Is
+   income still too slow on the long road?
+2. Then #47 (Big 4): saving.
 3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
