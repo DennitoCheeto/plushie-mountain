@@ -20,6 +20,9 @@ Vision ──> Spec ──> Issues ──> Branch + Code + Tests ──> Pull Re
 **Milestone acceptance is a playtest, not a checklist.** Tests prove that things work; only playing shows
 whether it is fun. Claude says what is new and asks a few feel questions.
 
+**Only milestones are playtested** (product owner, 2026-12-01): no playtest after single tickets or build
+steps; Claude goes straight on to the next issue. The playtest comes when a whole spec is built.
+
 ## Playing a build
 
 - **One pull request:** open it on GitHub, find the bot comment "🎮 Windows build", download, unzip, run
