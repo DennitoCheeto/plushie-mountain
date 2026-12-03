@@ -140,3 +140,76 @@ func test_saved_levels_come_back_and_unknown_nodes_are_skipped() -> void:
 	assert_eq(loaded.level(&"tents"), 2)
 	assert_eq(loaded.level(&"press"), 1)
 	assert_eq_deep(loaded.to_save(), _tree.to_save())
+
+
+func test_a_building_works_only_once_it_stands() -> void:
+	assert_true(_tree.buy(&"tents", _stock))
+	assert_eq(_tree.level(&"tents"), 1, "bought")
+	assert_eq(_tree.built(&"tents"), 0, "but still being put up")
+	assert_eq(_tree.bonus(&"room"), 0.0)
+	assert_true(_tree.is_open(&"press"), "its neighbours open at once")
+	var seconds: float = _tree.node(&"tents").build_seconds
+	assert_between(seconds, 10.0, 30.0, "spec 04 §3: 10-30 seconds")
+	var finished: Array[StringName] = []
+	_tree.finished.connect(func(id: StringName) -> void: finished.append(id))
+	_tree.tick(seconds / 2.0)
+	assert_almost_eq(_tree.progress(&"tents")[0], 0.5, 0.001)
+	assert_almost_eq(_tree.seconds_left(&"tents"), seconds / 2.0, 0.001)
+	_tree.tick(seconds / 2.0)
+	assert_eq(finished, [&"tents"] as Array[StringName])
+	assert_eq(_tree.built(&"tents"), 1)
+	assert_eq(_tree.bonus(&"room"), _tree.node(&"tents").values[0])
+	assert_false(_tree.is_building())
+
+
+func test_the_workshop_opens_the_next_tier_in_every_branch_once_it_stands() -> void:
+	for id: StringName in [&"tents", &"press", &"big_mallet", &"harder_hits", &"quick_feet"]:
+		assert_true(_tree.buy(id, _stock), id)
+	for id: StringName in [&"baskets", &"helmets", &"bounce_back", &"cheap_hires"]:
+		assert_true(_tree.buy(id, _stock), id)
+	for id: StringName in [&"strong_fist", &"shockwave"]:
+		assert_true(_tree.buy(id, _stock), id)
+	var era_two: Array[StringName] = []
+	for id: StringName in _tree.ids():
+		if _tree.node(id).era == 2:
+			era_two.append(id)
+			assert_false(_tree.is_open(id), id + " is closed in era 1")
+	assert_true(_tree.buy(&"workshop", _stock))
+	assert_true(_tree.node(&"workshop").is_building())
+	_tree.tick(_tree.node(&"workshop").build_seconds - 1.0)
+	assert_eq(_tree.era(), 1, "not before it stands")
+	_tree.tick(1.0)
+	assert_eq(_tree.era(), 2)
+	var branches: Dictionary[StringName, bool] = {}
+	for id: StringName in era_two:
+		if _tree.is_open(id):
+			branches[_tree.node(id).branch] = true
+	assert_eq(branches.size(), 5, "a new tier opened in every branch: %s" % [branches.keys()])
+
+
+func test_buildings_go_up_side_by_side_and_quick_builders_are_quicker() -> void:
+	_tree.load_save({"workshop": 1, "bunk_huts": 1, "sorting_table": 1})
+	assert_eq(_tree.era(), 2)
+	assert_true(_tree.buy(&"tents", _stock))
+	assert_true(_tree.buy(&"tents", _stock))
+	assert_eq(_tree.unbuilt(&"tents"), 2)
+	_tree.tick(_tree.node(&"tents").build_seconds)
+	assert_eq(_tree.built(&"tents"), 2, "both went up at the same time")
+	assert_true(_tree.buy(&"quick_builders", _stock))
+	assert_true(_tree.buy(&"tents", _stock))
+	var quick: float = _tree.node(&"quick_builders").values[0]
+	assert_almost_eq(_tree.seconds_left(&"tents"), _tree.node(&"tents").build_seconds * quick, 0.01)
+	_tree.tick(_tree.node(&"tents").build_seconds * quick)
+	assert_eq(_tree.built(&"tents"), 3)
+
+
+func test_saved_jobs_are_checked() -> void:
+	_tree.buy(&"tents", _stock)
+	_tree.tick(2.0)
+	var loaded: SkillTree = SkillTree.new(TREE)
+	loaded.load_save(_tree.to_save())
+	loaded.load_jobs(
+		_tree.jobs_to_save() + [["no_such_node", 3.0], ["press", 1.0], ["tents", 1.0], 7]
+	)
+	assert_eq(loaded.unbuilt(&"tents"), 1, "no more jobs than bought levels")
+	assert_eq_deep(loaded.jobs_to_save(), _tree.jobs_to_save())

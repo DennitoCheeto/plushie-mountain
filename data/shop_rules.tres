@@ -19,3 +19,4 @@ truck_era = 3
 catapult_era = 3
 digger_era = 3
 fist_most = 12
+builders = Array[int]([3, 5, 7])

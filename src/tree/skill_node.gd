@@ -8,7 +8,15 @@ const BRANCHES: Array[StringName] = [&"start", &"base", &"smash", &"haul", &"cre
 ## What a node can do. Factors multiply (several nodes with one effect multiply together); bonuses
 ## add up. A level's number is in `values`.
 const FACTORS: Array[StringName] = [
-	&"press", &"tool", &"walk", &"helmet", &"daze", &"hire_price", &"pull", &"shockwave"
+	&"press",
+	&"tool",
+	&"walk",
+	&"helmet",
+	&"daze",
+	&"hire_price",
+	&"pull",
+	&"shockwave",
+	&"build",
 ]
 const BONUSES: Array[StringName] = [
 	&"none", &"room", &"hit_things", &"mega", &"carry", &"fist", &"era"
@@ -32,10 +40,17 @@ const BONUSES: Array[StringName] = [
 @export var values: Array[float] = []
 ## One line on what it does, for the player.
 @export var hint: String = ""
+## A building: builder gremlins put up each level in this many seconds, and it only works once it
+## stands. 0: it works the moment it is bought.
+@export var build_seconds: float = 0.0
 
 
 func levels() -> int:
 	return prices.size()
+
+
+func is_building() -> bool:
+	return build_seconds > 0.0
 
 
 func is_factor() -> bool:

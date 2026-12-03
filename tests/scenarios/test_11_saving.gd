@@ -41,6 +41,11 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	var busy: Callable = func() -> bool:
 		return first.debris.lying_count() >= 2 and _carrying(first) > 0 and first.stock.arrived > 0
 	assert_true(await wait_until(busy, 30.0), "the crew never got busy")
+	# A tent half put up must come back half put up.
+	assert_true(first.buy_node(&"tents"))
+	first.upgrades.tree.tick(4.0)
+	var going: Array[float] = first.upgrades.tree.progress(&"tents")
+	assert_false(going.is_empty())
 	first.zoom_to(0.6)
 	first.look_at_point(Vector2(1400, 600))
 	var before: Dictionary = first.save_data()
@@ -66,8 +71,11 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.haulers.size(), 2)
 	assert_eq(second.upgrades.tool_level(), 1)
 	assert_eq(second.upgrades.helmet_level(), 1)
-	assert_eq(second.upgrades.tree.level(&"tents"), 2)
-	assert_eq(second.camp.tent_count(), 2, "the tents stand again")
+	assert_eq(second.upgrades.tree.level(&"tents"), 3)
+	assert_eq_deep(second.upgrades.tree.progress(&"tents"), going)
+	assert_eq(second.camp.tent_count(), 3, "the tents stand again, the last one in scaffolding")
+	assert_false(second.camp.sites_being_built().is_empty())
+	assert_eq(second.builders.size(), first.builders.size())
 	assert_eq(second.camp.press_scale(), first.camp.press_scale(), "the press is as big as it was")
 	assert_eq(second.debris.lying_count(), loose, "what was loose lies where it was")
 	assert_eq(_carrying(second), carrying, "the haulers still carry their loads")

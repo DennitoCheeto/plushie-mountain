@@ -15,6 +15,8 @@ var crew: CrewRules
 var mountain: MountainRules
 var camp: CampRules
 var gear: Upgrades
+## When each building last stood during `play`, by node id, in seconds.
+var finished_at: Dictionary[String, float] = {}
 
 
 func _init(
@@ -97,8 +99,14 @@ func play(limit: float, step: float = 0.25) -> Array[Dictionary]:
 	var first_load: float = road() / crew.walk_speed
 	while time < limit:
 		var next: Dictionary[String, int] = next_purchases()
-		if next.is_empty():
+		if next.is_empty() and not gear.tree.is_building():
 			break
+		if next.is_empty():
+			# Everything bought: only what the builders finish opens more.
+			time += step
+			_tick_builds(step, time)
+			money += income() * step
+			continue
 		var cheapest: String = next.keys()[0]
 		for name: String in next:
 			if next[name] < next[cheapest]:
@@ -122,6 +130,7 @@ func play(limit: float, step: float = 0.25) -> Array[Dictionary]:
 			last = time
 			continue
 		time += step
+		_tick_builds(step, time)
 		if time >= first_load:
 			money += income() * step
 	return bought
@@ -132,3 +141,14 @@ func _buy(name: String, stock: Stock) -> void:
 		gear.buy(Upgrades.Item[name], stock)
 	else:
 		gear.buy_node(StringName(name), stock)
+
+
+## The builders work on; whatever stands is noted with its time.
+func _tick_builds(step: float, time: float) -> void:
+	var done: Array[StringName] = []
+	var note: Callable = func(id: StringName) -> void: done.append(id)
+	gear.tree.finished.connect(note)
+	gear.tree.tick(step)
+	gear.tree.finished.disconnect(note)
+	for id: StringName in done:
+		finished_at[String(id)] = time

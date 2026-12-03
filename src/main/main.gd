@@ -32,6 +32,12 @@ const INK: Color = Color("#eae4ff")
 const OUTLINE: Color = Color("#0b0a1d")
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
+## Shown when the building of a new era stands.
+const ERA_NOTE: String = "The %s is built! Era %d: every branch of the skill tree grows."
+const ERA_NOTE_AT: Vector2 = Vector2(420, 200)
+const ERA_NOTE_SECONDS: float = 6.0
+## Builders stay at the base, away from the crowd, so they glow a little less than a lone gremlin.
+const BUILDER_BRIGHTNESS: float = 0.8
 ## Moving the view with the keys, in screen pixels per second.
 const PAN_SPEED: float = 1600.0
 ## One notch of the mouse wheel zooms by this much.
@@ -62,6 +68,8 @@ var smasher: Smasher
 var hauler: Hauler
 var smashers: Array[Smasher] = []
 var haulers: Array[Hauler] = []
+## The pink builders of the base; they are not hired and need no room.
+var builders: Array[Builder] = []
 var stock: Stock = Stock.new()
 var upgrades: Upgrades = Upgrades.new(SHOP, TREE)
 ## Diamonds that came in lately, for "in 40 s" next to prices.
@@ -131,8 +139,9 @@ func _ready() -> void:
 	world.add_child(_face_light)
 	camp = Camp.new()
 	camp.position = Vector2(crew.home_x, RULES.ground_y)
-	_show_base()
+	camp.road = RULES.face_x - crew.home_x
 	world.add_child(camp)
+	upgrades.tree.finished.connect(_on_built)
 	for behind: CanvasItem in [backdrop, mountain, _face_light, camp]:
 		behind.z_index = BEHIND_LIGHTS_Z
 	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
@@ -143,6 +152,7 @@ func _ready() -> void:
 	_add_crew(saved)
 	hands = Hands.new(mountain, upgrades)
 	world.add_child(hands)
+	_show_base()
 	effects = Effects.new()
 	world.add_child(effects)
 	sounds = Sounds.new()
@@ -202,6 +212,9 @@ func _process(delta: float) -> void:
 	if fps_label.visible:
 		fps_label.text = "%d fps" % Engine.get_frames_per_second()
 	income.tick(delta)
+	upgrades.tree.tick(delta)
+	camp.sync(upgrades.tree)
+	_send_builders()
 	_menu_refresh_left -= delta
 	if _menu_refresh_left <= 0.0:
 		_menu_refresh_left = MENU_REFRESH_SECONDS
@@ -303,7 +316,7 @@ func look_at_point(centre: Vector2) -> void:
 
 ## Everything worth seeing: the base, the road and the whole mountain, with some room around.
 func world_rect() -> Rect2:
-	var left: float = crew.home_x + Camp.TENT_X - WORLD_MARGIN
+	var left: float = crew.home_x + Camp.WEST_X - WORLD_MARGIN
 	var right: float = RULES.face_x + RULES.columns * RULES.cell + WORLD_MARGIN
 	var top: float = RULES.ground_y - RULES.rows * RULES.cell - WORLD_MARGIN
 	return Rect2(left, top, right - left, RULES.ground_y + BELOW_GROUND - top)
@@ -444,10 +457,15 @@ func _on_bonked(gremlin: Gremlin, at: Vector2) -> void:
 
 
 func _on_buried(at: Vector2) -> void:
-	note_label.text = BURIED_NOTE
-	note_label.position = to_screen(at) + Vector2(24, -50)
+	_show_note(BURIED_NOTE, to_screen(at) + Vector2(24, -50), NOTE_SECONDS)
+
+
+## A short note on the screen, at `at`, for `seconds`.
+func _show_note(text: String, at: Vector2, seconds: float) -> void:
+	note_label.text = text
+	note_label.position = at
 	note_label.visible = true
-	_note_left = NOTE_SECONDS
+	_note_left = seconds
 
 
 ## The first smasher and hauler and everyone hired since, where they were when the game was saved
@@ -548,10 +566,70 @@ func _show_counts() -> void:
 	menus.refresh()
 
 
-## The base shows what the skill tree built: a bigger press, more tents.
+## The base shows what the skill tree built: a bigger press, lanterns, the buildings standing or
+## being put up, and as many builders as the era brings.
 func _show_base() -> void:
 	camp.press_level = upgrades.press_level()
-	camp.tents = upgrades.tents()
+	camp.lanterns = upgrades.tree.built(&"lanterns")
+	camp.sync(upgrades.tree)
+	while builders.size() < SHOP.builders_in(upgrades.tree.era()):
+		_add_builder()
+
+
+## The builders hammer at what is being built, spread over each building; with nothing to build
+## they live their little lives.
+func _send_builders() -> void:
+	var sites: Array[BuildSite] = camp.sites_being_built()
+	for i: int in builders.size():
+		if sites.is_empty():
+			builders[i].site_x = NAN
+			continue
+		var site: BuildSite = sites[i % sites.size()]
+		var per_site: int = ceili(float(builders.size()) / sites.size())
+		var box: Rect2 = site.box()
+		var share: float = (floorf(float(i) / sites.size()) + 0.5) / per_site
+		var left: float = camp.position.x + site.position.x + box.position.x * site.scale.x
+		builders[i].site_x = left + box.size.x * site.scale.x * share
+
+
+## A level of a building stands now. A new era is a big moment: the whole crew cheers and every
+## branch of the tree opens its next tier.
+func _on_built(id: StringName) -> void:
+	_show_base()
+	var each: SkillNode = upgrades.tree.node(id)
+	for gremlin: Gremlin in bonks.gremlins + builders:
+		gremlin.flash = 0.6
+		gremlin.kick(6.0)
+	if each.effect == &"era":
+		var era: int = upgrades.tree.era()
+		_show_note(ERA_NOTE % [SkillTree.ERA_NAMES[era], era], ERA_NOTE_AT, ERA_NOTE_SECONDS)
+		sounds.cheer(Sounds.DONE)
+	else:
+		sounds.bump(ThingKind.Stuff.WOOD, 1.0)
+	_show_counts()
+
+
+func _on_hammered(at: Vector2) -> void:
+	effects.impact(at, Builder.PINK, 30.0, 0.5)
+	sounds.bump(ThingKind.Stuff.WOOD, 0.35)
+
+
+## A pink builder comes out of the tent.
+func _add_builder() -> Builder:
+	var builder: Builder = Builder.new(crew, upgrades)
+	builder.home_x = crew.home_x
+	builder.fire_x = crew.home_x + Camp.FIRE_X
+	builder.woodpile_x = crew.home_x + Camp.WOODPILE_X
+	builder.stroll = Vector2(Camp.WEST_X + 250.0, Camp.WOODPILE_X + 200.0)
+	builder.floor_y = RULES.ground_y + GREMLIN_DEPTH
+	builder.position = Vector2(crew.home_x + Camp.DOOR_X, builder.floor_y)
+	builder.brightness = BUILDER_BRIGHTNESS
+	builder.hammered.connect(_on_hammered)
+	world.add_child(builder)
+	world.move_child(builder, hands.get_index())
+	builder.kick(8.0)
+	builders.append(builder)
+	return builder
 
 
 func _toggle_fullscreen() -> void:

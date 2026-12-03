@@ -30,3 +30,14 @@ extends Resource
 @export_group("Your fist")
 ## The most extra things one punch knocks loose (the shockwave raises it).
 @export var fist_most: int = 12
+
+@export_group("Builders")
+## Pink builder gremlins at the base in era 1, 2, 3, ... They are not hired and need no room.
+@export var builders: Array[int] = [3, 5, 7]
+
+
+## How many builders live at the base in this era.
+func builders_in(era: int) -> int:
+	if builders.is_empty():
+		return 0
+	return builders[clampi(era, 1, builders.size()) - 1]

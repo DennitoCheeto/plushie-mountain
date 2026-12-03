@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TreeRules" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="TreeRules" load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://src/tree/tree_rules.gd" id="1"]
 [ext_resource type="Script" path="res://src/tree/skill_node.gd" id="2"]
@@ -21,6 +21,7 @@ prices = Array[int]([10, 40, 130])
 effect = &"room"
 values = Array[float]([4.0, 8.0, 12.0])
 hint = "A new tent: room for 4 more gremlins."
+build_seconds = 10.0
 
 [sub_resource type="Resource" id="press"]
 script = ExtResource("2")
@@ -166,8 +167,166 @@ effect = &"shockwave"
 values = Array[float]([1.6])
 hint = "Every punch sends out a shockwave: a much wider circle comes loose."
 
+[sub_resource type="Resource" id="workshop"]
+script = ExtResource("2")
+id = &"workshop"
+title = "The workshop"
+branch = &"base"
+spot = Vector2(0, -460)
+needs = Array[StringName]([&"press"])
+prices = Array[int]([600])
+effect = &"era"
+values = Array[float]([1.0])
+hint = "Era 2: the builders put up a wooden workshop. Every branch of the tree grows a new tier."
+build_seconds = 30.0
+
+[sub_resource type="Resource" id="bunk_huts"]
+script = ExtResource("2")
+id = &"bunk_huts"
+title = "Bunk huts"
+branch = &"base"
+era = 2
+spot = Vector2(-190, -590)
+needs = Array[StringName]([&"workshop"])
+prices = Array[int]([750, 1800, 3900])
+effect = &"room"
+values = Array[float]([8.0, 16.0, 24.0])
+hint = "A wooden hut full of bunks: room for 8 more gremlins."
+build_seconds = 15.0
+
+[sub_resource type="Resource" id="sorting_table"]
+script = ExtResource("2")
+id = &"sorting_table"
+title = "Sorting table"
+branch = &"base"
+era = 2
+spot = Vector2(190, -590)
+needs = Array[StringName]([&"workshop"])
+prices = Array[int]([1400])
+effect = &"press"
+values = Array[float]([1.6])
+hint = "The trash is sorted before it goes into the press: more diamonds from every thing."
+build_seconds = 12.0
+
+[sub_resource type="Resource" id="quick_builders"]
+script = ExtResource("2")
+id = &"quick_builders"
+title = "Quick builders"
+branch = &"base"
+era = 2
+spot = Vector2(0, -680)
+needs = Array[StringName]([&"bunk_huts", &"sorting_table"])
+prices = Array[int]([600, 2200])
+effect = &"build"
+values = Array[float]([0.6, 0.35])
+hint = "The builders run and hammer much faster: everything stands sooner."
+
+[sub_resource type="Resource" id="pickaxe"]
+script = ExtResource("2")
+id = &"pickaxe"
+title = "Pickaxes"
+branch = &"smash"
+era = 2
+spot = Vector2(660, -40)
+needs = Array[StringName]([&"harder_hits"])
+prices = Array[int]([1000])
+effect = &"tool"
+values = Array[float]([0.7])
+hint = "Smashers swing pickaxes from the workshop: much faster hits."
+
+[sub_resource type="Resource" id="chunk_hits"]
+script = ExtResource("2")
+id = &"chunk_hits"
+title = "Chunk hits"
+branch = &"smash"
+era = 2
+spot = Vector2(880, -110)
+needs = Array[StringName]([&"pickaxe"])
+prices = Array[int]([1500, 4200])
+effect = &"hit_things"
+values = Array[float]([2.0, 4.0])
+hint = "A pickaxe pries out a chunk: every hit knocks two more things loose."
+
+[sub_resource type="Resource" id="lanterns"]
+script = ExtResource("2")
+id = &"lanterns"
+title = "Lanterns"
+branch = &"haul"
+era = 2
+spot = Vector2(660, 250)
+needs = Array[StringName]([&"baskets"])
+prices = Array[int]([700, 2700])
+effect = &"walk"
+values = Array[float]([1.3, 1.7])
+hint = "Lanterns light the long road: haulers walk faster in the night."
+
+[sub_resource type="Resource" id="pile_pickers"]
+script = ExtResource("2")
+id = &"pile_pickers"
+title = "Pile pickers"
+branch = &"haul"
+era = 2
+spot = Vector2(880, 320)
+needs = Array[StringName]([&"lanterns"])
+prices = Array[int]([1200, 3600])
+effect = &"carry"
+values = Array[float]([3.0, 6.0])
+hint = "Haulers scoop up a whole pile at once: 3 more things per trip."
+
+[sub_resource type="Resource" id="lamp_helmets"]
+script = ExtResource("2")
+id = &"lamp_helmets"
+title = "Lamp helmets"
+branch = &"crew"
+era = 2
+spot = Vector2(-560, 330)
+needs = Array[StringName]([&"bounce_back"])
+prices = Array[int]([900])
+effect = &"helmet"
+values = Array[float]([0.6])
+hint = "Huge helmets with lamps: they see what comes down and duck."
+
+[sub_resource type="Resource" id="posters"]
+script = ExtResource("2")
+id = &"posters"
+title = "Posters"
+branch = &"crew"
+era = 2
+spot = Vector2(-780, 140)
+needs = Array[StringName]([&"cheap_hires"])
+prices = Array[int]([750, 2400])
+effect = &"hire_price"
+values = Array[float]([0.7, 0.5])
+hint = "Posters all over the workshop: every hire costs much less."
+
+[sub_resource type="Resource" id="giant_fist"]
+script = ExtResource("2")
+id = &"giant_fist"
+title = "Giant fist"
+branch = &"you"
+era = 2
+spot = Vector2(-560, -300)
+needs = Array[StringName]([&"shockwave"])
+prices = Array[int]([900, 3000])
+effect = &"fist"
+values = Array[float]([60.0, 130.0])
+hint = "Your punch knocks loose a much wider circle."
+
+[sub_resource type="Resource" id="aftershock"]
+script = ExtResource("2")
+id = &"aftershock"
+title = "Aftershock"
+branch = &"you"
+era = 2
+spot = Vector2(-780, -230)
+needs = Array[StringName]([&"giant_fist"])
+prices = Array[int]([3300])
+effect = &"shockwave"
+values = Array[float]([1.4])
+hint = "Every shockwave rolls on: the circle grows by almost half."
+
 [resource]
 script = ExtResource("1")
-nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave")])
+nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock")])
 mega_hit_times = 4
 shockwave_most = 30
