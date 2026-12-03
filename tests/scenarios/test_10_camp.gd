@@ -68,7 +68,7 @@ func test_the_percentage_counts_only_arrivals_and_only_goes_up() -> void:
 	_main.stock.diamonds += 1_000_000
 	var before: String = _main.percent_label.text
 	assert_true(_main.buy(Upgrades.Item.SMASHER))
-	assert_true(_main.buy(Upgrades.Item.HELMET))
+	assert_true(_main.buy_node(&"helmets"))
 	assert_eq(_main.percent_label.text, before, "spending does not change it")
 	var last: int = 0
 	var wrong: int = 0

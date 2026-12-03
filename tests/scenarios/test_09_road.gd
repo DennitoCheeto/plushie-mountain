@@ -122,10 +122,34 @@ func test_a_hauler_carries_home_along_the_long_road() -> void:
 	assert_true(await wait_until(back, 90.0), "it waits at the mountain again")
 
 
+## The balance check (test_balance) trusts a model of the economy; a real hauler on the long road
+## must take about as long for a round trip as the model says.
+func test_the_balance_model_knows_how_long_a_trip_takes() -> void:
+	var model: Balance = Balance.new(Main.CREW, Main.RULES, Main.CAMP, _main.upgrades)
+	_main.smasher.process_mode = Node.PROCESS_MODE_INHERIT
+	Engine.time_scale = 6.0
+	var deliveries: Array[float] = []
+	# Game seconds, added up every frame; in an array, because a lambda copies a plain number.
+	var clock: Array[float] = [0.0]
+	var tick: Callable = func() -> void: clock[0] += get_process_delta_time()
+	get_tree().process_frame.connect(tick)
+	_main.hauler.delivered.connect(
+		func(_kinds: Array[StringName]) -> void: deliveries.append(clock[0])
+	)
+	# GUT waits in game time.
+	var done: Callable = func() -> bool: return deliveries.size() >= 3
+	await wait_until(done, 400.0)
+	get_tree().process_frame.disconnect(tick)
+	assert_eq(deliveries.size(), 3, "the hauler did not make two round trips")
+	var trip: float = (deliveries[2] - deliveries[0]) / 2.0
+	gut.p("a real round trip: %.1f s, the model: %.1f s" % [trip, model.trip_seconds()])
+	assert_almost_eq(trip, model.trip_seconds(), model.trip_seconds() * 0.2)
+
+
 func test_the_fist_works_far_out_and_its_ring_keeps_its_width_on_screen() -> void:
 	_main.stock.diamonds += RICH
 	for i: int in 3:
-		assert_true(_main.buy(Upgrades.Item.FIST))
+		assert_true(_main.buy_node(&"strong_fist"))
 	var at: Vector2i = _face(3)
 	_main.zoom_to(0.2)
 	_main.look_at_point(_grid.centre(at) + Vector2(800, -400))

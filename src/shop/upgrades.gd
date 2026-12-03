@@ -1,19 +1,29 @@
 class_name Upgrades
 extends RefCounted
-## What the player has bought, what the next level costs, and what it does to the crew and the fist.
+## Everything the player has bought: hires and vehicles (the Crew and Vehicles menus) and the skill
+## tree. Gremlins and your hands read what it all does from here.
 
-## Something was bought; its level is already raised.
-signal bought(item: Item)
+## Something was bought, in a menu or in the tree.
+signal changed
 
-enum Item { SMASHER, HAULER, HELMET, TOOL, CART, FIST }
+## What the Crew and Vehicles menus sell.
+enum Item { SMASHER, HAULER, CART }
+
+## Nodes that took over the shop items of spec 03, for saves made before the tree.
+const OLD_ITEMS: Dictionary[String, StringName] = {
+	"TOOL": &"big_mallet", "HELMET": &"helmets", "FIST": &"strong_fist"
+}
 
 var rules: ShopRules
+var tree: SkillTree
 
 var _levels: Array[int] = []
 
 
-func _init(new_rules: ShopRules) -> void:
+func _init(new_rules: ShopRules, tree_rules: TreeRules) -> void:
 	rules = new_rules
+	tree = SkillTree.new(tree_rules)
+	tree.bought.connect(func(_id: StringName) -> void: changed.emit())
 	_levels.resize(Item.size())
 	_levels.fill(0)
 
@@ -28,11 +38,25 @@ func gremlins() -> int:
 	return rules.start_gremlins + level(Item.SMASHER) + level(Item.HAULER)
 
 
+## How many gremlins fit at the base now.
+func room() -> int:
+	return mini(rules.start_room + roundi(tree.bonus(&"room")), rules.max_gremlins)
+
+
+## The era that opens it.
+func era_of(item: Item) -> int:
+	return rules.cart_era if item == Item.CART else 1
+
+
+func is_open(item: Item) -> bool:
+	return tree.era() >= era_of(item)
+
+
 ## True when it cannot be bought any more: every level is bought, or the crew is full.
 func is_maxed(item: Item) -> bool:
-	if _is_hire(item):
-		return gremlins() >= rules.max_gremlins
-	return level(item) >= _prices(item).size()
+	if is_hire(item):
+		return gremlins() >= room()
+	return level(item) >= rules.cart_prices.size()
 
 
 ## What the next level costs, or -1 when there is none.
@@ -41,14 +65,14 @@ func price(item: Item) -> int:
 		return -1
 	match item:
 		Item.SMASHER:
-			return roundi(rules.smasher_price * pow(rules.hire_growth, level(item)))
+			return _hire_price(rules.smasher_price, level(item))
 		Item.HAULER:
-			return roundi(rules.hauler_price * pow(rules.hire_growth, level(item)))
-	return _prices(item)[level(item)]
+			return _hire_price(rules.hauler_price, level(item))
+	return rules.cart_prices[level(item)]
 
 
 func can_buy(item: Item, diamonds: int) -> bool:
-	return not is_maxed(item) and diamonds >= price(item)
+	return is_open(item) and not is_maxed(item) and diamonds >= price(item)
 
 
 ## Pays for the next level out of `stock`. False (and nothing changes) when that is not possible.
@@ -56,84 +80,135 @@ func buy(item: Item, stock: Stock) -> bool:
 	if not can_buy(item, stock.diamonds) or not stock.spend(price(item)):
 		return false
 	_levels[item] += 1
-	bought.emit(item)
+	changed.emit()
 	return true
+
+
+## Buys the next level of a skill tree node.
+func buy_node(id: StringName, stock: Stock) -> bool:
+	return tree.buy(id, stock)
+
+
+static func is_hire(item: Item) -> bool:
+	return item == Item.SMASHER or item == Item.HAULER
 
 
 ## The chance to be bonked is multiplied by this.
 func bonk_factor() -> float:
-	return _step(rules.helmet_bonk_factor, Item.HELMET, 1.0)
+	return tree.factor(&"helmet")
 
 
 ## Seeing stars lasts this many times as long.
 func daze_factor() -> float:
-	return _step(rules.helmet_daze_factor, Item.HELMET, 1.0)
+	return tree.factor(&"daze")
+
+
+## How big the helmets are (0: none).
+func helmet_level() -> int:
+	return tree.levels_of(&"helmet")
+
+
+## Which tool smashers hold (0: the little mallet).
+func tool_level() -> int:
+	return tree.levels_of(&"tool")
 
 
 ## A smasher's swing takes this many times as long.
 func tool_time_factor() -> float:
-	return _step(rules.tool_time_factor, Item.TOOL, 1.0)
+	return tree.factor(&"tool")
 
 
 func things_per_hit(bare: int) -> int:
-	var extra: int = 0 if level(Item.TOOL) == 0 else rules.tool_extra_things[level(Item.TOOL) - 1]
-	return bare + extra
+	return bare + roundi(tree.bonus(&"hit_things"))
+
+
+## The chance that a hit is a mega hit.
+func mega_chance() -> float:
+	return tree.bonus(&"mega")
+
+
+func mega_hit_times() -> int:
+	return tree.rules.mega_hit_times
+
+
+func cart_level() -> int:
+	return level(Item.CART)
 
 
 func carry(bare: int) -> int:
-	var extra: int = 0 if level(Item.CART) == 0 else rules.cart_extra_carry[level(Item.CART) - 1]
-	return bare + extra
+	var cart: int = 0 if cart_level() == 0 else rules.cart_extra_carry[cart_level() - 1]
+	return bare + roundi(tree.bonus(&"carry")) + cart
+
+
+## Haulers walk this many times as fast.
+func walk_factor() -> float:
+	return tree.factor(&"walk")
+
+
+## The press makes this many times as many diamonds of each thing.
+func press_factor() -> float:
+	return tree.factor(&"press")
+
+
+## How big the press is drawn (0: the first one).
+func press_level() -> int:
+	return tree.levels_of(&"press")
+
+
+## Extra tents at the base.
+func tents() -> int:
+	return tree.levels_of(&"room")
 
 
 ## Pulling a thing loose by hand takes this many times as long.
 func pull_factor() -> float:
-	return _step(rules.fist_pull_factor, Item.FIST, 1.0)
+	return tree.factor(&"pull")
+
+
+func has_shockwave() -> bool:
+	return tree.levels_of(&"shockwave") > 0
 
 
 ## How far around the pointer a punch reaches, in pixels; 0 before the first fist.
 func fist_radius() -> float:
-	return _step(rules.fist_radius, Item.FIST, 0.0)
+	return tree.bonus(&"fist") * tree.factor(&"shockwave")
 
 
-func _is_hire(item: Item) -> bool:
-	return item == Item.SMASHER or item == Item.HAULER
+## The most extra things one punch knocks loose.
+func fist_most() -> int:
+	return tree.rules.shockwave_most if has_shockwave() else rules.fist_most
 
 
-func _prices(item: Item) -> Array[int]:
-	match item:
-		Item.HELMET:
-			return rules.helmet_prices
-		Item.TOOL:
-			return rules.tool_prices
-		Item.CART:
-			return rules.cart_prices
-		Item.FIST:
-			return rules.fist_prices
-	return []
+func _hire_price(first: int, hired: int) -> int:
+	return maxi(1, roundi(first * pow(rules.hire_growth, hired) * tree.factor(&"hire_price")))
 
 
-## The value for the bought level, or `bare` before the first one.
-func _step(values: Array[float], item: Item, bare: float) -> float:
-	return bare if level(item) == 0 else values[level(item) - 1]
-
-
-## The level of every item, by its name, so that adding items later keeps old saves working.
+## The level of every item, by its name, and the tree by node id, so that adding items or nodes
+## later keeps old saves working.
 func to_save() -> Dictionary:
-	var saved: Dictionary = {}
+	var saved: Dictionary = {"tree": tree.to_save()}
 	for name: String in Item.keys():
 		saved[name] = level(Item[name])
 	return saved
 
 
 ## Takes over levels saved by `to_save`; unknown names are skipped, and no level goes past the last
-## one or past a full crew.
+## one or past the most gremlins there can be. A save from before the tree gets its tools, helmets
+## and fist as the nodes that replaced them.
 func load_save(data: Dictionary) -> void:
 	_levels.fill(0)
 	for name: String in Item.keys():
 		var item: Item = Item[name]
-		var wanted: int = maxi(data.get(name, 0), 0)
-		if not _is_hire(item):
-			wanted = mini(wanted, _prices(item).size())
-		else:
+		var wanted: int = maxi(int(data.get(name, 0)), 0)
+		if is_hire(item):
 			wanted = mini(wanted, rules.max_gremlins - gremlins())
+		else:
+			wanted = mini(wanted, rules.cart_prices.size())
 		_levels[item] = wanted
+	var saved_tree: Dictionary = data.get("tree", {})
+	if data.has("tree"):
+		tree.load_save(saved_tree)
+		return
+	tree.load_save({})
+	for old: String in OLD_ITEMS:
+		tree.set_level(OLD_ITEMS[old], int(data.get(old, 0)))

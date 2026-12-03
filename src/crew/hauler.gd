@@ -90,14 +90,14 @@ func _act(delta: float) -> void:
 		_go_home(delta)
 	else:
 		state = State.IDLE
-		_step_towards(wait_x, rules.walk_speed, delta)
+		_step_towards(wait_x, rules.walk_speed * gear.walk_factor(), delta)
 	_load.position.y = -hop
 	_cart.position.y = -hop * 0.3
 
 
 func _fetch(at: float, delta: float) -> void:
 	state = State.FETCH
-	if not _step_towards(at, rules.walk_speed, delta):
+	if not _step_towards(at, rules.walk_speed * gear.walk_factor(), delta):
 		return
 	var room: int = capacity() - carried()
 	for node: MeshInstance2D in debris.take(position.x, rules.pickup_reach, room):
@@ -108,7 +108,7 @@ func _fetch(at: float, delta: float) -> void:
 
 func _go_home(delta: float) -> void:
 	state = State.HOME
-	if not _step_towards(rules.home_x, rules.walk_speed, delta):
+	if not _step_towards(rules.home_x, rules.walk_speed * gear.walk_factor(), delta):
 		return
 	var kinds: Array[StringName] = []
 	for node: MeshInstance2D in _carried:
@@ -146,8 +146,8 @@ func _was_bonked() -> void:
 
 
 func _check_gear() -> void:
-	if gear.level(Upgrades.Item.CART) != _drawn_cart:
-		_drawn_cart = gear.level(Upgrades.Item.CART)
+	if gear.cart_level() != _drawn_cart:
+		_drawn_cart = gear.cart_level()
 		_cart.mesh = shared_mesh("cart %d" % _drawn_cart, _draw_cart.bind(_drawn_cart))
 		_redraw_tool()
 		flash = 0.6

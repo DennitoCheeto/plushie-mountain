@@ -20,3 +20,9 @@
 - **Merging:** a squash merge on GitHub makes the account's main email the author, and `--author-email` refuses
   the noreply address. The repo is public, so merge ticket PRs with `gh pr merge <nr> --rebase --delete-branch`:
   that keeps each commit's own (noreply) author. Keep ticket branches to one commit (amend before pushing).
+- **GUT's output panel covers the right of the screen** (x > ~1290) and catches mouse events pushed into
+  the viewport there. Tests that click controls on the right hide `GutRunner/GutLayer` first
+  (`test_12_menus`); `get_viewport().gui_get_hovered_control()` tells what is under the mouse.
+- GUT's `wait_seconds` / `wait_until` count game time (they speed up with `Engine.time_scale`). To measure
+  game time yourself, add up `get_process_delta_time()` on `get_tree().process_frame`.
+- A GDScript lambda copies a plain local number when it is made; keep a changing count in an array.

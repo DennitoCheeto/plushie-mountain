@@ -8,6 +8,8 @@ signal grabbed(kind: ThingKind)
 signal pulled(kind: ThingKind, flyer: MeshInstance2D)
 ## The thing pointed at is buried; said once per press.
 signal buried(at: Vector2)
+## A punch knocked loose the circle of this radius around `at`.
+signal punched(at: Vector2, radius: float)
 
 const WOBBLE: float = 0.22
 const WOBBLE_SPEED: float = 28.0
@@ -151,7 +153,8 @@ func _punch(centre: Vector2) -> void:
 	var grid: MountainGrid = mountain.grid
 	var cells: int = ceili(radius / grid.rules.cell)
 	var middle: Vector2i = grid.cell_at(centre)
-	for i: int in gear.rules.fist_most:
+	punched.emit(centre, radius)
+	for i: int in gear.fist_most():
 		var best: Vector2i = Mountain.NONE
 		var best_distance: float = radius
 		for row: int in range(-cells, cells + 1):

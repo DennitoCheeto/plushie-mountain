@@ -7,6 +7,8 @@ extends Gremlin
 signal knocked(kind: ThingKind, flyer: MeshInstance2D)
 ## The tool landed here.
 signal hit(at: Vector2)
+## The hit was a mega hit (right after `hit`).
+signal mega_hit(at: Vector2)
 
 enum State { WALK, WINDUP, LEAP, BACK }
 
@@ -16,6 +18,8 @@ const HIT_FROM: Vector2 = Vector2(-48, 34)
 const WOOD: Color = Color("#c98d63")
 const STEEL: Color = Color("#cfc8ff")
 const SHINE: Color = Color.WHITE
+## A mega hit takes things from this many rows, from the one aimed at upwards.
+const MEGA_ROWS: int = 3
 
 var mountain: Mountain
 var rules: CrewRules
@@ -89,8 +93,8 @@ func _got_up() -> void:
 
 
 func _check_gear() -> void:
-	if gear.level(Upgrades.Item.TOOL) != _drawn_tool:
-		_drawn_tool = gear.level(Upgrades.Item.TOOL)
+	if gear.tool_level() != _drawn_tool:
+		_drawn_tool = gear.tool_level()
 		_redraw_tool()
 		flash = 0.6
 		kick(6.0)
@@ -121,13 +125,20 @@ func _leap() -> void:
 	kick(6.5)
 
 
-## The tool lands: what is at the front of that row now comes loose.
+## The tool lands: what is at the front of that row now comes loose. A mega hit knocks loose
+## several times as much, from the rows around it too, so a chunk comes down.
 func _strike() -> void:
 	var at: Vector2 = mountain.grid.centre(target)
-	for i: int in gear.things_per_hit(rules.things_per_hit):
-		var cell: Vector2i = cell_in_row(mountain.grid, target.y)
+	var count: int = gear.things_per_hit(rules.things_per_hit)
+	var mega: bool = randf() < gear.mega_chance()
+	if mega:
+		count *= gear.mega_hit_times()
+	var rows: int = mountain.grid.rules.rows
+	for i: int in count:
+		var row: int = clampi(target.y + (i % MEGA_ROWS) if mega else target.y, 0, rows - 1)
+		var cell: Vector2i = cell_in_row(mountain.grid, row)
 		if cell == Mountain.NONE:
-			break
+			continue
 		var kind: ThingKind = ThingLook.kind_of(mountain.grid, mountain.grid.id_at(cell))
 		var flyer: MeshInstance2D = mountain.copy_of(cell)
 		if mountain.remove(cell):
@@ -135,6 +146,8 @@ func _strike() -> void:
 		else:
 			flyer.free()
 	hit.emit(at)
+	if mega:
+		mega_hit.emit(at)
 	_enter(State.BACK)
 	_from = position
 	mood = Mood.HAPPY

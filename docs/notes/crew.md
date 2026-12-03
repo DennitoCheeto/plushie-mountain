@@ -44,14 +44,14 @@
   are drawn in `ThingBatch`es (their nodes stay hidden); `Debris.is_shown` tells which are drawn.
 - Measured with one smasher and one hauler, nobody at the mouse, 90 s: 108 things loose, 93 home, 12 bonks.
 
-## The shop (#28)
+## Gear (#28, menus and tree since #48: [menus.md](menus.md))
 
-- `Upgrades` (src/shop) is the pure logic: levels, prices, `buy(item, stock)` and what each level does
-  (`bonk_factor`, `tool_time_factor`, `things_per_hit`, `carry`, `pull_factor`, `fist_radius`). Numbers are in
-  `data/shop_rules.tres`; in each list the first entry is level 1. Base numbers stay in `crew_rules.tres`.
+- `Upgrades` (src/shop) says what everything bought does (`bonk_factor`, `tool_time_factor`,
+  `things_per_hit`, `carry`, `walk_factor`, `pull_factor`, `fist_radius`, ...). Base numbers stay in
+  `crew_rules.tres`.
 - Every gremlin holds the same `Upgrades` as `gear` and redraws its helmet, tool or cart itself when the
   level changes, so hires made later get the current gear for free.
-- `ShopPanel` is one `Button` per purchase (keys 1-6 too); `Main.buy` hires a gremlin at the home door.
+- `Main.buy` hires a gremlin at the tent door; `Main.buy_node` buys a tree level and the crew flashes.
 - Spending diamonds never touches `Stock.arrived`, so the percentage still only goes up.
 - Tools: level 0 is the little mallet, then big mallet, pickaxe, drill. "Can break heavier things" is #30.
 - The fist punches loose everything reachable within `fist_radius` of the popped thing, nearest first, at

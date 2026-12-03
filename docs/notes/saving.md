@@ -5,7 +5,7 @@
   save. A missing file, another file, a broken one or another version all mean a fresh start (with a warning).
 - `Main.save_data()` gathers everything; each part has its own `to_save()` / `load_save()`:
   `MountainGrid` (column heights + all ids in one packed list, removed count, columns still sliding),
-  `Stock`, `Upgrades` (levels **by name**, so new items keep old saves working; clamped on load),
+  `Stock`, `Upgrades` (levels **by name** and the skill tree by node id, so new items and nodes keep old saves working; clamped on load; saves from before the tree are converted),
   `Debris` (loose thing ids and spots; things in the air are saved where they will land), the gremlins'
   x positions (and each smasher's spread), what each hauler carries, and the view.
 - Loose drawings carry `Mountain.THING` (their id) and `Debris.KIND`; `Mountain.drawing_of(id)` draws one again.
