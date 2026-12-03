@@ -7,9 +7,12 @@ extends RefCounted
 signal changed
 
 ## What the Crew and Vehicles menus sell.
-enum Item { SMASHER, HAULER, CART }
+enum Item { SMASHER, HAULER, CART, BIG, GOLEM }
 
 ## Nodes that took over the shop items of spec 03, for saves made before the tree.
+## The items that are gremlins: each one hired takes room at the base.
+const HIRES: Array[Item] = [Item.SMASHER, Item.HAULER, Item.BIG, Item.GOLEM]
+
 const OLD_ITEMS: Dictionary[String, StringName] = {
 	"TOOL": &"big_mallet", "HELMET": &"helmets", "FIST": &"strong_fist"
 }
@@ -40,7 +43,10 @@ func level(item: Item) -> int:
 
 ## Gremlins in the crew, the first ones included.
 func gremlins() -> int:
-	return rules.start_gremlins + level(Item.SMASHER) + level(Item.HAULER)
+	var hired: int = 0
+	for item: Item in HIRES:
+		hired += level(item)
+	return rules.start_gremlins + hired
 
 
 ## How many gremlins fit at the base now: tents and huts still being built do not count, unless
@@ -52,7 +58,14 @@ func room(coming: bool = false) -> int:
 
 ## The era that opens it.
 func era_of(item: Item) -> int:
-	return rules.cart_era if item == Item.CART else 1
+	match item:
+		Item.CART:
+			return rules.cart_era
+		Item.BIG:
+			return rules.big_gremlin_era
+		Item.GOLEM:
+			return rules.golem_era
+	return 1
 
 
 func is_open(item: Item) -> bool:
@@ -72,9 +85,13 @@ func price(item: Item) -> int:
 		return -1
 	match item:
 		Item.SMASHER:
-			return _hire_price(rules.smasher_price, level(item))
+			return _hire_price(rules.smasher_price, level(item), rules.hire_growth)
 		Item.HAULER:
-			return _hire_price(rules.hauler_price, level(item))
+			return _hire_price(rules.hauler_price, level(item), rules.hire_growth)
+		Item.BIG:
+			return _hire_price(rules.big_gremlin_price, level(item), rules.big_gremlin_growth)
+		Item.GOLEM:
+			return _hire_price(rules.golem_price, level(item), rules.golem_growth)
 	return rules.cart_prices[level(item)]
 
 
@@ -97,7 +114,7 @@ func buy_node(id: StringName, stock: Stock) -> bool:
 
 
 static func is_hire(item: Item) -> bool:
-	return item == Item.SMASHER or item == Item.HAULER
+	return item in HIRES
 
 
 ## The chance to be bonked is multiplied by this.
@@ -134,10 +151,6 @@ func mega_chance() -> float:
 	return _bonus(&"mega")
 
 
-func mega_hit_times() -> int:
-	return tree.rules.mega_hit_times
-
-
 func cart_level() -> int:
 	return level(Item.CART)
 
@@ -155,11 +168,6 @@ func walk_factor() -> float:
 ## The press makes this many times as many diamonds of each thing.
 func press_factor() -> float:
 	return _factor(&"press")
-
-
-## How big the press is drawn (0: the first one).
-func press_level() -> int:
-	return tree.built(&"press")
 
 
 ## Pulling a thing loose by hand takes this many times as long.
@@ -181,6 +189,16 @@ func fist_most() -> int:
 	return tree.rules.shockwave_most if has_shockwave() else rules.fist_most
 
 
+## Things one hit of a big gremlin knocks loose.
+func big_things(bare: int) -> int:
+	return bare + roundi(_bonus(&"big_hit"))
+
+
+## A junk golem's stomp shakes loose a circle this many times as wide (`Golem.radius`).
+func stomp_factor() -> float:
+	return _factor(&"stomp")
+
+
 ## The next find turns up this many times as soon.
 func find_factor() -> float:
 	return tree.factor(&"find_time")
@@ -196,8 +214,8 @@ func _bonus(effect: StringName) -> float:
 	return tree.bonus(effect) + statues.bonus(effect)
 
 
-func _hire_price(first: int, hired: int) -> int:
-	return maxi(1, roundi(first * pow(rules.hire_growth, hired) * tree.factor(&"hire_price")))
+func _hire_price(first: int, hired: int, growth: float) -> int:
+	return maxi(1, roundi(first * pow(growth, hired) * tree.factor(&"hire_price")))
 
 
 ## The level of every item, by its name, and the tree by node id, so that adding items or nodes

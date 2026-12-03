@@ -33,10 +33,14 @@ var _clock: float = 0.0
 var _from: Vector2
 var _to: Vector2
 var _drawn_tool: int = 0
+## The hit being swung is a mega hit.
+var _mega: bool = false
 
 
-func _init(new_mountain: Mountain, new_rules: CrewRules, new_gear: Upgrades) -> void:
-	super(TEAL, new_gear)
+func _init(
+	new_mountain: Mountain, new_rules: CrewRules, new_gear: Upgrades, new_tint: Color = TEAL
+) -> void:
+	super(new_tint, new_gear)
 	mountain = new_mountain
 	rules = new_rules
 
@@ -50,7 +54,8 @@ static func cell_in_row(grid: MountainGrid, row: int) -> Vector2i:
 ## Where it stands between two hits: just in front of the foot of the mountain.
 func stand_x() -> float:
 	var grid: MountainGrid = mountain.grid
-	return grid.rules.face_x + grid.face(0) * grid.rules.cell - rules.stand_off - spread
+	var foot: float = grid.rules.face_x + grid.face(0) * grid.rules.cell
+	return foot - rules.stand_off - spread - _stand_back()
 
 
 ## The tool level it holds right now (0: the first little mallet).
@@ -61,7 +66,7 @@ func tool_level() -> int:
 func _act(delta: float) -> void:
 	_clock += delta
 	hop = 0.0
-	var pace: float = gear.tool_time_factor()
+	var pace: float = _pace()
 	match state:
 		State.WALK:
 			_walk(delta)
@@ -104,7 +109,7 @@ func _walk(delta: float) -> void:
 	mood = Mood.HAPPY
 	tool_target = TOOL_AT_EASE
 	position.y = move_toward(position.y, floor_y, 600.0 * delta)
-	if not _step_towards(stand_x(), rules.walk_speed, delta):
+	if not _step_towards(stand_x(), rules.walk_speed * _walk_factor(), delta):
 		return
 	target = cell_in_row(mountain.grid, randi() % rules.reach_rows)
 	if target == Mountain.NONE:
@@ -121,7 +126,7 @@ func _leap() -> void:
 	squash_held = false
 	mood = Mood.SHOUT
 	_from = position
-	_to = mountain.grid.centre(target) + HIT_FROM
+	_to = mountain.grid.centre(target) + _hit_from()
 	kick(6.5)
 
 
@@ -129,13 +134,11 @@ func _leap() -> void:
 ## several times as much, from the rows around it too, so a chunk comes down.
 func _strike() -> void:
 	var at: Vector2 = mountain.grid.centre(target)
-	var count: int = gear.things_per_hit(rules.things_per_hit)
-	var mega: bool = randf() < gear.mega_chance()
-	if mega:
-		count *= gear.mega_hit_times()
+	var planned: Vector2i = _plan_hit()
+	var mega: bool = _mega
 	var rows: int = mountain.grid.rules.rows
-	for i: int in count:
-		var row: int = clampi(target.y + (i % MEGA_ROWS) if mega else target.y, 0, rows - 1)
+	for i: int in planned.x:
+		var row: int = clampi(target.y + i % planned.y, 0, rows - 1)
 		var cell: Vector2i = cell_in_row(mountain.grid, row)
 		if cell == Mountain.NONE:
 			continue
@@ -154,6 +157,36 @@ func _strike() -> void:
 	tool_target = 0.4
 	flash = 0.35
 	kick(-7.0)
+
+
+## How many things this hit knocks loose (x) and from how many rows, the aimed one upwards (y).
+## A mega hit knocks loose several times as much, from `MEGA_ROWS` rows.
+func _plan_hit() -> Vector2i:
+	var count: int = gear.things_per_hit(rules.things_per_hit)
+	_mega = randf() < gear.mega_chance()
+	if _mega:
+		return Vector2i(count * gear.tree.rules.mega_hit_times, MEGA_ROWS)
+	return Vector2i(count, 1)
+
+
+## A swing takes this many times as long as the bare numbers say.
+func _pace() -> float:
+	return gear.tool_time_factor()
+
+
+## It walks this many times as fast as a gremlin.
+func _walk_factor() -> float:
+	return 1.0
+
+
+## Where it is, seen from the cell it hits, when the tool lands.
+func _hit_from() -> Vector2:
+	return HIT_FROM
+
+
+## How much further back than a smasher it stands.
+func _stand_back() -> float:
+	return 0.0
 
 
 func _enter(next: State) -> void:

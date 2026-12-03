@@ -70,3 +70,23 @@
 - `Camp.press(worth)` only shows it (shake, puff, at most 6 diamonds per load and 40 at once); the count is
   already in `Stock` by then.
 - Big numbers on screen go through `Short.number` (1.2K, 34M), which rounds down.
+
+## Big gremlins and junk golems (#51)
+
+- Hired like smashers and haulers (`Upgrades.Item.BIG`, `GOLEM`; all in `Upgrades.HIRES`, each takes
+  one room). Big gremlins open with the workshop (era 2), golems with the factory (era 3)
+  (`ShopRules.big_gremlin_era`, `golem_era`). Prices and growth in `shop_rules.tres`; how they work in
+  `crew_rules.tres` (`big_*`, `golem_*`, `stomp_*`).
+- `BigGremlin` (purple) is a `Smasher` drawn `big_scale` times as big (the node's `scale`; `Gremlin.head`
+  scales with it). It overrides `_plan_hit` (a chunk: `big_things` things from `big_chunk_rows` rows),
+  `_pace`, `_walk_factor`, `_hit_from` and `_stand_back`. Taking the front of several rows drops what
+  lay on them, so the slope starts sliding. Heavy hitters (Crew, era 2) add to the chunk.
+- `Golem` (green) is its own job: walks to the foot of the mountain and stomps every `stomp_seconds`;
+  `Mountain.loosen` takes what is reachable within `stomp_radius` of the foot, nearest first (the fist
+  uses the same helper). It hides the blob face (`has_face`) and dresses itself (`_dress`: scrap, a tyre,
+  a pot helmet, glowing eyes). It is never in `bonks.gremlins` and `can_be_bonked` is false.
+  `Main.everyone()` is every hired gremlin, golems included (for cheers and the crowd's glow).
+- New golems come out of the factory door (`Camp.FACTORY_X`) with a puff; others out of the tent.
+- Saved as `"bigs"` and `"golems"` (x and spread each) in `Main.save_data()`.
+- Their hits and stomps shake the screen (`Main.BIG_SHAKE`, less in a crowd of them) and play a deep
+  `Sounds.THUD`.

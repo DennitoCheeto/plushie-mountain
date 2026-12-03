@@ -150,25 +150,5 @@ func _punch(centre: Vector2) -> void:
 	var radius: float = gear.fist_radius()
 	if radius <= 0.0:
 		return
-	var grid: MountainGrid = mountain.grid
-	var cells: int = ceili(radius / grid.rules.cell)
-	var middle: Vector2i = grid.cell_at(centre)
 	punched.emit(centre, radius)
-	for i: int in gear.fist_most():
-		var best: Vector2i = Mountain.NONE
-		var best_distance: float = radius
-		for row: int in range(-cells, cells + 1):
-			for column: int in range(-cells, cells + 1):
-				var at: Vector2i = middle + Vector2i(column, row)
-				if not grid.is_reachable(at):
-					continue
-				var distance: float = grid.centre(at).distance_to(centre)
-				if distance <= best_distance:
-					best = at
-					best_distance = distance
-		if best == Mountain.NONE:
-			return
-		var kind: ThingKind = ThingLook.kind_of(grid, grid.id_at(best))
-		var flyer: MeshInstance2D = mountain.copy_of(best)
-		mountain.remove(best)
-		pulled.emit(kind, flyer)
+	mountain.loosen(centre, radius, gear.fist_most(), pulled.emit)

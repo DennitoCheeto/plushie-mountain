@@ -35,3 +35,23 @@ extends Resource
 @export var daze_seconds: float = 1.6
 ## After getting up, it cannot be bonked for this long.
 @export var bonk_grace_seconds: float = 6.0
+
+@export_group("Big gremlin")
+## How many times as big as a gremlin it is drawn.
+@export var big_scale: float = 2.6
+## Its swing takes this many times as long as a smasher's.
+@export var big_swing_factor: float = 2.5
+## Things one hit knocks loose, taken from this many rows at once: a whole chunk.
+@export var big_things_per_hit: int = 10
+@export var big_chunk_rows: int = 4
+## It walks this many times as fast as a gremlin.
+@export var big_walk_factor: float = 0.6
+
+@export_group("Junk golem")
+@export var golem_scale: float = 2.2
+@export var golem_walk_factor: float = 0.5
+## One stomp every this many seconds; it shakes loose the things within `stomp_radius` pixels of
+## the foot of the mountain in front of it, nearest first, at most `stomp_most`.
+@export var stomp_seconds: float = 2.4
+@export var stomp_radius: float = 130.0
+@export var stomp_most: int = 14

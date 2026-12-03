@@ -1,16 +1,21 @@
 extends GutTest
 ## Spec 04 §9, the balance check: a player who always buys the cheapest next thing plays through the
 ## numbers in the data files. The next purchase is never more than about 3 minutes away, the
-## workshop (era 2) stands after about 15 minutes, and era 2 can be bought out in a sensible time.
+## workshop (era 2) stands after about 15 minutes, the factory (era 3) about half an hour later, and
+## era 3 can be bought out, up to a crew of 200, in a sensible time.
 
 ## The longest wait for the next purchase, in seconds.
 const LONGEST_WAIT: float = 180.0
 ## Era 1 is meant to take about 15 minutes (spec 04 §10).
 const ERA_ONE_SOONEST: float = 8.0 * 60.0
 const ERA_ONE_LATEST: float = 20.0 * 60.0
-## Era 2 (so far: until the factory comes, spec 04 §10) takes about 15 more minutes.
-const ERA_TWO_SOONEST: float = 8.0 * 60.0
-const ERA_TWO_LATEST: float = 25.0 * 60.0
+## Era 2, from the workshop to the factory, takes about 30 minutes (spec 04 §10: 15 to 45 minutes).
+const ERA_TWO_SOONEST: float = 15.0 * 60.0
+const ERA_TWO_LATEST: float = 40.0 * 60.0
+## Era 3 is bought out, crew of 200 included, about 45 minutes after the factory (§10: 45 to 90).
+const ERA_THREE_SOONEST: float = 20.0 * 60.0
+const ERA_THREE_LATEST: float = 70.0 * 60.0
+const LONG_PLAY: float = 180.0 * 60.0
 
 
 func _model() -> Balance:
@@ -20,7 +25,7 @@ func _model() -> Balance:
 
 func test_the_next_purchase_is_never_more_than_three_minutes_away() -> void:
 	var model: Balance = _model()
-	var bought: Array[Dictionary] = model.play(60.0 * 60.0)
+	var bought: Array[Dictionary] = model.play(LONG_PLAY)
 	var longest: Dictionary = bought[0]
 	for each: Dictionary in bought:
 		gut.p(
@@ -46,15 +51,27 @@ func test_the_workshop_stands_after_about_fifteen_minutes() -> void:
 	assert_between(done, ERA_ONE_SOONEST, ERA_ONE_LATEST, "era 1 took %.0f s" % done)
 
 
-func test_everything_of_era_two_can_be_bought_after_it() -> void:
+func test_the_factory_stands_about_half_an_hour_after_the_workshop() -> void:
 	var model: Balance = _model()
-	var bought: Array[Dictionary] = model.play(90.0 * 60.0)
-	assert_true(model.next_purchases().is_empty(), "something was never bought")
-	assert_eq(model.gear.tree.era(), 2)
-	var done: float = bought[-1]["at"]
-	var era_two: float = done - model.finished_at.get("workshop", 0.0)
+	model.play(LONG_PLAY)
+	assert_has(model.finished_at, "factory", "the factory was never built")
+	var era_two: float = (
+		model.finished_at.get("factory", 0.0) - model.finished_at.get("workshop", 0.0)
+	)
 	assert_between(era_two, ERA_TWO_SOONEST, ERA_TWO_LATEST, "era 2 took %.0f s" % era_two)
-	assert_eq(model.gear.gremlins(), model.gear.room(), "the crew is full")
+
+
+func test_everything_of_era_three_can_be_bought_up_to_a_crew_of_200() -> void:
+	var model: Balance = _model()
+	var bought: Array[Dictionary] = model.play(LONG_PLAY)
+	assert_true(model.next_purchases().is_empty(), "something was never bought")
+	assert_eq(model.gear.tree.era(), 3)
+	var done: float = bought[-1]["at"]
+	var era_three: float = done - model.finished_at.get("factory", 0.0)
+	assert_between(era_three, ERA_THREE_SOONEST, ERA_THREE_LATEST, "era 3 took %.0f s" % era_three)
+	assert_eq(model.gear.gremlins(), model.gear.rules.max_gremlins, "the crew is full")
+	assert_gt(model.gear.level(Upgrades.Item.BIG), 0, "big gremlins were hired")
+	assert_gt(model.gear.level(Upgrades.Item.GOLEM), 0, "golems were hired")
 
 
 func test_buildings_only_work_once_they_stand() -> void:

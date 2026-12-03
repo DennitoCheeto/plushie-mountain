@@ -150,6 +150,33 @@ func remove(at: Vector2i, even_buried: bool = false) -> bool:
 	return true
 
 
+## Takes out what can be reached within `radius` of `centre`, nearest first, at most `most` things
+## (taking one can bare the next). Each one's kind and a loose drawing of it go to `each`
+## (kind: ThingKind, flyer: MeshInstance2D). Returns how many came loose.
+func loosen(centre: Vector2, radius: float, most: int, each: Callable) -> int:
+	var cells: int = ceili(radius / grid.rules.cell)
+	var middle: Vector2i = grid.cell_at(centre)
+	for taken: int in most:
+		var best: Vector2i = NONE
+		var best_distance: float = radius
+		for row: int in range(-cells, cells + 1):
+			for column: int in range(-cells, cells + 1):
+				var at: Vector2i = middle + Vector2i(column, row)
+				if not grid.is_reachable(at):
+					continue
+				var distance: float = grid.centre(at).distance_to(centre)
+				if distance <= best_distance:
+					best = at
+					best_distance = distance
+		if best == NONE:
+			return taken
+		var kind: ThingKind = ThingLook.kind_of(grid, grid.id_at(best))
+		var flyer: MeshInstance2D = copy_of(best)
+		remove(best)
+		each.call(kind, flyer)
+	return most
+
+
 ## The thing in this cell is a find of this kind from now on, and is drawn as one.
 func make_find(at: Vector2i, kind: StringName) -> void:
 	var id: int = grid.id_at(at)

@@ -6,12 +6,16 @@
 script = ExtResource("1")
 smasher_price = 8
 hauler_price = 5
-hire_growth = 1.3
+hire_growth = 1.15
 start_gremlins = 2
 start_room = 6
 max_gremlins = 200
 big_gremlin_era = 2
+big_gremlin_price = 400
+big_gremlin_growth = 1.2
 golem_era = 3
+golem_price = 3000
+golem_growth = 1.2
 cart_era = 2
 cart_prices = Array[int]([120, 600])
 cart_extra_carry = Array[int]([3, 7])
