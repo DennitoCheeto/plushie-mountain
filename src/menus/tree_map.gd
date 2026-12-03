@@ -152,6 +152,12 @@ func _draw_node(id: StringName) -> void:
 		)
 	if id == hovered:
 		draw_arc(at, RADIUS + 8.0, 0.0, TAU, 48, Color.WHITE, 3.0, true)
+	# A pink ring fills up while the builders put it up.
+	var going: Array[float] = tree.progress(id)
+	if not going.is_empty():
+		var end: float = -PI / 2.0 + TAU * maxf(going[0], 0.02)
+		draw_arc(at, RADIUS + 17.0, -PI / 2.0, end, 48, MenuStyle.DARK, 10.0, true)
+		draw_arc(at, RADIUS + 17.0, -PI / 2.0, end, 48, Builder.PINK, 6.0, true)
 	var dim: float = 0.45 if seen == SkillTree.Seen.SILHOUETTE else 1.0
 	# The level inside the circle.
 	var inside: String = "" if each.levels() == 0 else "%d/%d" % [tree.level(id), each.levels()]
@@ -174,7 +180,10 @@ func _draw_node(id: StringName) -> void:
 	var price_at: Vector2 = at + Vector2(8.0, RADIUS + 26.0)
 	_text(price_text, price_at, PRICE_SIZE, price_colour)
 	_diamond(price_at + Vector2(-width / 2.0 - 12.0, -6.0), 7.0, Color(DIAMOND, dim))
-	if not can_pay and seen != SkillTree.Seen.SILHOUETTE:
+	if each.era > tree.era():
+		var era: String = "era %d" % each.era
+		_text(era, at + Vector2(0, RADIUS + 48.0), PRICE_SIZE - 2, Color(MenuStyle.GREY, 0.8))
+	elif not can_pay and seen != SkillTree.Seen.SILHOUETTE:
 		var wait: String = income.wait_text(price - money)
 		_text(wait, at + Vector2(0, RADIUS + 48.0), PRICE_SIZE - 2, MenuStyle.GREY)
 

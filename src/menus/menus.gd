@@ -236,8 +236,12 @@ func _build_vehicles() -> Control:
 
 func _refresh_crew() -> void:
 	crew_label.text = "Crew %d / %d" % [gear.gremlins(), gear.room()]
-	if gear.gremlins() >= gear.room():
-		crew_label.text += "   ·   The tents are full: buy More tents in the skill tree."
+	var coming: int = gear.room(true) - gear.room()
+	if coming > 0:
+		crew_label.text += "   ·   The builders are making room for %d more." % coming
+	elif gear.gremlins() >= gear.room():
+		var where: String = "More tents or Bunk huts" if gear.tree.era() >= 2 else "More tents"
+		crew_label.text += "   ·   The base is full: buy %s in the skill tree." % where
 	for kind: StringName in [&"smasher", &"hauler"]:
 		var item: Upgrades.Item = (
 			Upgrades.Item.SMASHER if kind == &"smasher" else Upgrades.Item.HAULER
@@ -248,7 +252,7 @@ func _refresh_crew() -> void:
 			price,
 			gear.can_buy(item, stock.diamonds),
 			_wait(price),
-			"The tents are full"
+			"The base is full"
 		)
 	crew_cards[&"big_gremlin"].show_locked(gear.rules.big_gremlin_era)
 	crew_cards[&"golem"].show_locked(gear.rules.golem_era)
@@ -283,10 +287,14 @@ func _show_tree_info(id: StringName) -> void:
 	var text: String = "%s:  %s" % [each.title, each.hint]
 	if each.levels() > 0:
 		text += "   (level %d of %d)" % [tree.level(id), each.levels()]
+	if tree.unbuilt(id) > 0:
+		text += "   ·   The builders are on it: %d s left" % ceili(tree.seconds_left(id))
 	var price: int = tree.price(id)
 	if price >= 0:
 		text += "\nNext level: %s diamonds" % Short.number(price)
-		if not tree.is_open(id):
+		if each.era > tree.era():
+			text += "  ·  opens in era %d: %s" % [each.era, SkillTree.ERA_NAMES[each.era]]
+		elif not tree.is_open(id):
 			var needs: PackedStringArray = []
 			for need: StringName in each.needs:
 				needs.append(tree.node(need).title)

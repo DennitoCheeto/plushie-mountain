@@ -24,6 +24,7 @@ func _init(new_rules: ShopRules, tree_rules: TreeRules) -> void:
 	rules = new_rules
 	tree = SkillTree.new(tree_rules)
 	tree.bought.connect(func(_id: StringName) -> void: changed.emit())
+	tree.finished.connect(func(_id: StringName) -> void: changed.emit())
 	_levels.resize(Item.size())
 	_levels.fill(0)
 
@@ -38,9 +39,11 @@ func gremlins() -> int:
 	return rules.start_gremlins + level(Item.SMASHER) + level(Item.HAULER)
 
 
-## How many gremlins fit at the base now.
-func room() -> int:
-	return mini(rules.start_room + roundi(tree.bonus(&"room")), rules.max_gremlins)
+## How many gremlins fit at the base now: tents and huts still being built do not count, unless
+## `coming` (how many will fit once they stand).
+func room(coming: bool = false) -> int:
+	var bonus: float = tree.bonus(&"room") + (tree.bonus_coming(&"room") if coming else 0.0)
+	return mini(rules.start_room + roundi(bonus), rules.max_gremlins)
 
 
 ## The era that opens it.
@@ -152,12 +155,7 @@ func press_factor() -> float:
 
 ## How big the press is drawn (0: the first one).
 func press_level() -> int:
-	return tree.levels_of(&"press")
-
-
-## Extra tents at the base.
-func tents() -> int:
-	return tree.levels_of(&"room")
+	return tree.built(&"press")
 
 
 ## Pulling a thing loose by hand takes this many times as long.
@@ -186,7 +184,7 @@ func _hire_price(first: int, hired: int) -> int:
 ## The level of every item, by its name, and the tree by node id, so that adding items or nodes
 ## later keeps old saves working.
 func to_save() -> Dictionary:
-	var saved: Dictionary = {"tree": tree.to_save()}
+	var saved: Dictionary = {"tree": tree.to_save(), "building": tree.jobs_to_save()}
 	for name: String in Item.keys():
 		saved[name] = level(Item[name])
 	return saved
@@ -208,6 +206,7 @@ func load_save(data: Dictionary) -> void:
 	var saved_tree: Dictionary = data.get("tree", {})
 	if data.has("tree"):
 		tree.load_save(saved_tree)
+		tree.load_jobs(data.get("building", []))
 		return
 	tree.load_save({})
 	for old: String in OLD_ITEMS:

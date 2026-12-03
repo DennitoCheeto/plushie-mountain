@@ -10,3 +10,4 @@ Traps already solved and how each system works. Read the file for an area before
 | [speed.md](speed.md) | anything that draws a lot, or the frame rate; how to run the speed check |
 | [saving.md](saving.md) | anything that must survive closing the game; start over |
 | [menus.md](menus.md) | the Crew, Skill tree and Vehicles menus, the tree data, prices, the balance check |
+| [base.md](base.md) | buildings, builders, eras, the base layout |

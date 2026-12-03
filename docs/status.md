@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-03_
+_Last updated: 2026-12-03 (#49)_
 
 ## Where we are
 
@@ -32,13 +32,20 @@ _Last updated: 2026-12-03_
   Carts, big gremlin, golem, trucks and so on show as dark silhouettes ("Opens in era 2/3"). Prices that
   can't be paid say "in 40 s". Balance check: era 1 takes ~16 min, longest wait 86 s
   ([how](notes/menus.md)). Prices are much lower than the old shop's (hires 5 and 8).
+- **#49 builders and the workshop built:** pink builder gremlins (3, then 5) run over with planks and
+  hammer every bought building up piece by piece in scaffolding (tents 10 s, bunk huts 15 s, workshop
+  30 s); it only works once it stands. The workshop (era 2) opens a new tier in every branch (12 nodes:
+  bunk huts, sorting table, quick builders, pickaxes, chunk hits, lanterns, pile pickers, lamp helmets,
+  posters, giant fist, aftershock) and carts. Idle builders sit by the fire, wave, carry planks. Balance:
+  workshop at ~18 min, era 2 bought out ~12 min later ([how](notes/base.md)).
 
 ## Next step
 
-1. #49 (Big 6): builder gremlins, the workshop (era 2) and its tier; carts become buyable there. Then #50
-   ... in spec 04's build order, without playtests in between.
+1. #50 (Big 7): finds and their statues. Then #51 (big gremlin, factory, golem) and #52
+   in spec 04's build order, without playtests in between.
 2. **PO playtest at the milestone**, when all of spec 04 is built (its §18 questions). Things to ask then:
-   does the camp look better than the old house, is income on the long road OK, which tree node felt best?
+   does the camp look better than the old house, is income on the long road OK, which tree node felt best,
+   are the builders fun to watch?
 3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

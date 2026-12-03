@@ -1,10 +1,13 @@
 class_name SkillTree
 extends RefCounted
 ## The skill tree the player is growing: which node has which level, which nodes are open, what
-## the next level costs, and what all bought levels do together.
+## the next level costs, and what all bought levels do together. A building
+## (`SkillNode.build_seconds`) is put up by the builders first and only works once it stands.
 
 ## A level of this node was bought.
 signal bought(id: StringName)
+## A level of this building was finished and works now.
+signal finished(id: StringName)
 
 ## What the nodes of a branch look like on the map.
 enum Seen { BOUGHT, OPEN, SILHOUETTE }
@@ -12,10 +15,20 @@ enum Seen { BOUGHT, OPEN, SILHOUETTE }
 ## What each era's base is called.
 const ERA_NAMES: Array[String] = ["", "Camp", "Workshop", "Factory", "Machine age"]
 
+
+## A level of a building that is still being put up.
+class Job:
+	var id: StringName
+	## Seconds of work left, at the builders' bare speed.
+	var left: float
+
+
 var rules: TreeRules
 
 var _levels: Dictionary[StringName, int] = {}
 var _nodes: Dictionary[StringName, SkillNode] = {}
+## Oldest first.
+var _jobs: Array[Job] = []
 
 
 func _init(new_rules: TreeRules) -> void:
@@ -32,13 +45,27 @@ func ids() -> Array[StringName]:
 	return _nodes.keys()
 
 
+## Levels bought, including those still being built.
 func level(id: StringName) -> int:
 	if node(id) != null and node(id).branch == &"start":
 		return 1
 	return _levels.get(id, 0)
 
 
-## The era the base has reached (1: the camp).
+## Levels that work: bought and, for a building, standing.
+func built(id: StringName) -> int:
+	return level(id) - unbuilt(id)
+
+
+## Levels of this building still being put up.
+func unbuilt(id: StringName) -> int:
+	var count: int = 0
+	for job: Job in _jobs:
+		count += int(job.id == id)
+	return count
+
+
+## The era the base has reached (1: the camp). A new era starts when its building stands.
 func era() -> int:
 	return 1 + roundi(bonus(&"era"))
 
@@ -84,40 +111,94 @@ func can_buy(id: StringName, diamonds: int) -> bool:
 
 
 ## Pays for the next level out of `stock`. False (and nothing changes) when that is not possible.
+## A building's level is put up first (`tick`).
 func buy(id: StringName, stock: Stock) -> bool:
 	if not can_buy(id, stock.diamonds) or not stock.spend(price(id)):
 		return false
 	_levels[id] = level(id) + 1
+	if node(id).is_building():
+		var job: Job = Job.new()
+		job.id = id
+		job.left = node(id).build_seconds
+		_jobs.append(job)
 	bought.emit(id)
 	return true
 
 
-## Every bought factor with this effect, multiplied together (1 when none is bought).
+## The builders work for `delta` seconds; every building goes up at the same time.
+func tick(delta: float) -> void:
+	if _jobs.is_empty():
+		return
+	var work: float = delta / factor(&"build")
+	var done: Array[StringName] = []
+	for job: Job in _jobs:
+		job.left -= work
+		if job.left <= 0.0:
+			done.append(job.id)
+	_jobs = _jobs.filter(func(job: Job) -> bool: return job.left > 0.0)
+	for id: StringName in done:
+		finished.emit(id)
+
+
+## True while anything is being built.
+func is_building() -> bool:
+	return not _jobs.is_empty()
+
+
+## How far each level of this building that is being put up has come (0..1), oldest first.
+func progress(id: StringName) -> Array[float]:
+	var shares: Array[float] = []
+	for job: Job in _jobs:
+		if job.id == id:
+			shares.append(clampf(1.0 - job.left / node(id).build_seconds, 0.0, 1.0))
+	return shares
+
+
+## Seconds until the oldest level of this building that is being put up stands; 0 for none.
+func seconds_left(id: StringName) -> float:
+	for job: Job in _jobs:
+		if job.id == id:
+			return job.left * factor(&"build")
+	return 0.0
+
+
+## Every built factor with this effect, multiplied together (1 when none is built).
 func factor(effect: StringName) -> float:
 	var total: float = 1.0
 	for id: StringName in _levels:
 		var each: SkillNode = node(id)
-		if each.effect == effect and level(id) > 0:
-			total *= each.values[level(id) - 1]
+		if each.effect == effect and built(id) > 0:
+			total *= each.values[built(id) - 1]
 	return total
 
 
-## Every bought bonus with this effect, added up (0 when none is bought).
+## Every built bonus with this effect, added up (0 when none is built).
 func bonus(effect: StringName) -> float:
 	var total: float = 0.0
 	for id: StringName in _levels:
 		var each: SkillNode = node(id)
-		if each.effect == effect and level(id) > 0:
-			total += each.values[level(id) - 1]
+		if each.effect == effect and built(id) > 0:
+			total += each.values[built(id) - 1]
 	return total
 
 
-## All bought levels of nodes with this effect, e.g. how big the helmets are.
+## What `bonus` will grow by once every building being put up stands.
+func bonus_coming(effect: StringName) -> float:
+	var total: float = 0.0
+	for id: StringName in _levels:
+		var each: SkillNode = node(id)
+		if each.effect == effect and unbuilt(id) > 0:
+			var now: float = 0.0 if built(id) == 0 else each.values[built(id) - 1]
+			total += each.values[level(id) - 1] - now
+	return total
+
+
+## All built levels of nodes with this effect, e.g. how big the helmets are.
 func levels_of(effect: StringName) -> int:
 	var total: int = 0
 	for id: StringName in _levels:
 		if node(id).effect == effect:
-			total += level(id)
+			total += built(id)
 	return total
 
 
@@ -130,7 +211,7 @@ func next_ids() -> Array[StringName]:
 	return next
 
 
-## Levels by node id.
+## Levels by node id (buildings still being put up included; see `jobs_to_save`).
 func to_save() -> Dictionary:
 	var saved: Dictionary = {}
 	for id: StringName in _levels:
@@ -139,10 +220,38 @@ func to_save() -> Dictionary:
 
 
 ## Takes over levels saved by `to_save`; unknown nodes are skipped and no level goes past the last.
+## Everything stands until `load_jobs` says otherwise.
 func load_save(data: Dictionary) -> void:
 	_levels.clear()
+	_jobs.clear()
 	for key: Variant in data:
 		set_level(StringName(str(key)), int(data[key]))
+
+
+## The buildings still being put up: [id, seconds of work left] each, oldest first.
+func jobs_to_save() -> Array:
+	var saved: Array = []
+	for job: Job in _jobs:
+		saved.append([String(job.id), job.left])
+	return saved
+
+
+## Takes over what `jobs_to_save` saved, after `load_save`. Jobs of unknown nodes, of non-buildings
+## or beyond the bought levels are skipped.
+func load_jobs(data: Array) -> void:
+	_jobs.clear()
+	for entry: Variant in data:
+		var pair: Array = entry if entry is Array else []
+		if pair.size() != 2:
+			continue
+		var id: StringName = StringName(str(pair[0]))
+		var each: SkillNode = node(id)
+		if each == null or not each.is_building() or unbuilt(id) >= level(id):
+			continue
+		var job: Job = Job.new()
+		job.id = id
+		job.left = clampf(float(pair[1]), 0.001, each.build_seconds)
+		_jobs.append(job)
 
 
 ## Sets a level directly (loading, old saves), within the node's levels.

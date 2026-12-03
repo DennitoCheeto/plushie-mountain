@@ -275,6 +275,8 @@ func test_more_tents_are_put_up_and_make_room() -> void:
 	for level: int in range(1, 4):
 		await _click_node(&"tents")
 		assert_eq(_main.camp.tent_count(), level)
+		assert_eq(_main.upgrades.room(), room, "the builders put it up first")
+		_main.upgrades.tree.tick(_main.upgrades.tree.node(&"tents").build_seconds)
 		assert_gt(_main.upgrades.room(), room)
 		room = _main.upgrades.room()
 
@@ -295,6 +297,7 @@ func test_a_full_crew_has_to_wait_for_more_tents() -> void:
 	_give(RICH)
 	for i: int in 3:
 		assert_true(_main.buy_node(&"tents"))
+	_main.upgrades.tree.tick(_main.upgrades.tree.node(&"tents").build_seconds)
 	var room: int = _main.upgrades.room()
 	var hired: int = 0
 	while _main.buy(Upgrades.Item.SMASHER if hired % 2 == 0 else Upgrades.Item.HAULER):

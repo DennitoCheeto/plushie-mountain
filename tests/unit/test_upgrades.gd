@@ -52,8 +52,13 @@ func test_the_crew_stops_growing_when_the_tents_are_full_and_more_tents_make_roo
 	assert_true(_gear.is_maxed(Upgrades.Item.SMASHER))
 	assert_eq(_gear.price(Upgrades.Item.HAULER), -1)
 	assert_true(_gear.buy_node(&"tents", _stock))
+	assert_eq(_gear.room(), _rules.start_room, "the tent is still being put up")
+	assert_eq(_gear.room(true), _rules.start_room + 4, "once it stands")
+	assert_false(_gear.buy(Upgrades.Item.SMASHER, _stock))
+	_gear.tree.tick(_gear.tree.node(&"tents").build_seconds)
+	assert_eq(_gear.room(true), _gear.room())
 	assert_gt(_gear.room(), _rules.start_room)
-	assert_eq(_gear.tents(), 1)
+	assert_eq(_gear.tree.built(&"tents"), 1)
 	assert_true(_gear.buy(Upgrades.Item.SMASHER, _stock))
 
 
@@ -174,3 +179,33 @@ func _effects() -> Dictionary:
 		"fist_most": _gear.fist_most(),
 		"hire": _gear.price(Upgrades.Item.SMASHER),
 	}
+
+
+func test_the_workshop_opens_carts_and_brings_more_builders_once_it_stands() -> void:
+	_stock.diamonds = RICH
+	for id: StringName in [&"tents", &"press", &"workshop"]:
+		assert_true(_gear.buy_node(id, _stock), id)
+	assert_eq(_rules.builders_in(_gear.tree.era()), _rules.builders[0])
+	assert_eq(_gear.tree.era(), 1, "still being built")
+	assert_false(_gear.is_open(Upgrades.Item.CART))
+	_gear.tree.tick(_gear.tree.node(&"workshop").build_seconds)
+	assert_eq(_gear.tree.era(), 2)
+	assert_eq(_rules.builders_in(_gear.tree.era()), _rules.builders[1])
+	assert_true(_gear.buy(Upgrades.Item.CART, _stock))
+
+
+func test_buildings_being_built_are_saved_with_their_progress() -> void:
+	_stock.diamonds = RICH
+	assert_true(_gear.buy_node(&"tents", _stock))
+	assert_true(_gear.buy_node(&"tents", _stock))
+	_gear.tree.tick(3.0)
+	var loaded: Upgrades = Upgrades.new(_rules, _gear.tree.rules)
+	loaded.load_save(_gear.to_save())
+	assert_eq(loaded.tree.level(&"tents"), 2)
+	assert_eq(loaded.tree.unbuilt(&"tents"), 2)
+	assert_eq_deep(loaded.tree.progress(&"tents"), _gear.tree.progress(&"tents"))
+	assert_eq_deep(loaded.to_save(), _gear.to_save())
+	var old: Dictionary = _gear.to_save()
+	old.erase("building")
+	loaded.load_save(old)
+	assert_eq(loaded.tree.built(&"tents"), 2, "a save from before building stands at once")

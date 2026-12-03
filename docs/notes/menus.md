@@ -8,7 +8,7 @@
   `era`, `spot` (map position, the camp at 0,0), `needs` (opens once any of them is bought), `prices` (one per
   level), `effect` and `values` (the whole value at each level). Effects in `SkillNode.FACTORS` multiply, those
   in `BONUSES` add up. A new effect needs a getter in `Upgrades` and someone who reads it.
-- `SkillTree.era()` is `1 + bonus("era")`: the era buildings of #49 are nodes with the `era` effect. A node
+- `SkillTree.era()` is `1 + bonus("era")` (built levels only, see [base.md](base.md)). A node
   with a higher `era` stays closed until then; so do carts (`ShopRules.cart_era`).
 - `test_skill_tree` checks the data: known branch and effect, a value per level, every factor level at least
   ×1.25 (no small upgrades), five branches out of the camp.
