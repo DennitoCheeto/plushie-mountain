@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-01_
+_Last updated: 2026-12-03_
 
 ## Where we are
 
@@ -25,13 +25,20 @@ _Last updated: 2026-12-01_
 - **#47 saving built:** autosave every 30 s, on closing the window and on Esc; the next start continues
   exactly where it was (mountain, loose things, diamonds, percentage, purchases, crew and their loads, view).
   A small "Settings" button bottom right holds "Start over", which asks first. [How](notes/saving.md).
+- **#48 menus and era 1 tree built:** the left shop is gone. Crew (C), Skill tree (T), Vehicles (V) open
+  from buttons along the bottom; the game runs on. The tree has 13 era-1 nodes in five branches (about 30
+  levels): more tents (crew room), bigger press, big mallets, harder hits, mega hit, quick feet, bigger
+  baskets, helmets, bounce back, word of mouth (cheaper hires), strong fist, quick hands, shockwave.
+  Carts, big gremlin, golem, trucks and so on show as dark silhouettes ("Opens in era 2/3"). Prices that
+  can't be paid say "in 40 s". Balance check: era 1 takes ~16 min, longest wait 86 s
+  ([how](notes/menus.md)). Prices are much lower than the old shop's (hires 5 and 8).
 
 ## Next step
 
-1. #48 (Big 5): the three menus, era 1 of the tree, balance check. Then #49 ... in spec 04's build
-   order, without playtests in between.
+1. #49 (Big 6): builder gremlins, the workshop (era 2) and its tier; carts become buyable there. Then #50
+   ... in spec 04's build order, without playtests in between.
 2. **PO playtest at the milestone**, when all of spec 04 is built (its §18 questions). Things to ask then:
-   does the camp look better than the old house, and is income on the long road OK?
+   does the camp look better than the old house, is income on the long road OK, which tree node felt best?
 3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

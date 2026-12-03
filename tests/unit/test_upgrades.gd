@@ -1,5 +1,7 @@
 extends GutTest
-## Prices, levels and what each purchase does, without a scene.
+## Hires, room, vehicles and what the bought skill tree nodes do to the crew, without a scene.
+
+const RICH: int = 10_000_000
 
 var _rules: ShopRules
 var _gear: Upgrades
@@ -8,7 +10,7 @@ var _stock: Stock
 
 func before_each() -> void:
 	_rules = load("res://data/shop_rules.tres").duplicate()
-	_gear = Upgrades.new(_rules)
+	_gear = Upgrades.new(_rules, Main.TREE)
 	_stock = Stock.new()
 
 
@@ -16,11 +18,14 @@ func test_nothing_is_bought_at_the_start() -> void:
 	for item: Upgrades.Item in Upgrades.Item.values():
 		assert_eq(_gear.level(item), 0)
 	assert_eq(_gear.gremlins(), _rules.start_gremlins)
+	assert_eq(_gear.room(), _rules.start_room)
 	assert_eq(_gear.price(Upgrades.Item.SMASHER), _rules.smasher_price)
-	assert_eq(_gear.price(Upgrades.Item.HELMET), _rules.helmet_prices[0])
+	assert_eq(_gear.tool_level(), 0)
+	assert_eq(_gear.helmet_level(), 0)
+	assert_eq(_gear.fist_radius(), 0.0)
 
 
-func test_too_few_diamonds_buy_nothing() -> void:
+func test_without_enough_diamonds_nothing_changes() -> void:
 	_stock.diamonds = _gear.price(Upgrades.Item.HAULER) - 1
 	assert_false(_gear.can_buy(Upgrades.Item.HAULER, _stock.diamonds))
 	assert_false(_gear.buy(Upgrades.Item.HAULER, _stock))
@@ -28,119 +33,144 @@ func test_too_few_diamonds_buy_nothing() -> void:
 	assert_eq(_stock.diamonds, _gear.price(Upgrades.Item.HAULER) - 1)
 
 
-func test_buying_pays_raises_the_level_and_says_so() -> void:
-	watch_signals(_gear)
-	_stock.deliver(500, 500)
-	var price: int = _gear.price(Upgrades.Item.TOOL)
-	assert_true(_gear.buy(Upgrades.Item.TOOL, _stock))
-	assert_eq(_gear.level(Upgrades.Item.TOOL), 1)
-	assert_eq(_stock.diamonds, 500 - price)
-	assert_eq(_stock.arrived, 500, "spending must not touch what arrived")
-	assert_signal_emitted_with_parameters(_gear, "bought", [Upgrades.Item.TOOL])
-	assert_eq(_gear.price(Upgrades.Item.TOOL), _rules.tool_prices[1])
-
-
 func test_each_hire_costs_more_than_the_last() -> void:
-	_stock.diamonds = 1000000
+	_stock.diamonds = RICH
 	var last: int = 0
-	for i: int in 5:
+	for i: int in 4:
 		var price: int = _gear.price(Upgrades.Item.SMASHER)
 		assert_gt(price, last)
 		last = price
-		_gear.buy(Upgrades.Item.SMASHER, _stock)
-	assert_eq(_gear.gremlins(), _rules.start_gremlins + 5)
+		assert_true(_gear.buy(Upgrades.Item.SMASHER, _stock))
+	assert_eq(_gear.gremlins(), _rules.start_gremlins + 4)
 
 
-func test_the_crew_stops_at_the_most_gremlins() -> void:
-	_rules.max_gremlins = 5
-	_stock.diamonds = 1000000
-	assert_true(_gear.buy(Upgrades.Item.SMASHER, _stock))
-	assert_true(_gear.buy(Upgrades.Item.HAULER, _stock))
-	assert_true(_gear.buy(Upgrades.Item.HAULER, _stock))
-	assert_eq(_gear.gremlins(), 5)
+func test_the_crew_stops_growing_when_the_tents_are_full_and_more_tents_make_room() -> void:
+	_stock.diamonds = RICH
+	while _gear.buy(Upgrades.Item.HAULER, _stock):
+		pass
+	assert_eq(_gear.gremlins(), _rules.start_room)
 	assert_true(_gear.is_maxed(Upgrades.Item.SMASHER))
-	assert_true(_gear.is_maxed(Upgrades.Item.HAULER))
 	assert_eq(_gear.price(Upgrades.Item.HAULER), -1)
-	assert_false(_gear.buy(Upgrades.Item.SMASHER, _stock))
-	assert_false(_gear.is_maxed(Upgrades.Item.HELMET))
+	assert_true(_gear.buy_node(&"tents", _stock))
+	assert_gt(_gear.room(), _rules.start_room)
+	assert_eq(_gear.tents(), 1)
+	assert_true(_gear.buy(Upgrades.Item.SMASHER, _stock))
 
 
-func test_levels_run_out() -> void:
-	_stock.diamonds = 1000000
-	for i: int in _rules.cart_prices.size():
-		assert_true(_gear.buy(Upgrades.Item.CART, _stock))
-	assert_true(_gear.is_maxed(Upgrades.Item.CART))
-	var left: int = _stock.diamonds
+func test_carts_wait_for_the_workshop() -> void:
+	_stock.diamonds = RICH
+	assert_eq(_gear.era_of(Upgrades.Item.CART), _rules.cart_era)
+	assert_false(_gear.is_open(Upgrades.Item.CART))
 	assert_false(_gear.buy(Upgrades.Item.CART, _stock))
-	assert_eq(_stock.diamonds, left)
-	assert_eq(_gear.level(Upgrades.Item.CART), _rules.cart_prices.size())
-
-
-func test_every_helmet_makes_bonks_rarer_and_shorter() -> void:
-	_stock.diamonds = 1000000
-	var chance: float = _gear.bonk_factor()
-	var daze: float = _gear.daze_factor()
-	assert_eq(chance, 1.0)
-	assert_eq(daze, 1.0)
-	for i: int in _rules.helmet_prices.size():
-		_gear.buy(Upgrades.Item.HELMET, _stock)
-		assert_lt(_gear.bonk_factor(), chance)
-		assert_lt(_gear.daze_factor(), daze)
-		chance = _gear.bonk_factor()
-		daze = _gear.daze_factor()
-
-
-func test_every_tool_swings_faster_and_never_hits_less() -> void:
-	_stock.diamonds = 1000000
-	var pace: float = _gear.tool_time_factor()
-	var things: int = _gear.things_per_hit(2)
-	assert_eq(things, 2)
-	for i: int in _rules.tool_prices.size():
-		_gear.buy(Upgrades.Item.TOOL, _stock)
-		assert_lt(_gear.tool_time_factor(), pace)
-		assert_gte(_gear.things_per_hit(2), things)
-		pace = _gear.tool_time_factor()
-		things = _gear.things_per_hit(2)
-	assert_gt(things, 2, "the best tool hits more than bare hands")
+	assert_eq(_gear.cart_level(), 0)
 
 
 func test_carts_carry_more() -> void:
-	_stock.diamonds = 1000000
 	assert_eq(_gear.carry(3), 3)
-	_gear.buy(Upgrades.Item.CART, _stock)
-	var first: int = _gear.carry(3)
-	assert_gt(first, 3)
-	_gear.buy(Upgrades.Item.CART, _stock)
-	assert_gt(_gear.carry(3), first)
+	_gear.load_save({"CART": 1})
+	assert_eq(_gear.carry(3), 3 + _rules.cart_extra_carry[0])
 
 
-func test_the_fist_pulls_faster_in_a_growing_circle() -> void:
-	_stock.diamonds = 1000000
-	assert_eq(_gear.fist_radius(), 0.0)
-	assert_eq(_gear.pull_factor(), 1.0)
-	var radius: float = 0.0
-	var pull: float = 1.0
-	for i: int in _rules.fist_prices.size():
-		_gear.buy(Upgrades.Item.FIST, _stock)
-		assert_gt(_gear.fist_radius(), radius)
-		assert_lt(_gear.pull_factor(), pull)
-		radius = _gear.fist_radius()
-		pull = _gear.pull_factor()
+func test_every_tree_effect_reaches_the_crew() -> void:
+	_stock.diamonds = RICH
+	var before: Dictionary = _effects()
+	for id: StringName in [
+		&"big_mallet",
+		&"harder_hits",
+		&"mega_hit",
+		&"quick_feet",
+		&"baskets",
+		&"helmets",
+		&"bounce_back",
+		&"cheap_hires",
+		&"press",
+		&"strong_fist",
+		&"quick_hands",
+		&"shockwave",
+	]:
+		assert_true(_gear.tree.is_open(id) or _gear.buy_node(_gear.tree.node(id).needs[0], _stock))
+		assert_true(_gear.buy_node(id, _stock), "could not buy " + id)
+	var after: Dictionary = _effects()
+	for key: String in before:
+		assert_ne(after[key], before[key], key + " did not change")
+	assert_lt(after["bonk"], before["bonk"])
+	assert_lt(after["swing"], before["swing"])
+	assert_gt(after["fist_most"], before["fist_most"])
+	assert_true(_gear.has_shockwave())
+
+
+func test_a_shockwave_widens_the_punch() -> void:
+	_stock.diamonds = RICH
+	assert_true(_gear.buy_node(&"strong_fist", _stock))
+	var radius: float = _gear.fist_radius()
+	assert_true(_gear.buy_node(&"shockwave", _stock))
+	assert_gt(_gear.fist_radius(), radius * 1.25)
+
+
+func test_cheaper_hires_lower_the_price() -> void:
+	_stock.diamonds = RICH
+	var price: int = _gear.price(Upgrades.Item.HAULER)
+	assert_true(_gear.buy_node(&"helmets", _stock))
+	assert_true(_gear.buy_node(&"cheap_hires", _stock))
+	assert_lt(_gear.price(Upgrades.Item.HAULER), price)
+
+
+func test_buying_says_so() -> void:
+	watch_signals(_gear)
+	_stock.diamonds = RICH
+	_gear.buy(Upgrades.Item.HAULER, _stock)
+	assert_signal_emit_count(_gear, "changed", 1)
+	_gear.buy_node(&"quick_feet", _stock)
+	assert_signal_emit_count(_gear, "changed", 2)
 
 
 func test_saved_levels_come_back() -> void:
-	_stock.diamonds = 100_000_000
-	for item: Upgrades.Item in [Upgrades.Item.SMASHER, Upgrades.Item.SMASHER, Upgrades.Item.TOOL]:
-		assert_true(_gear.buy(item, _stock))
-	var loaded: Upgrades = Upgrades.new(_rules)
+	_stock.diamonds = RICH
+	assert_true(_gear.buy(Upgrades.Item.SMASHER, _stock))
+	assert_true(_gear.buy(Upgrades.Item.SMASHER, _stock))
+	assert_true(_gear.buy_node(&"big_mallet", _stock))
+	assert_true(_gear.buy_node(&"harder_hits", _stock))
+	var loaded: Upgrades = Upgrades.new(_rules, Main.TREE)
 	loaded.load_save(_gear.to_save())
-	for item: Upgrades.Item in Upgrades.Item.values():
-		assert_eq(loaded.level(item), _gear.level(item))
+	assert_eq_deep(loaded.to_save(), _gear.to_save())
 	assert_eq(loaded.level(Upgrades.Item.SMASHER), 2)
+	assert_eq(loaded.tool_level(), 1)
+	assert_eq(loaded.things_per_hit(2), _gear.things_per_hit(2))
 
 
-func test_saved_levels_never_go_past_the_last_one_or_a_full_crew() -> void:
-	_gear.load_save({"TOOL": 99, "SMASHER": 9999, "HAULER": 9999, "NO_SUCH_THING": 3, "FIST": -4})
-	assert_eq(_gear.level(Upgrades.Item.TOOL), _rules.tool_prices.size())
+func test_a_broken_save_is_clamped() -> void:
+	_gear.load_save(
+		{"SMASHER": 9999, "HAULER": 9999, "CART": 50, "NO_SUCH_THING": 3, "tree": {"press": 99}}
+	)
 	assert_eq(_gear.gremlins(), _rules.max_gremlins)
-	assert_eq(_gear.level(Upgrades.Item.FIST), 0)
+	assert_eq(_gear.cart_level(), _rules.cart_prices.size())
+	assert_eq(_gear.tree.level(&"press"), _gear.tree.node(&"press").levels())
+
+
+func test_a_save_from_before_the_tree_keeps_tools_helmets_and_fist() -> void:
+	_gear.load_save({"SMASHER": 2, "HAULER": 1, "TOOL": 3, "HELMET": 2, "FIST": 1, "CART": 1})
+	assert_eq(_gear.level(Upgrades.Item.SMASHER), 2)
+	assert_eq(_gear.tool_level(), 1, "the big mallet; pickaxes come with the workshop")
+	assert_eq(_gear.helmet_level(), 2)
+	assert_eq(_gear.tree.level(&"strong_fist"), 1)
+	assert_eq(_gear.cart_level(), 1, "bought carts stay")
+
+
+func _effects() -> Dictionary:
+	return {
+		"bonk": _gear.bonk_factor(),
+		"daze": _gear.daze_factor(),
+		"swing": _gear.tool_time_factor(),
+		"tool": _gear.tool_level(),
+		"helmet": _gear.helmet_level(),
+		"hit": _gear.things_per_hit(2),
+		"mega": _gear.mega_chance(),
+		"carry": _gear.carry(3),
+		"walk": _gear.walk_factor(),
+		"press": _gear.press_factor(),
+		"press_level": _gear.press_level(),
+		"pull": _gear.pull_factor(),
+		"fist": _gear.fist_radius(),
+		"fist_most": _gear.fist_most(),
+		"hire": _gear.price(Upgrades.Item.SMASHER),
+	}

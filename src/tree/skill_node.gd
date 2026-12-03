@@ -1,0 +1,42 @@
+class_name SkillNode
+extends Resource
+## One node of the skill tree (data/skill_tree.tres): where it sits on the map, what opens it, what
+## each level costs and what it does.
+
+## The branches of the tree; `START` is the node in the middle that is owned from the start.
+const BRANCHES: Array[StringName] = [&"start", &"base", &"smash", &"haul", &"crew", &"you"]
+## What a node can do. Factors multiply (several nodes with one effect multiply together); bonuses
+## add up. A level's number is in `values`.
+const FACTORS: Array[StringName] = [
+	&"press", &"tool", &"walk", &"helmet", &"daze", &"hire_price", &"pull", &"shockwave"
+]
+const BONUSES: Array[StringName] = [
+	&"none", &"room", &"hit_things", &"mega", &"carry", &"fist", &"era"
+]
+
+@export var id: StringName
+@export var title: String
+## One of `BRANCHES`.
+@export var branch: StringName = &"start"
+## The era whose building opens this node (1: there from the start).
+@export var era: int = 1
+## Where it sits on the map; the start node is at (0, 0).
+@export var spot: Vector2 = Vector2.ZERO
+## It opens once any of these nodes is bought.
+@export var needs: Array[StringName] = []
+## What each level costs; how many prices there are is how many levels it has.
+@export var prices: Array[int] = []
+## One of `FACTORS` or `BONUSES`.
+@export var effect: StringName = &"none"
+## What it does at level 1, 2, ... (the whole number, not the step from the level before).
+@export var values: Array[float] = []
+## One line on what it does, for the player.
+@export var hint: String = ""
+
+
+func levels() -> int:
+	return prices.size()
+
+
+func is_factor() -> bool:
+	return effect in FACTORS

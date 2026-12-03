@@ -1,40 +1,32 @@
 class_name ShopRules
 extends Resource
-## Prices and what each purchase does (data/shop_rules.tres). In the lists, the first number is for
-## level 1, the second for level 2, and so on; the number of prices is the number of levels.
+## Prices of the Crew and Vehicles menus (data/shop_rules.tres). In the lists, the first number is
+## for level 1, the second for level 2, and so on; the number of prices is the number of levels.
+## What the skill tree does is in data/skill_tree.tres.
 
 @export_group("Hiring")
 @export var smasher_price: int = 20
 @export var hauler_price: int = 15
 ## Each hire of the same job costs this many times the one before.
 @export var hire_growth: float = 1.28
-## Gremlins the game starts with, and the most there can be.
+## Gremlins the game starts with, the room there is at the start (the skill tree adds more), and
+## the most there can ever be.
 @export var start_gremlins: int = 2
-@export var max_gremlins: int = 40
+@export var start_room: int = 6
+@export var max_gremlins: int = 200
+## The era that opens each kind still to come (shown as dark silhouettes until then).
+@export var big_gremlin_era: int = 2
+@export var golem_era: int = 3
 
-@export_group("Helmets")
-@export var helmet_prices: Array[int] = [60, 250, 900]
-## The chance to be bonked, and the time seeing stars, are multiplied by this.
-@export var helmet_bonk_factor: Array[float] = [0.6, 0.35, 0.15]
-@export var helmet_daze_factor: Array[float] = [0.7, 0.45, 0.25]
-
-@export_group("Tools")
-@export var tool_prices: Array[int] = [80, 350, 1200]
-## Winding up, leaping and hopping back take this many times as long.
-@export var tool_time_factor: Array[float] = [0.85, 0.7, 0.55]
-## Things one hit knocks loose, on top of the bare number.
-@export var tool_extra_things: Array[int] = [1, 1, 2]
-
-@export_group("Carts")
+@export_group("Vehicles")
+@export var cart_era: int = 2
 @export var cart_prices: Array[int] = [120, 600]
 ## Things a hauler carries, on top of the bare number.
 @export var cart_extra_carry: Array[int] = [3, 7]
+@export var truck_era: int = 3
+@export var catapult_era: int = 3
+@export var digger_era: int = 3
 
 @export_group("Your fist")
-@export var fist_prices: Array[int] = [40, 200, 800]
-## Pulling a thing loose takes this many times as long.
-@export var fist_pull_factor: Array[float] = [0.75, 0.55, 0.4]
-## Everything reachable this close to the pointer comes loose too, in pixels.
-@export var fist_radius: Array[float] = [50.0, 85.0, 130.0]
-## The most extra things one punch knocks loose.
+## The most extra things one punch knocks loose (the shockwave raises it).
 @export var fist_most: int = 12

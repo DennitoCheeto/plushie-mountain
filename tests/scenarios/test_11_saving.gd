@@ -33,11 +33,10 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 		Upgrades.Item.SMASHER,
 		Upgrades.Item.SMASHER,
 		Upgrades.Item.HAULER,
-		Upgrades.Item.TOOL,
-		Upgrades.Item.CART,
-		Upgrades.Item.HELMET,
 	]:
 		assert_true(first.buy(item))
+	for id: StringName in [&"big_mallet", &"helmets", &"tents", &"tents", &"press"]:
+		assert_true(first.buy_node(id))
 	# Dig a while, until things lie around and a hauler is carrying some.
 	var busy: Callable = func() -> bool:
 		return first.debris.lying_count() >= 2 and _carrying(first) > 0 and first.stock.arrived > 0
@@ -65,8 +64,11 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.percent_label.text, percent)
 	assert_eq(second.smashers.size(), 3)
 	assert_eq(second.haulers.size(), 2)
-	assert_eq(second.upgrades.level(Upgrades.Item.TOOL), 1)
-	assert_eq(second.upgrades.level(Upgrades.Item.CART), 1)
+	assert_eq(second.upgrades.tool_level(), 1)
+	assert_eq(second.upgrades.helmet_level(), 1)
+	assert_eq(second.upgrades.tree.level(&"tents"), 2)
+	assert_eq(second.camp.tent_count(), 2, "the tents stand again")
+	assert_eq(second.camp.press_scale(), first.camp.press_scale(), "the press is as big as it was")
 	assert_eq(second.debris.lying_count(), loose, "what was loose lies where it was")
 	assert_eq(_carrying(second), carrying, "the haulers still carry their loads")
 	for i: int in spots.size():
@@ -99,7 +101,7 @@ func test_start_over_asks_first_then_resets_everything() -> void:
 	var fresh_mountain: int = first.mountain.grid.count()
 	first.stock.diamonds += RICH
 	assert_true(first.buy(Upgrades.Item.SMASHER))
-	assert_true(first.buy(Upgrades.Item.FIST))
+	assert_true(first.buy_node(&"strong_fist"))
 	var dug: Callable = func() -> bool: return first.debris.count() > 0
 	assert_true(await wait_until(dug, 20.0), "nothing was dug")
 	assert_true(first.save())
@@ -131,6 +133,7 @@ func test_start_over_asks_first_then_resets_everything() -> void:
 	assert_eq(second.haulers.size(), 1)
 	for item: Upgrades.Item in Upgrades.Item.values():
 		assert_eq(second.upgrades.level(item), 0)
+	assert_eq_deep(second.upgrades.tree.to_save(), {})
 
 
 ## A game that saves to the test's own file.

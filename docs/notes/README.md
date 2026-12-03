@@ -9,3 +9,4 @@ Traps already solved and how each system works. Read the file for an area before
 | [crew.md](crew.md) | changing gremlins, effects, the night look |
 | [speed.md](speed.md) | anything that draws a lot, or the frame rate; how to run the speed check |
 | [saving.md](saving.md) | anything that must survive closing the game; start over |
+| [menus.md](menus.md) | the Crew, Skill tree and Vehicles menus, the tree data, prices, the balance check |

@@ -8,6 +8,7 @@ const RULES: MountainRules = preload("res://data/mountain_rules.tres")
 const SCREEN: Vector2 = Vector2(1920, 1080)
 const CREW: CrewRules = preload("res://data/crew_rules.tres")
 const SHOP: ShopRules = preload("res://data/shop_rules.tres")
+const TREE: TreeRules = preload("res://data/skill_tree.tres")
 const CAMP: CampRules = preload("res://data/camp_rules.tres")
 ## Where the first two gremlins start, and how far below the ground line they walk.
 const SMASHER_AT: float = 300.0
@@ -17,7 +18,6 @@ const GREMLIN_DEPTH: float = 12.0
 const SMASHER_SPREAD: float = 170.0
 ## Below this many gremlins every light shines fully; above it they are dimmed together.
 const FULL_GLOW_CREW: float = 9.0
-const BUY_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 const MAX_SHAKE: float = 9.0
 const SHAKE_FADE: float = 30.0
 ## Zoomed in at least this far the mountain is drawn thing by thing; further out it is one coarse
@@ -44,8 +44,13 @@ const PAN_LEFT_KEYS: Array[Key] = [KEY_A, KEY_LEFT]
 const PAN_RIGHT_KEYS: Array[Key] = [KEY_D, KEY_RIGHT]
 ## The game saves itself this often, and when it is closed.
 const AUTOSAVE_SECONDS: float = 30.0
+## Prices in the menus and their waits are updated this often.
+const MENU_REFRESH_SECONDS: float = 0.5
+## The ring of your shockwave, and how much a mega hit shakes.
+const SHOCKWAVE: Color = Color("#ffd23f")
+const MEGA_SHAKE: float = 8.0
 const HELP: String = (
-	"Hold left mouse on a thing to knock it loose  ·  1-6 buy\n"
+	"Hold left mouse on a thing to knock it loose  ·  C crew  ·  T skill tree  ·  V vehicles\n"
 	+ "Wheel zoom  ·  right mouse or A/D move  ·  F3 speed  ·  F11 fullscreen  ·  Esc quit"
 )
 
@@ -58,8 +63,10 @@ var hauler: Hauler
 var smashers: Array[Smasher] = []
 var haulers: Array[Hauler] = []
 var stock: Stock = Stock.new()
-var upgrades: Upgrades = Upgrades.new(SHOP)
-var shop: ShopPanel
+var upgrades: Upgrades = Upgrades.new(SHOP, TREE)
+## Diamonds that came in lately, for "in 40 s" next to prices.
+var income: Income = Income.new()
+var menus: Menus
 var effects: Effects
 var camp: Camp
 var debris: Debris
@@ -85,6 +92,7 @@ var save_path: String = ""
 var _face_light: Sprite2D
 var _ui: CanvasLayer = CanvasLayer.new()
 var _note_left: float = 0.0
+var _menu_refresh_left: float = 0.0
 var _shake: float = 0.0
 ## 0..1: how much hitting is going on at the face.
 var _heat: float = 0.0
@@ -123,6 +131,7 @@ func _ready() -> void:
 	world.add_child(_face_light)
 	camp = Camp.new()
 	camp.position = Vector2(crew.home_x, RULES.ground_y)
+	_show_base()
 	world.add_child(camp)
 	for behind: CanvasItem in [backdrop, mountain, _face_light, camp]:
 		behind.z_index = BEHIND_LIGHTS_Z
@@ -141,6 +150,7 @@ func _ready() -> void:
 	hands.grabbed.connect(func(kind: ThingKind) -> void: sounds.bump(kind.stuff, 0.3))
 	hands.pulled.connect(_on_pulled)
 	hands.buried.connect(_on_buried)
+	hands.punched.connect(_on_punched)
 	add_child(_ui)
 	title_label = _label(TITLE, Vector2(30, 20), 34)
 	percent_label = _label("", Vector2(1270, 16), 40)
@@ -157,10 +167,10 @@ func _ready() -> void:
 	note_label.visible = false
 	fps_label = _label("", Vector2(30, 140), 24)
 	fps_label.visible = false
-	shop = ShopPanel.new(upgrades)
-	shop.position = Vector2(30, 180)
-	shop.chosen.connect(buy)
-	_ui.add_child(shop)
+	menus = Menus.new(upgrades, income, stock)
+	menus.item_chosen.connect(buy)
+	menus.node_chosen.connect(buy_node)
+	_ui.add_child(menus)
 	settings = SettingsCorner.new()
 	settings.start_over.connect(start_over)
 	_ui.add_child(settings)
@@ -191,6 +201,11 @@ func _process(delta: float) -> void:
 	_follow_view()
 	if fps_label.visible:
 		fps_label.text = "%d fps" % Engine.get_frames_per_second()
+	income.tick(delta)
+	_menu_refresh_left -= delta
+	if _menu_refresh_left <= 0.0:
+		_menu_refresh_left = MENU_REFRESH_SECONDS
+		menus.refresh()
 	_note_left = maxf(_note_left - delta, 0.0)
 	note_label.visible = _note_left > 0.0
 	_shake = move_toward(_shake, 0.0, delta * SHAKE_FADE)
@@ -224,16 +239,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key.keycode:
 		KEY_ESCAPE:
-			save()
-			get_tree().quit()
+			# Esc closes an open menu first; with none open it saves and quits.
+			if menus.is_open():
+				menus.close()
+			else:
+				save()
+				get_tree().quit()
 		KEY_F3:
 			fps_label.visible = not fps_label.visible
 		KEY_F11:
 			_toggle_fullscreen()
 		_:
-			var slot: int = BUY_KEYS.find(key.keycode)
-			if slot >= 0:
-				buy(slot as Upgrades.Item)
+			if Menus.KEYS.has(key.keycode):
+				menus.toggle(Menus.KEYS[key.keycode])
 
 
 ## Left: your hands. Right: drag the view. Wheel: zoom around the pointer.
@@ -323,6 +341,20 @@ func buy(item: Upgrades.Item) -> bool:
 	return true
 
 
+## Buys the next level of a skill tree node if the diamonds are there. The whole crew cheers, and
+## the base shows what was built.
+func buy_node(id: StringName) -> bool:
+	if not upgrades.buy_node(id, stock):
+		return false
+	_show_base()
+	for gremlin: Gremlin in bonks.gremlins:
+		gremlin.flash = 0.6
+		gremlin.kick(6.0)
+	sounds.bump(ThingKind.Stuff.METAL, 0.8)
+	_show_counts()
+	return true
+
+
 ## Writes the game to `save_path`. False when nothing was saved.
 func save() -> bool:
 	return not save_path.is_empty() and SaveFile.write(save_path, save_data())
@@ -377,8 +409,9 @@ func _on_loose(kind: ThingKind, flyer: MeshInstance2D) -> void:
 
 ## Only what arrives at the base counts: the press turns it into diamonds.
 func _on_delivered(kinds: Array[StringName]) -> void:
-	var worth: int = CAMP.worth_of_load(kinds)
+	var worth: int = roundi(CAMP.worth_of_load(kinds) * upgrades.press_factor())
 	stock.deliver(kinds.size(), worth)
+	income.add(worth)
 	camp.press(worth)
 	sounds.bump(ThingKind.Stuff.METAL, 0.5)
 	_show_counts()
@@ -389,6 +422,20 @@ func _on_hit(at: Vector2, by: Smasher) -> void:
 	effects.impact(at, by.tint, 70.0, minf(1.0, 3.0 / sqrt(smashers.size())))
 	_shake = minf(MAX_SHAKE, _shake + 3.5 / sqrt(smashers.size()))
 	_heat = minf(1.0, _heat + 0.4)
+
+
+## A mega hit: a big flash and a big shake.
+func _on_mega_hit(at: Vector2) -> void:
+	effects.impact(at, Smasher.TEAL.lightened(0.4), 260.0)
+	_shake = minf(MAX_SHAKE, _shake + MEGA_SHAKE)
+	sounds.bump(ThingKind.Stuff.WOOD, 1.0)
+
+
+## With the shockwave, every punch sends out a ring as wide as its reach.
+func _on_punched(at: Vector2, radius: float) -> void:
+	if upgrades.has_shockwave():
+		effects.impact(at, SHOCKWAVE, radius)
+		_shake = minf(MAX_SHAKE, _shake + 2.5)
 
 
 func _on_bonked(gremlin: Gremlin, at: Vector2) -> void:
@@ -451,6 +498,7 @@ func _add_smasher(x: float) -> Smasher:
 	var gremlin: Smasher = Smasher.new(mountain, crew, upgrades)
 	gremlin.knocked.connect(_on_loose)
 	gremlin.hit.connect(_on_hit.bind(gremlin))
+	gremlin.mega_hit.connect(_on_mega_hit)
 	smashers.append(gremlin)
 	_place(gremlin, x)
 	return gremlin
@@ -497,7 +545,13 @@ func _show_counts() -> void:
 	var share: String = Percent.text(stock.arrived, RULES.total_things)
 	percent_label.text = "Mountain removed: " + share
 	diamonds_label.text = "Diamonds: " + Short.number(stock.diamonds)
-	shop.refresh(stock.diamonds)
+	menus.refresh()
+
+
+## The base shows what the skill tree built: a bigger press, more tents.
+func _show_base() -> void:
+	camp.press_level = upgrades.press_level()
+	camp.tents = upgrades.tents()
 
 
 func _toggle_fullscreen() -> void:

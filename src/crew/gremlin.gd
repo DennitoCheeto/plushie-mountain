@@ -350,8 +350,8 @@ func _animate(delta: float) -> void:
 	if face != _drawn_face:
 		_drawn_face = face
 		_face.mesh = shared_mesh("face %d" % face, _draw_face.bind(mood, _blink > 0.0))
-	if gear.level(Upgrades.Item.HELMET) != _drawn_helmet:
-		_drawn_helmet = gear.level(Upgrades.Item.HELMET)
+	if gear.helmet_level() != _drawn_helmet:
+		_drawn_helmet = gear.helmet_level()
 		_helmet.mesh = shared_mesh("helmet %d" % _drawn_helmet, _draw_helmet.bind(_drawn_helmet))
 	_check_gear()
 

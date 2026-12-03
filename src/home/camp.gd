@@ -18,10 +18,16 @@ const TENT_X: float = -420.0
 const FIRE_X: float = -250.0
 const PRESS_X: float = -70.0
 const DOOR_X: float = TENT_X + 10.0
-## The press is drawn this much bigger than its numbers below.
+## The press is drawn this much bigger than its numbers below; each bigger press (the skill tree)
+## adds `PRESS_GROWTH` to that.
 const PRESS_SCALE: float = 1.3
-## Where diamonds come out of the press, and where they land.
-const CHUTE: Vector2 = Vector2(PRESS_X - 69.0 * PRESS_SCALE, -27.0 * PRESS_SCALE)
+const PRESS_GROWTH: float = 0.16
+## Where diamonds come out of the press, seen from the press.
+const CHUTE: Vector2 = Vector2(-69.0, -27.0)
+## Extra tents (the skill tree) stand along the road, this far apart, this big.
+const TENTS_FROM: float = 300.0
+const TENTS_APART: float = 170.0
+const SMALL_TENT: float = 0.55
 const PRESS_SECONDS: float = 0.6
 ## One press shows at most this many diamonds, and never more than `MOST_SHOWN` fly at once.
 const MOST_PER_PRESS: int = 6
@@ -46,8 +52,19 @@ class Puff:
 
 var pops: Array[Pop] = []
 var puffs: Array[Puff] = []
+## How many bigger presses were bought; the press is drawn bigger with each.
+var press_level: int = 0:
+	set(value):
+		press_level = value
+		_press.scale = Vector2.ONE * press_scale()
+## Extra tents standing along the road.
+var tents: int = 0:
+	set(value):
+		tents = value
+		_add_tents()
 
 var _press: Node2D = Node2D.new()
+var _tents: Array[Node2D] = []
 var _wheel: Node2D = Node2D.new()
 var _fire: Node2D = Node2D.new()
 ## Diamonds and puffs, drawn in front of the press; their glow is drawn additively.
@@ -73,7 +90,7 @@ func _ready() -> void:
 	_fire.draw.connect(_draw_fire)
 	add_child(_fire)
 	_press.position.x = PRESS_X
-	_press.scale = Vector2.ONE * PRESS_SCALE
+	_press.scale = Vector2.ONE * press_scale()
 	_press.draw.connect(_draw_press)
 	add_child(_press)
 	_wheel.position = Vector2(0, -66)
@@ -98,7 +115,7 @@ func press(worth: int) -> void:
 		if pops.size() >= MOST_SHOWN:
 			break
 		var pop: Pop = Pop.new()
-		pop.at = CHUTE
+		pop.at = chute()
 		pop.speed = Vector2(randf_range(-170.0, -50.0), randf_range(-560.0, -320.0))
 		# They come out one after the other.
 		pop.age = -i * 0.08
@@ -109,6 +126,36 @@ func press(worth: int) -> void:
 ## True while the press is shaking.
 func is_pressing() -> bool:
 	return _press_left > 0.0
+
+
+func press_scale() -> float:
+	return PRESS_SCALE + PRESS_GROWTH * press_level
+
+
+## Where diamonds come out of the press, and where they land.
+func chute() -> Vector2:
+	return Vector2(PRESS_X, 0.0) + CHUTE * press_scale()
+
+
+## The extra tents standing now.
+func tent_count() -> int:
+	return _tents.size()
+
+
+## Puts up the tents still missing, each with a puff, as if it was just pitched.
+func _add_tents() -> void:
+	while _tents.size() < tents:
+		var tent: Node2D = Node2D.new()
+		tent.position.x = TENTS_FROM + _tents.size() * TENTS_APART
+		tent.scale = Vector2.ONE * SMALL_TENT
+		tent.draw.connect(_draw_tent.bind(tent))
+		add_child(tent)
+		move_child(tent, 0)
+		_tents.append(tent)
+		var puff: Puff = Puff.new()
+		puff.at = Vector2(tent.position.x, -60.0)
+		puff.size = 60.0
+		puffs.append(puff)
 
 
 func _process(delta: float) -> void:
@@ -240,7 +287,7 @@ func _draw_shine() -> void:
 		var fade: float = minf(1.0, (DIAMOND_SECONDS - pop.age) * 3.0)
 		var box: Rect2 = Rect2(pop.at - Vector2(36, 36), Vector2(72, 72))
 		_shine.draw_texture_rect(soft, box, false, Color(DIAMOND, 0.6 * fade))
-	var at: Vector2 = CHUTE + _press.position - Vector2(PRESS_X, 0.0)
+	var at: Vector2 = chute() + _press.position - Vector2(PRESS_X, 0.0)
 	var chute: Rect2 = Rect2(at - Vector2(40, 40), Vector2(80, 80))
 	_shine.draw_texture_rect(soft, chute, false, Color(DIAMOND, 0.25))
 

@@ -1,0 +1,32 @@
+# Menus, skill tree and balance (#48)
+
+- **What is bought:** `Upgrades` (src/shop) holds hires and vehicles (`Item`: SMASHER, HAULER, CART) and a
+  `SkillTree` (src/tree). Gremlins and the hands only read `Upgrades` (`gear`): `tool_level()`,
+  `helmet_level()`, `carry()`, `walk_factor()`, `press_factor()`, `fist_radius()` and so on. `changed` fires on
+  every purchase.
+- **The tree is data:** `data/skill_tree.tres` is a `TreeRules` with one `SkillNode` per node: `id`, `branch`,
+  `era`, `spot` (map position, the camp at 0,0), `needs` (opens once any of them is bought), `prices` (one per
+  level), `effect` and `values` (the whole value at each level). Effects in `SkillNode.FACTORS` multiply, those
+  in `BONUSES` add up. A new effect needs a getter in `Upgrades` and someone who reads it.
+- `SkillTree.era()` is `1 + bonus("era")`: the era buildings of #49 are nodes with the `era` effect. A node
+  with a higher `era` stays closed until then; so do carts (`ShopRules.cart_era`).
+- `test_skill_tree` checks the data: known branch and effect, a value per level, every factor level at least
+  ×1.25 (no small upgrades), five branches out of the camp.
+- **Room:** `Upgrades.room()` = `start_room` + the `room` bonus (More tents); hiring stops there.
+- **Old saves:** `Upgrades.load_save` turns spec 03's TOOL, HELMET and FIST levels into the nodes that
+  replaced them (`OLD_ITEMS`); saved carts stay.
+- **Menus:** `Menus` (src/menus) is the bar along the bottom plus one window with three pages; one page at a
+  time, the game keeps running. It reads `stock` itself, so it is never stale when opened; `Main` refreshes
+  it every 0.5 s and after every purchase. `TreeMap` draws the tree itself (`_draw`), drags with either mouse
+  button, and emits `chosen` for a click that did not drag. Esc closes a menu before it quits.
+- **"in 40 s":** `Income` counts diamonds per second over the last minute (`Main` feeds it in
+  `_on_delivered` and ticks it in `_process`).
+- **Balance check:** `Balance` (src/shop) models the economy (haul rate, smash rate, worth, press) and plays a
+  player who always buys the cheapest next thing. `test_balance` fails if any wait is over 3 minutes or era 1
+  does not fit 8-20 minutes; run it with `-glog=2` to see the whole timeline. `test_09_road` checks that the
+  model's round trip (58 s) matches a real hauler (56 s). With the current numbers era 1 takes about 16
+  minutes and the longest wait is the very first hire (86 s). Hauling is the bottleneck, as spec 04 wants.
+- **Visible changes:** mega hits (`Smasher.mega_hit`) take from three rows and shake the screen; the
+  shockwave (`Hands.punched`) shows a ring; the camp draws a bigger press per level (`Camp.press_level`) and a
+  small tent per More tents level (`Camp.tents`). `test_12_menus` buys every level of every node and checks
+  that something the player sees changed each time.
