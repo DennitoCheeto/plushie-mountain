@@ -22,10 +22,12 @@
 - **"in 40 s":** `Income` counts diamonds per second over the last minute (`Main` feeds it in
   `_on_delivered` and ticks it in `_process`).
 - **Balance check:** `Balance` (src/shop) models the economy (haul rate, smash rate, worth, press) and plays a
-  player who always buys the cheapest next thing. `test_balance` fails if any wait is over 3 minutes or era 1
-  does not fit 8-20 minutes; run it with `-glog=2` to see the whole timeline. `test_09_road` checks that the
-  model's round trip (58 s) matches a real hauler (56 s). With the current numbers era 1 takes about 16
-  minutes and the longest wait is the very first hire (86 s). Hauling is the bottleneck, as spec 04 wants.
+  player who always buys the cheapest next thing. `test_balance` fails if any wait is over 3
+  minutes, era 1 does not fit 8-20 minutes, era 2 (workshop to factory) 15-40, or era 3 (bought out,
+  crew of 200) 20-70; run it with `-glog=2` to see the whole timeline. `test_09_road` checks that the
+  model's round trip (58 s) matches a real hauler (56 s). Since #51 the model counts big gremlins and golems
+  too, and hires grow by 1.15 each (1.3 made 200 gremlins unreachable): the room (tents, huts, flats)
+  is what limits the crew. Hauling is the bottleneck, as spec 04 wants.
 - **Visible changes:** mega hits (`Smasher.mega_hit`) take from three rows and shake the screen; the
   shockwave (`Hands.punched`) shows a ring; the camp draws a bigger press per level (`Camp.press_level`) and a
   small tent per More tents level (`Camp.tents`). `test_12_menus` buys every level of every node and checks

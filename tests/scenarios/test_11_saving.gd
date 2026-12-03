@@ -37,6 +37,12 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 		assert_true(first.buy(item))
 	for id: StringName in [&"big_mallet", &"helmets", &"tents", &"tents", &"press"]:
 		assert_true(first.buy_node(id))
+	# A big gremlin and a golem: their eras stand (as if built long ago).
+	var levels: Dictionary = first.upgrades.tree.to_save()
+	first.upgrades.tree.load_save(levels.merged({"workshop": 1, "factory": 1}))
+	first._show_base()
+	assert_true(first.buy(Upgrades.Item.BIG))
+	assert_true(first.buy(Upgrades.Item.GOLEM))
 	# Dig a while, until things lie around and a hauler is carrying some.
 	var busy: Callable = func() -> bool:
 		return first.debris.lying_count() >= 2 and _carrying(first) > 0 and first.stock.arrived > 0
@@ -70,7 +76,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	var carrying: int = _carrying(first)
 	var view: Vector2 = first.camera.position
 	var spots: Array[float] = []
-	for each: Gremlin in first.smashers + first.haulers:
+	for each: Gremlin in _crew(first):
 		spots.append(each.position.x)
 	# Closing the window saves.
 	first.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
@@ -83,6 +89,11 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.percent_label.text, percent)
 	assert_eq(second.smashers.size(), 3)
 	assert_eq(second.haulers.size(), 2)
+	assert_eq(second.bigs.size(), 1, "the big gremlin is back")
+	assert_eq(second.golems.size(), 1, "and the golem")
+	assert_almost_eq(second.bigs[0].spread, first.bigs[0].spread, 0.01)
+	assert_almost_eq(second.golems[0].spread, first.golems[0].spread, 0.01)
+	assert_false(second.golems[0] in second.bonks.gremlins, "still never bonked")
 	assert_eq(second.upgrades.tool_level(), 1)
 	assert_eq(second.upgrades.helmet_level(), 1)
 	assert_eq(second.upgrades.tree.level(&"tents"), 3)
@@ -94,7 +105,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.debris.lying_count(), loose, "what was loose lies where it was")
 	assert_eq(_carrying(second), carrying, "the haulers still carry their loads")
 	for i: int in spots.size():
-		var gremlin: Gremlin = (second.smashers + second.haulers)[i]
+		var gremlin: Gremlin = _crew(second)[i]
 		assert_eq(gremlin.position.x, spots[i])
 	assert_eq(second.upgrades.statues.level(&"duck"), 1, "the statue still helps")
 	assert_eq(second.shrine.level_of(&"duck"), 1, "and stands")
@@ -185,3 +196,13 @@ func _carrying(main: Main) -> int:
 	for each: Hauler in main.haulers:
 		total += each.carried()
 	return total
+
+
+## Every hired gremlin, in the order they are saved.
+func _crew(main: Main) -> Array[Gremlin]:
+	var all: Array[Gremlin] = []
+	all.append_array(main.smashers)
+	all.append_array(main.haulers)
+	all.append_array(main.bigs)
+	all.append_array(main.golems)
+	return all

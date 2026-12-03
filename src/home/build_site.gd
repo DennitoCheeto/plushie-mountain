@@ -21,11 +21,12 @@ const METAL: Color = Color("#4b4470")
 const METAL_LIGHT: Color = Color("#7b72a8")
 const FLAG: Color = Color("#ff6b8a")
 const SCAFFOLD: Color = Color("#c9a273")
+const DIAMOND: Color = Color("#7ff3ff")
 
 ## The pieces of each kind, made once: [points, colour] each.
 static var _pieces: Dictionary[StringName, Array] = {}
 
-## What it looks like: tent, hut, workshop or table.
+## What it looks like: tent, hut, workshop, table, factory, furnace or flats.
 var kind: StringName
 ## How far it has come, 0..1; 1: it stands.
 var share: float = 0.0:
@@ -105,6 +106,12 @@ static func pieces(of_kind: StringName) -> Array:
 				_workshop(made)
 			&"table":
 				_table(made)
+			&"factory":
+				_factory(made)
+			&"furnace":
+				_furnace(made)
+			&"flats":
+				_flats(made)
 		_pieces[of_kind] = made
 	return _pieces[of_kind]
 
@@ -228,3 +235,103 @@ static func _middle_of(points: PackedVector2Array) -> Vector2:
 	for point: Vector2 in points:
 		middle += point
 	return middle / maxf(1.0, points.size())
+
+
+## The junk factory of era 3: a crooked tower of scrap boxes with a smoking chimney, a big door the
+## golems come out of, a cog on the front and a chute where diamonds slide out.
+static func _factory(made: Array) -> void:
+	# The wide hall at the bottom.
+	_rect(made, Rect2(-190, -200, 380, 200), INK)
+	for i: int in 6:
+		var colour: Color = METAL if i % 2 == 0 else METAL_LIGHT.darkened(0.25)
+		_rect(made, Rect2(-184 + i * 61.3, -194, 61.3, 194), colour)
+	# The big door, lit from inside.
+	_rect(made, Rect2(-70, -150, 140, 150), INK)
+	_rect(made, Rect2(-62, -142, 124, 142), WARM)
+	for y: float in [-110.0, -70.0, -30.0]:
+		_bar(made, Vector2(-62, y), Vector2(62, y), 4.0, WARM.darkened(0.35))
+	# The diamond chute on the right, glowing.
+	_poly(made, [Vector2(150, -120), Vector2(240, -16), Vector2(222, 0), Vector2(132, -104)], INK)
+	_poly(
+		made, [Vector2(150, -110), Vector2(230, -18), Vector2(222, -8), Vector2(140, -100)], DIAMOND
+	)
+	# The crooked middle block, leaning left.
+	_poly(
+		made,
+		[Vector2(-150, -200), Vector2(130, -200), Vector2(110, -330), Vector2(-176, -326)],
+		INK
+	)
+	_poly(
+		made,
+		[Vector2(-142, -206), Vector2(122, -206), Vector2(104, -322), Vector2(-166, -318)],
+		WOOD_DARK
+	)
+	for x: float in [-120.0, -40.0, 40.0]:
+		_rect(made, Rect2(x, -296, 46, 40), INK)
+		_rect(made, Rect2(x + 5, -291, 36, 30), WARM)
+	# The top block, leaning right, with a cog on its front.
+	_poly(
+		made, [Vector2(-110, -326), Vector2(100, -330), Vector2(124, -430), Vector2(-90, -424)], INK
+	)
+	_poly(
+		made, [Vector2(-102, -332), Vector2(94, -336), Vector2(114, -422), Vector2(-84, -418)], ROOF
+	)
+	var teeth: PackedVector2Array = []
+	for i: int in 16:
+		var radius: float = 34.0 if i % 2 == 0 else 25.0
+		teeth.append(Vector2(6, -378) + Vector2.from_angle(i * TAU / 16.0) * radius)
+	_poly(made, teeth, METAL_LIGHT)
+	var hub: PackedVector2Array = []
+	for i: int in 10:
+		hub.append(Vector2(6, -378) + Vector2.from_angle(i * TAU / 10.0) * 11.0)
+	_poly(made, hub, INK)
+	# The chimney, crooked too, with a warm glow at its mouth.
+	_poly(made, [Vector2(60, -420), Vector2(104, -424), Vector2(130, -560), Vector2(86, -564)], INK)
+	_poly(
+		made, [Vector2(68, -424), Vector2(98, -426), Vector2(122, -552), Vector2(92, -556)], METAL
+	)
+	_poly(
+		made, [Vector2(84, -566), Vector2(132, -562), Vector2(130, -548), Vector2(86, -552)], WARM
+	)
+
+
+## A round furnace with a glowing mouth and a pipe.
+static func _furnace(made: Array) -> void:
+	var dome: PackedVector2Array = [Vector2(-80, 0)]
+	for i: int in 13:
+		var angle: float = PI + i * PI / 12.0
+		dome.append(Vector2(cos(angle) * 80.0, -100.0 + sin(angle) * 60.0))
+	dome.append(Vector2(80, 0))
+	_poly(made, _grown_shape(dome, 6.0), INK)
+	_poly(made, dome, METAL)
+	_rect(made, Rect2(-46, -74, 92, 64), INK)
+	_rect(made, Rect2(-38, -66, 76, 52), Color("#ff7a2f"))
+	_rect(made, Rect2(-26, -54, 52, 30), Color("#ffd27a"))
+	_rect(made, Rect2(30, -230, 30, 90), INK)
+	_rect(made, Rect2(36, -226, 18, 84), METAL_LIGHT)
+
+
+## A crooked tower of junk flats: boxes stacked a little askew, lit windows and an antenna on top.
+static func _flats(made: Array) -> void:
+	var shifts: Array[float] = [0.0, 10.0, -8.0, 6.0]
+	var colours: Array[Color] = [WOOD_DARK, METAL, ROOF, WOOD]
+	for floor_index: int in 4:
+		var x: float = shifts[floor_index]
+		var y: float = -floor_index * 80.0
+		_rect(made, Rect2(x - 72, y - 84, 144, 84), INK)
+		_rect(made, Rect2(x - 66, y - 78, 132, 74), colours[floor_index])
+		for side: float in [-38.0, 12.0]:
+			_rect(made, Rect2(x + side - 2, y - 64, 30, 30), INK)
+			_rect(made, Rect2(x + side + 2, y - 60, 22, 22), WARM)
+	_bar(made, Vector2(6, -324), Vector2(6, -390), 5.0, INK)
+	_bar(made, Vector2(-14, -378), Vector2(26, -378), 4.0, INK)
+	_bar(made, Vector2(-8, -360), Vector2(20, -360), 4.0, INK)
+
+
+## The polygon pushed out from its middle by `by` pixels, for an outline.
+static func _grown_shape(shape: PackedVector2Array, by: float) -> PackedVector2Array:
+	var middle: Vector2 = _middle_of(shape)
+	var grown: PackedVector2Array = []
+	for point: Vector2 in shape:
+		grown.append(point + (point - middle).normalized() * by)
+	return grown

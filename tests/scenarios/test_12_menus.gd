@@ -198,12 +198,12 @@ func test_every_node_and_every_level_visibly_changes_the_game() -> void:
 		bought += 1
 		next = tree.next_ids()
 		if next.is_empty() and tree.is_building():
-			# The workshop opens the next tier once it stands.
+			# The workshop and the factory open the next tier once they stand.
 			tree.tick(60.0)
 			await wait_process_frames(1)
 			next = tree.next_ids()
-	assert_eq(tree.era(), 2)
-	assert_gte(bought, 50, "about 30 purchases in era 1 and 20 in era 2")
+	assert_eq(tree.era(), 3)
+	assert_gte(bought, 70, "about 30 purchases in era 1, 25 in era 2 and 20 in era 3")
 
 
 ## What the player can see of the crew, the base, the hands and the menus.
@@ -230,6 +230,8 @@ func _seen() -> Dictionary:
 		"ring": _main.upgrades.fist_radius(),
 		"hire": _main.upgrades.price(Upgrades.Item.SMASHER),
 		"finds": _main.finds.seconds_between(),
+		"big hit": _main.upgrades.big_things(Main.CREW.big_things_per_hit),
+		"stomp": _main.upgrades.stomp_factor(),
 	}
 
 

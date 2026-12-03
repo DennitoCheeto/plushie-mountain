@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TreeRules" load_steps=30 format=3]
+[gd_resource type="Resource" script_class="TreeRules" load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://src/tree/tree_rules.gd" id="1"]
 [ext_resource type="Script" path="res://src/tree/skill_node.gd" id="2"]
@@ -188,9 +188,9 @@ branch = &"base"
 era = 2
 spot = Vector2(-190, -590)
 needs = Array[StringName]([&"workshop"])
-prices = Array[int]([750, 1800, 3900])
+prices = Array[int]([750, 1800, 3900, 7000, 11000])
 effect = &"room"
-values = Array[float]([8.0, 16.0, 24.0])
+values = Array[float]([8.0, 16.0, 24.0, 32.0, 40.0])
 hint = "A wooden hut full of bunks: room for 8 more gremlins."
 build_seconds = 15.0
 
@@ -338,8 +338,154 @@ effect = &"find_time"
 values = Array[float]([0.6, 0.35])
 hint = "You spot finds sooner: the next one sparkles in the mountain much earlier."
 
+[sub_resource type="Resource" id="heavy_hitters"]
+script = ExtResource("2")
+id = &"heavy_hitters"
+title = "Heavy hitters"
+branch = &"crew"
+era = 2
+spot = Vector2(-1000, 230)
+needs = Array[StringName]([&"posters"])
+prices = Array[int]([2000, 6000])
+effect = &"big_hit"
+values = Array[float]([5.0, 12.0])
+hint = "Big gremlins swing harder: every hit tears out a bigger chunk."
+
+[sub_resource type="Resource" id="factory"]
+script = ExtResource("2")
+id = &"factory"
+title = "The factory"
+branch = &"base"
+era = 2
+spot = Vector2(0, -850)
+needs = Array[StringName]([&"quick_builders"])
+prices = Array[int]([24000])
+effect = &"era"
+values = Array[float]([1.0])
+hint = "Era 3: the builders put up a crooked junk factory with a chimney. It builds junk golems, and every branch of the tree grows a new tier."
+build_seconds = 40.0
+
+[sub_resource type="Resource" id="flats"]
+script = ExtResource("2")
+id = &"flats"
+title = "Gremlin flats"
+branch = &"base"
+era = 3
+spot = Vector2(-200, -990)
+needs = Array[StringName]([&"factory"])
+prices = Array[int]([18000, 32000, 50000, 75000, 110000])
+effect = &"room"
+values = Array[float]([25.0, 50.0, 80.0, 110.0, 142.0])
+hint = "A crooked tower of junk flats: room for 25 or more gremlins."
+build_seconds = 20.0
+
+[sub_resource type="Resource" id="furnace"]
+script = ExtResource("2")
+id = &"furnace"
+title = "Junk furnace"
+branch = &"base"
+era = 3
+spot = Vector2(200, -990)
+needs = Array[StringName]([&"factory"])
+prices = Array[int]([26000, 80000])
+effect = &"press"
+values = Array[float]([1.6, 2.4])
+hint = "A roaring furnace melts the trash down first: far more diamonds from every thing."
+build_seconds = 25.0
+
+[sub_resource type="Resource" id="drill"]
+script = ExtResource("2")
+id = &"drill"
+title = "Drills"
+branch = &"smash"
+era = 3
+spot = Vector2(1100, -40)
+needs = Array[StringName]([&"chunk_hits"])
+prices = Array[int]([24000])
+effect = &"tool"
+values = Array[float]([0.65])
+hint = "Smashers and big gremlins work with drills from the factory: much faster hits."
+
+[sub_resource type="Resource" id="jackhammers"]
+script = ExtResource("2")
+id = &"jackhammers"
+title = "Jackhammers"
+branch = &"smash"
+era = 3
+spot = Vector2(1320, -110)
+needs = Array[StringName]([&"drill"])
+prices = Array[int]([34000, 95000])
+effect = &"hit_things"
+values = Array[float]([4.0, 8.0])
+hint = "A jackhammer shakes the whole row: every hit knocks four more things loose."
+
+[sub_resource type="Resource" id="paved_road"]
+script = ExtResource("2")
+id = &"paved_road"
+title = "Paved road"
+branch = &"haul"
+era = 3
+spot = Vector2(1100, 390)
+needs = Array[StringName]([&"pile_pickers"])
+prices = Array[int]([20000, 60000])
+effect = &"walk"
+values = Array[float]([1.4, 1.9])
+hint = "The road home is paved with flattened junk: haulers walk much faster."
+
+[sub_resource type="Resource" id="back_racks"]
+script = ExtResource("2")
+id = &"back_racks"
+title = "Back racks"
+branch = &"haul"
+era = 3
+spot = Vector2(1320, 460)
+needs = Array[StringName]([&"paved_road"])
+prices = Array[int]([30000, 85000])
+effect = &"carry"
+values = Array[float]([6.0, 12.0])
+hint = "Haulers strap a rack on their backs: 6 more things per trip."
+
+[sub_resource type="Resource" id="stomps"]
+script = ExtResource("2")
+id = &"stomps"
+title = "Rumbling stomps"
+branch = &"crew"
+era = 3
+spot = Vector2(-1220, 330)
+needs = Array[StringName]([&"heavy_hitters"])
+prices = Array[int]([32000, 80000])
+effect = &"stomp"
+values = Array[float]([1.4, 1.9])
+hint = "Junk golems stomp harder: a much wider circle shakes loose."
+
+[sub_resource type="Resource" id="gremlin_fair"]
+script = ExtResource("2")
+id = &"gremlin_fair"
+title = "Gremlin fair"
+branch = &"crew"
+era = 3
+spot = Vector2(-1000, 40)
+needs = Array[StringName]([&"posters"])
+prices = Array[int]([21000])
+effect = &"hire_price"
+values = Array[float]([0.6])
+hint = "A fair at the factory: gremlins come from far away, and every hire costs much less."
+
+[sub_resource type="Resource" id="quake_fist"]
+script = ExtResource("2")
+id = &"quake_fist"
+title = "Quake fist"
+branch = &"you"
+era = 3
+spot = Vector2(-1000, -300)
+needs = Array[StringName]([&"aftershock"])
+prices = Array[int]([26000, 72000])
+effect = &"fist"
+values = Array[float]([110.0, 240.0])
+hint = "Your punch makes the mountain quake: a huge circle comes loose."
+
 [resource]
 script = ExtResource("1")
-nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("sharp_eyes")])
+nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist")])
 mega_hit_times = 4
 shockwave_most = 30

@@ -173,7 +173,7 @@ func _effects() -> Dictionary:
 		"carry": _gear.carry(3),
 		"walk": _gear.walk_factor(),
 		"press": _gear.press_factor(),
-		"press_level": _gear.press_level(),
+		"press_level": _gear.tree.built(&"press"),
 		"pull": _gear.pull_factor(),
 		"fist": _gear.fist_radius(),
 		"fist_most": _gear.fist_most(),
@@ -209,3 +209,57 @@ func test_buildings_being_built_are_saved_with_their_progress() -> void:
 	old.erase("building")
 	loaded.load_save(old)
 	assert_eq(loaded.tree.built(&"tents"), 2, "a save from before building stands at once")
+
+
+func test_big_gremlins_and_golems_wait_for_their_eras_and_take_room() -> void:
+	_stock.diamonds = RICH
+	for item: Upgrades.Item in [Upgrades.Item.BIG, Upgrades.Item.GOLEM]:
+		assert_true(Upgrades.is_hire(item))
+		assert_false(_gear.is_open(item))
+		assert_false(_gear.buy(item, _stock))
+	assert_eq(_gear.era_of(Upgrades.Item.BIG), _rules.big_gremlin_era)
+	assert_eq(_gear.era_of(Upgrades.Item.GOLEM), _rules.golem_era)
+	_gear.tree.load_save({"workshop": 1})
+	assert_true(_gear.buy(Upgrades.Item.BIG, _stock), "the workshop opens big gremlins")
+	assert_false(_gear.buy(Upgrades.Item.GOLEM, _stock), "golems wait for the factory")
+	_gear.tree.load_save({"workshop": 1, "factory": 1})
+	assert_true(_gear.buy(Upgrades.Item.GOLEM, _stock))
+	assert_eq(_gear.gremlins(), _rules.start_gremlins + 2, "each takes room")
+	while _gear.buy(Upgrades.Item.GOLEM, _stock):
+		pass
+	assert_eq(_gear.gremlins(), _gear.room(), "until the base is full")
+	assert_true(_gear.is_maxed(Upgrades.Item.BIG))
+
+
+func test_big_gremlins_and_golems_cost_more_each_time() -> void:
+	_stock.diamonds = RICH
+	_gear.tree.load_save({"workshop": 1, "factory": 1, "tents": 3})
+	for item: Upgrades.Item in [Upgrades.Item.BIG, Upgrades.Item.GOLEM]:
+		var first: int = _gear.price(item)
+		assert_true(_gear.buy(item, _stock))
+		assert_gt(_gear.price(item), first)
+	assert_eq(_gear.level(Upgrades.Item.BIG), 1)
+	assert_eq(_gear.level(Upgrades.Item.GOLEM), 1)
+
+
+func test_big_gremlins_and_golems_are_saved_by_name() -> void:
+	_stock.diamonds = RICH
+	_gear.tree.load_save({"workshop": 1, "factory": 1, "tents": 3})
+	assert_true(_gear.buy(Upgrades.Item.BIG, _stock))
+	assert_true(_gear.buy(Upgrades.Item.GOLEM, _stock))
+	assert_true(_gear.buy(Upgrades.Item.GOLEM, _stock))
+	var saved: Dictionary = _gear.to_save()
+	assert_eq(saved["BIG"], 1)
+	assert_eq(saved["GOLEM"], 2)
+	var loaded: Upgrades = Upgrades.new(_rules, Main.TREE)
+	loaded.load_save(saved)
+	assert_eq(loaded.level(Upgrades.Item.BIG), 1)
+	assert_eq(loaded.level(Upgrades.Item.GOLEM), 2)
+	assert_eq(loaded.gremlins(), _gear.gremlins())
+
+
+func test_heavy_hitters_make_bigger_chunks() -> void:
+	var bare: int = Main.CREW.big_things_per_hit
+	assert_eq(_gear.big_things(bare), bare)
+	_gear.tree.load_save({"heavy_hitters": 1})
+	assert_gt(_gear.big_things(bare), bare)

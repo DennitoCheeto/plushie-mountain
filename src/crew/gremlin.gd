@@ -41,6 +41,8 @@ static var _meshes: Dictionary[String, ArrayMesh] = {}
 
 ## The colour shows the job.
 var tint: Color
+## False for a job that draws its own head, face and helmet (`_dress`).
+var has_face: bool = true
 ## What the player bought; the helmet and the tools come from here.
 var gear: Upgrades
 ## 1 for a small crew; lower in a big one, so that many lights together do not burn to white.
@@ -128,6 +130,7 @@ func _ready() -> void:
 	_stars.visible = false
 	_stars.draw.connect(_draw_stars)
 	add_child(_stars)
+	_dress(_rig)
 
 
 func _process(delta: float) -> void:
@@ -146,9 +149,9 @@ func _process(delta: float) -> void:
 	_animate(delta)
 
 
-## The middle of its head, in the world.
+## The middle of its head, in the world (a big gremlin is drawn bigger).
 func head() -> Vector2:
-	return position + Vector2(0, -HEAD_HEIGHT - hop)
+	return position + Vector2(0, -HEAD_HEIGHT - hop) * scale.y
 
 
 ## The helmet level it wears right now.
@@ -212,6 +215,11 @@ func _draw_tool_shape(_pen: Pen) -> void:
 ## Which of its tools the job holds; each one is drawn once and shared.
 func _tool_look() -> int:
 	return 0
+
+
+## Lets the job add its own drawings to the body (`rig`), once, when it is made.
+func _dress(_rig_node: Node2D) -> void:
+	pass
 
 
 ## The job starts over after a bonk.
@@ -326,7 +334,7 @@ func _animate(delta: float) -> void:
 		_drawn_look = look
 		_rig.visible = look != Look.FAR
 		_pool.visible = look != Look.FAR
-		_face.visible = look == Look.NEAR
+		_face.visible = look == Look.NEAR and has_face
 		_tool.visible = look == Look.NEAR
 		_dot.visible = look == Look.FAR
 	if look == Look.FAR:
@@ -350,7 +358,7 @@ func _animate(delta: float) -> void:
 	if face != _drawn_face:
 		_drawn_face = face
 		_face.mesh = shared_mesh("face %d" % face, _draw_face.bind(mood, _blink > 0.0))
-	if gear.helmet_level() != _drawn_helmet:
+	if has_face and gear.helmet_level() != _drawn_helmet:
 		_drawn_helmet = gear.helmet_level()
 		_helmet.mesh = shared_mesh("helmet %d" % _drawn_helmet, _draw_helmet.bind(_drawn_helmet))
 	_check_gear()

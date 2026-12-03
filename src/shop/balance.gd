@@ -52,13 +52,17 @@ func haul_rate() -> float:
 	return haulers() * gear.carry(crew.carry) / trip_seconds()
 
 
-## Things all smashers knock loose per second.
+## Things all smashers, big gremlins and junk golems knock loose per second.
 func smash_rate() -> float:
 	var swing: float = crew.windup_seconds + crew.leap_seconds + crew.back_seconds
 	swing *= gear.tool_time_factor()
 	var per_hit: float = gear.things_per_hit(crew.things_per_hit)
-	per_hit *= 1.0 + gear.mega_chance() * (gear.mega_hit_times() - 1)
-	return smashers() * per_hit / swing * SMASH_SHARE
+	per_hit *= 1.0 + gear.mega_chance() * (gear.tree.rules.mega_hit_times - 1)
+	var bigs: float = gear.level(Upgrades.Item.BIG) * gear.big_things(crew.big_things_per_hit)
+	bigs /= swing * crew.big_swing_factor
+	var golems: float = gear.level(Upgrades.Item.GOLEM) * Golem.most_for(crew, gear)
+	golems /= crew.stomp_seconds
+	return (smashers() * per_hit / swing + bigs + golems) * SMASH_SHARE
 
 
 ## What one thing is worth on average, before the press.

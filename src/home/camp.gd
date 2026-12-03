@@ -21,17 +21,24 @@ const PRESS_X: float = -70.0
 const DOOR_X: float = TENT_X + 10.0
 ## Planks for the builders lie here.
 const WOODPILE_X: float = 190.0
-## The left end of the base (the workshop's far wall), seen from the doorstep.
-const WEST_X: float = -1060.0
+## The factory of era 3 stands here; junk golems come out of its door.
+const FACTORY_X: float = -1440.0
+## The left end of the base (the last block of gremlin flats), seen from the doorstep.
+const WEST_X: float = -2700.0
+## Builders stroll about this far left, past the workshop.
+const STROLL_WEST: float = -810.0
 ## The shrine garden of statues starts here, past the bunk huts, along the road.
-const SHRINE_X: float = 1640.0
+const SHRINE_X: float = 2060.0
 ## Where the buildings of the skill tree stand, by node id: [kind, x of the first, apart, scale].
 ## Seen from the doorstep.
 const SPOTS: Dictionary[StringName, Array] = {
 	&"tents": [&"tent", 340.0, 170.0, 0.55],
-	&"bunk_huts": [&"hut", 880.0, 230.0, 1.0],
+	&"bunk_huts": [&"hut", 880.0, 240.0, 1.0],
 	&"workshop": [&"workshop", -840.0, 0.0, 1.0],
 	&"sorting_table": [&"table", -600.0, 0.0, 1.0],
+	&"factory": [&"factory", FACTORY_X, 0.0, 1.0],
+	&"furnace": [&"furnace", -1120.0, 0.0, 1.0],
+	&"flats": [&"flats", -1800.0, -190.0, 1.0],
 }
 ## Lanterns stand along the road this far apart, from `LANTERNS_FROM` on.
 const LANTERNS_FROM: float = 1500.0
@@ -145,6 +152,14 @@ func press(worth: int) -> void:
 		pop.age = -i * 0.08
 		pop.spin = randf_range(-8.0, 8.0)
 		pops.append(pop)
+
+
+## A puff of smoke at this spot (seen from the doorstep), e.g. when the factory lets out a golem.
+func puff_at(at: Vector2, size: float) -> void:
+	var puff: Puff = Puff.new()
+	puff.at = at
+	puff.size = size
+	puffs.append(puff)
 
 
 ## True while the press is shaking.

@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-03 (#50)_
+_Last updated: 2026-12-03 (#51)_
 
 ## Where we are
 
@@ -15,41 +15,30 @@ _Last updated: 2026-12-03 (#50)_
 - **Issues for spec 04** (titles "Big N"): #44 speed check, #45 road and zoom, #46 camp and diamonds,
   #47 saving, #48 menus, era 1 tree and balance check, #49 builders and workshop, #50 finds, #51 big gremlin,
   factory, golem, #52 trucks and digger. Moved in from spec 03: #30 heavy things, #31 clock, #29 catapult.
-- **#44 speed check built:** 200 gremlins: 104 fps close up, 71 at zoom 0.3, 154 far out
-  ([how](notes/speed.md)). **#45:** home about three screens left of the mountain (~28 s walk), wheel zoom,
-  right drag or A/D moves the view. PO (2026-12-01): "the zooming and so on works".
-- **#46:** a camp (striped tent, campfire, hand-cranked junk press) turns hauled things into diamonds, the
-  only money (worth per kind in `data/camp_rules.tres`). **#47:** autosave every 30 s, on closing and on
-  Esc; "Start over" in a small Settings corner ([how](notes/saving.md)).
-- **#48 menus and era 1 tree built:** the left shop is gone. Crew (C), Skill tree (T), Vehicles (V) open
-  from buttons along the bottom; the game runs on. The tree has 13 era-1 nodes in five branches (about 30
-  levels): more tents (crew room), bigger press, big mallets, harder hits, mega hit, quick feet, bigger
-  baskets, helmets, bounce back, word of mouth (cheaper hires), strong fist, quick hands, shockwave.
-  Carts, big gremlin, golem, trucks and so on show as dark silhouettes ("Opens in era 2/3"). Prices that
-  can't be paid say "in 40 s". Balance check: era 1 takes ~16 min, longest wait 86 s
-  ([how](notes/menus.md)). Prices are much lower than the old shop's (hires 5 and 8).
-- **#49 builders and the workshop built:** pink builder gremlins (3, then 5) run over with planks and
-  hammer every bought building up piece by piece in scaffolding (tents 10 s, bunk huts 15 s, workshop
-  30 s); it only works once it stands. The workshop (era 2) opens a new tier in every branch (12 nodes:
-  bunk huts, sorting table, quick builders, pickaxes, chunk hits, lanterns, pile pickers, lamp helmets,
-  posters, giant fist, aftershock) and carts. Idle builders sit by the fire, wave, carry planks. Balance:
-  workshop at ~18 min, era 2 bought out ~12 min later ([how](notes/base.md)).
-- **#50 finds built:** about every 3.5 minutes (first after 4) an ordinary thing on the slope turns into
-  a glowing, twinkling find (shoe, odd sock, rubber duck, TV remote, gnome, ...: 20 finds, 14 kinds, 6 pairs)
-  with a chime and a note. Click it (even buried, even zoomed out) and it flies home; unclicked, a hauler
-  brings it home once it is dug out. Either way it becomes a statue in a shrine garden along the road
-  (past the bunk huts) with a lasting bonus (+10% to +40%: faster walking, more diamonds, fewer bonks, ...);
-  the second of a pair makes a bigger statue of both. Idle pink builders walk over, lay flowers, bow and
-  dance. "Statues: 3 / 20" under the diamonds. New You node "Sharp eyes" (era 2): finds come sooner
-  ([how](notes/finds.md)).
+- **Built so far:** #44 speed check (200 gremlins: 104 fps close up, 71 at zoom 0.3; [speed.md](notes/speed.md)),
+  #45 long road and zoom (PO: "the zooming and so on works"), #46 camp and press turning hauled things
+  into diamonds, #47 autosave and "Start over" ([saving.md](notes/saving.md)), #48 Crew / Skill tree /
+  Vehicles menus with the era-1 tree and the balance check ([menus.md](notes/menus.md)), #49 pink
+  builders putting up every building and the workshop era ([base.md](notes/base.md)), #50 finds that
+  become statues the builders worship ("Statues: 3 / 20"; [finds.md](notes/finds.md)).
+- **#51 big gremlin, factory and golem built:** big gremlins (purple, era 2, Crew menu) are 2.6 times
+  as big, slow, and tear a chunk of ~10 things from 4 rows out of the front, so the slope slides; "Heavy
+  hitters" makes chunks bigger. The factory (crooked junk tower with chimney, era 2 node after Quick
+  builders) is put up by the builders and opens era 3 everywhere: gremlin flats (room up to 200),
+  junk furnace, drills, jackhammers, paved road, back racks, rumbling stomps, gremlin fair, quake fist.
+  Junk golems (green, era 3) come out of the factory door and stomp loose a circle at the foot of the
+  mountain; never bonked. Deep thud sound. Hires now grow by 1.15 each (room limits the crew).
+  Balance: workshop ~15 min, factory ~34, era 3 bought out ~71, longest wait 151 s
+  ([how](notes/crew.md)).
 
 ## Next step
 
-1. #51 (Big 8): big gremlin, factory, golem. Then #52, in spec 04's build order, without playtests in
-   between.
+1. #30 heavy things and #31 the clock (rest of build step 8), then #52 trucks and digger and #29 the
+   catapult, without playtests in between.
 2. **PO playtest at the milestone**, when all of spec 04 is built (its §18 questions). Things to ask then:
    does the camp look better than the old house, is income on the long road OK, which tree node felt best,
-   are the builders fun to watch? Are the finds fun to collect, and is the worship nice to watch?
+   are the builders fun to watch? Are the finds fun to collect, and is the worship nice to watch? Do the
+   big gremlin and the golem feel strong? Is era 3 too short (~71 min in the model)?
 3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

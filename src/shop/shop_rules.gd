@@ -14,9 +14,14 @@ extends Resource
 @export var start_gremlins: int = 2
 @export var start_room: int = 6
 @export var max_gremlins: int = 200
-## The era that opens each kind still to come (shown as dark silhouettes until then).
+## The big gremlin and the junk golem: the era that opens each (a dark silhouette until then), the
+## first one's price and how much more each next one costs.
 @export var big_gremlin_era: int = 2
+@export var big_gremlin_price: int = 400
+@export var big_gremlin_growth: float = 1.2
 @export var golem_era: int = 3
+@export var golem_price: int = 3000
+@export var golem_growth: float = 1.2
 
 @export_group("Vehicles")
 @export var cart_era: int = 2

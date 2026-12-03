@@ -9,6 +9,7 @@ const WOOD: StringName = &"wood"
 const METAL: StringName = &"metal"
 const FOUND: StringName = &"found"
 const DONE: StringName = &"done"
+const THUD: StringName = &"thud"
 const VOICES: int = 10
 
 static var _bank: Dictionary[StringName, AudioStreamWAV] = {}
@@ -36,6 +37,7 @@ static func stream(sound: StringName) -> AudioStreamWAV:
 		_bank[METAL] = Synth.render(0.35, _metal)
 		_bank[FOUND] = Synth.render(0.6, _chime.bind([72, 76, 79, 84]))
 		_bank[DONE] = Synth.render(1.3, _chime.bind([67, 72, 76, 79, 76, 79, 84]))
+		_bank[THUD] = Synth.render(0.45, _thud)
 	return _bank[sound]
 
 
@@ -52,6 +54,13 @@ func bump(stuff: ThingKind.Stuff, strength: float) -> void:
 	if not gate.allow(sound, Time.get_ticks_msec() / 1000.0):
 		return
 	_play(sound, linear_to_db(clampf(strength, 0.15, 1.0)) - 8.0, randf_range(0.85, 1.15))
+
+
+## A deep thud: a big gremlin's hit or a golem's stomp; `strength` 0..1 sets how loud.
+func thud(strength: float) -> void:
+	if not gate.allow(THUD, Time.get_ticks_msec() / 1000.0):
+		return
+	_play(THUD, linear_to_db(clampf(strength, 0.15, 1.0)) - 4.0, randf_range(0.85, 1.1))
 
 
 ## A moment that must always be heard (a find, the end of a round).
@@ -85,6 +94,13 @@ static func _wood(t: float) -> float:
 static func _metal(t: float) -> float:
 	var ring: float = Synth.sine(t * 1720.0) + Synth.sine(t * 2610.0) * 0.6
 	return ring * 0.3 * Synth.pluck(t, 0.001, 13.0)
+
+
+## A low boom that drops in pitch, with a little rumble of noise.
+static func _thud(t: float) -> float:
+	var boom: float = Synth.sine(Synth.sweep(t, 130.0, 45.0, 0.25))
+	var rumble: float = Synth.noise(floorf(t * 600.0) / 600.0) * 0.3
+	return (boom * 0.9 + rumble) * Synth.pluck(t, 0.004, 9.0)
 
 
 ## Notes one after another, each ringing out.

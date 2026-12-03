@@ -59,6 +59,8 @@ const MENU_REFRESH_SECONDS: float = 0.5
 ## The ring of your shockwave, and how much a mega hit shakes.
 const SHOCKWAVE: Color = Color("#ffd23f")
 const MEGA_SHAKE: float = 8.0
+## How much a big gremlin's hit or a golem's stomp shakes (less in a crowd of them).
+const BIG_SHAKE: float = 6.0
 const HELP: String = (
 	"Hold left mouse on a thing to knock it loose  ·  C crew  ·  T skill tree  ·  V vehicles\n"
 	+ "Wheel zoom  ·  right mouse or A/D move  ·  F3 speed  ·  F11 fullscreen  ·  Esc quit"
@@ -72,6 +74,9 @@ var smasher: Smasher
 var hauler: Hauler
 var smashers: Array[Smasher] = []
 var haulers: Array[Hauler] = []
+## The big gremlins and the junk golems (never bonked, so not in `bonks.gremlins`).
+var bigs: Array[BigGremlin] = []
+var golems: Array[Golem] = []
 ## The pink builders of the base; they are not hired and need no room.
 var builders: Array[Builder] = []
 var stock: Stock = Stock.new()
@@ -375,6 +380,13 @@ func buy(item: Upgrades.Item) -> bool:
 			_add_smasher(door).spread = randf_range(0.0, SMASHER_SPREAD)
 		Upgrades.Item.HAULER:
 			_add_hauler(door)
+		Upgrades.Item.BIG:
+			_add_big(door).spread = randf_range(0.0, SMASHER_SPREAD)
+		Upgrades.Item.GOLEM:
+			# Golems are made by the factory, out of trash, and stomp out of its door.
+			door = crew.home_x + Camp.FACTORY_X
+			_add_golem(door).spread = randf_range(0.0, SMASHER_SPREAD)
+			camp.puff_at(Vector2(Camp.FACTORY_X, -120.0), 90.0)
 	sounds.bump(ThingKind.Stuff.METAL, 0.6)
 	effects.impact(Vector2(door, RULES.ground_y - 60.0), Camp.WARM, 60.0)
 	_show_counts()
@@ -387,7 +399,7 @@ func buy_node(id: StringName) -> bool:
 	if not upgrades.buy_node(id, stock):
 		return false
 	_show_base()
-	for gremlin: Gremlin in bonks.gremlins:
+	for gremlin: Gremlin in everyone():
 		gremlin.flash = 0.6
 		gremlin.kick(6.0)
 	sounds.bump(ThingKind.Stuff.METAL, 0.8)
@@ -407,6 +419,12 @@ func save_data() -> Dictionary:
 	var smasher_spots: PackedVector2Array = []
 	for each: Smasher in smashers:
 		smasher_spots.append(Vector2(each.position.x, each.spread))
+	var big_spots: PackedVector2Array = []
+	for each: BigGremlin in bigs:
+		big_spots.append(Vector2(each.position.x, each.spread))
+	var golem_spots: PackedVector2Array = []
+	for each: Golem in golems:
+		golem_spots.append(Vector2(each.position.x, each.spread))
 	var hauler_spots: PackedFloat32Array = []
 	var loads: Array = []
 	for each: Hauler in haulers:
@@ -418,6 +436,8 @@ func save_data() -> Dictionary:
 		"stock": stock.to_save(),
 		"upgrades": upgrades.to_save(),
 		"smashers": smasher_spots,
+		"bigs": big_spots,
+		"golems": golem_spots,
 		"haulers": hauler_spots,
 		"loads": loads,
 		"view": {"centre": camera.position, "zoom": camera.zoom.x},
@@ -502,7 +522,7 @@ func _add_statue(kind: StringName) -> bool:
 	var title: String = FINDS.info(kind).title
 	_show_note(HOME_NOTE % [title, upgrades.statues.hint(kind)], ERA_NOTE_AT, ERA_NOTE_SECONDS)
 	sounds.cheer(Sounds.FOUND)
-	for gremlin: Gremlin in bonks.gremlins:
+	for gremlin: Gremlin in everyone():
 		gremlin.flash = 0.6
 	_show_counts()
 	return true
@@ -513,6 +533,21 @@ func _on_hit(at: Vector2, by: Smasher) -> void:
 	effects.impact(at, by.tint, 70.0, minf(1.0, 3.0 / sqrt(smashers.size())))
 	_shake = minf(MAX_SHAKE, _shake + 3.5 / sqrt(smashers.size()))
 	_heat = minf(1.0, _heat + 0.4)
+
+
+## A big gremlin's hit: a deep thud, a big flash and a big shake.
+func _on_big_hit(at: Vector2) -> void:
+	effects.impact(at, BigGremlin.PURPLE, 190.0, minf(1.0, 2.0 / sqrt(bigs.size())))
+	_shake = minf(MAX_SHAKE, _shake + BIG_SHAKE / sqrt(bigs.size()))
+	_heat = minf(1.0, _heat + 0.6)
+	sounds.thud(1.0)
+
+
+## A golem's stomp: the ground shakes, a green ring as wide as what came loose.
+func _on_stomped(at: Vector2, radius: float) -> void:
+	effects.impact(at, Golem.GREEN, radius, minf(1.0, 2.0 / sqrt(golems.size())))
+	_shake = minf(MAX_SHAKE, _shake + BIG_SHAKE / sqrt(golems.size()))
+	sounds.thud(0.7)
 
 
 ## A mega hit: a big flash and a big shake.
@@ -547,7 +582,7 @@ func _show_note(text: String, at: Vector2, seconds: float) -> void:
 
 
 ## The first smasher and hauler and everyone hired since, where they were when the game was saved
-## (hires without a saved spot come out of the tent).
+## (hires without a saved spot come out of the tent, golems out of the factory).
 func _add_crew(saved: Dictionary) -> void:
 	var door: float = crew.home_x + Camp.DOOR_X
 	var smasher_spots: PackedVector2Array = saved.get("smashers", PackedVector2Array())
@@ -562,6 +597,18 @@ func _add_crew(saved: Dictionary) -> void:
 	for i: int in 1 + upgrades.level(Upgrades.Item.HAULER):
 		var x: float = HAULER_AT if i == 0 else door
 		_add_hauler(hauler_spots[i] if i < hauler_spots.size() else x)
+	var big_spots: PackedVector2Array = saved.get("bigs", PackedVector2Array())
+	for i: int in upgrades.level(Upgrades.Item.BIG):
+		var spot: Vector2 = Vector2(door, randf_range(0.0, SMASHER_SPREAD))
+		if i < big_spots.size():
+			spot = big_spots[i]
+		_add_big(spot.x).spread = spot.y
+	var golem_spots: PackedVector2Array = saved.get("golems", PackedVector2Array())
+	for i: int in upgrades.level(Upgrades.Item.GOLEM):
+		var spot: Vector2 = Vector2(crew.home_x + Camp.FACTORY_X, randf_range(0.0, SMASHER_SPREAD))
+		if i < golem_spots.size():
+			spot = golem_spots[i]
+		_add_golem(spot.x).spread = spot.y
 	smasher = smashers[0]
 	hauler = haulers[0]
 
@@ -614,6 +661,31 @@ func _add_hauler(x: float) -> Hauler:
 	return gremlin
 
 
+func _add_big(x: float) -> BigGremlin:
+	var gremlin: BigGremlin = BigGremlin.new(mountain, crew, upgrades)
+	gremlin.knocked.connect(_on_loose)
+	gremlin.hit.connect(_on_big_hit)
+	bigs.append(gremlin)
+	_place(gremlin, x)
+	return gremlin
+
+
+func _add_golem(x: float) -> Golem:
+	var gremlin: Golem = Golem.new(mountain, crew, upgrades)
+	gremlin.knocked.connect(_on_loose)
+	gremlin.stomped.connect(_on_stomped)
+	golems.append(gremlin)
+	_place(gremlin, x)
+	return gremlin
+
+
+## Every hired gremlin: the ones things can bonk and the golems.
+func everyone() -> Array[Gremlin]:
+	var all: Array[Gremlin] = bonks.gremlins.duplicate()
+	all.append_array(golems)
+	return all
+
+
 func _place(gremlin: Gremlin, x: float) -> void:
 	gremlin.floor_y = RULES.ground_y + GREMLIN_DEPTH
 	gremlin.position = Vector2(x, gremlin.floor_y)
@@ -622,9 +694,12 @@ func _place(gremlin: Gremlin, x: float) -> void:
 	if hands != null:
 		world.move_child(gremlin, hands.get_index())
 	gremlin.kick(8.0)
-	bonks.gremlins.append(gremlin)
-	var glow: float = minf(1.0, sqrt(FULL_GLOW_CREW / bonks.gremlins.size()))
-	for each: Gremlin in bonks.gremlins:
+	# Things coming down never bonk a golem.
+	if not gremlin is Golem:
+		bonks.gremlins.append(gremlin)
+	var crowd: Array[Gremlin] = everyone()
+	var glow: float = minf(1.0, sqrt(FULL_GLOW_CREW / crowd.size()))
+	for each: Gremlin in crowd:
 		each.brightness = glow
 
 
@@ -654,7 +729,7 @@ func _show_counts() -> void:
 ## The base shows what the skill tree built: a bigger press, lanterns, the buildings standing or
 ## being put up, and as many builders as the era brings.
 func _show_base() -> void:
-	camp.press_level = upgrades.press_level()
+	camp.press_level = upgrades.tree.built(&"press")
 	camp.lanterns = upgrades.tree.built(&"lanterns")
 	camp.sync(upgrades.tree)
 	while builders.size() < SHOP.builders_in(upgrades.tree.era()):
@@ -682,7 +757,7 @@ func _send_builders() -> void:
 func _on_built(id: StringName) -> void:
 	_show_base()
 	var each: SkillNode = upgrades.tree.node(id)
-	for gremlin: Gremlin in bonks.gremlins + builders:
+	for gremlin: Gremlin in everyone() + builders:
 		gremlin.flash = 0.6
 		gremlin.kick(6.0)
 	if each.effect == &"era":
@@ -705,7 +780,7 @@ func _add_builder() -> Builder:
 	builder.home_x = crew.home_x
 	builder.fire_x = crew.home_x + Camp.FIRE_X
 	builder.woodpile_x = crew.home_x + Camp.WOODPILE_X
-	builder.stroll = Vector2(Camp.WEST_X + 250.0, Camp.WOODPILE_X + 200.0)
+	builder.stroll = Vector2(Camp.STROLL_WEST, Camp.WOODPILE_X + 200.0)
 	builder.floor_y = RULES.ground_y + GREMLIN_DEPTH
 	builder.position = Vector2(crew.home_x + Camp.DOOR_X, builder.floor_y)
 	builder.brightness = BUILDER_BRIGHTNESS

@@ -15,6 +15,17 @@ const TITLES: Dictionary[Page, String] = {
 	Page.CREW: "Crew", Page.TREE: "Skill tree", Page.VEHICLES: "Vehicles"
 }
 const KEY_NAMES: Dictionary[Page, String] = {Page.CREW: "C", Page.TREE: "T", Page.VEHICLES: "V"}
+## The crew cards and what each one hires.
+const CREW_ITEMS: Dictionary[StringName, Upgrades.Item] = {
+	&"smasher": Upgrades.Item.SMASHER,
+	&"hauler": Upgrades.Item.HAULER,
+	&"big_gremlin": Upgrades.Item.BIG,
+	&"golem": Upgrades.Item.GOLEM,
+}
+## Where more room comes from in each era.
+const ROOM_NODES: Array[String] = [
+	"More tents", "More tents or Bunk huts", "Bunk huts or Gremlin flats"
+]
 const WINDOW: Rect2 = Rect2(160, 165, 1600, 810)
 const BAR_LIFT: float = 24.0
 const TREE_HELP: String = (
@@ -105,7 +116,7 @@ func _buyable(which: Page) -> int:
 	var count: int = 0
 	match which:
 		Page.CREW:
-			for item: Upgrades.Item in [Upgrades.Item.SMASHER, Upgrades.Item.HAULER]:
+			for item: Upgrades.Item in CREW_ITEMS.values():
 				count += int(gear.can_buy(item, stock.diamonds))
 		Page.VEHICLES:
 			count += int(gear.can_buy(Upgrades.Item.CART, stock.diamonds))
@@ -191,14 +202,18 @@ func _build_crew() -> Control:
 			"Big gremlin",
 			"Three times the size: one hit knocks loose a whole chunk."
 		],
-		[&"golem", "Junk golem", "Built of trash: each stomp shakes loose a circle of things."],
+		[
+			&"golem",
+			"Junk golem",
+			"Made by the factory out of trash: each stomp shakes loose a circle. Never bonked."
+		],
 	]
 	for kind: Array in kinds:
 		var card: Card = Card.new(kind[0], kind[1], kind[2])
 		row.add_child(card)
 		crew_cards[kind[0]] = card
-	crew_cards[&"smasher"].chosen.connect(item_chosen.emit.bind(Upgrades.Item.SMASHER))
-	crew_cards[&"hauler"].chosen.connect(item_chosen.emit.bind(Upgrades.Item.HAULER))
+	for kind: StringName in CREW_ITEMS:
+		crew_cards[kind].chosen.connect(item_chosen.emit.bind(CREW_ITEMS[kind]))
 	return _add_page(root)
 
 
@@ -240,22 +255,23 @@ func _refresh_crew() -> void:
 	if coming > 0:
 		crew_label.text += "   ·   The builders are making room for %d more." % coming
 	elif gear.gremlins() >= gear.room():
-		var where: String = "More tents or Bunk huts" if gear.tree.era() >= 2 else "More tents"
+		var where: String = ROOM_NODES[clampi(gear.tree.era(), 1, ROOM_NODES.size()) - 1]
 		crew_label.text += "   ·   The base is full: buy %s in the skill tree." % where
-	for kind: StringName in [&"smasher", &"hauler"]:
-		var item: Upgrades.Item = (
-			Upgrades.Item.SMASHER if kind == &"smasher" else Upgrades.Item.HAULER
-		)
+	for kind: StringName in CREW_ITEMS:
+		var item: Upgrades.Item = CREW_ITEMS[kind]
+		if not gear.is_open(item):
+			crew_cards[kind].show_locked(gear.era_of(item))
+			continue
 		var price: int = gear.price(item)
+		# The game starts with one smasher and one hauler.
+		var first: int = 1 if kind == &"smasher" or kind == &"hauler" else 0
 		crew_cards[kind].show_offer(
-			"You have %d" % (1 + gear.level(item)),
+			"You have %d" % (first + gear.level(item)),
 			price,
 			gear.can_buy(item, stock.diamonds),
 			_wait(price),
 			"The base is full"
 		)
-	crew_cards[&"big_gremlin"].show_locked(gear.rules.big_gremlin_era)
-	crew_cards[&"golem"].show_locked(gear.rules.golem_era)
 
 
 func _refresh_vehicles() -> void:
