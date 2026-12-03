@@ -1,0 +1,125 @@
+[gd_resource type="Resource" script_class="FindRules" load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://src/finds/find_rules.gd" id="1"]
+[ext_resource type="Script" path="res://src/finds/find_info.gd" id="2"]
+
+[sub_resource type="Resource" id="shoe"]
+script = ExtResource("2")
+id = &"shoe"
+title = "A single shoe"
+effect = &"walk"
+values = Array[float]([1.15, 1.4])
+hints = Array[String](["Haulers walk 15% faster.", "Both shoes! Haulers walk 40% faster."])
+
+[sub_resource type="Resource" id="odd_sock"]
+script = ExtResource("2")
+id = &"odd_sock"
+title = "An odd sock"
+effect = &"helmet"
+values = Array[float]([0.85, 0.65])
+hints = Array[String](["Falling things bonk the crew 15% less often.", "Both socks! Falling things bonk the crew 35% less often."])
+
+[sub_resource type="Resource" id="duck"]
+script = ExtResource("2")
+id = &"duck"
+title = "A rubber duck"
+effect = &"press"
+values = Array[float]([1.2])
+hints = Array[String](["The press makes 20% more diamonds."])
+
+[sub_resource type="Resource" id="remote"]
+script = ExtResource("2")
+id = &"remote"
+title = "A TV remote"
+effect = &"tool"
+values = Array[float]([0.88])
+hints = Array[String](["Every swing of the smashers takes 12% less time."])
+
+[sub_resource type="Resource" id="gnome"]
+script = ExtResource("2")
+id = &"gnome"
+title = "A garden gnome"
+effect = &"hit_things"
+values = Array[float]([1.0])
+hints = Array[String](["Every hit knocks loose 1 more thing."])
+
+[sub_resource type="Resource" id="umbrella"]
+script = ExtResource("2")
+id = &"umbrella"
+title = "An umbrella"
+effect = &"daze"
+values = Array[float]([0.8])
+hints = Array[String](["Bonked gremlins get up 20% sooner."])
+
+[sub_resource type="Resource" id="glove"]
+script = ExtResource("2")
+id = &"glove"
+title = "A lost glove"
+effect = &"pull"
+values = Array[float]([0.85, 0.65])
+hints = Array[String](["Your hands pull things loose 15% quicker.", "Both gloves! Your hands pull things loose 35% quicker."])
+
+[sub_resource type="Resource" id="earring"]
+script = ExtResource("2")
+id = &"earring"
+title = "An earring"
+effect = &"press"
+values = Array[float]([1.1, 1.3])
+hints = Array[String](["The press makes 10% more diamonds.", "Both earrings! The press makes 30% more diamonds."])
+
+[sub_resource type="Resource" id="toothbrush"]
+script = ExtResource("2")
+id = &"toothbrush"
+title = "A toothbrush"
+effect = &"carry"
+values = Array[float]([1.0])
+hints = Array[String](["Haulers carry 1 more thing."])
+
+[sub_resource type="Resource" id="trophy"]
+script = ExtResource("2")
+id = &"trophy"
+title = "A tin trophy"
+effect = &"mega"
+values = Array[float]([0.06])
+hints = Array[String](["6% of all hits are mega hits."])
+
+[sub_resource type="Resource" id="glasses"]
+script = ExtResource("2")
+id = &"glasses"
+title = "Reading glasses"
+effect = &"helmet"
+values = Array[float]([0.88])
+hints = Array[String](["The crew sees things coming: 12% fewer bonks."])
+
+[sub_resource type="Resource" id="mug"]
+script = ExtResource("2")
+id = &"mug"
+title = "A chipped mug"
+effect = &"press"
+values = Array[float]([1.15])
+hints = Array[String](["The press makes 15% more diamonds."])
+
+[sub_resource type="Resource" id="skate"]
+script = ExtResource("2")
+id = &"skate"
+title = "A roller skate"
+effect = &"walk"
+values = Array[float]([1.12, 1.3])
+hints = Array[String](["Haulers walk 12% faster.", "Both skates! Haulers walk 30% faster."])
+
+[sub_resource type="Resource" id="die"]
+script = ExtResource("2")
+id = &"die"
+title = "A die"
+effect = &"mega"
+values = Array[float]([0.04, 0.1])
+hints = Array[String](["4% of all hits are mega hits.", "Both dice! 10% of all hits are mega hits."])
+
+[resource]
+script = ExtResource("1")
+kinds = Array[ExtResource("2")]([SubResource("shoe"), SubResource("odd_sock"), SubResource("duck"), SubResource("remote"), SubResource("gnome"), SubResource("umbrella"), SubResource("glove"), SubResource("earring"), SubResource("toothbrush"), SubResource("trophy"), SubResource("glasses"), SubResource("mug"), SubResource("skate"), SubResource("die")])
+order = Array[StringName]([&"shoe", &"duck", &"odd_sock", &"remote", &"gnome", &"shoe", &"umbrella", &"glove", &"earring", &"toothbrush", &"odd_sock", &"trophy", &"glasses", &"glove", &"mug", &"skate", &"earring", &"die", &"skate", &"die"])
+first_seconds = 240.0
+every_seconds = 210.0
+columns_from = 4
+columns_to = 11

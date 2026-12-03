@@ -10,6 +10,7 @@ const CREW: CrewRules = preload("res://data/crew_rules.tres")
 const SHOP: ShopRules = preload("res://data/shop_rules.tres")
 const TREE: TreeRules = preload("res://data/skill_tree.tres")
 const CAMP: CampRules = preload("res://data/camp_rules.tres")
+const FINDS: FindRules = preload("res://data/finds.tres")
 ## Where the first two gremlins start, and how far below the ground line they walk.
 const SMASHER_AT: float = 300.0
 const HAULER_AT: float = 220.0
@@ -36,6 +37,9 @@ const BURIED_NOTE: String = "Buried! Dig to it first."
 const ERA_NOTE: String = "The %s is built! Era %d: every branch of the skill tree grows."
 const ERA_NOTE_AT: Vector2 = Vector2(420, 200)
 const ERA_NOTE_SECONDS: float = 6.0
+## Shown when a find turns up, and when one comes home.
+const FIND_NOTE: String = "Something sparkles in the mountain! Click it to send it home."
+const HOME_NOTE: String = "%s is home: a new statue! %s"
 ## Builders stay at the base, away from the crowd, so they glow a little less than a lone gremlin.
 const BUILDER_BRIGHTNESS: float = 0.8
 ## Moving the view with the keys, in screen pixels per second.
@@ -71,12 +75,15 @@ var haulers: Array[Hauler] = []
 ## The pink builders of the base; they are not hired and need no room.
 var builders: Array[Builder] = []
 var stock: Stock = Stock.new()
-var upgrades: Upgrades = Upgrades.new(SHOP, TREE)
+var upgrades: Upgrades = Upgrades.new(SHOP, TREE, FINDS)
 ## Diamonds that came in lately, for "in 40 s" next to prices.
 var income: Income = Income.new()
 var menus: Menus
 var effects: Effects
 var camp: Camp
+## The statues of the finds that came home, and the finds out in the world.
+var shrine: Shrine
+var finds: Finds
 var debris: Debris
 var bonks: Bonks
 ## Everything that shakes on a hit (all but the interface).
@@ -90,6 +97,7 @@ var crew: CrewRules = CREW
 var title_label: Label
 var percent_label: Label
 var diamonds_label: Label
+var statues_label: Label
 var note_label: Label
 var fps_label: Label
 var settings: SettingsCorner
@@ -141,11 +149,23 @@ func _ready() -> void:
 	camp.position = Vector2(crew.home_x, RULES.ground_y)
 	camp.road = RULES.face_x - crew.home_x
 	world.add_child(camp)
+	shrine = Shrine.new(upgrades.statues)
+	shrine.position = Vector2(crew.home_x + Camp.SHRINE_X, RULES.ground_y)
+	world.add_child(shrine)
+	for kind: StringName in upgrades.statues.order:
+		shrine.raise(kind, upgrades.statues.level(kind), true)
 	upgrades.tree.finished.connect(_on_built)
-	for behind: CanvasItem in [backdrop, mountain, _face_light, camp]:
+	for behind: CanvasItem in [backdrop, mountain, _face_light, camp, shrine]:
 		behind.z_index = BEHIND_LIGHTS_Z
 	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
 	world.add_child(debris)
+	finds = Finds.new(FINDS, mountain, debris, upgrades)
+	finds.home_of = shrine.world_spot
+	finds.load_save(saved.get("finds", {}))
+	finds.appeared.connect(_on_find_appeared)
+	finds.sent_home.connect(_on_find_sent_home)
+	finds.landed.connect(_on_find_landed)
+	world.add_child(finds)
 	bonks = Bonks.new(mountain, debris, crew, upgrades)
 	bonks.bonked.connect(_on_bonked)
 	add_child(bonks)
@@ -172,6 +192,10 @@ func _ready() -> void:
 	diamonds_label.custom_minimum_size = Vector2(630, 0)
 	diamonds_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	diamonds_label.add_theme_color_override("font_color", Camp.DIAMOND)
+	statues_label = _label("", Vector2(1270, 140), 24)
+	statues_label.custom_minimum_size = Vector2(630, 0)
+	statues_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	statues_label.add_theme_color_override("font_color", Finds.GLOW)
 	_label(HELP, Vector2(30, 76), 19)
 	note_label = _label("", Vector2.ZERO, 30)
 	note_label.visible = false
@@ -271,6 +295,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_mouse_button(click: InputEventMouseButton) -> void:
 	match click.button_index:
 		MOUSE_BUTTON_LEFT:
+			# A click on a find sends it home instead of grabbing what lies there.
+			if click.pressed and finds.click(to_world(click.position)):
+				return
 			if click.pressed:
 				hands.press(to_world(click.position))
 			else:
@@ -394,6 +421,7 @@ func save_data() -> Dictionary:
 		"haulers": hauler_spots,
 		"loads": loads,
 		"view": {"centre": camera.position, "zoom": camera.zoom.x},
+		"finds": finds.to_save(),
 	}
 
 
@@ -418,16 +446,66 @@ func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 func _on_loose(kind: ThingKind, flyer: MeshInstance2D) -> void:
 	sounds.bump(kind.stuff, 1.0)
 	debris.throw(flyer)
+	finds.track(flyer)
 
 
-## Only what arrives at the base counts: the press turns it into diamonds.
+## Only what arrives at the base counts: the press turns it into diamonds. A find in the load is
+## no junk: it becomes a statue.
 func _on_delivered(kinds: Array[StringName]) -> void:
-	var worth: int = roundi(CAMP.worth_of_load(kinds) * upgrades.press_factor())
+	var junk: Array[StringName] = []
+	for kind: StringName in kinds:
+		if FindBook.kind(kind) == null:
+			junk.append(kind)
+	for kind: StringName in finds.arrived(kinds):
+		if _add_statue(kind):
+			_on_find_landed(kind)
+	var worth: int = roundi(CAMP.worth_of_load(junk) * upgrades.press_factor())
 	stock.deliver(kinds.size(), worth)
 	income.add(worth)
 	camp.press(worth)
 	sounds.bump(ThingKind.Stuff.METAL, 0.5)
 	_show_counts()
+
+
+## A find sparkles in the mountain: a chime, and a word on where to look.
+func _on_find_appeared(_at: Vector2) -> void:
+	sounds.cheer(Sounds.FOUND)
+	_show_note(FIND_NOTE, ERA_NOTE_AT, ERA_NOTE_SECONDS)
+
+
+## The player clicked a find: confetti, and its statue helps from now on. It counts as removed
+## (it never reaches the press); its statue shows once it has flown home.
+func _on_find_sent_home(kind: StringName, at: Vector2) -> void:
+	var confetti: Sparkle = Sparkle.confetti(at)
+	world.add_child(confetti)
+	stock.deliver(1, 0)
+	_add_statue(kind)
+
+
+## A find reached the shrine garden: its statue stands (or grows), and the builders with nothing
+## to do come over to worship it.
+func _on_find_landed(kind: StringName) -> void:
+	shrine.raise(kind, upgrades.statues.level(kind))
+	var spot: Vector2 = shrine.world_spot(kind)
+	effects.impact(spot, Finds.GLOW, 140.0)
+	sounds.bump(ThingKind.Stuff.METAL, 1.0)
+	for builder: Builder in builders:
+		builder.shrine = shrine.statue_xs()
+		if not builder.is_building():
+			builder.worship(spot.x)
+
+
+## One more find is home: the statue's bonus counts from now on. False when nothing changed.
+func _add_statue(kind: StringName) -> bool:
+	if upgrades.statues.add(kind) == 0:
+		return false
+	var title: String = FINDS.info(kind).title
+	_show_note(HOME_NOTE % [title, upgrades.statues.hint(kind)], ERA_NOTE_AT, ERA_NOTE_SECONDS)
+	sounds.cheer(Sounds.FOUND)
+	for gremlin: Gremlin in bonks.gremlins:
+		gremlin.flash = 0.6
+	_show_counts()
+	return true
 
 
 ## A big crew hits all the time, so each hit shakes the screen less.
@@ -500,12 +578,16 @@ func _load_loose(saved: Dictionary) -> void:
 			node.position = spots[i]
 			node.rotation = turns[i]
 			debris.lay(node)
+			finds.track(node)
 	var loads: Array = saved.get("loads", [])
 	for i: int in mini(loads.size(), haulers.size()):
 		var load_ids: PackedInt32Array = loads[i]
 		for id: int in load_ids:
 			if _is_thing(id):
-				haulers[i].carry_again(mountain.drawing_of(id))
+				var node: MeshInstance2D = mountain.drawing_of(id)
+				haulers[i].carry_again(node)
+				finds.track(node)
+	finds.forget_lost()
 
 
 func _is_thing(id: int) -> bool:
@@ -552,6 +634,7 @@ func _follow_view() -> void:
 	mountain.set_view(view_rect(), zoom >= DETAIL_ZOOM)
 	effects.view = view_rect()
 	hands.zoom = zoom
+	finds.zoom = zoom
 	Gremlin.look = (
 		Gremlin.Look.NEAR
 		if zoom >= FACE_ZOOM
@@ -563,6 +646,8 @@ func _show_counts() -> void:
 	var share: String = Percent.text(stock.arrived, RULES.total_things)
 	percent_label.text = "Mountain removed: " + share
 	diamonds_label.text = "Diamonds: " + Short.number(stock.diamonds)
+	var home: int = upgrades.statues.count()
+	statues_label.text = "" if home == 0 else "Statues: %d / %d" % [home, FINDS.order.size()]
 	menus.refresh()
 
 
@@ -625,6 +710,8 @@ func _add_builder() -> Builder:
 	builder.position = Vector2(crew.home_x + Camp.DOOR_X, builder.floor_y)
 	builder.brightness = BUILDER_BRIGHTNESS
 	builder.hammered.connect(_on_hammered)
+	builder.shrine = shrine.statue_xs()
+	builder.offered.connect(shrine.offer)
 	world.add_child(builder)
 	world.move_child(builder, hands.get_index())
 	builder.kick(8.0)

@@ -145,3 +145,33 @@ func test_a_saved_grid_of_another_size_is_refused() -> void:
 	assert_false(other.load_save(saved))
 	assert_false(other.load_save({}))
 	assert_eq_deep(other.to_save(), before)
+
+
+func test_a_buried_thing_only_comes_out_when_asked_to_even_if_buried() -> void:
+	var buried: Vector2i = _face(3) + Vector2i(6, 0)
+	var above: int = _grid.id_at(buried + Vector2i(0, 1))
+	assert_false(_grid.remove(buried))
+	assert_true(_grid.remove(buried, true))
+	assert_eq(_grid.id_at(buried), above, "what lay on it dropped")
+
+
+func test_a_thing_is_found_again_after_it_moved() -> void:
+	var id: int = _grid.id_at(Vector2i(2, 8))
+	assert_eq(_grid.locate(id, 2), Vector2i(2, 8))
+	_grid.remove(Vector2i(0, 0))
+	while not _grid.is_settled():
+		_grid.settle_step()
+	var now: Vector2i = _grid.locate(id, 0)
+	assert_eq(_grid.id_at(now), id)
+	_grid.remove(now)
+	assert_eq(_grid.locate(id, now.x), Vector2i(-1, -1), "gone from the mountain")
+
+
+func test_finds_are_saved_with_the_grid() -> void:
+	_grid.finds[_grid.id_at(Vector2i(2, 8))] = &"shoe"
+	_grid.finds[150] = &"duck"
+	var again: MountainGrid = _mountain(100)
+	assert_true(again.load_save(_grid.to_save()))
+	assert_eq_deep(again.finds, _grid.finds)
+	assert_true(again.load_save(_mountain(100).to_save()))
+	assert_true(again.finds.is_empty(), "a save without finds has none")

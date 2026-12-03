@@ -18,6 +18,8 @@
   Tests set their own path; `test_11_saving` compares `save_data()` before closing and after starting.
 - "Start over" (`SettingsCorner`, bottom right) asks first; yes erases the file, clears `save_path` (so the
   old game is never saved again) and reloads the scene.
-- **Adding something that must be saved** (tree, base, vehicles, statues): give it `to_save()` /
+- Statues: `Upgrades.to_save()["statues"]`; the finds out in the world: the grid (`find_ids`) and
+  `save_data()["finds"]` (how many turned up, seconds to the next) ([finds.md](finds.md)).
+- **Adding something that must be saved** (tree, base, vehicles): give it `to_save()` /
   `load_save()`, add it to `Main.save_data()` and the loading in `Main._ready`, tolerate a missing key
   (old saves), and extend `test_11_saving`. Raise `SaveFile.VERSION` only when old saves cannot be read.

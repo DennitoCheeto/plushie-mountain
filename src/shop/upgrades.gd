@@ -16,13 +16,17 @@ const OLD_ITEMS: Dictionary[String, StringName] = {
 
 var rules: ShopRules
 var tree: SkillTree
+## The finds that came home: their statues help the whole crew, on top of the tree.
+var statues: Statues
 
 var _levels: Array[int] = []
 
 
-func _init(new_rules: ShopRules, tree_rules: TreeRules) -> void:
+func _init(new_rules: ShopRules, tree_rules: TreeRules, find_rules: FindRules = null) -> void:
 	rules = new_rules
 	tree = SkillTree.new(tree_rules)
+	statues = Statues.new(find_rules)
+	statues.added.connect(func(_kind: StringName) -> void: changed.emit())
 	tree.bought.connect(func(_id: StringName) -> void: changed.emit())
 	tree.finished.connect(func(_id: StringName) -> void: changed.emit())
 	_levels.resize(Item.size())
@@ -98,12 +102,12 @@ static func is_hire(item: Item) -> bool:
 
 ## The chance to be bonked is multiplied by this.
 func bonk_factor() -> float:
-	return tree.factor(&"helmet")
+	return _factor(&"helmet")
 
 
 ## Seeing stars lasts this many times as long.
 func daze_factor() -> float:
-	return tree.factor(&"daze")
+	return _factor(&"daze")
 
 
 ## How big the helmets are (0: none).
@@ -118,16 +122,16 @@ func tool_level() -> int:
 
 ## A smasher's swing takes this many times as long.
 func tool_time_factor() -> float:
-	return tree.factor(&"tool")
+	return _factor(&"tool")
 
 
 func things_per_hit(bare: int) -> int:
-	return bare + roundi(tree.bonus(&"hit_things"))
+	return bare + roundi(_bonus(&"hit_things"))
 
 
 ## The chance that a hit is a mega hit.
 func mega_chance() -> float:
-	return tree.bonus(&"mega")
+	return _bonus(&"mega")
 
 
 func mega_hit_times() -> int:
@@ -140,17 +144,17 @@ func cart_level() -> int:
 
 func carry(bare: int) -> int:
 	var cart: int = 0 if cart_level() == 0 else rules.cart_extra_carry[cart_level() - 1]
-	return bare + roundi(tree.bonus(&"carry")) + cart
+	return bare + roundi(_bonus(&"carry")) + cart
 
 
 ## Haulers walk this many times as fast.
 func walk_factor() -> float:
-	return tree.factor(&"walk")
+	return _factor(&"walk")
 
 
 ## The press makes this many times as many diamonds of each thing.
 func press_factor() -> float:
-	return tree.factor(&"press")
+	return _factor(&"press")
 
 
 ## How big the press is drawn (0: the first one).
@@ -160,7 +164,7 @@ func press_level() -> int:
 
 ## Pulling a thing loose by hand takes this many times as long.
 func pull_factor() -> float:
-	return tree.factor(&"pull")
+	return _factor(&"pull")
 
 
 func has_shockwave() -> bool:
@@ -177,6 +181,21 @@ func fist_most() -> int:
 	return tree.rules.shockwave_most if has_shockwave() else rules.fist_most
 
 
+## The next find turns up this many times as soon.
+func find_factor() -> float:
+	return tree.factor(&"find_time")
+
+
+## The tree's factor of this effect times the statues'.
+func _factor(effect: StringName) -> float:
+	return tree.factor(effect) * statues.factor(effect)
+
+
+## The tree's bonus of this effect plus the statues'.
+func _bonus(effect: StringName) -> float:
+	return tree.bonus(effect) + statues.bonus(effect)
+
+
 func _hire_price(first: int, hired: int) -> int:
 	return maxi(1, roundi(first * pow(rules.hire_growth, hired) * tree.factor(&"hire_price")))
 
@@ -184,7 +203,9 @@ func _hire_price(first: int, hired: int) -> int:
 ## The level of every item, by its name, and the tree by node id, so that adding items or nodes
 ## later keeps old saves working.
 func to_save() -> Dictionary:
-	var saved: Dictionary = {"tree": tree.to_save(), "building": tree.jobs_to_save()}
+	var saved: Dictionary = {
+		"tree": tree.to_save(), "building": tree.jobs_to_save(), "statues": statues.to_save()
+	}
 	for name: String in Item.keys():
 		saved[name] = level(Item[name])
 	return saved
@@ -195,6 +216,7 @@ func to_save() -> Dictionary:
 ## and fist as the nodes that replaced them.
 func load_save(data: Dictionary) -> void:
 	_levels.fill(0)
+	statues.load_save(data.get("statues", {}))
 	for name: String in Item.keys():
 		var item: Item = Item[name]
 		var wanted: int = maxi(int(data.get(name, 0)), 0)

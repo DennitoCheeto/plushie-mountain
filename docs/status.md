@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-03 (#49)_
+_Last updated: 2026-12-03 (#50)_
 
 ## Where we are
 
@@ -18,13 +18,9 @@ _Last updated: 2026-12-03 (#49)_
 - **#44 speed check built:** 200 gremlins: 104 fps close up, 71 at zoom 0.3, 154 far out
   ([how](notes/speed.md)). **#45:** home about three screens left of the mountain (~28 s walk), wheel zoom,
   right drag or A/D moves the view. PO (2026-12-01): "the zooming and so on works".
-- **#46 camp and diamonds built:** the house is gone; the base is a striped tent (hires come out of it), a
-  campfire and a hand-cranked junk press. Haulers tip their load into the press, it shakes and puffs, and
-  diamonds pop out. Diamonds are the only money; each kind of thing has its own worth (a book 3, a button
-  1, in `data/camp_rules.tres`). Big numbers are short (1.2K, 34M). The shop panel stays until #48.
-- **#47 saving built:** autosave every 30 s, on closing the window and on Esc; the next start continues
-  exactly where it was (mountain, loose things, diamonds, percentage, purchases, crew and their loads, view).
-  A small "Settings" button bottom right holds "Start over", which asks first. [How](notes/saving.md).
+- **#46:** a camp (striped tent, campfire, hand-cranked junk press) turns hauled things into diamonds, the
+  only money (worth per kind in `data/camp_rules.tres`). **#47:** autosave every 30 s, on closing and on
+  Esc; "Start over" in a small Settings corner ([how](notes/saving.md)).
 - **#48 menus and era 1 tree built:** the left shop is gone. Crew (C), Skill tree (T), Vehicles (V) open
   from buttons along the bottom; the game runs on. The tree has 13 era-1 nodes in five branches (about 30
   levels): more tents (crew room), bigger press, big mallets, harder hits, mega hit, quick feet, bigger
@@ -38,22 +34,30 @@ _Last updated: 2026-12-03 (#49)_
   bunk huts, sorting table, quick builders, pickaxes, chunk hits, lanterns, pile pickers, lamp helmets,
   posters, giant fist, aftershock) and carts. Idle builders sit by the fire, wave, carry planks. Balance:
   workshop at ~18 min, era 2 bought out ~12 min later ([how](notes/base.md)).
+- **#50 finds built:** about every 3.5 minutes (first after 4) an ordinary thing on the slope turns into
+  a glowing, twinkling find (shoe, odd sock, rubber duck, TV remote, gnome, ...: 20 finds, 14 kinds, 6 pairs)
+  with a chime and a note. Click it (even buried, even zoomed out) and it flies home; unclicked, a hauler
+  brings it home once it is dug out. Either way it becomes a statue in a shrine garden along the road
+  (past the bunk huts) with a lasting bonus (+10% to +40%: faster walking, more diamonds, fewer bonks, ...);
+  the second of a pair makes a bigger statue of both. Idle pink builders walk over, lay flowers, bow and
+  dance. "Statues: 3 / 20" under the diamonds. New You node "Sharp eyes" (era 2): finds come sooner
+  ([how](notes/finds.md)).
 
 ## Next step
 
-1. #50 (Big 7): finds and their statues. Then #51 (big gremlin, factory, golem) and #52
-   in spec 04's build order, without playtests in between.
+1. #51 (Big 8): big gremlin, factory, golem. Then #52, in spec 04's build order, without playtests in
+   between.
 2. **PO playtest at the milestone**, when all of spec 04 is built (its §18 questions). Things to ask then:
    does the camp look better than the old house, is income on the long road OK, which tree node felt best,
-   are the builders fun to watch?
+   are the builders fun to watch? Are the finds fun to collect, and is the worship nice to watch?
 3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
 (B) bomb gremlins, (C) magnet balloon, (D) conveyor belt home, (E) wrecking ball made of a gremlin, (F) moon
 pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 
-- Unused so far: `TreasureBook` (its lines still speak of plushies), `Sparkle`, `Sounds.FOUND` / `DONE`;
-  spec 04's finds can reuse them. New things that must survive closing: see [saving.md](notes/saving.md).
+- Unused: `TreasureBook` (plushie lines, could go). Only builders worship: haulers and smashers never idle.
+  New things that must survive closing: see [saving.md](notes/saving.md).
 
 ## Open points
 

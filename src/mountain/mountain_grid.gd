@@ -9,6 +9,9 @@ const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vect
 
 var rules: MountainRules
 var removed_count: int = 0
+## Things that are finds (`FindBook`), by id: the kind of find each one is. They stay in here while
+## they lie around or are carried, so that their drawing stays a find, until they are home.
+var finds: Dictionary[int, StringName] = {}
 
 ## Ids from the ground up, one list per column, starting at column -rules.apron.
 var _stacks: Array[PackedInt32Array] = []
@@ -85,9 +88,10 @@ func is_reachable(at: Vector2i) -> bool:
 	return false
 
 
-## Removes the thing for good; the things above drop by one. False when there is none or it is buried.
-func remove(at: Vector2i) -> bool:
-	if not is_reachable(at):
+## Removes the thing for good; the things above drop by one. False when there is none or it is
+## buried (unless `even_buried`: a clicked find comes out from anywhere).
+func remove(at: Vector2i, even_buried: bool = false) -> bool:
+	if not (is_solid(at) if even_buried else is_reachable(at)):
 		return false
 	_stacks[at.x + rules.apron].remove_at(at.y)
 	removed_count += 1
@@ -136,11 +140,18 @@ func to_save() -> Dictionary:
 	var unsettled: PackedInt32Array = []
 	for column: int in _unsettled:
 		unsettled.append(column)
+	var find_ids: PackedInt32Array = []
+	var find_kinds: PackedStringArray = []
+	for id: int in finds:
+		find_ids.append(id)
+		find_kinds.append(finds[id])
 	return {
 		"heights": heights,
 		"ids": ids,
 		"removed": removed_count,
 		"unsettled": unsettled,
+		"find_ids": find_ids,
+		"find_kinds": find_kinds,
 	}
 
 
@@ -167,7 +178,28 @@ func load_save(data: Dictionary) -> bool:
 	for column: int in data.get("unsettled", PackedInt32Array()) as PackedInt32Array:
 		if column >= -rules.apron and column < rules.columns:
 			_unsettled[column] = true
+	finds.clear()
+	var find_ids: PackedInt32Array = data.get("find_ids", PackedInt32Array())
+	var find_kinds: PackedStringArray = data.get("find_kinds", PackedStringArray())
+	for i: int in mini(find_ids.size(), find_kinds.size()):
+		if find_ids[i] >= 0 and find_ids[i] < rules.columns * rules.rows:
+			finds[find_ids[i]] = StringName(find_kinds[i])
 	return true
+
+
+## The cell the thing with this id lies in, or (-1, -1) when it is not in the mountain. Things only
+## ever move a column at a time, so the search starts at `near` and works outwards.
+func locate(id: int, near: int) -> Vector2i:
+	for step: int in rules.columns + rules.apron:
+		for column: int in [near - step, near + step]:
+			if column < -rules.apron or column >= rules.columns:
+				continue
+			var at: int = _stacks[column + rules.apron].find(id)
+			if at >= 0:
+				return Vector2i(column, at)
+			if step == 0:
+				break
+	return Vector2i(-1, -1)
 
 
 ## A repeatable random number for one cell; `salt` picks independent numbers.

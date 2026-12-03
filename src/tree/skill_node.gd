@@ -17,6 +17,7 @@ const FACTORS: Array[StringName] = [
 	&"pull",
 	&"shockwave",
 	&"build",
+	&"find_time",
 ]
 const BONUSES: Array[StringName] = [
 	&"none", &"room", &"hit_things", &"mega", &"carry", &"fist", &"era"
