@@ -152,6 +152,25 @@ func release(who: int) -> void:
 		(mine as Node).remove_meta(CLAIMED)
 
 
+## Takes this one loose thing away, flying or lying (a clicked find). It is the caller's from now
+## on. False when it is not loose here.
+func pick(node: MeshInstance2D) -> bool:
+	for bit: Bit in _flying:
+		if bit.node == node:
+			_flying.erase(bit)
+			_unshow(node)
+			remove_child(node)
+			return true
+	if not _lying.has(node):
+		return false
+	_lying.erase(node)
+	_leave_spot(node)
+	node.remove_meta(LYING)
+	node.remove_meta(CLAIMED)
+	remove_child(node)
+	return true
+
+
 ## Things coming down from above at least `min_speed` fast that have not had their try at bonking.
 func falling(min_speed: float) -> Array[MeshInstance2D]:
 	var found: Array[MeshInstance2D] = []

@@ -11,8 +11,13 @@ const MAX_TILT: float = 0.9
 ## The night look of `felt.gdshader` (its `night` and `fade`), for the far colours.
 const FAR_NIGHT: Vector3 = Vector3(0.56, 0.46, 0.80)
 const FAR_FADE: float = 0.25
+## A find is drawn this much bigger than junk.
+const FIND_GROWTH: float = 1.3
 
+## The junk first, then the finds (`FindBook`).
 static var _kinds: Array[ThingKind] = []
+static var _junk_count: int = 0
+static var _find_index: Dictionary[StringName, int] = {}
 static var _shapes: Dictionary[Vector3i, ThingMesh] = {}
 static var _patches: FastNoiseLite
 static var _far_colours: Dictionary[Vector2i, Color] = {}
@@ -33,8 +38,9 @@ static func pose(grid: MountainGrid, id: int, at: Vector2i) -> Transform2D:
 ## The drawing of the thing, around its own middle.
 static func shape_of(grid: MountainGrid, id: int) -> ThingMesh:
 	var index: int = _kind_index(grid, id)
-	var tint: int = _tint_of(grid, grid.origin(id))
-	var size: float = grid.rules.thing_size
+	# A find is always drawn in its brightest colours.
+	var tint: int = TINTS.size() - 1 if index >= _junk_count else _tint_of(grid, grid.origin(id))
+	var size: float = grid.rules.thing_size * (FIND_GROWTH if index >= _junk_count else 1.0)
 	# Numbers, not text, as the key: this is asked for thousands of times when the view moves.
 	var key: Vector3i = Vector3i(index, tint, roundi(size * 10.0))
 	if not _shapes.has(key):
@@ -66,7 +72,13 @@ static func far_colour(grid: MountainGrid, id: int) -> Color:
 static func _kind_index(grid: MountainGrid, id: int) -> int:
 	if _kinds.is_empty():
 		_kinds = ThingBook.junk()
-	return grid.noise(grid.origin(id), 2) % _kinds.size()
+		_junk_count = _kinds.size()
+		for kind: ThingKind in FindBook.all():
+			_find_index[kind.id] = _kinds.size()
+			_kinds.append(kind)
+	if grid.finds.has(id):
+		return _find_index[grid.finds[id]]
+	return grid.noise(grid.origin(id), 2) % _junk_count
 
 
 ## Mostly the patch the thing first lay in, with a little chance on top.

@@ -229,6 +229,7 @@ func _seen() -> Dictionary:
 		"pull": _main.hands.pull_seconds(),
 		"ring": _main.upgrades.fist_radius(),
 		"hire": _main.upgrades.price(Upgrades.Item.SMASHER),
+		"finds": _main.finds.seconds_between(),
 	}
 
 

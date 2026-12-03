@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TreeRules" load_steps=29 format=3]
+[gd_resource type="Resource" script_class="TreeRules" load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://src/tree/tree_rules.gd" id="1"]
 [ext_resource type="Script" path="res://src/tree/skill_node.gd" id="2"]
@@ -325,8 +325,21 @@ effect = &"shockwave"
 values = Array[float]([1.4])
 hint = "Every shockwave rolls on: the circle grows by almost half."
 
+[sub_resource type="Resource" id="sharp_eyes"]
+script = ExtResource("2")
+id = &"sharp_eyes"
+title = "Sharp eyes"
+branch = &"you"
+era = 2
+spot = Vector2(-680, -70)
+needs = Array[StringName]([&"quick_hands"])
+prices = Array[int]([800, 2600])
+effect = &"find_time"
+values = Array[float]([0.6, 0.35])
+hint = "You spot finds sooner: the next one sparkles in the mountain much earlier."
+
 [resource]
 script = ExtResource("1")
-nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock")])
+nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("sharp_eyes")])
 mega_hit_times = 4
 shockwave_most = 30

@@ -23,6 +23,8 @@ const DOOR_X: float = TENT_X + 10.0
 const WOODPILE_X: float = 190.0
 ## The left end of the base (the workshop's far wall), seen from the doorstep.
 const WEST_X: float = -1060.0
+## The shrine garden of statues starts here, past the bunk huts, along the road.
+const SHRINE_X: float = 1640.0
 ## Where the buildings of the skill tree stand, by node id: [kind, x of the first, apart, scale].
 ## Seen from the doorstep.
 const SPOTS: Dictionary[StringName, Array] = {

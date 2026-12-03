@@ -2,13 +2,16 @@ class_name Builder
 extends Gremlin
 ## A pink builder gremlin. It comes with the base and is never hired. When something is being
 ## built it runs over with a plank and hammers away at it; otherwise it has a little life at the
-## base: it sits by the fire, waves, carries planks from the woodpile or strolls around.
+## base: it sits by the fire, waves, carries planks from the woodpile or strolls around. Once
+## statues stand in the shrine garden, it often goes there to bow, dance and lay down a flower.
 
 ## The hammer came down on the building, at this point in the world.
 signal hammered(at: Vector2)
+## It laid a flower at the statue near this world x.
+signal offered(at_x: float)
 
 ## What it does when there is nothing to build.
-enum Life { STROLL, SIT, WAVE, CARRY }
+enum Life { STROLL, SIT, WAVE, CARRY, WORSHIP }
 
 const PINK: Color = Color("#ff7fd0")
 const WOOD: Color = Color("#7a5236")
@@ -28,6 +31,8 @@ var home_x: float = 0.0
 var fire_x: float = 0.0
 var woodpile_x: float = 0.0
 var stroll: Vector2 = Vector2(-600.0, 600.0)
+## The world x of every statue in the shrine garden.
+var shrine: Array[float] = []
 var rules: CrewRules
 
 var _life: Life = Life.STROLL
@@ -37,6 +42,7 @@ var _goal_x: float = 0.0
 var _holding: int = 0
 var _drawn_holding: int = 0
 var _blow: float = 0.0
+var _offered: bool = false
 
 
 func _init(new_rules: CrewRules, new_gear: Upgrades) -> void:
@@ -61,6 +67,17 @@ func is_hammering() -> bool:
 ## A plank in the hand (instead of the hammer).
 func holds_plank() -> bool:
 	return _holding == 1
+
+
+## Goes to the statue at this world x to worship it now, unless it has building to do.
+func worship(x: float) -> void:
+	_begin(Life.WORSHIP)
+	_goal_x = x + randf_range(-50.0, 50.0)
+
+
+## Bowing and dancing at a statue right now (it has laid down its flower there).
+func is_worshipping() -> bool:
+	return not is_building() and _life == Life.WORSHIP and _offered
 
 
 func speed() -> float:
@@ -131,14 +148,47 @@ func _live(delta: float) -> void:
 				_holding = 0
 				kick(-3.0)
 				_life_left = minf(_life_left, 0.5)
+		Life.WORSHIP:
+			_worship(delta)
+
+
+## Walks to the statue, lays down a flower, then bows and dances in turns.
+func _worship(delta: float) -> void:
+	tool_target = TOOL_AT_EASE
+	if not _step_towards(_goal_x, speed() * 0.6, delta):
+		squash_held = false
+		mood = Mood.HAPPY
+		# The walk there does not count against the time spent at the statue.
+		_life_left += delta
+		return
+	hop = 0.0
+	if not _offered:
+		_offered = true
+		kick(-3.0)
+		offered.emit(_goal_x)
+	if fmod(_life_left, 2.4) < 1.2:
+		# A deep bow.
+		squash_held = true
+		squash = -0.3 * absf(sin(_life_left * 2.6))
+		mood = Mood.HAPPY
+		tool_target = 1.0
+	else:
+		squash_held = false
+		hop = absf(sin(_life_left * 9.0)) * 18.0
+		mood = Mood.SHOUT
+		tool_target = -2.2
 
 
 func _start_life() -> void:
-	squash_held = false
-	_holding = 0
-	_life = Life.values()[randi() % Life.size()]
-	_life_left = randf_range(LIFE_SECONDS.x, LIFE_SECONDS.y)
+	var lives: Array[Life] = [Life.STROLL, Life.SIT, Life.WAVE, Life.CARRY]
+	if not shrine.is_empty():
+		lives.append_array([Life.WORSHIP, Life.WORSHIP])
+	var next: Life = lives.pick_random()
+	_begin(next)
 	match _life:
+		Life.WORSHIP:
+			var statue: float = shrine.pick_random()
+			_goal_x = statue + randf_range(-50.0, 50.0)
 		Life.SIT:
 			_goal_x = fire_x + randf_range(-90.0, 90.0)
 		Life.CARRY:
@@ -146,6 +196,14 @@ func _start_life() -> void:
 			_life_left += 6.0
 		_:
 			_goal_x = home_x + randf_range(stroll.x, stroll.y)
+
+
+func _begin(next: Life) -> void:
+	squash_held = false
+	_holding = 0
+	_offered = false
+	_life = next
+	_life_left = randf_range(LIFE_SECONDS.x, LIFE_SECONDS.y)
 
 
 func _got_up() -> void:

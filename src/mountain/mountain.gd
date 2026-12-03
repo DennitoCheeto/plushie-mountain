@@ -136,10 +136,11 @@ func drawing_of(id: int) -> MeshInstance2D:
 	return node
 
 
-## Takes the thing out for good, and what lay on it starts to fall. False when it is buried.
-func remove(at: Vector2i) -> bool:
+## Takes the thing out for good, and what lay on it starts to fall. False when it is buried (unless
+## `even_buried`).
+func remove(at: Vector2i, even_buried: bool = false) -> bool:
 	var id: int = grid.id_at(at)
-	if not grid.remove(at):
+	if not grid.remove(at, even_buried):
 		return false
 	if _lifted == id:
 		_lifted = -1
@@ -147,6 +148,25 @@ func remove(at: Vector2i) -> bool:
 	_sync(at.x, true)
 	_wall.queue_redraw()
 	return true
+
+
+## The thing in this cell is a find of this kind from now on, and is drawn as one.
+func make_find(at: Vector2i, kind: StringName) -> void:
+	var id: int = grid.id_at(at)
+	grid.finds[id] = kind
+	far.mark(at.x)
+	if not _drawn.has(id):
+		return
+	var old: Drawn = _drawn[id]
+	var goal: Variant = _goals.get(id)
+	var speed: Variant = _speeds.get(id)
+	_undraw(id)
+	var again: Drawn = _draw_thing(id, old.pose)
+	again.cell = old.cell
+	again.spent = old.spent
+	if goal != null:
+		_goals[id] = goal
+		_speeds[id] = speed
 
 
 ## False while the thing is still on its way down.
@@ -267,7 +287,8 @@ func _sync(column: int, falling: bool) -> void:
 
 func _draw_thing(id: int, pose: Transform2D) -> Drawn:
 	var shape: ThingMesh = ThingLook.shape_of(grid, id)
-	var layer: int = grid.noise(grid.origin(id), 7) % LAYERS
+	# A find lies on top of its neighbours, so that it is seen.
+	var layer: int = LAYERS - 1 if grid.finds.has(id) else grid.noise(grid.origin(id), 7) % LAYERS
 	var batches: Dictionary = _batches[layer]
 	var key: int = shape.get_instance_id()
 	if not batches.has(key):

@@ -46,6 +46,20 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	first.upgrades.tree.tick(4.0)
 	var going: Array[float] = first.upgrades.tree.progress(&"tents")
 	assert_false(going.is_empty())
+	# A statue stands, a find waits in the mountain and another one flies loose.
+	assert_gt(first.upgrades.statues.add(&"duck"), 0)
+	first.shrine.raise(&"duck", 1)
+	var grid: MountainGrid = first.mountain.grid
+	var top: Vector2i = Vector2i(grid.face(0) + 6, grid.height(grid.face(0) + 6) - 1)
+	assert_true(first.finds.place(top))
+	var waiting_id: int = first.finds.waiting().id
+	var face: Vector2i = Vector2i(grid.face(0), 0)
+	assert_true(first.finds.place(face))
+	var loose_id: int = grid.id_at(face)
+	var flyer: MeshInstance2D = first.mountain.copy_of(face)
+	assert_true(first.mountain.remove(face))
+	first._on_loose(ThingLook.kind_of(grid, loose_id), flyer)
+	first.finds.left = 77.0
 	first.zoom_to(0.6)
 	first.look_at_point(Vector2(1400, 600))
 	var before: Dictionary = first.save_data()
@@ -82,6 +96,16 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	for i: int in spots.size():
 		var gremlin: Gremlin = (second.smashers + second.haulers)[i]
 		assert_eq(gremlin.position.x, spots[i])
+	assert_eq(second.upgrades.statues.level(&"duck"), 1, "the statue still helps")
+	assert_eq(second.shrine.level_of(&"duck"), 1, "and stands")
+	assert_eq(second.finds.left, 77.0)
+	assert_eq(second.finds.spawned, 2)
+	var out_there: Array[int] = []
+	for out: Finds.Out in second.finds.out_there():
+		out_there.append(out.id)
+	assert_eq_deep(out_there, [waiting_id, loose_id])
+	assert_eq(second.finds.waiting().id, waiting_id, "one still waits in the mountain")
+	assert_true(second.mountain.grid.finds.has(loose_id), "the loose one is still a find")
 	assert_almost_eq(second.camera.zoom.x, 0.6, 0.0001)
 	assert_eq(second.camera.position, view)
 	# And it plays on: the loads arrive and are worth diamonds.
