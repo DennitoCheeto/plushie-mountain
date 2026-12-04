@@ -8,12 +8,17 @@ signal grabbed(kind: ThingKind)
 signal pulled(kind: ThingKind, flyer: MeshInstance2D)
 ## The thing pointed at is buried; said once per press.
 signal buried(at: Vector2)
+## The thing pointed at is too heavy for hands: it only shakes. Said once per press.
+signal too_heavy(at: Vector2)
 ## A punch knocked loose the circle of this radius around `at`.
 signal punched(at: Vector2, radius: float)
 
 const WOBBLE: float = 0.22
 const WOBBLE_SPEED: float = 28.0
 const HELD_SCALE: float = 1.15
+## A heavy thing only shakes this much, a little faster.
+const STUCK_WOBBLE: float = 0.07
+const STUCK_SPEED: float = 55.0
 const RING: Color = Color("#38f2c8")
 
 var mountain: Mountain
@@ -36,6 +41,9 @@ var zoom: float = 1.0:
 var _held: MeshInstance2D
 var _tilt: float = 0.0
 var _complained: bool = false
+## The held thing is heavy: it shakes but never pops loose.
+var _stuck: bool = false
+var _shaken: float = 0.0
 
 
 func _init(new_mountain: Mountain, new_gear: Upgrades) -> void:
@@ -78,6 +86,10 @@ func _process(delta: float) -> void:
 	_aim()
 	if target == Mountain.NONE:
 		return
+	if _stuck:
+		_shaken += delta
+		_held.rotation = _tilt + sin(_shaken * STUCK_SPEED) * STUCK_WOBBLE
+		return
 	progress += delta / pull_seconds()
 	_held.rotation = _tilt + sin(progress * pull_seconds() * WOBBLE_SPEED) * WOBBLE
 	if progress >= 1.0:
@@ -118,6 +130,11 @@ func _grab(at: Vector2i) -> void:
 	_tilt = _held.rotation
 	_held.scale = Vector2.ONE * HELD_SCALE
 	add_child(_held)
+	_stuck = mountain.grid.is_heavy(target_id)
+	_shaken = 0.0
+	if _stuck and not _complained:
+		_complained = true
+		too_heavy.emit(pointer)
 	grabbed.emit(ThingLook.kind_of(mountain.grid, target_id))
 
 

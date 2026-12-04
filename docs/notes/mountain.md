@@ -22,3 +22,18 @@
 - **Measured** on the product owner's PC (RTX 4080 SUPER, 1920x1080, vsync off): 360-410 fps average with
   slides running, worst frame 11 ms. Synthetic: 1500 things all moving, 217 fps. A weaker PC was not measured.
 - Pull time, slide limits, gravity and sizes are in `data/mountain_rules.tres`.
+
+## Heavy things (#30)
+
+- Suitcases and armchairs (`ThingBook.heavy()`, `ThingKind.heavy`). Like a thing's look, being heavy follows
+  from where it first lay (`MountainGrid.is_heavy`: `heavy_per_mille` of the cells from
+  `heavy_first_column` on, in `mountain_rules.tres`), so nothing extra is saved. A find is never heavy.
+  Drawn `heavy_growth` bigger, a little brighter, in the top layer.
+- `MountainGrid.can_take(at, strong)`: reachable, and not heavy unless `strong`. Hands are never strong:
+  the thing shakes in the hand (`Hands._stuck`) and `too_heavy` shows "Too heavy!". The fist skips them.
+- `Smasher.is_strong()`: tool level >= `heavy_tool_level` (crew_rules, 3: the drill). Big gremlins are
+  always strong, golems stomp them loose too. A weak smasher's `cell_in_row` passes heavy things by and
+  takes the first thing behind them it can reach (at most `PAST_HEAVY` columns), and it stands at that
+  thing, so heavy things gather at the foot until a big gremlin comes.
+- When one comes loose, `Main._on_heavy_broken`: orange flash, thud, shake, "Crack! The suitcase broke loose."
+  They are worth more at the press (`camp_rules.tres`).

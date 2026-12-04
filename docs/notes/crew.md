@@ -53,7 +53,8 @@
   level changes, so hires made later get the current gear for free.
 - `Main.buy` hires a gremlin at the tent door; `Main.buy_node` buys a tree level and the crew flashes.
 - Spending diamonds never touches `Stock.arrived`, so the percentage still only goes up.
-- Tools: level 0 is the little mallet, then big mallet, pickaxe, drill. "Can break heavier things" is #30.
+- Tools: level 0 is the little mallet, then big mallet, pickaxe, drill. The drill breaks heavy things
+  ([mountain.md](mountain.md)).
 - The fist punches loose everything reachable within `fist_radius` of the popped thing, nearest first, at
   most `fist_most`. The ring around the pointer shows that reach in world size, with a line that keeps its
   width on screen (`Hands.zoom`); it works at any zoom, also on the far picture.

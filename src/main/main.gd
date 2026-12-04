@@ -33,6 +33,10 @@ const INK: Color = Color("#eae4ff")
 const OUTLINE: Color = Color("#0b0a1d")
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
+const TOO_HEAVY_NOTE: String = "Too heavy! A big gremlin or a drill can break it."
+## Shown where a heavy thing breaks loose, with a big flash in this colour.
+const HEAVY_NOTE: String = "Crack! The %s broke loose."
+const HEAVY_FLASH: Color = Color("#ffb347")
 ## Shown when the building of a new era stands.
 const ERA_NOTE: String = "The %s is built! Era %d: every branch of the skill tree grows."
 const ERA_NOTE_AT: Vector2 = Vector2(420, 200)
@@ -185,6 +189,7 @@ func _ready() -> void:
 	hands.grabbed.connect(func(kind: ThingKind) -> void: sounds.bump(kind.stuff, 0.3))
 	hands.pulled.connect(_on_pulled)
 	hands.buried.connect(_on_buried)
+	hands.too_heavy.connect(_on_too_heavy)
 	hands.punched.connect(_on_punched)
 	add_child(_ui)
 	title_label = _label(TITLE, Vector2(30, 20), 34)
@@ -464,6 +469,8 @@ func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 
 ## A thing came loose, by hand or by gremlin.
 func _on_loose(kind: ThingKind, flyer: MeshInstance2D) -> void:
+	if kind.heavy:
+		_on_heavy_broken(kind, flyer.position)
 	sounds.bump(kind.stuff, 1.0)
 	debris.throw(flyer)
 	finds.track(flyer)
@@ -571,6 +578,18 @@ func _on_bonked(gremlin: Gremlin, at: Vector2) -> void:
 
 func _on_buried(at: Vector2) -> void:
 	_show_note(BURIED_NOTE, to_screen(at) + Vector2(24, -50), NOTE_SECONDS)
+
+
+func _on_too_heavy(at: Vector2) -> void:
+	_show_note(TOO_HEAVY_NOTE, to_screen(at) + Vector2(24, -50), NOTE_SECONDS)
+
+
+## A heavy thing broke loose: a big moment, with a flash, a thud and a word where it happened.
+func _on_heavy_broken(kind: ThingKind, at: Vector2) -> void:
+	effects.impact(at, HEAVY_FLASH, 220.0)
+	_shake = minf(MAX_SHAKE, _shake + BIG_SHAKE)
+	sounds.thud(1.0)
+	_show_note(HEAVY_NOTE % kind.id, to_screen(at) + Vector2(24, -80), NOTE_SECONDS)
 
 
 ## A short note on the screen, at `at`, for `seconds`.

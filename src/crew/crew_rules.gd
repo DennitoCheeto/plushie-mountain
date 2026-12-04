@@ -25,6 +25,8 @@ extends Resource
 @export var things_per_hit: int = 2
 ## It aims at one of this many rows above the ground.
 @export var reach_rows: int = 6
+## Smashers with this tool level or better (3: the drill) break heavy things.
+@export var heavy_tool_level: int = 3
 
 @export_group("Bonks")
 ## Chance that a thing coming down on a head bonks it.

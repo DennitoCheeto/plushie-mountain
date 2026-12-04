@@ -29,6 +29,15 @@ extends Resource
 ## How fast falling things speed up, in pixels per second per second.
 @export var gravity: float = 2600.0
 
+@export_group("Heavy things")
+## How many things in a thousand are heavy (a suitcase, an armchair). None by default; the game's
+## number is in the data file.
+@export var heavy_per_mille: int = 0
+## Columns in front of this one hold no heavy things, so the first digging is never blocked.
+@export var heavy_first_column: int = 0
+## A heavy thing is drawn this much bigger than junk.
+@export var heavy_growth: float = 1.7
+
 @export_group("Hands")
 ## Seconds of holding before a thing pops loose.
 @export var pull_seconds: float = 0.15

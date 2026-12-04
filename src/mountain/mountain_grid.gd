@@ -78,6 +78,21 @@ func is_open(at: Vector2i) -> bool:
 	return at.y >= 0 and at.x < rules.columns and not is_solid(at)
 
 
+## True for a heavy thing (`ThingBook.heavy`): only a big gremlin, a drill or a golem breaks it
+## loose. Like a thing's look, it follows from where the thing first lay, so it needs no saving.
+## A find is never heavy.
+func is_heavy(id: int) -> bool:
+	if id < 0 or finds.has(id):
+		return false
+	var from: Vector2i = origin(id)
+	return from.x >= rules.heavy_first_column and noise(from, 9) % 1000 < rules.heavy_per_mille
+
+
+## True when the thing in this cell can be taken by someone who is `strong` (or not) enough.
+func can_take(at: Vector2i, strong: bool) -> bool:
+	return is_reachable(at) and (strong or not is_heavy(id_at(at)))
+
+
 ## A thing can be taken when it touches open space on one of its four sides.
 func is_reachable(at: Vector2i) -> bool:
 	if not is_solid(at):

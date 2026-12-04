@@ -1,6 +1,8 @@
 extends GutTest
 ## What can be taken from the mountain, and how the rest falls and slides afterwards.
 
+const RULES: MountainRules = preload("res://data/mountain_rules.tres")
+
 var _grid: MountainGrid
 
 
@@ -175,3 +177,46 @@ func test_finds_are_saved_with_the_grid() -> void:
 	assert_eq_deep(again.finds, _grid.finds)
 	assert_true(again.load_save(_mountain(100).to_save()))
 	assert_true(again.finds.is_empty(), "a save without finds has none")
+
+
+func test_about_one_thing_in_a_hundred_is_heavy_and_none_right_at_the_front() -> void:
+	var rules: MountainRules = RULES
+	var grid: MountainGrid = MountainGrid.new(rules)
+	var heavy: int = 0
+	for column: int in rules.columns:
+		for row: int in grid.height(column):
+			if grid.is_heavy(grid.id_at(Vector2i(column, row))):
+				heavy += 1
+				assert_true(column >= rules.heavy_first_column, "no heavy thing in front")
+	var expected: float = grid.count() * rules.heavy_per_mille / 1000.0
+	assert_between(float(heavy), expected * 0.8, expected * 1.2)
+
+
+func test_a_heavy_thing_stays_heavy_where_it_falls_and_after_loading() -> void:
+	var rules: MountainRules = RULES
+	var grid: MountainGrid = MountainGrid.new(rules)
+	var at: Vector2i = _first_heavy(grid)
+	var id: int = grid.id_at(at)
+	var below: Vector2i = at - Vector2i(0, 1)
+	grid.remove(Vector2i(at.x, 0), true)
+	assert_eq(grid.id_at(below), id, "it dropped by one")
+	assert_true(grid.is_heavy(grid.id_at(below)))
+	var loaded: MountainGrid = MountainGrid.new(rules)
+	assert_true(loaded.load_save(grid.to_save()))
+	assert_true(loaded.is_heavy(loaded.id_at(below)))
+
+
+func test_a_find_is_never_heavy() -> void:
+	var rules: MountainRules = RULES
+	var grid: MountainGrid = MountainGrid.new(rules)
+	var id: int = grid.id_at(_first_heavy(grid))
+	grid.finds[id] = &"teddy"
+	assert_false(grid.is_heavy(id))
+
+
+func _first_heavy(grid: MountainGrid) -> Vector2i:
+	for column: int in grid.rules.columns:
+		for row: int in range(1, grid.height(column)):
+			if grid.is_heavy(grid.id_at(Vector2i(column, row))):
+				return Vector2i(column, row)
+	return Vector2i(-1, -1)
