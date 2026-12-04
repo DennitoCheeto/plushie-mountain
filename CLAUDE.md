@@ -1,7 +1,7 @@
 # CLAUDE.md — Rules of the Lost & Found Mountain software factory
 
-Lost & Found Mountain (working title) is an active 2D incremental game for PC: hire and equip an army of glowing
-gremlins and remove a massive mountain of lost things. The product source of truth is
+Lost & Found Mountain (working title) is an active 2D incremental game for PC: hire and equip an army of junkyard
+raccoons (pixel art) and remove a massive mountain of lost things. The product source of truth is
 [docs/specs/00-product-vision.md](docs/specs/00-product-vision.md). The workflow is in
 [docs/process.md](docs/process.md).
 **Current status and next step** (one page at most; update it in the same PR as the work):
