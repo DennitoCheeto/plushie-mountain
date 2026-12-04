@@ -165,6 +165,9 @@ func test_a_mega_hit_brings_down_a_chunk_and_shakes_the_screen() -> void:
 			node.values = [1.0, 1.0]
 	_main.upgrades.tree = SkillTree.new(sure)
 	_give(RICH)
+	# Fast mega hits soon slide the heavy grandfather clock into the rows they take (test_17).
+	var grid: MountainGrid = _main.mountain.grid
+	_main.mountain.remove(grid.locate(grid.clock_id, Main.RULES.clock_column), true)
 	for id: StringName in [&"big_mallet", &"harder_hits", &"mega_hit"]:
 		assert_true(_main.buy_node(id))
 	_main.smasher.knocked.connect(_on_knocked)

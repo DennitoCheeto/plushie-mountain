@@ -10,6 +10,10 @@ const METAL: StringName = &"metal"
 const FOUND: StringName = &"found"
 const DONE: StringName = &"done"
 const THUD: StringName = &"thud"
+## The grandfather clock strikes: three deep bongs.
+const CLOCK: StringName = &"clock"
+const CLOCK_STRIKES: int = 3
+const CLOCK_APART: float = 0.62
 const VOICES: int = 10
 
 static var _bank: Dictionary[StringName, AudioStreamWAV] = {}
@@ -38,6 +42,7 @@ static func stream(sound: StringName) -> AudioStreamWAV:
 		_bank[FOUND] = Synth.render(0.6, _chime.bind([72, 76, 79, 84]))
 		_bank[DONE] = Synth.render(1.3, _chime.bind([67, 72, 76, 79, 76, 79, 84]))
 		_bank[THUD] = Synth.render(0.45, _thud)
+		_bank[CLOCK] = Synth.render(CLOCK_APART * CLOCK_STRIKES + 1.2, _bong)
 	return _bank[sound]
 
 
@@ -101,6 +106,22 @@ static func _thud(t: float) -> float:
 	var boom: float = Synth.sine(Synth.sweep(t, 130.0, 45.0, 0.25))
 	var rumble: float = Synth.noise(floorf(t * 600.0) / 600.0) * 0.3
 	return (boom * 0.9 + rumble) * Synth.pluck(t, 0.004, 9.0)
+
+
+## A big bell, struck a few times: a low tone with the bright, out-of-tune partials of a bell.
+static func _bong(t: float) -> float:
+	var value: float = 0.0
+	for strike: int in CLOCK_STRIKES:
+		var since: float = t - strike * CLOCK_APART
+		if since < 0.0:
+			continue
+		var hz: float = Synth.midi_hz(50.0)
+		var ring: float = Synth.sine(since * hz) * Synth.pluck(since, 0.004, 2.2)
+		ring += Synth.sine(since * hz * 2.0) * 0.5 * Synth.pluck(since, 0.003, 3.5)
+		ring += Synth.sine(since * hz * 2.76) * 0.35 * Synth.pluck(since, 0.002, 6.0)
+		ring += Synth.sine(since * hz * 5.4) * 0.2 * Synth.pluck(since, 0.001, 11.0)
+		value += ring * 0.32
+	return value
 
 
 ## Notes one after another, each ringing out.

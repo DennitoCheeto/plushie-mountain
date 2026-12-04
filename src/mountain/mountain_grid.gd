@@ -12,6 +12,8 @@ var removed_count: int = 0
 ## Things that are finds (`FindBook`), by id: the kind of find each one is. They stay in here while
 ## they lie around or are carried, so that their drawing stays a find, until they are home.
 var finds: Dictionary[int, StringName] = {}
+## The id of the grandfather clock (heavy), or -1 when this mountain has none.
+var clock_id: int = -1
 
 ## Ids from the ground up, one list per column, starting at column -rules.apron.
 var _stacks: Array[PackedInt32Array] = []
@@ -31,6 +33,8 @@ func _init(new_rules: MountainRules) -> void:
 			for row: int in tall:
 				stack.append(row * rules.columns + column)
 		_stacks.append(stack)
+	if rules.clock_column >= 0 and rules.clock_column < rules.columns:
+		clock_id = id_at(Vector2i(rules.clock_column, height(rules.clock_column) - 1))
 
 
 ## How many things lie in this column. Past the last column the mountain goes on as a wall.
@@ -80,12 +84,19 @@ func is_open(at: Vector2i) -> bool:
 
 ## True for a heavy thing (`ThingBook.heavy`): only a big gremlin, a drill or a golem breaks it
 ## loose. Like a thing's look, it follows from where the thing first lay, so it needs no saving.
-## A find is never heavy.
+## A find is never heavy; the grandfather clock always is.
 func is_heavy(id: int) -> bool:
+	if is_clock(id):
+		return true
 	if id < 0 or finds.has(id):
 		return false
 	var from: Vector2i = origin(id)
 	return from.x >= rules.heavy_first_column and noise(from, 9) % 1000 < rules.heavy_per_mille
+
+
+## True for the grandfather clock.
+func is_clock(id: int) -> bool:
+	return id >= 0 and id == clock_id
 
 
 ## True when the thing in this cell can be taken by someone who is `strong` (or not) enough.

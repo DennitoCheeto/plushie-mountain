@@ -32,6 +32,31 @@ static func heavy() -> Array[ThingKind]:
 	return [_suitcase(), _armchair()]
 
 
+## The grandfather clock: tall, dark wood, a big round face and a brass pendulum. Heavy; drawn
+## `MountainRules.clock_growth` bigger than junk.
+static func grandfather_clock() -> ThingKind:
+	var wood: Color = Color("#7a4a35")
+	var light_wood: Color = Color("#9a6446")
+	var brass: Color = Color("#e3c26a")
+	var kind: ThingKind = ThingKind.new(&"clock", ThingKind.Stuff.WOOD, Vector2(56, 136))
+	kind.heavy = true
+	# The hood with its round top, the long case and the wide foot.
+	kind.part(Shapes.ellipse(Vector2(0, -50), 28, 18), wood)
+	kind.part(Shapes.box(Vector2(0, -36), 56, 34), wood)
+	kind.part(Shapes.box(Vector2(0, 14), 42, 70), wood)
+	kind.part(Shapes.box(Vector2(0, 59), 56, 18), wood)
+	# The face: cream with dark hands at ten to two.
+	kind.part(Shapes.circle(Vector2(0, -38), 19), brass)
+	kind.part(Shapes.circle(Vector2(0, -38), 15), CREAM)
+	# The pendulum behind its little window.
+	kind.part(Shapes.box(Vector2(0, 14), 26, 54), light_wood)
+	kind.part(Shapes.box(Vector2(0, 6), 3, 34), brass)
+	kind.part(Shapes.circle(Vector2(0, 26), 8), brass)
+	kind.line(Shapes.points([0, -38, -9, -44]), DARK)
+	kind.line(Shapes.points([0, -38, 8, -45]), DARK)
+	return kind.line(Shapes.points([-28, 50, 28, 50]), light_wood)
+
+
 static func _suitcase() -> ThingKind:
 	var leather: Color = Color("#8a5a44")
 	var kind: ThingKind = ThingKind.new(&"suitcase", ThingKind.Stuff.WOOD, Vector2(80, 60))

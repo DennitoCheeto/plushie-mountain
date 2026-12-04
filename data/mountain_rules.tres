@@ -19,5 +19,7 @@ gravity = 2600.0
 heavy_per_mille = 12
 heavy_first_column = 4
 heavy_growth = 1.7
+clock_column = 6
+clock_growth = 3.2
 pull_seconds = 0.15
 thing_size = 52.0

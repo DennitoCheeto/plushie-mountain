@@ -110,7 +110,10 @@ func turn_up() -> bool:
 	var columns: Array[int] = []
 	for step: int in range(rules.columns_from, rules.columns_to + 1):
 		var column: int = grid.face(0) + step
-		if column < grid.rules.columns and grid.height(column) > 0:
+		if column >= grid.rules.columns or grid.height(column) == 0:
+			continue
+		# A find is never a heavy thing (the grandfather clock stays a clock).
+		if not grid.is_heavy(grid.id_at(Vector2i(column, grid.height(column) - 1))):
 			columns.append(column)
 	if columns.is_empty():
 		return false
@@ -121,7 +124,9 @@ func turn_up() -> bool:
 ## Makes the thing in this cell the next find. False when there is none to make.
 func place(at: Vector2i) -> bool:
 	var grid: MountainGrid = mountain.grid
-	if spawned >= rules.order.size() or not grid.is_solid(at) or grid.finds.has(grid.id_at(at)):
+	if spawned >= rules.order.size() or not grid.is_solid(at):
+		return false
+	if grid.finds.has(grid.id_at(at)) or grid.is_heavy(grid.id_at(at)):
 		return false
 	var out: Out = _add_out(grid.id_at(at), rules.order[spawned])
 	out.cell = at

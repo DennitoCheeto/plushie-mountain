@@ -37,3 +37,14 @@
   thing, so heavy things gather at the foot until a big gremlin comes.
 - When one comes loose, `Main._on_heavy_broken`: orange flash, thud, shake, "Crack! The suitcase broke loose."
   They are worth more at the press (`camp_rules.tres`).
+
+## The grandfather clock (#31)
+
+- `MountainGrid.clock_id`: the top thing of `clock_column` (6) in the untouched mountain, so it is in the
+  first view and needs no saving. Always heavy, never a find (`Finds` skips heavy tops). Drawn as
+  `ThingBook.grandfather_clock()`, `clock_growth` bigger, almost upright (`ThingLook.CLOCK_TILT`).
+- Digging at the foot makes it slide down; it waits there for a big gremlin (or the drill, or a golem).
+- When it comes loose, `Main._on_clock_down`: three bongs (`Sounds.CLOCK`) and the "done" chime, confetti,
+  full shake, the note, and every gremlin and builder `cheer`s for `CLOCK_CHEER_SECONDS`
+  (`Gremlin.cheer`: jumps, stops its job meanwhile). Then the game goes on; the clock is hauled like
+  junk and is worth 200 diamonds.
