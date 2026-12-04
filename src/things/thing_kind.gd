@@ -9,6 +9,8 @@ var stuff: Stuff
 ## Box (or circle, when `is_round`) that roughly matches the drawn shape, in pixels.
 var size: Vector2
 var is_round: bool = false
+## Too heavy for hands and small tools: only a big gremlin, a drill or a golem breaks it loose.
+var heavy: bool = false
 ## Filled shapes, drawn in order, around the thing's middle.
 var parts: Array[PackedVector2Array] = []
 var colors: PackedColorArray = []

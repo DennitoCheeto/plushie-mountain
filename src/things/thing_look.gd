@@ -14,9 +14,10 @@ const FAR_FADE: float = 0.25
 ## A find is drawn this much bigger than junk.
 const FIND_GROWTH: float = 1.3
 
-## The junk first, then the finds (`FindBook`).
+## The junk first, then the heavy things, then the finds (`FindBook`).
 static var _kinds: Array[ThingKind] = []
 static var _junk_count: int = 0
+static var _heavy_count: int = 0
 static var _find_index: Dictionary[StringName, int] = {}
 static var _shapes: Dictionary[Vector3i, ThingMesh] = {}
 static var _patches: FastNoiseLite
@@ -38,9 +39,16 @@ static func pose(grid: MountainGrid, id: int, at: Vector2i) -> Transform2D:
 ## The drawing of the thing, around its own middle.
 static func shape_of(grid: MountainGrid, id: int) -> ThingMesh:
 	var index: int = _kind_index(grid, id)
-	# A find is always drawn in its brightest colours.
-	var tint: int = TINTS.size() - 1 if index >= _junk_count else _tint_of(grid, grid.origin(id))
-	var size: float = grid.rules.thing_size * (FIND_GROWTH if index >= _junk_count else 1.0)
+	# A find is always drawn in its brightest colours, a heavy thing a little brighter than junk.
+	var tint: int = _tint_of(grid, grid.origin(id))
+	var growth: float = 1.0
+	if index >= _junk_count + _heavy_count:
+		tint = TINTS.size() - 1
+		growth = FIND_GROWTH
+	elif index >= _junk_count:
+		tint = TINTS.size() - 2
+		growth = grid.rules.heavy_growth
+	var size: float = grid.rules.thing_size * growth
 	# Numbers, not text, as the key: this is asked for thousands of times when the view moves.
 	var key: Vector3i = Vector3i(index, tint, roundi(size * 10.0))
 	if not _shapes.has(key):
@@ -73,11 +81,15 @@ static func _kind_index(grid: MountainGrid, id: int) -> int:
 	if _kinds.is_empty():
 		_kinds = ThingBook.junk()
 		_junk_count = _kinds.size()
+		_kinds.append_array(ThingBook.heavy())
+		_heavy_count = _kinds.size() - _junk_count
 		for kind: ThingKind in FindBook.all():
 			_find_index[kind.id] = _kinds.size()
 			_kinds.append(kind)
 	if grid.finds.has(id):
 		return _find_index[grid.finds[id]]
+	if grid.is_heavy(id):
+		return _junk_count + grid.noise(grid.origin(id), 10) % _heavy_count
 	return grid.noise(grid.origin(id), 2) % _junk_count
 
 

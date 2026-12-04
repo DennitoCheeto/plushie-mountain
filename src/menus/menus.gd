@@ -200,7 +200,7 @@ func _build_crew() -> Control:
 		[
 			&"big_gremlin",
 			"Big gremlin",
-			"Three times the size: one hit knocks loose a whole chunk."
+			"Three times the size: one hit knocks loose a whole chunk, and it breaks heavy things."
 		],
 		[
 			&"golem",

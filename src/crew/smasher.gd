@@ -20,6 +20,9 @@ const STEEL: Color = Color("#cfc8ff")
 const SHINE: Color = Color.WHITE
 ## A mega hit takes things from this many rows, from the one aimed at upwards.
 const MEGA_ROWS: int = 3
+## How far behind the front of a row it looks for something to hit, past heavy things it cannot
+## break. Kept short: every gremlin asks this every frame.
+const PAST_HEAVY: int = 8
 
 var mountain: Mountain
 var rules: CrewRules
@@ -45,17 +48,31 @@ func _init(
 	rules = new_rules
 
 
-## The thing to hit in this row: the first one from the front, or NONE when the row is empty.
-static func cell_in_row(grid: MountainGrid, row: int) -> Vector2i:
-	var column: int = grid.face(row)
-	return Vector2i(column, row) if column < grid.rules.columns else Mountain.NONE
+## The thing to hit in this row: the first one from the front that it can take, or NONE when there
+## is none. Unless `strong`, it passes heavy things by and takes the first thing behind them that
+## can be reached (from above), at most `PAST_HEAVY` columns behind the front.
+static func cell_in_row(grid: MountainGrid, row: int, strong: bool = false) -> Vector2i:
+	var face: int = grid.face(row)
+	for column: int in range(face, mini(face + PAST_HEAVY + 1, grid.rules.columns)):
+		var at: Vector2i = Vector2i(column, row)
+		if grid.can_take(at, strong):
+			return at
+	return Mountain.NONE
 
 
 ## Where it stands between two hits: just in front of the foot of the mountain.
 func stand_x() -> float:
 	var grid: MountainGrid = mountain.grid
-	var foot: float = grid.rules.face_x + grid.face(0) * grid.rules.cell
+	# Heavy things it cannot break may lie at the foot: it stands at the first thing it can take.
+	var front: Vector2i = cell_in_row(grid, 0, is_strong())
+	var column: int = grid.face(0) if front == Mountain.NONE else front.x
+	var foot: float = grid.rules.face_x + column * grid.rules.cell
 	return foot - rules.stand_off - spread - _stand_back()
+
+
+## True when it can break heavy things: with the drill.
+func is_strong() -> bool:
+	return gear.tool_level() >= rules.heavy_tool_level
 
 
 ## The tool level it holds right now (0: the first little mallet).
@@ -111,7 +128,7 @@ func _walk(delta: float) -> void:
 	position.y = move_toward(position.y, floor_y, 600.0 * delta)
 	if not _step_towards(stand_x(), rules.walk_speed * _walk_factor(), delta):
 		return
-	target = cell_in_row(mountain.grid, randi() % rules.reach_rows)
+	target = cell_in_row(mountain.grid, randi() % rules.reach_rows, is_strong())
 	if target == Mountain.NONE:
 		return
 	_enter(State.WINDUP)
@@ -139,7 +156,7 @@ func _strike() -> void:
 	var rows: int = mountain.grid.rules.rows
 	for i: int in planned.x:
 		var row: int = clampi(target.y + i % planned.y, 0, rows - 1)
-		var cell: Vector2i = cell_in_row(mountain.grid, row)
+		var cell: Vector2i = cell_in_row(mountain.grid, row, is_strong())
 		if cell == Mountain.NONE:
 			continue
 		var kind: ThingKind = ThingLook.kind_of(mountain.grid, mountain.grid.id_at(cell))

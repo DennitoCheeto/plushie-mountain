@@ -14,6 +14,7 @@ leap_seconds = 0.3
 back_seconds = 0.42
 things_per_hit = 2
 reach_rows = 6
+heavy_tool_level = 3
 bonk_chance = 0.45
 bonk_fall_speed = 120.0
 daze_seconds = 1.6

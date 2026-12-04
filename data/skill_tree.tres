@@ -404,7 +404,7 @@ needs = Array[StringName]([&"chunk_hits"])
 prices = Array[int]([24000])
 effect = &"tool"
 values = Array[float]([0.65])
-hint = "Smashers and big gremlins work with drills from the factory: much faster hits."
+hint = "Smashers and big gremlins work with drills from the factory: much faster hits, and smashers break heavy things too."
 
 [sub_resource type="Resource" id="jackhammers"]
 script = ExtResource("2")

@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 worth = Dictionary[StringName, int]({
+&"armchair": 20,
 &"ball": 2,
 &"bell": 2,
 &"block": 2,
@@ -19,6 +20,7 @@ worth = Dictionary[StringName, int]({
 &"pencil": 1,
 &"sock": 1,
 &"spoon": 1,
+&"suitcase": 15,
 &"yarn": 2
 })
 default_worth = 1

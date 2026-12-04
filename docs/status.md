@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-03 (#51)_
+_Last updated: 2026-12-04 (#30)_
 
 ## Where we are
 
@@ -30,15 +30,20 @@ _Last updated: 2026-12-03 (#51)_
   mountain; never bonked. Deep thud sound. Hires now grow by 1.15 each (room limits the crew).
   Balance: workshop ~15 min, factory ~34, era 3 bought out ~71, longest wait 151 s
   ([how](notes/crew.md)).
+- **#30 heavy things built:** suitcases and armchairs (about 1 in 80 things, none in the first 4
+  columns) are drawn big. Hands only shake them ("Too heavy! A big gremlin or a drill can break it."),
+  small smashers dig around them, so they gather at the foot; a big gremlin, a smasher with the drill or
+  a golem breaks them loose with a crack. Worth 15 and 20 diamonds ([mountain.md](notes/mountain.md)).
 
 ## Next step
 
-1. #30 heavy things and #31 the clock (rest of build step 8), then #52 trucks and digger and #29 the
+1. #31 the clock (rest of build step 8), then #52 trucks and digger and #29 the
    catapult, without playtests in between.
 2. **PO playtest at the milestone**, when all of spec 04 is built (its §18 questions). Things to ask then:
    does the camp look better than the old house, is income on the long road OK, which tree node felt best,
    are the builders fun to watch? Are the finds fun to collect, and is the worship nice to watch? Do the
-   big gremlin and the golem feel strong? Is era 3 too short (~71 min in the model)?
+   big gremlin and the golem feel strong? Too many or too few heavy things?
+   Is era 3 too short (~71 min in the model)?
 3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

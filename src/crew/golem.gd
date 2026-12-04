@@ -106,7 +106,7 @@ func _stomp_cycle() -> void:
 	flash = 0.5
 	var centre: Vector2 = stomp_centre()
 	stomped.emit(centre, radius())
-	mountain.loosen(centre, radius(), most(), knocked.emit)
+	mountain.loosen(centre, radius(), most(), knocked.emit, true)
 
 
 ## Scrap stuck all over the jelly, a pot for a helmet and two glowing eyes.

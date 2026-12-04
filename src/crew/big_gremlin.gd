@@ -33,3 +33,8 @@ func _hit_from() -> Vector2:
 
 func _stand_back() -> float:
 	return rules.stand_off * (rules.big_scale - 1.0) * 0.5
+
+
+## Its huge tool breaks heavy things, whatever tool it holds.
+func is_strong() -> bool:
+	return true

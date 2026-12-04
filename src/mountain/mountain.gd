@@ -152,8 +152,9 @@ func remove(at: Vector2i, even_buried: bool = false) -> bool:
 
 ## Takes out what can be reached within `radius` of `centre`, nearest first, at most `most` things
 ## (taking one can bare the next). Each one's kind and a loose drawing of it go to `each`
-## (kind: ThingKind, flyer: MeshInstance2D). Returns how many came loose.
-func loosen(centre: Vector2, radius: float, most: int, each: Callable) -> int:
+## (kind: ThingKind, flyer: MeshInstance2D). Heavy things only come loose when `strong`. Returns how
+## many came loose.
+func loosen(centre: Vector2, radius: float, most: int, each: Callable, strong: bool = false) -> int:
 	var cells: int = ceili(radius / grid.rules.cell)
 	var middle: Vector2i = grid.cell_at(centre)
 	for taken: int in most:
@@ -162,7 +163,7 @@ func loosen(centre: Vector2, radius: float, most: int, each: Callable) -> int:
 		for row: int in range(-cells, cells + 1):
 			for column: int in range(-cells, cells + 1):
 				var at: Vector2i = middle + Vector2i(column, row)
-				if not grid.is_reachable(at):
+				if not grid.can_take(at, strong):
 					continue
 				var distance: float = grid.centre(at).distance_to(centre)
 				if distance <= best_distance:
@@ -314,8 +315,9 @@ func _sync(column: int, falling: bool) -> void:
 
 func _draw_thing(id: int, pose: Transform2D) -> Drawn:
 	var shape: ThingMesh = ThingLook.shape_of(grid, id)
-	# A find lies on top of its neighbours, so that it is seen.
-	var layer: int = LAYERS - 1 if grid.finds.has(id) else grid.noise(grid.origin(id), 7) % LAYERS
+	# A find or a heavy thing lies on top of its neighbours, so that it is seen.
+	var on_top: bool = grid.finds.has(id) or grid.is_heavy(id)
+	var layer: int = LAYERS - 1 if on_top else grid.noise(grid.origin(id), 7) % LAYERS
 	var batches: Dictionary = _batches[layer]
 	var key: int = shape.get_instance_id()
 	if not batches.has(key):

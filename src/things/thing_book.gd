@@ -26,6 +26,43 @@ static func junk() -> Array[ThingKind]:
 	]
 
 
+## Big things that are too heavy for hands and small tools (`ThingKind.heavy`). They are drawn
+## bigger than junk (`MountainRules.heavy_growth`).
+static func heavy() -> Array[ThingKind]:
+	return [_suitcase(), _armchair()]
+
+
+static func _suitcase() -> ThingKind:
+	var leather: Color = Color("#8a5a44")
+	var kind: ThingKind = ThingKind.new(&"suitcase", ThingKind.Stuff.WOOD, Vector2(80, 60))
+	kind.heavy = true
+	# The handle on top, then the case with its straps and brass locks.
+	kind.part(Shapes.box(Vector2(0, -32), 30, 10), DARK)
+	kind.part(Shapes.box(Vector2(0, -31), 20, 4), leather)
+	kind.part(Shapes.box(Vector2(0, 4), 80, 54), leather)
+	kind.part(Shapes.box(Vector2(0, 4), 72, 46), Color("#a06a4f"))
+	for x: float in [-22.0, 22.0]:
+		kind.part(Shapes.box(Vector2(x, 4), 9, 54), Color("#5e3d30"))
+		kind.part(Shapes.box(Vector2(x, -18), 11, 7), Color("#d8b866"))
+	return kind.line(Shapes.points([-40, -6, 40, -6]), Color("#5e3d30"))
+
+
+static func _armchair() -> ThingKind:
+	var cloth: Color = Color("#7c8f5e")
+	var kind: ThingKind = ThingKind.new(&"armchair", ThingKind.Stuff.SOFT, Vector2(84, 70))
+	kind.heavy = true
+	# The back, the two arms, the seat cushion and short wooden legs.
+	kind.part(Shapes.box(Vector2(0, -14), 60, 46), cloth)
+	kind.part(Shapes.box(Vector2(-35, 8), 16, 38), Color("#6a7c4f"))
+	kind.part(Shapes.box(Vector2(35, 8), 16, 38), Color("#6a7c4f"))
+	kind.part(Shapes.box(Vector2(0, 14), 56, 18), Color("#93a671"))
+	for x: float in [-34.0, 34.0]:
+		kind.part(Shapes.box(Vector2(x, 31), 8, 9), Color("#5e3d30"))
+	for x: float in [-14.0, 14.0]:
+		kind.line(Shapes.points([x, -34, x, 4]), Color("#93a671"))
+	return kind
+
+
 static func _sock() -> ThingKind:
 	var shape: PackedVector2Array = Shapes.points(
 		[-16, -32, 10, -32, 10, 4, 28, 14, 30, 26, 20, 32, 0, 30, -16, 14]
