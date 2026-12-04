@@ -21,12 +21,10 @@ const SMASHER_SPREAD: float = 170.0
 const FULL_GLOW_CREW: float = 9.0
 const MAX_SHAKE: float = 9.0
 const SHAKE_FADE: float = 30.0
-## Zoomed in at least this far the mountain is drawn thing by thing; further out it is one coarse
-## picture. Gremlins show their faces and tools from `FACE_ZOOM` on and are dots of light below
-## `DOT_ZOOM`. Measured in #44 (docs/notes/speed.md).
-const DETAIL_ZOOM: float = 0.3
+## Down to the last pixel stop (`PixelZoom.is_near`) the mountain is drawn thing by thing and the
+## crew in full; further out the mountain is one coarse picture and the crew dots of light. Glowing
+## blobs (not yet pixel art) leave out their faces and tools below `FACE_ZOOM`.
 const FACE_ZOOM: float = 0.5
-const DOT_ZOOM: float = 0.3
 ## Drawn before the crew's lights (Gremlin.LIGHT_Z), so that those lights shine on them.
 const BEHIND_LIGHTS_Z: int = -2
 const INK: Color = Color("#eae4ff")
@@ -52,8 +50,6 @@ const HOME_NOTE: String = "%s is home: a new statue! %s"
 const BUILDER_BRIGHTNESS: float = 0.8
 ## Moving the view with the keys, in screen pixels per second.
 const PAN_SPEED: float = 1600.0
-## One notch of the mouse wheel zooms by this much.
-const ZOOM_STEP: float = 1.15
 ## Room left around the base and the mountain when zoomed all the way out, and how much ground shows
 ## below the ground line at most, in world pixels.
 const WORLD_MARGIN: float = 500.0
@@ -111,6 +107,8 @@ var world: Node2D = Node2D.new()
 var camera: Camera2D = Camera2D.new()
 ## How far the view may zoom and move.
 var bounds: ViewBounds
+## The zoom stops the view rests on (whole screen pixels per art pixel).
+var pixels: PixelZoom
 ## Balance of the crew. A test may swap in a copy (a short road) before the scene enters the tree.
 var crew: CrewRules = CREW
 var title_label: Label
@@ -135,6 +133,12 @@ var _heat: float = 0.0
 var _dragging: bool = false
 var _pan_left: bool = false
 var _pan_right: bool = false
+## A slide from one zoom stop to the next: where it goes, where it started, around which screen
+## point, and how long it has left.
+var _zoom_goal: float = 1.0
+var _zoom_from: float = 1.0
+var _zoom_around: Vector2 = SCREEN / 2.0
+var _slide_left: float = 0.0
 ## Where the mouse is on the screen, once it has moved.
 var _mouse: Vector2 = Vector2.ZERO
 var _mouse_known: bool = false
@@ -152,7 +156,8 @@ func _ready() -> void:
 	upgrades.load_save(saved.get("upgrades", {}))
 	add_child(world)
 	Gremlin.look = Gremlin.Look.NEAR
-	bounds = ViewBounds.new(world_rect(), SCREEN)
+	_fit_window()
+	get_window().size_changed.connect(_on_window_resized)
 	camera.position = SCREEN / 2.0
 	add_child(camera)
 	var backdrop: Backdrop = Backdrop.new(RULES.ground_y, crew.home_x, RULES.face_x)
@@ -251,7 +256,8 @@ func _ready() -> void:
 	settings.offset_bottom = -24.0
 	_load_loose(saved)
 	var view: Dictionary = saved.get("view", {})
-	zoom_to(view.get("zoom", 1.0))
+	zoom_to(pixels.nearest(view.get("zoom", bounds.closest)))
+	_zoom_goal = camera.zoom.x
 	look_at_point(view.get("centre", camera.position))
 	var autosave: Timer = Timer.new()
 	autosave.wait_time = AUTOSAVE_SECONDS
@@ -262,6 +268,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_slide_zoom(delta)
 	var pan: float = float(_pan_right) - float(_pan_left)
 	if pan != 0.0:
 		look_at_point(camera.position + Vector2(pan * PAN_SPEED * delta / camera.zoom.x, 0.0))
@@ -339,10 +346,10 @@ func _on_mouse_button(click: InputEventMouseButton) -> void:
 			_dragging = click.pressed
 		MOUSE_BUTTON_WHEEL_UP:
 			if click.pressed:
-				zoom_to(camera.zoom.x * ZOOM_STEP, click.position)
+				step_zoom(false, click.position)
 		MOUSE_BUTTON_WHEEL_DOWN:
 			if click.pressed:
-				zoom_to(camera.zoom.x / ZOOM_STEP, click.position)
+				step_zoom(true, click.position)
 
 
 ## A held key would stay held while another window has the keys.
@@ -363,6 +370,52 @@ func zoom_to(zoom: float, around: Vector2 = SCREEN / 2.0) -> void:
 	var new_zoom: float = bounds.clamp_zoom(zoom)
 	camera.zoom = Vector2.ONE * new_zoom
 	look_at_point(bounds.zoom_around(camera.position, old, new_zoom, around))
+
+
+## Slides the view to the next zoom stop out (or in) around the screen point `around`. A notch
+## during a slide goes on from where that slide was going.
+func step_zoom(outwards: bool, around: Vector2 = SCREEN / 2.0) -> void:
+	var goal: float = pixels.next(_zoom_goal if is_sliding() else camera.zoom.x, outwards)
+	if goal == camera.zoom.x:
+		return
+	_zoom_from = camera.zoom.x
+	_zoom_goal = goal
+	_zoom_around = around
+	_slide_left = PixelZoom.SLIDE_SECONDS
+
+
+## True while the view slides between two zoom stops.
+func is_sliding() -> bool:
+	return _slide_left > 0.0
+
+
+func _slide_zoom(delta: float) -> void:
+	if _slide_left <= 0.0:
+		return
+	_slide_left = maxf(_slide_left - delta, 0.0)
+	var share: float = ease(1.0 - _slide_left / PixelZoom.SLIDE_SECONDS, -2.0)
+	# Evenly in ratio, so that zooming out feels as fast as zooming in.
+	var zoom: float = _zoom_from * pow(_zoom_goal / _zoom_from, share)
+	zoom_to(_zoom_goal if _slide_left <= 0.0 else zoom, _zoom_around)
+
+
+## The window's size sets how many screen pixels an art pixel can take: new stops and bounds.
+func _fit_window() -> void:
+	var window: Vector2 = Vector2(get_window().size)
+	var screen_scale: float = minf(window.x / SCREEN.x, window.y / SCREEN.y)
+	# Without a screen (headless tests) the game counts as shown on a 1920x1080 one.
+	if DisplayServer.get_name() == "headless":
+		screen_scale = 1.0
+	var whole: ViewBounds = ViewBounds.new(world_rect(), SCREEN)
+	pixels = PixelZoom.new(screen_scale, whole.farthest())
+	bounds = ViewBounds.new(world_rect(), SCREEN, pixels.stops()[0])
+
+
+func _on_window_resized() -> void:
+	_fit_window()
+	_slide_left = 0.0
+	_zoom_goal = pixels.nearest(camera.zoom.x)
+	zoom_to(_zoom_goal)
 
 
 ## Moves the middle of the view to this world point, or as near as the edges of the world allow.
@@ -814,14 +867,15 @@ func _place(gremlin: Gremlin, x: float) -> void:
 ## Tells the mountain and the crew what is in view and how far away it is.
 func _follow_view() -> void:
 	var zoom: float = camera.zoom.x
-	mountain.set_view(view_rect(), zoom >= DETAIL_ZOOM)
+	var near: bool = pixels.is_near(zoom)
+	mountain.set_view(view_rect(), near)
 	effects.view = view_rect()
 	hands.zoom = zoom
 	finds.zoom = zoom
 	Gremlin.look = (
 		Gremlin.Look.NEAR
 		if zoom >= FACE_ZOOM
-		else Gremlin.Look.MIDDLE if zoom >= DOT_ZOOM else Gremlin.Look.FAR
+		else Gremlin.Look.MIDDLE if near else Gremlin.Look.FAR
 	)
 
 

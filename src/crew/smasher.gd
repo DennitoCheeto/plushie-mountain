@@ -82,6 +82,10 @@ func is_strong() -> bool:
 	return gear.tool_level() >= rules.heavy_tool_level
 
 
+func _pixel_kind() -> int:
+	return PixelArt.Kind.SMASHER
+
+
 ## The tool level it holds right now (0: the first little mallet).
 func tool_level() -> int:
 	return _drawn_tool

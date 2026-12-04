@@ -80,6 +80,10 @@ func is_worshipping() -> bool:
 	return not is_building() and _life == Life.WORSHIP and _offered
 
 
+func _pixel_kind() -> int:
+	return PixelArt.Kind.BUILDER
+
+
 func speed() -> float:
 	return rules.walk_speed * RUN / gear.tree.factor(&"build")
 

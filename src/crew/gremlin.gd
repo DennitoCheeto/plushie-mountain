@@ -1,8 +1,10 @@
 class_name Gremlin
 extends Node2D
-## A tiny glowing squishy blob: how it looks, squashes, wobbles and blinks. What it does comes from
-## its job (a subclass that overrides `_act`). Its position is where it touches the ground. Any
-## gremlin can be bonked: it flies, bounces, sees stars and gets up again.
+## A worker: how it looks, squashes, wobbles and blinks. What it does comes from its job (a subclass
+## that overrides `_act`). Its position is where it touches the ground. Any gremlin can be bonked:
+## it flies, bounces, sees stars and gets up again. A job with a `_pixel_kind` is a pixel-art
+## raccoon (spec 05): its picture comes from `PixelArt.RACCOONS`, picked by what it is doing.
+## Other jobs are still a glowing blob.
 
 enum Mood { HAPPY, ANGRY, SHOUT, DIZZY }
 ## What a bonk is doing to it right now.
@@ -36,6 +38,11 @@ const HELMET_RIM: Color = Color("#c98a12")
 ## A cheer: how high and how fast it jumps for joy.
 const CHEER_JUMP: float = 34.0
 const CHEER_SPEED: float = 9.0
+## The tool is drawn wound up behind this angle, and striking beyond this one.
+const WOUND_UP: float = -1.4
+const STRIKING: float = 0.0
+## How many frames of the walk play per stride (`_steps` grows by TAU per stride).
+const WALK_FRAMES_PER_STRIDE: float = 4.0
 
 ## How much of every gremlin is drawn; set from how far the view is zoomed out.
 static var look: Look = Look.NEAR
@@ -91,6 +98,14 @@ var _sent_flash: float = -1.0
 var _drawn_helmet: int = 0
 ## Seconds of cheering left; it stops working meanwhile.
 var _cheer_left: float = 0.0
+## The pixel-art picture (raccoons only) and what it shows.
+var _sprite: Sprite2D
+var _anim: PixelArt.Anim = PixelArt.Anim.IDLE
+## The blob's own drawings: body, face, helmet and tool (hidden for a raccoon).
+var _shapes: Node2D
+## True while it walked this frame, and which way it last went (1: right).
+var _walked: bool = false
+var _facing: float = 1.0
 
 
 func _init(new_tint: Color, new_gear: Upgrades) -> void:
@@ -113,6 +128,8 @@ func _ready() -> void:
 	add_child(_dot)
 	_rig = Node2D.new()
 	add_child(_rig)
+	_shapes = Node2D.new()
+	_rig.add_child(_shapes)
 	_skin = ShaderMaterial.new()
 	_skin.shader = BLOB
 	_skin.set_shader_parameter("tint", tint)
@@ -122,20 +139,32 @@ func _ready() -> void:
 	body.size = Vector2(SIZE, SIZE)
 	body.position = Vector2(-SIZE / 2.0, -SIZE * 0.84)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rig.add_child(body)
+	_shapes.add_child(body)
 	_face = MeshInstance2D.new()
-	_rig.add_child(_face)
+	_shapes.add_child(_face)
 	_helmet = MeshInstance2D.new()
-	_rig.add_child(_helmet)
+	_shapes.add_child(_helmet)
 	_tool = MeshInstance2D.new()
 	_tool.position = Vector2(33, -17)
-	_rig.add_child(_tool)
+	_shapes.add_child(_tool)
 	_redraw_tool()
 	_stars = Node2D.new()
 	_stars.visible = false
 	_stars.draw.connect(_draw_stars)
 	add_child(_stars)
 	_dress(_rig)
+	if is_pixel():
+		_shapes.visible = false
+		_halo.visible = false
+		_sprite = Sprite2D.new()
+		_sprite.texture = PixelArt.texture(PixelArt.RACCOONS)
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_sprite.hframes = PixelArt.RACCOON_COLUMNS
+		_sprite.vframes = PixelArt.Kind.size() * PixelArt.Anim.size()
+		_sprite.centered = false
+		_sprite.offset = -Vector2(PixelArt.RACCOON_FOOT)
+		_sprite.scale = Vector2.ONE * PixelArt.ART
+		_rig.add_child(_sprite)
 
 
 func _process(delta: float) -> void:
@@ -178,9 +207,26 @@ func helmet() -> int:
 	return _drawn_helmet
 
 
-## True when its face is drawn (up close).
+## True when its face is drawn (up close; a raccoon's face is part of its picture).
 func shows_face() -> bool:
+	if is_pixel():
+		return _rig.visible
 	return _rig.visible and _face.visible
+
+
+## True for a pixel-art raccoon.
+func is_pixel() -> bool:
+	return _pixel_kind() >= 0
+
+
+## The animation its picture plays right now (raccoons only).
+func anim() -> PixelArt.Anim:
+	return _anim
+
+
+## The frame of the raccoon sheet it shows, or -1 for a blob.
+func frame() -> int:
+	return _sprite.frame if _sprite != null else -1
 
 
 ## True when it is drawn as a dot of light only (zoomed far out).
@@ -236,6 +282,16 @@ func _tool_look() -> int:
 	return 0
 
 
+## Which raccoon of `PixelArt.Kind` the job is drawn as, or -1 for a glowing blob.
+func _pixel_kind() -> int:
+	return -1
+
+
+## True while it carries something in front of it (the walk then shows the carry pictures).
+func _carrying() -> bool:
+	return false
+
+
 ## Lets the job add its own drawings to the body (`rig`), once, when it is made.
 func _dress(_rig_node: Node2D) -> void:
 	pass
@@ -275,6 +331,8 @@ static func shared_mesh(key: String, draw: Callable) -> ArrayMesh:
 func _step_towards(x: float, speed: float, delta: float) -> bool:
 	if absf(position.x - x) <= 2.0:
 		return true
+	_facing = signf(x - position.x)
+	_walked = true
 	position.x = move_toward(position.x, x, speed * delta)
 	var before: float = sin(_steps)
 	_steps += delta * 11.0
@@ -354,7 +412,8 @@ func _animate(delta: float) -> void:
 	wobble = move_toward(wobble, 0.0, delta * 1.8)
 	flash = move_toward(flash, 0.0, delta * 3.5)
 	tool_angle = lerp_angle(tool_angle, tool_target, minf(1.0, delta * 14.0))
-	var stretch: float = squash + 0.025 * sin(_time * 3.2)
+	# A raccoon does not breathe in and out: at rest its pixels stay square.
+	var stretch: float = squash + (0.0 if is_pixel() else 0.025 * sin(_time * 3.2))
 	_rig.scale = Vector2(1.0 / (1.0 + stretch * 0.85), 1.0 + stretch)
 	# A tumbling body turns around its middle, not around its feet.
 	var middle: Vector2 = Vector2(0, -HEAD_HEIGHT * 0.75)
@@ -364,12 +423,20 @@ func _animate(delta: float) -> void:
 	if look != _drawn_look:
 		_drawn_look = look
 		_rig.visible = look != Look.FAR
-		_pool.visible = look != Look.FAR
+		_pool.visible = look != Look.FAR and not is_pixel()
 		_face.visible = look == Look.NEAR and has_face
 		_tool.visible = look == Look.NEAR
 		_dot.visible = look == Look.FAR
 	if look == Look.FAR:
 		_dot.modulate.a = brightness
+		_walked = false
+		_check_gear()
+		return
+	if is_pixel():
+		_show_frame()
+		# The helmet levels get their own pictures in spec 05 step 3.
+		if has_face:
+			_drawn_helmet = gear.helmet_level()
 		_check_gear()
 		return
 	if wobble != _sent_wobble:
@@ -393,6 +460,27 @@ func _animate(delta: float) -> void:
 		_drawn_helmet = gear.helmet_level()
 		_helmet.mesh = shared_mesh("helmet %d" % _drawn_helmet, _draw_helmet.bind(_drawn_helmet))
 	_check_gear()
+
+
+## Picks the raccoon's picture from what it does: a walk (carrying or not), a swing (by the tool's
+## angle), or standing and blinking. A bonked raccoon has its eyes shut.
+func _show_frame() -> void:
+	var step: int = 0
+	var working: bool = bonk_state == Bonk.NONE
+	if _walked and working:
+		_anim = PixelArt.Anim.CARRY if _carrying() else PixelArt.Anim.WALK
+		step = floori(_steps / TAU * WALK_FRAMES_PER_STRIDE)
+	elif working and tool_angle < WOUND_UP:
+		_anim = PixelArt.Anim.WORK
+	elif working and tool_angle > STRIKING:
+		_anim = PixelArt.Anim.WORK
+		step = 1
+	else:
+		_anim = PixelArt.Anim.IDLE
+		step = 1 if _blink > 0.0 or mood == Mood.DIZZY else 0
+	_walked = false
+	_sprite.frame = PixelArt.raccoon_frame(_pixel_kind(), _anim, step)
+	_sprite.flip_h = _facing < 0.0
 
 
 static func _draw_face(pen: Pen, face_mood: Mood, blinking: bool) -> void:

@@ -54,14 +54,19 @@ func test_the_whole_mountain_fits_on_screen_zoomed_far_out() -> void:
 	assert_true(_main.view_rect().encloses(mountain))
 
 
-func test_in_between_things_stay_and_gremlins_leave_out_face_and_tool() -> void:
-	_main.zoom_to(0.4)
+func test_down_to_the_last_pixel_stop_things_and_raccoons_are_drawn_in_full() -> void:
+	# Spec 05: one screen pixel per art pixel is the last stop before the far view.
+	_main.zoom_to(_main.pixels.zoom_of(1))
 	await wait_process_frames(2)
 	assert_true(_mountain.detailed)
 	assert_true(_mountain.is_drawn(_grid.id_at(_face(0))))
-	assert_eq(Gremlin.look, Gremlin.Look.MIDDLE)
-	assert_false(_main.hauler.shows_face())
+	assert_eq(Gremlin.look, Gremlin.Look.MIDDLE, "blobs leave out face and tool")
+	assert_true(_main.hauler.shows_face(), "a raccoon's face is part of its picture")
 	assert_false(_main.hauler.shows_as_dot())
+	_main.zoom_to(_main.pixels.zoom_of(1) * 0.9)
+	await wait_process_frames(2)
+	assert_false(_mountain.detailed, "further out is the far view")
+	assert_true(_main.hauler.shows_as_dot())
 
 
 func test_zooming_back_in_draws_the_things_again() -> void:

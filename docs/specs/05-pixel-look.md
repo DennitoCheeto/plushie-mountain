@@ -1,6 +1,6 @@
 # 05 — Pixel look, raccoons and the base
 
-Status: **DRAFT** (waiting for the product owner).
+Status: **APPROVED** (product owner, 2026-12-04).
 Milestone: **M3 polish**, before the machine age. Based on vision revision 5. Builds on [spec 04](04-going-big.md):
 everything it built stays; this spec changes **how it looks and moves**, not how it plays.
 

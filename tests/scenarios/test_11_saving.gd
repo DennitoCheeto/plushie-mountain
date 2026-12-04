@@ -85,7 +85,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_true(first.mountain.remove(face))
 	first._on_loose(ThingLook.kind_of(grid, loose_id), flyer)
 	first.finds.left = 77.0
-	first.zoom_to(0.6)
+	first.zoom_to(0.5)
 	first.look_at_point(Vector2(1400, 600))
 	var before: Dictionary = first.save_data()
 	var mountain_left: int = first.mountain.grid.count()
@@ -144,7 +144,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq_deep(out_there, [waiting_id, loose_id])
 	assert_eq(second.finds.waiting().id, waiting_id, "one still waits in the mountain")
 	assert_true(second.mountain.grid.finds.has(loose_id), "the loose one is still a find")
-	assert_almost_eq(second.camera.zoom.x, 0.6, 0.0001)
+	assert_almost_eq(second.camera.zoom.x, 0.5, 0.0001)
 	assert_eq(second.camera.position, view)
 	# And it plays on: the loads arrive and are worth diamonds.
 	var arrived: int = second.stock.arrived

@@ -1,4 +1,4 @@
-# Speed (#44, spec 04 step 1)
+# Speed (#44, spec 04 step 1; #70, spec 05 step 1)
 
 ## How to measure
 
@@ -6,8 +6,11 @@
 following the face of the mountain. Run it with a window and vsync off (headless measures only the scripts):
 
 ```
-Godot_v4.7.2-stable_win64_console.exe --path . --disable-vsync -s tools/bench.gd -- gremlins=200 zoom=0.3 seconds=10
+Godot_v4.7.2-stable_win64_console.exe --path . --disable-vsync --resolution 1920x1080 -s tools/bench.gd -- gremlins=200 zoom=0.25 seconds=15
 ```
+
+Since #70 pass `--resolution 1920x1080`: the default window is 1600x900, where the zoom stops are 0.9, 0.6
+and 0.3 instead of 1, 0.75, 0.5 and 0.25 ([pixel.md](pixel.md)).
 
 Options: `gremlins`, `zoom`, `seconds`, `shot=<png path>`, `invisible=debris,effects,mountain` (hide a part to
 see what it costs), `off=bonks,effects` (stop a part's scripts). The random numbers are seeded, so runs compare;
@@ -35,6 +38,21 @@ from the bench (done by hand in #65, then removed); `off=` and `invisible=` only
 | 200 | 104 fps, slowest 1 %: 13 ms | 83, 18 ms | 71, 19 ms | 154, 12 ms |
 | end of spec 04, every node (#52) | 46 fps, scripts 42 ms | 41 | 41 | 67 |
 | same, with 3 catapults, after #65 (2026-12-04) | 79 fps, slowest 1 %: 22 ms | 81, 22 ms | 63, 31-35 ms | 107, 22 ms |
+
+### Pixel art (#70, spec 05 step 1, 2026-12-04, 15 s each, 1920x1080)
+
+Raccoon sprites for haulers and smashers, the mountain as pixel meshes (placeholder junk), big gremlins and
+golems still blobs. Zoom 0.15 is the first far stop.
+
+| Crew | 4 px (zoom 1) | 3 px (0.75) | 2 px (0.5) | 1 px (0.25) | far (0.15) |
+|------|---------------|-------------|------------|-------------|------------|
+| 200 raccoons | 135 fps, slowest 1 %: 16 ms | 130, 15 ms | 118, 17 ms | 106, 21 ms | 172, 14 ms |
+| end of spec 04 (bigs, golems, vehicles) | 119, 16 ms | 117, 16 ms | 111, 16 ms | 96, 19 ms | 150, 15 ms |
+
+The 1-pixel stop shows the most things one by one and is the tightest (scripts 6.6 ms, drawing 3.6 ms).
+A raccoon is one sprite instead of a blob shader, face, helmet and tool: the old look gave 63-107 fps.
+
+### Notes on the spec 04 numbers above
 
 Before #65 the end-of-spec crew was under 60: the cost grew with what era-3 smashers knock loose (about
 1,300 things in the air, 2,000 lying). After #65, zoom 0.3 is the tightest (scripts ~10 ms, drawing ~5 ms);
@@ -71,13 +89,13 @@ the slowest frames come in big avalanches (3,000 things in the air at once).
 - **Moving the view** only touches the columns and rows at the edges that moved; a column change only
   recomputes things that changed cell (`Mountain.Drawn.cell`).
 
-## Zoom levels (`Main`)
+## Zoom levels (`Main`, stops since #70: [pixel.md](pixel.md))
 
-| Zoom | Mountain | Gremlins |
-|------|----------|----------|
-| from 0.5 | thing by thing | in full |
-| 0.3 to 0.5 | thing by thing | body and helmet (face and tool are a few pixels) |
-| below 0.3 | `FarMountain`: one pixel per cell, a shader draws lumps | glowing dots |
+| Zoom | Mountain | Raccoons | Blobs (big gremlins, golems) |
+|------|----------|----------|------------------------------|
+| from 0.5 | thing by thing | in full | in full |
+| down to the 1-pixel stop (0.25 on 1080) | thing by thing | in full | body and helmet |
+| further out | `FarMountain`: one pixel per cell, a shader draws lumps | glowing dots | glowing dots |
 
 - `FarMountain` is painted the first time it is shown (about a tenth of a second), then only changed columns.
 - Zoomed out, the mountain has no single things, so things falling inside it cannot bonk anyone.

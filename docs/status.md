@@ -2,71 +2,35 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-04 (spec 05 draft)_
+_Last updated: 2026-12-04 (Pixel 1, #70)_
 
 ## Where we are
 
-- **Approved and merged:** vision revision 4 and [spec 04 "Going big"](specs/04-going-big.md)
-  (2026-11-30): zoom and a long road, a base growing through eras built by pink builders, Crew / Skill tree /
-  Vehicles menus, finds that become statues, saving, up to 200 gremlins, never more than ~3 minutes to the
-  next purchase. Reference (not to be copied): "Here Comes the Horde": **different directions**, every
-  upgrade has **real impact**.
-- M0, M1 and spec 03 (M2) are done. #28 playtest: **"feels good for a very first prototype"**.
-- **Issues for spec 04** (titles "Big N"): #44 speed check, #45 road and zoom, #46 camp and diamonds,
-  #47 saving, #48 menus, era 1 tree and balance check, #49 builders and workshop, #50 finds, #51 big gremlin,
-  factory, golem, #52 trucks and digger. Moved in from spec 03: #30 heavy things, #31 clock, #29 catapult.
-- **Built so far:** #44 speed check (200 gremlins: 104 fps close up, 71 at zoom 0.3; [speed.md](notes/speed.md)),
-  #45 long road and zoom (PO: "the zooming and so on works"), #46 camp and press turning hauled things
-  into diamonds, #47 autosave and "Start over" ([saving.md](notes/saving.md)), #48 Crew / Skill tree /
-  Vehicles menus with the era-1 tree and the balance check ([menus.md](notes/menus.md)), #49 pink
-  builders putting up every building and the workshop era ([base.md](notes/base.md)), #50 finds that
-  become statues the builders worship ("Statues: 3 / 20"; [finds.md](notes/finds.md)).
-- **#51 big gremlin, factory and golem built:** big gremlins (purple, era 2, Crew menu) are 2.6 times
-  as big, slow, and tear a chunk of ~10 things from 4 rows out of the front, so the slope slides; "Heavy
-  hitters" makes chunks bigger. The factory (crooked junk tower with chimney, era 2 node after Quick
-  builders) is put up by the builders and opens era 3 everywhere: gremlin flats (room up to 200),
-  junk furnace, drills, jackhammers, paved road, back racks, rumbling stomps, gremlin fair, quake fist.
-  Junk golems (green, era 3) come out of the factory door and stomp loose a circle at the foot of the
-  mountain; never bonked. Deep thud sound. Hires now grow by 1.15 each (room limits the crew).
-  Balance: workshop ~15 min, factory ~34, era 3 bought out ~71, longest wait 151 s
-  ([how](notes/crew.md)).
-- **#30 heavy things built:** suitcases and armchairs (about 1 in 80 things, none in the first 4
-  columns) are drawn big. Hands only shake them ("Too heavy! A big gremlin or a drill can break it."),
-  small smashers dig around them, so they gather at the foot; a big gremlin, a smasher with the drill or
-  a golem breaks them loose with a crack. Worth 15 and 20 diamonds ([mountain.md](notes/mountain.md)).
-- **#31 grandfather clock built:** it stands on top of the slope from the first screen (big, upright),
-  slides down as you dig, and is heavy. When it comes down: three bongs, confetti, and the whole crew
-  (builders too) jumps and cheers for 3.5 s, then everyone goes back to work. Worth 200 diamonds.
-- **#52 trucks and digger built** (Vehicles menu, era 3, [vehicles.md](notes/vehicles.md)): trucks
-  (bought one at a time, up to 8) drive to the pile, the gremlin driver throws things in, then they
-  honk, drive home and tip the bed into the press; several form a convoy and queue. Levels for all:
-  bigger bed, turbo engine, giant bed. Diggers (up to 4, need a truck) scoop the pile straight into
-  "their" truck; levels: bigger buckets. Balance: everything bought at ~90 min, longest wait 151 s.
-- **#29 catapult built** (Vehicles menu, era 3, up to 3): it winds back and flings its own red daredevil
-  gremlin high up the slope; the landing blasts a crater (things pour down to the foot) and the steep
-  edges start a slide. Levels: longer arm (bigger crater, further up), spring winch (reloads twice as
-  fast). Model: everything bought at ~95 min, longest wait 151 s.
-- **#65 speed done:** the end-of-spec crew with 3 catapults now runs at 79 fps (zoom 1), 81 (0.6),
-  63 (0.3, the tightest) and 107 (0.1), was 41-46. The quake fist no longer freezes the game for a
-  moment. Big avalanches still give a few slow frames at zoom 0.3 ([speed.md](notes/speed.md)).
+- **Spec 04 "Going big" is fully built** (#44-#52, #29-#31, #65): long road and zoom, camp and diamonds,
+  saving, menus and tree, builders and eras, finds and statues, big gremlin, factory and golem, heavy things,
+  the clock, trucks, digger, catapult. End-of-spec crew 79-107 fps. Details: the notes in
+  [docs/notes](notes/README.md).
+- **Spec 05 "Pixel look, raccoons and the base" is APPROVED** (PO merged it, 2026-12-04;
+  [05-pixel-look.md](specs/05-pixel-look.md), vision revision 5). Issues "Pixel N" in the build order of §14:
+  #70 pixel base and speed, #71 mountain and background, #72 raccoon crew, #73 bear and golem,
+  #74 vehicles, #75 the base, #76 menus and names, #77 clean-up.
+- **#70 Pixel 1 built** ([pixel.md](notes/pixel.md)): `tools/art/draw.js` draws the sheets into `src/art/`
+  (Endesga 32 only, checked by a test). Haulers, smashers, builders and the daredevil are raccoon sprites
+  whose picture follows what they do (walk, carry, wind up, hit, idle blink); the mountain is pixel art
+  (placeholder junk from the samples). The wheel zooms in whole-pixel stops (4, 3, 2, 1 px, then far) with
+  a 0.2 s slide. Speed: 200 raccoons 106-172 fps, end-of-spec crew 96-150 at every stop
+  ([speed.md](notes/speed.md)). `tools/clip.gd` + `tools/art/gif.js` record PR clips (branch `clips`).
 
 ## Next step
 
-0. **Spec 05 "Pixel look, raccoons and the base" is a DRAFT** ([05-pixel-look.md](specs/05-pixel-look.md),
-   with vision revision 5). The PO decided on 2026-12-04, from samples: pixel art in Endesga 32 at dusk,
-   raccoons instead of gremlins (bear for the big worker, golem stays), a base built from junk, zoom in
-   steps, Claude draws every sprite with a script (PNGs, Pixelorama to touch up). **Animations must work.**
-   Once the PO merges it: issues "Pixel N" in the build order of §14, step 1 first (speed check).
-   The sample tool is outside the repo: `Desktop\pixel-samples\make-samples.js` (v3 copy in `v3\`).
-1. **PO playtest at the milestone**: all of spec 04 is built (its §18 questions). Things to ask then:
-   does the camp look better than the old house, is income on the long road OK, which tree node felt best,
-   are the builders fun to watch? Are the finds fun to collect, and is the worship nice to watch? Do the
-   big gremlin and the golem feel strong? Too many or too few heavy things?
-   Is the clock easy to spot, and does its fall feel like a big moment?
-   Are the trucks and diggers fun to watch? Does the catapult feel like a big moment?
-   Is era 3 the right length (~63 min in the model)?
-   Also: does it feel smooth with a huge crew, zoomed out to 0.3?
-2. #26 recorded sounds.
+1. **#71 Pixel 2: the mountain and the background** (real junk sprites, darker deeper, lit edge, dusk sky,
+   heaps, crane). The sample tool is outside the repo: `Desktoppixel-samplesmake-samples.js`; the
+   parts already moved are in `tools/art/draw.js`.
+2. Then #72-#77 in order. Each PR shows a clip from the real game.
+3. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
+   long road, best tree node, builders and worship, big gremlin and golem strength, heavy things, the clock,
+   trucks, diggers and catapult as big moments, era 3 length (~63 min), smooth with a huge crew?
+4. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
 (B) bomb gremlins, (C) magnet balloon, (D) conveyor belt home, (E) wrecking ball made of a gremlin, (F) moon
@@ -82,6 +46,8 @@ pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 - With many smashers, things pile up faster than haulers carry them: balance for the playtest.
 - One hit makes a small slide; the catapult (#29) is what should make big ones.
 - The game's name is undecided.
+- Pixel art: a window that is not 16:9 still shows black bars, not background (spec 05 §3); mountain things
+  lie upright now (no tilt), which #71 may revisit.
 - The squash merges up to #57 show the account's main email as author (GitHub used it). New merges keep
   the noreply address by rebase merging ([tooling.md](notes/tooling.md)). The PO decides about the old ones.
 - Stutter: an empty Godot window on the PO's PC (144 Hz) has slow frames too (worst 15 ms). Ask when they see it.

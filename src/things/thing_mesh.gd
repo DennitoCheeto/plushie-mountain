@@ -20,8 +20,12 @@ var _mesh: ArrayMesh
 
 
 ## `tint` above 0 brightens, below 0 darkens.
-func _init(kind: ThingKind, new_scale: float, tint: float = 0.0, simple: bool = false) -> void:
+func _init(
+	kind: ThingKind = null, new_scale: float = 1.0, tint: float = 0.0, simple: bool = false
+) -> void:
 	scale_by = new_scale
+	if kind == null:
+		return
 	var grow: Transform2D = Transform2D().scaled(Vector2.ONE * scale_by)
 	for i: int in kind.parts.size():
 		var shape: PackedVector2Array = grow * kind.parts[i]
@@ -37,6 +41,14 @@ func _init(kind: ThingKind, new_scale: float, tint: float = 0.0, simple: bool = 
 		return
 	for i: int in kind.lines.size():
 		_stroke(grow * kind.lines[i], _tinted(kind.line_colors[i], tint))
+
+
+## A drawing that is already a mesh (pixel art, `PixelArt.mesh_of`). `new_scale` is how much bigger
+## than its ThingKind it counts, for `ThingKind.covers`.
+static func of_mesh(ready: ArrayMesh, new_scale: float) -> ThingMesh:
+	var result: ThingMesh = ThingMesh.new(null, new_scale)
+	result._mesh = ready
+	return result
 
 
 ## The felt grain every thing is drawn with.

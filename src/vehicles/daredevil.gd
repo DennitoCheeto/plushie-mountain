@@ -48,6 +48,10 @@ func cheer(seconds: float) -> void:
 		super(seconds)
 
 
+func _pixel_kind() -> int:
+	return PixelArt.Kind.DAREDEVIL
+
+
 ## True while it sits in the cup, ready to be flung.
 func is_ready() -> bool:
 	return state == State.RIDE

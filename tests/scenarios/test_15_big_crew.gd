@@ -171,8 +171,9 @@ func test_a_golem_comes_out_of_the_factory_and_stomps_loose_a_circle() -> void:
 	assert_gte(knocked.size(), 4, "a stomp shakes loose a circle of things")
 	assert_lte(knocked.size(), golem.most())
 	var centre: Vector2 = Vector2(stomps[0].x, stomps[0].y)
-	# A thing still falling into its cell is drawn a little above it.
-	var reach: float = stomps[0].z + 2.0 * Main.RULES.cell
+	# A thing still falling into its cell is drawn a little above it, and each lies a pixel or so off
+	# its cell's middle.
+	var reach: float = stomps[0].z + 2.0 * Main.RULES.cell + 2.0 * PixelArt.ART
 	for flyer: MeshInstance2D in knocked:
 		assert_lte(flyer.position.distance_to(centre), reach, "within the circle")
 

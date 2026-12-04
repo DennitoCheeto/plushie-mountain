@@ -1,0 +1,95 @@
+extends SceneTree
+## Records a short clip from the real game (spec 05 §7: each PR with animations shows one), as PNG
+## frames that `tools/art/gif.js` turns into a GIF. Run it with a window, at a fixed frame rate:
+##   Godot_..._console.exe --path . --resolution 1920x1080 --fixed-fps 20 -s tools/clip.gd -- mode=crew out=<folder>
+## Modes:
+##   crew  a small crew at work up close, cut out around the smasher (`crop`, default 640x360)
+##   zoom  the whole screen while the wheel zooms out stop by stop and back in
+## Options: `seconds` (how long), `smashers`, `haulers`.
+
+const WARMUP_FRAMES: int = 40
+## Run with `--fixed-fps 20`: the game moves on by a twentieth of a second per recorded frame.
+const FPS: float = 20.0
+## In zoom mode: one wheel notch every this many frames.
+const NOTCH_FRAMES: int = 14
+
+var _main: Main
+var _mode: String = "crew"
+var _out: String = ""
+var _seconds: float = 3.0
+var _smashers: int = 3
+var _haulers: int = 3
+var _crop: Vector2i = Vector2i(640, 360)
+var _frame: int = 0
+var _saved: int = 0
+var _notches: Array[bool] = [true, true, true, true, false, false, false, false]
+
+
+func _initialize() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		var pair: PackedStringArray = arg.split("=")
+		if pair.size() != 2:
+			continue
+		match pair[0]:
+			"mode":
+				_mode = pair[1]
+			"out":
+				_out = pair[1]
+			"seconds":
+				_seconds = pair[1].to_float()
+			"smashers":
+				_smashers = pair[1].to_int()
+			"haulers":
+				_haulers = pair[1].to_int()
+			"crop":
+				var size: PackedStringArray = pair[1].split("x")
+				_crop = Vector2i(size[0].to_int(), size[1].to_int())
+	if _out == "":
+		push_error("clip.gd needs out=<folder>")
+		quit(1)
+		return
+	DirAccess.make_dir_recursive_absolute(_out)
+	seed(3)
+	var scene: PackedScene = load("res://src/main/main.tscn")
+	_main = scene.instantiate()
+	root.add_child(_main)
+	process_frame.connect(_setup, CONNECT_ONE_SHOT)
+
+
+func _setup() -> void:
+	for i: int in _smashers - 1:
+		_main._add_smasher(randf_range(200.0, 600.0)).spread = randf_range(0.0, 300.0)
+	for i: int in _haulers - 1:
+		_main._add_hauler(randf_range(150.0, 600.0))
+	process_frame.connect(_on_frame)
+
+
+func _on_frame() -> void:
+	_frame += 1
+	if _frame < WARMUP_FRAMES:
+		return
+	var recording: int = _frame - WARMUP_FRAMES
+	if _mode == "zoom":
+		if recording % NOTCH_FRAMES == 0 and not _notches.is_empty():
+			# Around the crew at the foot of the mountain, so that it stays in view.
+			_main.step_zoom(_notches.pop_front(), _main.to_screen(_main.smasher.position))
+	var picture: Image = root.get_texture().get_image()
+	if _mode == "crew":
+		var middle: Vector2 = _screen_point(_main.smasher.position + Vector2(-60, -40))
+		var corner: Vector2i = Vector2i(middle) - _crop / 2
+		corner = corner.clamp(Vector2i.ZERO, picture.get_size() - _crop)
+		picture = picture.get_region(Rect2i(corner, _crop))
+	picture.save_png(_out.path_join("frame_%04d.png" % _saved))
+	_saved += 1
+	var done: bool = recording >= _seconds * FPS
+	if _mode == "zoom":
+		done = _notches.is_empty() and recording > NOTCH_FRAMES * 9
+	if done:
+		print("CLIP %d frames in %s" % [_saved, _out])
+		quit()
+
+
+## Where a world point is in the window's pixels (the view is 1920x1080, scaled to the window).
+func _screen_point(world: Vector2) -> Vector2:
+	var window: Vector2 = Vector2(root.size)
+	return _main.to_screen(world) * minf(window.x / Main.SCREEN.x, window.y / Main.SCREEN.y)

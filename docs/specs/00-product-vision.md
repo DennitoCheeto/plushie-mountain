@@ -1,6 +1,7 @@
 # 00 — Product vision: Lost & Found Mountain (working title)
 
-Status: **revision 5, DRAFT** (with [spec 05](05-pixel-look.md)): pixel art, and a raccoon crew instead of
+Status: **revision 5, APPROVED** (product owner, 2026-12-04, with [spec 05](05-pixel-look.md)): pixel art,
+and a raccoon crew instead of
 glowing gremlins. Revision 4 (diamonds from a factory, the home far from the mountain) was approved with
 spec 04 on 2026-11-30. Revision 3 (a gremlin army, things fall) was approved on 2026-11-29,
 revision 1 on 2026-11-29 and revision 2 after the M1 playtest.

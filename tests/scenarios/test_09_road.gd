@@ -1,8 +1,8 @@
 extends GutTest
 ## Spec 04, room and zoom (#45): home stands far from the mountain at the end of a long road; the
-## mouse wheel zooms around the pointer, the right mouse button and A/D move the view, the view never
-## leaves the world, and zoomed all the way out the base and the whole mountain fit on screen. Your
-## fist works at any zoom.
+## mouse wheel zooms around the pointer (spec 05: in stops, with a short slide between them), the
+## right mouse button and A/D move the view, the view never leaves the world, and zoomed all the way
+## out the base and the whole mountain fit on screen. Your fist works at any zoom.
 
 const RICH: int = 10000000
 
@@ -38,19 +38,24 @@ func test_home_stands_about_three_screens_from_the_mountain() -> void:
 func test_the_wheel_zooms_around_the_pointer() -> void:
 	var pointer: Vector2 = Vector2(1400, 700)
 	var under: Vector2 = _main.to_world(pointer)
+	var stops: PackedFloat32Array = _main.pixels.stops()
 	_wheel(MOUSE_BUTTON_WHEEL_DOWN, pointer)
-	assert_lt(_main.camera.zoom.x, 1.0, "wheel down zooms out")
+	await _slide()
+	assert_eq(_main.camera.zoom.x, stops[1], "wheel down zooms out to the next stop")
 	assert_true(_main.to_world(pointer).is_equal_approx(under), "the spot under the pointer stays")
-	var out: float = _main.camera.zoom.x
 	_wheel(MOUSE_BUTTON_WHEEL_UP, pointer)
-	assert_gt(_main.camera.zoom.x, out, "wheel up zooms in")
+	await _slide()
+	assert_eq(_main.camera.zoom.x, stops[0], "wheel up zooms back in")
 
 
 func test_zoomed_all_the_way_out_the_base_and_the_whole_mountain_fit() -> void:
+	# Notches during a slide go on from where it is going.
 	for i: int in 60:
 		_wheel(MOUSE_BUTTON_WHEEL_DOWN, Main.SCREEN / 2.0)
+	await _slide()
 	var farthest: float = _main.camera.zoom.x
 	_wheel(MOUSE_BUTTON_WHEEL_DOWN, Main.SCREEN / 2.0)
+	await _slide()
 	assert_eq(_main.camera.zoom.x, farthest, "it stops somewhere")
 	var view: Rect2 = _main.view_rect()
 	var left: float = Main.CREW.home_x + Camp.TENT_X - 150.0
@@ -67,6 +72,7 @@ func test_zoomed_all_the_way_out_the_base_and_the_whole_mountain_fit() -> void:
 func test_it_never_zooms_closer_than_the_start() -> void:
 	for i: int in 10:
 		_wheel(MOUSE_BUTTON_WHEEL_UP, Vector2(300, 300))
+	await _slide()
 	assert_eq(_main.camera.zoom.x, 1.0)
 
 
@@ -219,3 +225,8 @@ func _key(keycode: Key, pressed: bool) -> void:
 	event.keycode = keycode
 	event.pressed = pressed
 	_main._unhandled_input(event)
+
+
+## Waits until a zoom slide has ended.
+func _slide() -> void:
+	await wait_seconds(PixelZoom.SLIDE_SECONDS + 0.1)
