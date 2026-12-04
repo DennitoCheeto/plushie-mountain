@@ -1,17 +1,20 @@
 class_name Card
 extends PanelContainer
 ## One card in the Crew or Vehicles menu: a picture, the name, one line on what it does, how many
-## there are, and a button that buys the next one. Locked cards are dark and say which era opens
-## them.
+## there are, and a button that buys the next one. A vehicle card has a second button for the next
+## level of every vehicle of its kind. Locked cards are dark and say which era opens them.
 
 ## The buy button was pressed.
 signal chosen
+## The level button was pressed.
+signal upgraded
 
 var picture: Picture
 var name_label: Label
 var line_label: Label
 var count_label: Label
 var buy_button: Button
+var upgrade_button: Button
 var wait_label: Label
 
 
@@ -36,6 +39,10 @@ func _init(kind: StringName, title: String, line: String) -> void:
 	buy_button = MenuStyle.button("")
 	buy_button.pressed.connect(func() -> void: chosen.emit())
 	box.add_child(buy_button)
+	upgrade_button = MenuStyle.button("")
+	upgrade_button.pressed.connect(func() -> void: upgraded.emit())
+	upgrade_button.visible = false
+	box.add_child(upgrade_button)
 	wait_label = MenuStyle.label("", 17, MenuStyle.GREY)
 	box.add_child(wait_label)
 
@@ -46,6 +53,7 @@ func show_locked(era: int) -> void:
 	name_label.modulate = Color(1, 1, 1, 0.5)
 	count_label.text = ""
 	buy_button.visible = false
+	upgrade_button.visible = false
 	wait_label.text = "Opens in era %d: %s" % [era, SkillTree.ERA_NAMES[era]]
 
 
@@ -64,3 +72,15 @@ func show_offer(count: String, price: int, can_pay: bool, wait: String, full_tex
 	buy_button.text = "Buy  ·  %s diamonds" % Short.number(price)
 	buy_button.disabled = not can_pay
 	wait_label.text = "" if can_pay else wait
+
+
+## The next level of every vehicle of this kind ("Bigger bed"); an empty `title` hides the button,
+## and `price` -1 says every level is bought.
+func show_upgrade(title: String, price: int, can_pay: bool) -> void:
+	upgrade_button.visible = not title.is_empty() or price < 0
+	if price < 0:
+		upgrade_button.text = "Every level bought"
+		upgrade_button.disabled = true
+		return
+	upgrade_button.text = "%s  ·  %s diamonds" % [title, Short.number(price)]
+	upgrade_button.disabled = not can_pay

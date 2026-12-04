@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-04 (#31)_
+_Last updated: 2026-12-04 (#52)_
 
 ## Where we are
 
@@ -37,16 +37,23 @@ _Last updated: 2026-12-04 (#31)_
 - **#31 grandfather clock built:** it stands on top of the slope from the first screen (big, upright),
   slides down as you dig, and is heavy. When it comes down: three bongs, confetti, and the whole crew
   (builders too) jumps and cheers for 3.5 s, then everyone goes back to work. Worth 200 diamonds.
+- **#52 trucks and digger built** (Vehicles menu, era 3, [vehicles.md](notes/vehicles.md)): trucks
+  (bought one at a time, up to 8) drive to the pile, the gremlin driver throws things in, then they
+  honk, drive home and tip the bed into the press; several form a convoy and queue. Levels for all:
+  bigger bed, turbo engine, giant bed. Diggers (up to 4, need a truck) scoop the pile straight into
+  "their" truck; levels: bigger buckets. Balance: everything bought at ~90 min, longest wait 151 s.
+- **Speed:** the end-of-spec crew runs at ~41-46 fps (not the vehicles: era-3 smashers knock
+  ~1,300 things into the air at once). #65 fixes that before the playtest.
 
 ## Next step
 
-1. #52 trucks and digger, then #29 the catapult, without playtests in between.
+1. #29 the catapult, then #65 speed with the end-of-spec crew, without playtests in between.
 2. **PO playtest at the milestone**, when all of spec 04 is built (its §18 questions). Things to ask then:
    does the camp look better than the old house, is income on the long road OK, which tree node felt best,
    are the builders fun to watch? Are the finds fun to collect, and is the worship nice to watch? Do the
    big gremlin and the golem feel strong? Too many or too few heavy things?
    Is the clock easy to spot, and does its fall feel like a big moment?
-   Is era 3 too short (~71 min in the model)?
+   Are the trucks and diggers fun to watch? Is era 3 the right length (~56 min in the model)?
 3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

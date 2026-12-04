@@ -28,9 +28,31 @@ extends Resource
 @export var cart_prices: Array[int] = [120, 600]
 ## Things a hauler carries, on top of the bare number.
 @export var cart_extra_carry: Array[int] = [3, 7]
-@export var truck_era: int = 3
 @export var catapult_era: int = 3
+
+@export_group("Trucks")
+## Trucks are bought one at a time (a convoy grows), up to `truck_most`; each costs `truck_growth`
+## times the one before. Their levels make every truck better: one price and one name per level.
+@export var truck_era: int = 3
+@export var truck_price: int = 20000
+@export var truck_growth: float = 1.3
+@export var truck_most: int = 8
+@export var truck_level_prices: Array[int] = [40000, 90000, 160000]
+@export var truck_level_names: Array[String] = ["Bigger bed", "Turbo engine", "Giant bed"]
+## Things one truck carries, and how fast it drives (pixels per second): at level 0, 1, 2, ...
+@export var truck_beds: Array[int] = [30, 60, 60, 110]
+@export var truck_speeds: Array[float] = [450.0, 450.0, 750.0, 750.0]
+
+@export_group("Diggers")
+## Diggers need a truck to scoop into. Bought and levelled like trucks.
 @export var digger_era: int = 3
+@export var digger_price: int = 30000
+@export var digger_growth: float = 1.4
+@export var digger_most: int = 4
+@export var digger_level_prices: Array[int] = [50000, 120000]
+@export var digger_level_names: Array[String] = ["Bigger bucket", "Huge bucket"]
+## Things one scoop takes, at level 0, 1, 2, ...
+@export var digger_buckets: Array[int] = [8, 14, 22]
 
 @export_group("Your fist")
 ## The most extra things one punch knocks loose (the shockwave raises it).
@@ -46,3 +68,29 @@ func builders_in(era: int) -> int:
 	if builders.is_empty():
 		return 0
 	return builders[clampi(era, 1, builders.size()) - 1]
+
+
+## The prices of the truck levels, or of the digger levels.
+func level_prices(trucks: bool) -> Array[int]:
+	return truck_level_prices if trucks else digger_level_prices
+
+
+## The name of a truck level ("Bigger bed") or a digger level, or "" past the last one.
+func level_name(trucks: bool, level: int) -> String:
+	var names: Array[String] = truck_level_names if trucks else digger_level_names
+	return names[level] if level >= 0 and level < names.size() else ""
+
+
+## Things one truck carries with this many levels bought.
+func truck_bed(level: int) -> int:
+	return truck_beds[clampi(level, 0, truck_beds.size() - 1)]
+
+
+## How fast trucks drive with this many levels bought, in pixels per second.
+func truck_speed(level: int) -> float:
+	return truck_speeds[clampi(level, 0, truck_speeds.size() - 1)]
+
+
+## Things one scoop of a digger takes with this many levels bought.
+func digger_bucket(level: int) -> int:
+	return digger_buckets[clampi(level, 0, digger_buckets.size() - 1)]

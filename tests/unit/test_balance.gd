@@ -72,6 +72,8 @@ func test_everything_of_era_three_can_be_bought_up_to_a_crew_of_200() -> void:
 	assert_eq(model.gear.gremlins(), model.gear.rules.max_gremlins, "the crew is full")
 	assert_gt(model.gear.level(Upgrades.Item.BIG), 0, "big gremlins were hired")
 	assert_gt(model.gear.level(Upgrades.Item.GOLEM), 0, "golems were hired")
+	assert_eq(model.gear.level(Upgrades.Item.TRUCK), Main.SHOP.truck_most, "a full convoy")
+	assert_eq(model.gear.level(Upgrades.Item.DIGGER), Main.SHOP.digger_most, "every digger")
 
 
 func test_buildings_only_work_once_they_stand() -> void:
@@ -97,3 +99,16 @@ func test_the_model_grows_with_what_is_bought() -> void:
 	income = model.income()
 	assert_true(model.gear.buy_node(&"quick_feet", stock))
 	assert_gt(model.income(), income, "quick feet bring more home")
+
+
+func test_trucks_and_diggers_bring_much_more_home() -> void:
+	var model: Balance = _model()
+	var stock: Stock = Stock.new()
+	stock.diamonds = 100_000_000
+	model.gear.tree.load_save({"workshop": 1, "factory": 1})
+	var haul: float = model.haul_rate()
+	assert_true(model.gear.buy(Upgrades.Item.TRUCK, stock))
+	assert_gt(model.haul_rate(), haul * 1.25, "a truck is a big step")
+	haul = model.haul_rate()
+	assert_true(model.gear.buy(Upgrades.Item.DIGGER, stock))
+	assert_gt(model.haul_rate(), haul * 1.25, "so is a digger")

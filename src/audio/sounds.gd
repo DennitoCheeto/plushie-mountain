@@ -14,6 +14,8 @@ const THUD: StringName = &"thud"
 const CLOCK: StringName = &"clock"
 const CLOCK_STRIKES: int = 3
 const CLOCK_APART: float = 0.62
+## A truck's horn: two short toots.
+const HONK: StringName = &"honk"
 const VOICES: int = 10
 
 static var _bank: Dictionary[StringName, AudioStreamWAV] = {}
@@ -43,6 +45,7 @@ static func stream(sound: StringName) -> AudioStreamWAV:
 		_bank[DONE] = Synth.render(1.3, _chime.bind([67, 72, 76, 79, 76, 79, 84]))
 		_bank[THUD] = Synth.render(0.45, _thud)
 		_bank[CLOCK] = Synth.render(CLOCK_APART * CLOCK_STRIKES + 1.2, _bong)
+		_bank[HONK] = Synth.render(0.5, _honk)
 	return _bank[sound]
 
 
@@ -66,6 +69,13 @@ func thud(strength: float) -> void:
 	if not gate.allow(THUD, Time.get_ticks_msec() / 1000.0):
 		return
 	_play(THUD, linear_to_db(clampf(strength, 0.15, 1.0)) - 4.0, randf_range(0.85, 1.1))
+
+
+## A truck's horn as it sets off with a full bed.
+func honk() -> void:
+	if not gate.allow(HONK, Time.get_ticks_msec() / 1000.0):
+		return
+	_play(HONK, -12.0, randf_range(0.92, 1.08))
 
 
 ## A moment that must always be heard (a find, the end of a round).
@@ -106,6 +116,14 @@ static func _thud(t: float) -> float:
 	var boom: float = Synth.sine(Synth.sweep(t, 130.0, 45.0, 0.25))
 	var rumble: float = Synth.noise(floorf(t * 600.0) / 600.0) * 0.3
 	return (boom * 0.9 + rumble) * Synth.pluck(t, 0.004, 9.0)
+
+
+## Two short toots of a horn: two notes a third apart, a bit buzzy.
+static func _honk(t: float) -> float:
+	var toot: float = fmod(t, 0.24)
+	var envelope: float = minf(1.0, toot / 0.01) * clampf((0.18 - toot) / 0.03, 0.0, 1.0)
+	var tone: float = Synth.square(t * 311.0) * 0.5 + Synth.square(t * 392.0) * 0.5
+	return (tone * 0.6 + Synth.sine(t * 155.0) * 0.4) * envelope * 0.3
 
 
 ## A big bell, struck a few times: a low tone with the bright, out-of-tune partials of a bell.

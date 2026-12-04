@@ -47,9 +47,32 @@ func trip_seconds() -> float:
 	return 2.0 * road() / speed + gear.carry(crew.carry) * PICKUP_SECONDS
 
 
-## Things all haulers bring home per second.
+## Things all haulers and trucks bring home per second.
 func haul_rate() -> float:
-	return haulers() * gear.carry(crew.carry) / trip_seconds()
+	return haulers() * gear.carry(crew.carry) / trip_seconds() + truck_rate()
+
+
+## Things all trucks bring home per second: there and back, loading a full bed (the driver, and
+## the diggers, each filling one truck at a time) and tipping it.
+func truck_rate() -> float:
+	var trucks: int = gear.level(Upgrades.Item.TRUCK)
+	if trucks == 0:
+		return 0.0
+	var bed: float = gear.rules.truck_bed(gear.level(Upgrades.Item.TRUCK_LEVEL))
+	var loading: float = 1.0 / crew.truck_load_seconds
+	var diggers: int = mini(gear.level(Upgrades.Item.DIGGER), trucks)
+	loading += (
+		float(diggers)
+		/ trucks
+		* gear.rules.digger_bucket(gear.level(Upgrades.Item.DIGGER_LEVEL))
+		/ crew.scoop_seconds
+	)
+	var trip: float = (
+		2.0 * road() / gear.rules.truck_speed(gear.level(Upgrades.Item.TRUCK_LEVEL))
+		+ bed / loading
+		+ crew.tip_seconds
+	)
+	return trucks * bed / trip
 
 
 ## Things all smashers, big gremlins and junk golems knock loose per second.

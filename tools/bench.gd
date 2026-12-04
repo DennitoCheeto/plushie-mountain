@@ -2,12 +2,19 @@ extends SceneTree
 ## Speed check (#44): the game with a big crew, every upgrade and a slide, measured over a few
 ## seconds. Run it with a window (not headless), vsync off:
 ##   Godot_..._console.exe --path . --disable-vsync -s tools/bench.gd -- gremlins=200 zoom=1 seconds=15
+## Add `trucks=8 diggers=4` for vehicles (they start along the road), `bigs=33 golems=21` for the
+## big kinds (counted in `gremlins`). The crew the balance check ends with (spec 04):
+##   gremlins=200 bigs=33 golems=21 trucks=8 diggers=4
 ## Prints the average frames per second, the worst frame and the slowest 1 % of frames.
 
 const WARMUP_SECONDS: float = 3.0
 
 var _main: Main
 var _gremlins: int = 200
+var _trucks: int = 0
+var _diggers: int = 0
+var _bigs: int = 0
+var _golems: int = 0
 var _zoom: float = 1.0
 var _seconds: float = 15.0
 var _shot: String = ""
@@ -28,6 +35,14 @@ func _initialize() -> void:
 		match pair[0]:
 			"gremlins":
 				_gremlins = pair[1].to_int()
+			"trucks":
+				_trucks = pair[1].to_int()
+			"diggers":
+				_diggers = pair[1].to_int()
+			"bigs":
+				_bigs = pair[1].to_int()
+			"golems":
+				_golems = pair[1].to_int()
 			"zoom":
 				_zoom = pair[1].to_float()
 			"seconds":
@@ -51,14 +66,31 @@ func _initialize() -> void:
 
 ## Main is ready only once the tree runs its first frame.
 func _setup() -> void:
-	_main.stock.buttons = 1_000_000_000
-	for item: Upgrades.Item in [
-		Upgrades.Item.HELMET, Upgrades.Item.TOOL, Upgrades.Item.CART, Upgrades.Item.FIST
-	]:
+	_main.stock.diamonds = 1_000_000_000
+	# Every node of the tree, as if built long ago, and all vehicle levels.
+	var tree: SkillTree = _main.upgrades.tree
+	var levels: Dictionary = {}
+	for id: StringName in tree.ids():
+		levels[String(id)] = tree.node(id).levels()
+	tree.load_save(levels)
+	_main._show_base()
+	for item: Upgrades.Item in [Upgrades.Item.CART, Upgrades.Item.TRUCK_LEVEL]:
 		while _main.upgrades.buy(item, _main.stock):
 			pass
+	for i: int in _trucks:
+		_main.buy(Upgrades.Item.TRUCK)
+	for i: int in _diggers:
+		_main.buy(Upgrades.Item.DIGGER)
+	while _main.upgrades.buy(Upgrades.Item.DIGGER_LEVEL, _main.stock):
+		pass
+	for truck: Truck in _main.trucks:
+		truck.position.x = randf_range(-3000.0, 0.0)
+	for i: int in _bigs:
+		_main._add_big(randf_range(200.0, 900.0)).spread = randf_range(0.0, 600.0)
+	for i: int in _golems:
+		_main._add_golem(randf_range(200.0, 900.0)).spread = randf_range(0.0, 600.0)
 	# Six smashers for every four haulers, spread along the road like a real crew.
-	for i: int in _gremlins - 2:
+	for i: int in _gremlins - 2 - _bigs - _golems:
 		if i % 5 < 3:
 			_main._add_smasher(randf_range(200.0, 900.0)).spread = randf_range(0.0, 600.0)
 		else:

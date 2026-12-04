@@ -7,12 +7,15 @@ extends RefCounted
 signal changed
 
 ## What the Crew and Vehicles menus sell.
-enum Item { SMASHER, HAULER, CART, BIG, GOLEM }
+enum Item { SMASHER, HAULER, CART, BIG, GOLEM, TRUCK, TRUCK_LEVEL, DIGGER, DIGGER_LEVEL }
 
-## Nodes that took over the shop items of spec 03, for saves made before the tree.
 ## The items that are gremlins: each one hired takes room at the base.
 const HIRES: Array[Item] = [Item.SMASHER, Item.HAULER, Item.BIG, Item.GOLEM]
-
+## The levels of a kind of vehicle, and the vehicle they need: bought for all of them at once.
+const VEHICLE_LEVELS: Dictionary[Item, Item] = {
+	Item.TRUCK_LEVEL: Item.TRUCK, Item.DIGGER_LEVEL: Item.DIGGER
+}
+## Nodes that took over the shop items of spec 03, for saves made before the tree.
 const OLD_ITEMS: Dictionary[String, StringName] = {
 	"TOOL": &"big_mallet", "HELMET": &"helmets", "FIST": &"strong_fist"
 }
@@ -65,34 +68,51 @@ func era_of(item: Item) -> int:
 			return rules.big_gremlin_era
 		Item.GOLEM:
 			return rules.golem_era
+		Item.TRUCK, Item.TRUCK_LEVEL:
+			return rules.truck_era
+		Item.DIGGER, Item.DIGGER_LEVEL:
+			return rules.digger_era
 	return 1
 
 
+## Its era is there, and what it needs is bought: levels need one of their vehicle, a digger
+## needs a truck to scoop into.
 func is_open(item: Item) -> bool:
-	return tree.era() >= era_of(item)
+	if tree.era() < era_of(item):
+		return false
+	if item in VEHICLE_LEVELS:
+		return level(VEHICLE_LEVELS[item]) > 0
+	if item == Item.DIGGER:
+		return level(Item.TRUCK) > 0
+	return true
+
+
+## How often an item that is not a gremlin can be bought at most.
+func _most(item: Item) -> int:
+	match item:
+		Item.TRUCK:
+			return rules.truck_most
+		Item.TRUCK_LEVEL, Item.DIGGER_LEVEL:
+			return rules.level_prices(item == Item.TRUCK_LEVEL).size()
+		Item.DIGGER:
+			return rules.digger_most
+		Item.CART:
+			return rules.cart_prices.size()
+	return rules.max_gremlins
 
 
 ## True when it cannot be bought any more: every level is bought, or the crew is full.
 func is_maxed(item: Item) -> bool:
 	if is_hire(item):
 		return gremlins() >= room()
-	return level(item) >= rules.cart_prices.size()
+	return level(item) >= _most(item)
 
 
 ## What the next level costs, or -1 when there is none.
 func price(item: Item) -> int:
 	if is_maxed(item):
 		return -1
-	match item:
-		Item.SMASHER:
-			return _hire_price(rules.smasher_price, level(item), rules.hire_growth)
-		Item.HAULER:
-			return _hire_price(rules.hauler_price, level(item), rules.hire_growth)
-		Item.BIG:
-			return _hire_price(rules.big_gremlin_price, level(item), rules.big_gremlin_growth)
-		Item.GOLEM:
-			return _hire_price(rules.golem_price, level(item), rules.golem_growth)
-	return rules.cart_prices[level(item)]
+	return _hire_price(item) if is_hire(item) else _vehicle_price(item)
 
 
 func can_buy(item: Item, diamonds: int) -> bool:
@@ -214,8 +234,35 @@ func _bonus(effect: StringName) -> float:
 	return tree.bonus(effect) + statues.bonus(effect)
 
 
-func _hire_price(first: int, hired: int, growth: float) -> int:
-	return maxi(1, roundi(first * pow(growth, hired) * tree.factor(&"hire_price")))
+## The next hire of this kind: each costs more than the one before, cheaper hires (the tree) make
+## them all cheaper.
+func _hire_price(item: Item) -> int:
+	var first: Dictionary[Item, int] = {
+		Item.SMASHER: rules.smasher_price,
+		Item.HAULER: rules.hauler_price,
+		Item.BIG: rules.big_gremlin_price,
+		Item.GOLEM: rules.golem_price,
+	}
+	var growth: Dictionary[Item, float] = {
+		Item.SMASHER: rules.hire_growth,
+		Item.HAULER: rules.hire_growth,
+		Item.BIG: rules.big_gremlin_growth,
+		Item.GOLEM: rules.golem_growth,
+	}
+	var bare: float = first[item] * pow(growth[item], level(item))
+	return maxi(1, roundi(bare * tree.factor(&"hire_price")))
+
+
+## One more truck or digger costs more each time; levels and carts cost what the data says.
+func _vehicle_price(item: Item) -> int:
+	match item:
+		Item.TRUCK:
+			return roundi(rules.truck_price * pow(rules.truck_growth, level(item)))
+		Item.DIGGER:
+			return roundi(rules.digger_price * pow(rules.digger_growth, level(item)))
+		Item.TRUCK_LEVEL, Item.DIGGER_LEVEL:
+			return rules.level_prices(item == Item.TRUCK_LEVEL)[level(item)]
+	return rules.cart_prices[level(item)]
 
 
 ## The level of every item, by its name, and the tree by node id, so that adding items or nodes
@@ -241,7 +288,7 @@ func load_save(data: Dictionary) -> void:
 		if is_hire(item):
 			wanted = mini(wanted, rules.max_gremlins - gremlins())
 		else:
-			wanted = mini(wanted, rules.cart_prices.size())
+			wanted = mini(wanted, _most(item))
 		_levels[item] = wanted
 	var saved_tree: Dictionary = data.get("tree", {})
 	if data.has("tree"):

@@ -263,3 +263,75 @@ func test_heavy_hitters_make_bigger_chunks() -> void:
 	assert_eq(_gear.big_things(bare), bare)
 	_gear.tree.load_save({"heavy_hitters": 1})
 	assert_gt(_gear.big_things(bare), bare)
+
+
+func test_trucks_and_diggers_wait_for_the_factory_and_a_digger_for_a_truck() -> void:
+	_stock.diamonds = RICH
+	for item: Upgrades.Item in Upgrades.VEHICLE_LEVELS.keys() + [Upgrades.Item.TRUCK]:
+		assert_false(Upgrades.is_hire(item))
+	_gear.tree.load_save({"workshop": 1})
+	assert_false(_gear.buy(Upgrades.Item.TRUCK, _stock), "trucks wait for the factory")
+	_gear.tree.load_save({"workshop": 1, "factory": 1})
+	assert_false(_gear.is_open(Upgrades.Item.DIGGER), "a digger needs a truck to fill")
+	assert_false(_gear.is_open(Upgrades.Item.TRUCK_LEVEL), "levels need a truck")
+	var crew: int = _gear.gremlins()
+	assert_true(_gear.buy(Upgrades.Item.TRUCK, _stock))
+	assert_eq(_gear.gremlins(), crew, "a truck takes no room at the base")
+	assert_true(_gear.buy(Upgrades.Item.DIGGER, _stock))
+	assert_true(_gear.buy(Upgrades.Item.TRUCK_LEVEL, _stock))
+	assert_true(_gear.buy(Upgrades.Item.DIGGER_LEVEL, _stock))
+
+
+func test_each_truck_costs_more_up_to_a_full_convoy() -> void:
+	_stock.diamonds = RICH * 100
+	_gear.tree.load_save({"workshop": 1, "factory": 1})
+	var last: int = 0
+	for i: int in _rules.truck_most:
+		assert_gt(_gear.price(Upgrades.Item.TRUCK), last)
+		last = _gear.price(Upgrades.Item.TRUCK)
+		assert_true(_gear.buy(Upgrades.Item.TRUCK, _stock))
+	assert_true(_gear.is_maxed(Upgrades.Item.TRUCK))
+	assert_eq(_gear.price(Upgrades.Item.TRUCK), -1)
+
+
+func test_every_vehicle_level_makes_them_better() -> void:
+	_stock.diamonds = RICH * 100
+	_gear.tree.load_save({"workshop": 1, "factory": 1})
+	assert_true(_gear.buy(Upgrades.Item.TRUCK, _stock))
+	assert_true(_gear.buy(Upgrades.Item.DIGGER, _stock))
+	assert_eq(
+		_rules.level_name(true, _gear.level(Upgrades.Item.TRUCK_LEVEL)), _rules.truck_level_names[0]
+	)
+	for level: int in _rules.truck_level_prices.size():
+		var trip: float = (
+			_rules.truck_bed(_gear.level(Upgrades.Item.TRUCK_LEVEL))
+			* _rules.truck_speed(_gear.level(Upgrades.Item.TRUCK_LEVEL))
+		)
+		assert_true(_gear.buy(Upgrades.Item.TRUCK_LEVEL, _stock))
+		assert_gte(
+			(
+				_rules.truck_bed(_gear.level(Upgrades.Item.TRUCK_LEVEL))
+				* _rules.truck_speed(_gear.level(Upgrades.Item.TRUCK_LEVEL))
+			),
+			trip * 1.25,
+			"no small upgrades"
+		)
+	assert_eq(_rules.level_name(true, _gear.level(Upgrades.Item.TRUCK_LEVEL)), "")
+	for level: int in _rules.digger_level_prices.size():
+		var bucket: int = _rules.digger_bucket(_gear.level(Upgrades.Item.DIGGER_LEVEL))
+		assert_true(_gear.buy(Upgrades.Item.DIGGER_LEVEL, _stock))
+		assert_gte(
+			_rules.digger_bucket(_gear.level(Upgrades.Item.DIGGER_LEVEL)),
+			bucket * 1.25,
+			"no small upgrades"
+		)
+	assert_true(_gear.is_maxed(Upgrades.Item.DIGGER_LEVEL))
+
+
+func test_vehicles_are_saved_by_name_and_clamped() -> void:
+	_gear.load_save({"TRUCK": 99, "TRUCK_LEVEL": 2, "DIGGER": 99, "DIGGER_LEVEL": 99})
+	assert_eq(_gear.level(Upgrades.Item.TRUCK), _rules.truck_most)
+	assert_eq(_gear.level(Upgrades.Item.TRUCK_LEVEL), 2)
+	assert_eq(_gear.level(Upgrades.Item.DIGGER), _rules.digger_most)
+	assert_eq(_gear.level(Upgrades.Item.DIGGER_LEVEL), _rules.digger_level_prices.size())
+	assert_eq(_gear.to_save()["TRUCK"], _rules.truck_most)

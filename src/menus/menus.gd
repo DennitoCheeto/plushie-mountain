@@ -23,6 +23,13 @@ const CREW_ITEMS: Dictionary[StringName, Upgrades.Item] = {
 	&"golem": Upgrades.Item.GOLEM,
 }
 ## Where more room comes from in each era.
+## The vehicle cards: what buying one more buys, and what its level button buys.
+const VEHICLE_ITEMS: Dictionary[StringName, Upgrades.Item] = {
+	&"cart": Upgrades.Item.CART, &"truck": Upgrades.Item.TRUCK, &"digger": Upgrades.Item.DIGGER
+}
+const VEHICLE_LEVELS: Dictionary[StringName, Upgrades.Item] = {
+	&"truck": Upgrades.Item.TRUCK_LEVEL, &"digger": Upgrades.Item.DIGGER_LEVEL
+}
 const ROOM_NODES: Array[String] = [
 	"More tents", "More tents or Bunk huts", "Bunk huts or Gremlin flats"
 ]
@@ -119,7 +126,8 @@ func _buyable(which: Page) -> int:
 			for item: Upgrades.Item in CREW_ITEMS.values():
 				count += int(gear.can_buy(item, stock.diamonds))
 		Page.VEHICLES:
-			count += int(gear.can_buy(Upgrades.Item.CART, stock.diamonds))
+			for item: Upgrades.Item in VEHICLE_ITEMS.values() + VEHICLE_LEVELS.values():
+				count += int(gear.can_buy(item, stock.diamonds))
 		Page.TREE:
 			for id: StringName in gear.tree.next_ids():
 				count += int(gear.tree.can_buy(id, stock.diamonds))
@@ -237,15 +245,22 @@ func _build_vehicles() -> Control:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var kinds: Array[Array] = [
 		[&"cart", "Carts", "Every hauler pushes a cart and carries far more."],
-		[&"truck", "Gremlin truck", "Drives the road with a big load; trucks form a convoy."],
+		[
+			&"truck",
+			"Gremlin truck",
+			"Drives the road with a big load. More trucks drive as a convoy."
+		],
 		[&"catapult", "Gremlin catapult", "Flings gremlins high up the mountain: avalanches!"],
-		[&"digger", "Digger", "Scoops what lies around straight into the trucks."],
+		[&"digger", "Digger", "Scoops what lies around straight into a waiting truck."],
 	]
 	for kind: Array in kinds:
 		var card: Card = Card.new(kind[0], kind[1], kind[2])
 		row.add_child(card)
 		vehicle_cards[kind[0]] = card
-	vehicle_cards[&"cart"].chosen.connect(item_chosen.emit.bind(Upgrades.Item.CART))
+	for kind: StringName in VEHICLE_ITEMS:
+		vehicle_cards[kind].chosen.connect(item_chosen.emit.bind(VEHICLE_ITEMS[kind]))
+	for kind: StringName in VEHICLE_LEVELS:
+		vehicle_cards[kind].upgraded.connect(item_chosen.emit.bind(VEHICLE_LEVELS[kind]))
 	return _add_page(row)
 
 
@@ -288,9 +303,36 @@ func _refresh_vehicles() -> void:
 		)
 	else:
 		cart.show_locked(gear.rules.cart_era)
-	vehicle_cards[&"truck"].show_locked(gear.rules.truck_era)
+	_refresh_vehicle(&"truck", "trucks", "The convoy is full")
+	_refresh_vehicle(&"digger", "diggers", "Every digger is bought")
 	vehicle_cards[&"catapult"].show_locked(gear.rules.catapult_era)
-	vehicle_cards[&"digger"].show_locked(gear.rules.digger_era)
+
+
+## A truck or digger card: buy one more, and the next level for all of them. A digger needs a
+## truck to fill first.
+func _refresh_vehicle(kind: StringName, plural: String, full_text: String) -> void:
+	var card: Card = vehicle_cards[kind]
+	var item: Upgrades.Item = VEHICLE_ITEMS[kind]
+	if gear.tree.era() < gear.era_of(item):
+		card.show_locked(gear.era_of(item))
+		return
+	var price: int = gear.price(item)
+	var count: String = "You have %d %s" % [gear.level(item), plural]
+	if not gear.is_open(item):
+		count = "First buy a truck to fill"
+		price = -1
+	card.show_offer(count, price, gear.can_buy(item, stock.diamonds), _wait(price), full_text)
+	if not gear.is_open(item):
+		card.buy_button.text = "Needs a truck"
+	var upgrade: Upgrades.Item = VEHICLE_LEVELS[kind]
+	if not gear.is_open(upgrade):
+		card.show_upgrade("", 0, false)
+		return
+	card.show_upgrade(
+		gear.rules.level_name(kind == &"truck", gear.level(upgrade)),
+		gear.price(upgrade),
+		gear.can_buy(upgrade, stock.diamonds)
+	)
 
 
 ## What the node under the mouse does and what its next level costs.
