@@ -33,6 +33,9 @@ const DOT_SIZE: float = 190.0
 
 const HELMET: Color = Color("#ffd23f")
 const HELMET_RIM: Color = Color("#c98a12")
+## A cheer: how high and how fast it jumps for joy.
+const CHEER_JUMP: float = 34.0
+const CHEER_SPEED: float = 9.0
 
 ## How much of every gremlin is drawn; set from how far the view is zoomed out.
 static var look: Look = Look.NEAR
@@ -86,6 +89,8 @@ var _drawn_look: Look = Look.NEAR
 var _sent_wobble: float = -1.0
 var _sent_flash: float = -1.0
 var _drawn_helmet: int = 0
+## Seconds of cheering left; it stops working meanwhile.
+var _cheer_left: float = 0.0
 
 
 func _init(new_tint: Color, new_gear: Upgrades) -> void:
@@ -141,12 +146,26 @@ func _process(delta: float) -> void:
 	match bonk_state:
 		Bonk.NONE:
 			_grace_left = maxf(0.0, _grace_left - delta)
-			_act(delta)
+			if _cheer_left > 0.0:
+				_cheer(delta)
+			else:
+				_act(delta)
 		Bonk.FLYING:
 			_fly(delta)
 		Bonk.DAZED:
 			_see_stars(delta)
 	_animate(delta)
+
+
+## It drops what it is doing and jumps for joy for `seconds`, then goes back to work.
+func cheer(seconds: float) -> void:
+	_cheer_left = maxf(_cheer_left, seconds)
+	flash = 0.8
+	kick(8.0)
+
+
+func is_cheering() -> bool:
+	return _cheer_left > 0.0
 
 
 ## The middle of its head, in the world (a big gremlin is drawn bigger).
@@ -264,6 +283,18 @@ func _step_towards(x: float, speed: float, delta: float) -> bool:
 		kick(-1.3)
 		wobble = 0.35
 	return false
+
+
+func _cheer(delta: float) -> void:
+	_cheer_left -= delta
+	mood = Mood.SHOUT
+	tool_target = -2.4
+	hop = absf(sin(_time * CHEER_SPEED)) * CHEER_JUMP
+	if _cheer_left <= 0.0:
+		_cheer_left = 0.0
+		hop = 0.0
+		mood = Mood.HAPPY
+		tool_target = TOOL_AT_EASE
 
 
 func _fly(delta: float) -> void:

@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-04 (#30)_
+_Last updated: 2026-12-04 (#31)_
 
 ## Where we are
 
@@ -34,15 +34,18 @@ _Last updated: 2026-12-04 (#30)_
   columns) are drawn big. Hands only shake them ("Too heavy! A big gremlin or a drill can break it."),
   small smashers dig around them, so they gather at the foot; a big gremlin, a smasher with the drill or
   a golem breaks them loose with a crack. Worth 15 and 20 diamonds ([mountain.md](notes/mountain.md)).
+- **#31 grandfather clock built:** it stands on top of the slope from the first screen (big, upright),
+  slides down as you dig, and is heavy. When it comes down: three bongs, confetti, and the whole crew
+  (builders too) jumps and cheers for 3.5 s, then everyone goes back to work. Worth 200 diamonds.
 
 ## Next step
 
-1. #31 the clock (rest of build step 8), then #52 trucks and digger and #29 the
-   catapult, without playtests in between.
+1. #52 trucks and digger, then #29 the catapult, without playtests in between.
 2. **PO playtest at the milestone**, when all of spec 04 is built (its §18 questions). Things to ask then:
    does the camp look better than the old house, is income on the long road OK, which tree node felt best,
    are the builders fun to watch? Are the finds fun to collect, and is the worship nice to watch? Do the
    big gremlin and the golem feel strong? Too many or too few heavy things?
+   Is the clock easy to spot, and does its fall feel like a big moment?
    Is era 3 too short (~71 min in the model)?
 3. #26 recorded sounds.
 

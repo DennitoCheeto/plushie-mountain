@@ -110,7 +110,7 @@ func test_the_second_of_a_pair_makes_a_bigger_statue() -> void:
 	_main.upgrades.statues.add(&"shoe")
 	_main.shrine.raise(&"shoe", 1, true)
 	_main.finds.spawned = Main.FINDS.order.find(&"shoe", 1)
-	var out: Finds.Out = _place_find(Vector2i(_main.mountain.grid.face(0) + 6, -1))
+	var out: Finds.Out = _place_find(Vector2i(_main.mountain.grid.face(0) + 7, -1))
 	assert_eq(out.kind, &"shoe")
 	await _click(_main.finds.position_of(out))
 	var bigger: Callable = func() -> bool: return _main.shrine.level_of(&"shoe") == 2

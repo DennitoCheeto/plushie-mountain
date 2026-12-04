@@ -12,6 +12,7 @@ worth = Dictionary[StringName, int]({
 &"book": 3,
 &"button": 1,
 &"car": 3,
+&"clock": 200,
 &"comb": 1,
 &"cup": 2,
 &"cushion": 2,

@@ -98,7 +98,9 @@ func test_a_big_gremlin_breaks_it_loose_with_a_crack() -> void:
 func _dig_to_a_heavy_thing() -> void:
 	for i: int in 5000:
 		_at = Vector2i(_grid.face(0), 0)
-		if _grid.is_heavy(_grid.id_at(_at)):
+		var id: int = _grid.id_at(_at)
+		# The grandfather clock has its own test (test_17).
+		if _grid.is_heavy(id) and not _grid.is_clock(id):
 			break
 		_grid.remove(_at)
 		while not _grid.is_settled():

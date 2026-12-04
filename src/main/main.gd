@@ -37,6 +37,10 @@ const TOO_HEAVY_NOTE: String = "Too heavy! A big gremlin or a drill can break it
 ## Shown where a heavy thing breaks loose, with a big flash in this colour.
 const HEAVY_NOTE: String = "Crack! The %s broke loose."
 const HEAVY_FLASH: Color = Color("#ffb347")
+## The grandfather clock is down: the first big moment. The whole crew cheers this long.
+const CLOCK_NOTE: String = "The grandfather clock is down! The whole crew cheers."
+const CLOCK_CHEER_SECONDS: float = 3.5
+const CLOCK_CONFETTI: int = 5
 ## Shown when the building of a new era stands.
 const ERA_NOTE: String = "The %s is built! Era %d: every branch of the skill tree grows."
 const ERA_NOTE_AT: Vector2 = Vector2(420, 200)
@@ -469,7 +473,10 @@ func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 
 ## A thing came loose, by hand or by gremlin.
 func _on_loose(kind: ThingKind, flyer: MeshInstance2D) -> void:
-	if kind.heavy:
+	var id: int = flyer.get_meta(Mountain.THING, -1)
+	if mountain.grid.is_clock(id):
+		_on_clock_down(flyer.position)
+	elif kind.heavy:
 		_on_heavy_broken(kind, flyer.position)
 	sounds.bump(kind.stuff, 1.0)
 	debris.throw(flyer)
@@ -582,6 +589,21 @@ func _on_buried(at: Vector2) -> void:
 
 func _on_too_heavy(at: Vector2) -> void:
 	_show_note(TOO_HEAVY_NOTE, to_screen(at) + Vector2(24, -50), NOTE_SECONDS)
+
+
+## The grandfather clock came down: it strikes, confetti flies, the screen shakes and every gremlin
+## (builders too) drops its work to cheer for a moment. Then the game goes on.
+func _on_clock_down(at: Vector2) -> void:
+	effects.impact(at, HEAVY_FLASH, 420.0)
+	_shake = MAX_SHAKE
+	sounds.cheer(Sounds.CLOCK)
+	sounds.cheer(Sounds.DONE)
+	for i: int in CLOCK_CONFETTI:
+		var spot: Vector2 = at + Vector2(randf_range(-160.0, 160.0), randf_range(-200.0, 0.0))
+		world.add_child(Sparkle.confetti(spot))
+	for gremlin: Gremlin in everyone() + builders:
+		gremlin.cheer(CLOCK_CHEER_SECONDS)
+	_show_note(CLOCK_NOTE, ERA_NOTE_AT, ERA_NOTE_SECONDS)
 
 
 ## A heavy thing broke loose: a big moment, with a flash, a thud and a word where it happened.

@@ -13,11 +13,14 @@ const FAR_NIGHT: Vector3 = Vector3(0.56, 0.46, 0.80)
 const FAR_FADE: float = 0.25
 ## A find is drawn this much bigger than junk.
 const FIND_GROWTH: float = 1.3
+## The grandfather clock leans only this share of what other things do.
+const CLOCK_TILT: float = 0.15
 
-## The junk first, then the heavy things, then the finds (`FindBook`).
+## The junk first, then the heavy things, the grandfather clock and the finds (`FindBook`).
 static var _kinds: Array[ThingKind] = []
 static var _junk_count: int = 0
 static var _heavy_count: int = 0
+static var _clock_index: int = 0
 static var _find_index: Dictionary[StringName, int] = {}
 static var _shapes: Dictionary[Vector3i, ThingMesh] = {}
 static var _patches: FastNoiseLite
@@ -32,6 +35,9 @@ static func kind_of(grid: MountainGrid, id: int) -> ThingKind:
 static func pose(grid: MountainGrid, id: int, at: Vector2i) -> Transform2D:
 	var from: Vector2i = grid.origin(id)
 	var tilt: float = ((grid.noise(from, 3) % 1000) / 500.0 - 1.0) * MAX_TILT
+	# The grandfather clock mostly stands upright.
+	if grid.is_clock(id):
+		tilt *= CLOCK_TILT
 	var nudge: Vector2 = Vector2(grid.noise(from, 4) % 9 - 4, grid.noise(from, 5) % 9 - 4)
 	return Transform2D(tilt, grid.centre(at) + nudge)
 
@@ -42,9 +48,12 @@ static func shape_of(grid: MountainGrid, id: int) -> ThingMesh:
 	# A find is always drawn in its brightest colours, a heavy thing a little brighter than junk.
 	var tint: int = _tint_of(grid, grid.origin(id))
 	var growth: float = 1.0
-	if index >= _junk_count + _heavy_count:
+	if index > _clock_index:
 		tint = TINTS.size() - 1
 		growth = FIND_GROWTH
+	elif index == _clock_index:
+		tint = TINTS.size() - 1
+		growth = grid.rules.clock_growth
 	elif index >= _junk_count:
 		tint = TINTS.size() - 2
 		growth = grid.rules.heavy_growth
@@ -83,11 +92,15 @@ static func _kind_index(grid: MountainGrid, id: int) -> int:
 		_junk_count = _kinds.size()
 		_kinds.append_array(ThingBook.heavy())
 		_heavy_count = _kinds.size() - _junk_count
+		_clock_index = _kinds.size()
+		_kinds.append(ThingBook.grandfather_clock())
 		for kind: ThingKind in FindBook.all():
 			_find_index[kind.id] = _kinds.size()
 			_kinds.append(kind)
 	if grid.finds.has(id):
 		return _find_index[grid.finds[id]]
+	if grid.is_clock(id):
+		return _clock_index
 	if grid.is_heavy(id):
 		return _junk_count + grid.noise(grid.origin(id), 10) % _heavy_count
 	return grid.noise(grid.origin(id), 2) % _junk_count

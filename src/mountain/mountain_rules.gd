@@ -37,6 +37,10 @@ extends Resource
 @export var heavy_first_column: int = 0
 ## A heavy thing is drawn this much bigger than junk.
 @export var heavy_growth: float = 1.7
+## The grandfather clock stands on top of this column of the untouched mountain (none below 0), and
+## is drawn this much bigger than junk. Heavy: bringing it down is the first big moment.
+@export var clock_column: int = -1
+@export var clock_growth: float = 2.6
 
 @export_group("Hands")
 ## Seconds of holding before a thing pops loose.

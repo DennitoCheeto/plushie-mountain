@@ -217,6 +217,29 @@ func test_a_find_is_never_heavy() -> void:
 func _first_heavy(grid: MountainGrid) -> Vector2i:
 	for column: int in grid.rules.columns:
 		for row: int in range(1, grid.height(column)):
-			if grid.is_heavy(grid.id_at(Vector2i(column, row))):
+			var id: int = grid.id_at(Vector2i(column, row))
+			if grid.is_heavy(id) and not grid.is_clock(id):
 				return Vector2i(column, row)
 	return Vector2i(-1, -1)
+
+
+func test_the_grandfather_clock_stands_on_top_of_its_column_and_is_heavy() -> void:
+	var grid: MountainGrid = MountainGrid.new(RULES)
+	var column: int = RULES.clock_column
+	var top: Vector2i = Vector2i(column, grid.height(column) - 1)
+	assert_eq(grid.id_at(top), grid.clock_id)
+	assert_true(grid.is_clock(grid.clock_id))
+	assert_true(grid.is_heavy(grid.clock_id))
+	assert_false(grid.is_clock(grid.id_at(top - Vector2i(0, 1))))
+	assert_eq(MountainGrid.new(_grid.rules).clock_id, -1, "a mountain without a clock")
+
+
+func test_the_clock_stays_the_clock_where_it_falls_and_after_loading() -> void:
+	var grid: MountainGrid = MountainGrid.new(RULES)
+	var column: int = RULES.clock_column
+	grid.remove(Vector2i(column, 0), true)
+	var at: Vector2i = Vector2i(column, grid.height(column) - 1)
+	assert_true(grid.is_clock(grid.id_at(at)))
+	var loaded: MountainGrid = MountainGrid.new(RULES)
+	assert_true(loaded.load_save(grid.to_save()))
+	assert_true(loaded.is_clock(loaded.id_at(at)))

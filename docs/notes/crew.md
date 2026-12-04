@@ -91,3 +91,9 @@
 - Saved as `"bigs"` and `"golems"` (x and spread each) in `Main.save_data()`.
 - Their hits and stomps shake the screen (`Main.BIG_SHAKE`, less in a crowd of them) and play a deep
   `Sounds.THUD`.
+
+## Cheering (#31)
+
+- `Gremlin.cheer(seconds)`: any gremlin (golems and builders too) drops its job and jumps for joy
+  (`CHEER_JUMP`, `CHEER_SPEED`, shouting face, tool up); `_act` is not called meanwhile, so the job simply
+  goes on afterwards. A bonk still interrupts it. Used when the grandfather clock comes down.
