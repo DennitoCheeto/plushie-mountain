@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-04 (#65)_
+_Last updated: 2026-12-04 (spec 05 draft)_
 
 ## Where we are
 
@@ -52,6 +52,12 @@ _Last updated: 2026-12-04 (#65)_
 
 ## Next step
 
+0. **Spec 05 "Pixel look, raccoons and the base" is a DRAFT** ([05-pixel-look.md](specs/05-pixel-look.md),
+   with vision revision 5). The PO decided on 2026-12-04, from samples: pixel art in Endesga 32 at dusk,
+   raccoons instead of gremlins (bear for the big worker, golem stays), a base built from junk, zoom in
+   steps, Claude draws every sprite with a script (PNGs, Pixelorama to touch up). **Animations must work.**
+   Once the PO merges it: issues "Pixel N" in the build order of §14, step 1 first (speed check).
+   The sample tool is outside the repo: `Desktop\pixel-samples\make-samples.js` (v3 copy in `v3\`).
 1. **PO playtest at the milestone**: all of spec 04 is built (its §18 questions). Things to ask then:
    does the camp look better than the old house, is income on the long road OK, which tree node felt best,
    are the builders fun to watch? Are the finds fun to collect, and is the worship nice to watch? Do the
