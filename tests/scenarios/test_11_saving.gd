@@ -43,9 +43,14 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	first._show_base()
 	assert_true(first.buy(Upgrades.Item.BIG))
 	assert_true(first.buy(Upgrades.Item.GOLEM))
-	# Two trucks, a level for them, and a digger.
+	# Two trucks, a level for them, a digger and a catapult.
 	for item: Upgrades.Item in [
-		Upgrades.Item.TRUCK, Upgrades.Item.TRUCK, Upgrades.Item.TRUCK_LEVEL, Upgrades.Item.DIGGER
+		Upgrades.Item.TRUCK,
+		Upgrades.Item.TRUCK,
+		Upgrades.Item.TRUCK_LEVEL,
+		Upgrades.Item.DIGGER,
+		Upgrades.Item.CATAPULT,
+		Upgrades.Item.CATAPULT_LEVEL,
 	]:
 		assert_true(first.buy(item))
 	# Dig a while, until things lie around and a hauler is carrying some.
@@ -101,6 +106,10 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.golems.size(), 1, "and the golem")
 	assert_eq(second.trucks.size(), 2, "the trucks are back")
 	assert_eq(second.diggers.size(), 1, "and the digger")
+	assert_eq(second.catapults.size(), 1, "and the catapult")
+	assert_eq(second.daredevils.size(), 1, "with its gremlin")
+	var level: Upgrades.Item = Upgrades.Item.CATAPULT_LEVEL
+	assert_eq(second.upgrades.level(level), first.upgrades.level(level), "and its level")
 	assert_eq(second.trucks[1].carried(), 1, "with what was in the bed")
 	assert_eq(second.trucks[0].bed(), first.trucks[0].bed(), "and their level")
 	assert_almost_eq(second.bigs[0].spread, first.bigs[0].spread, 0.01)

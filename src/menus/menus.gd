@@ -25,10 +25,15 @@ const CREW_ITEMS: Dictionary[StringName, Upgrades.Item] = {
 ## Where more room comes from in each era.
 ## The vehicle cards: what buying one more buys, and what its level button buys.
 const VEHICLE_ITEMS: Dictionary[StringName, Upgrades.Item] = {
-	&"cart": Upgrades.Item.CART, &"truck": Upgrades.Item.TRUCK, &"digger": Upgrades.Item.DIGGER
+	&"cart": Upgrades.Item.CART,
+	&"truck": Upgrades.Item.TRUCK,
+	&"catapult": Upgrades.Item.CATAPULT,
+	&"digger": Upgrades.Item.DIGGER,
 }
 const VEHICLE_LEVELS: Dictionary[StringName, Upgrades.Item] = {
-	&"truck": Upgrades.Item.TRUCK_LEVEL, &"digger": Upgrades.Item.DIGGER_LEVEL
+	&"truck": Upgrades.Item.TRUCK_LEVEL,
+	&"catapult": Upgrades.Item.CATAPULT_LEVEL,
+	&"digger": Upgrades.Item.DIGGER_LEVEL,
 }
 const ROOM_NODES: Array[String] = [
 	"More tents", "More tents or Bunk huts", "Bunk huts or Gremlin flats"
@@ -305,7 +310,7 @@ func _refresh_vehicles() -> void:
 		cart.show_locked(gear.rules.cart_era)
 	_refresh_vehicle(&"truck", "trucks", "The convoy is full")
 	_refresh_vehicle(&"digger", "diggers", "Every digger is bought")
-	vehicle_cards[&"catapult"].show_locked(gear.rules.catapult_era)
+	_refresh_vehicle(&"catapult", "catapults", "Every catapult is bought")
 
 
 ## A truck or digger card: buy one more, and the next level for all of them. A digger needs a
@@ -329,7 +334,7 @@ func _refresh_vehicle(kind: StringName, plural: String, full_text: String) -> vo
 		card.show_upgrade("", 0, false)
 		return
 	card.show_upgrade(
-		gear.rules.level_name(kind == &"truck", gear.level(upgrade)),
+		gear.rules.level_name(kind, gear.level(upgrade)),
 		gear.price(upgrade),
 		gear.can_buy(upgrade, stock.diamonds)
 	)

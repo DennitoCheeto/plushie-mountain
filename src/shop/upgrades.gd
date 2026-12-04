@@ -7,13 +7,31 @@ extends RefCounted
 signal changed
 
 ## What the Crew and Vehicles menus sell.
-enum Item { SMASHER, HAULER, CART, BIG, GOLEM, TRUCK, TRUCK_LEVEL, DIGGER, DIGGER_LEVEL }
+enum Item {
+	SMASHER,
+	HAULER,
+	CART,
+	BIG,
+	GOLEM,
+	TRUCK,
+	TRUCK_LEVEL,
+	DIGGER,
+	DIGGER_LEVEL,
+	CATAPULT,
+	CATAPULT_LEVEL,
+}
 
 ## The items that are gremlins: each one hired takes room at the base.
 const HIRES: Array[Item] = [Item.SMASHER, Item.HAULER, Item.BIG, Item.GOLEM]
 ## The levels of a kind of vehicle, and the vehicle they need: bought for all of them at once.
 const VEHICLE_LEVELS: Dictionary[Item, Item] = {
-	Item.TRUCK_LEVEL: Item.TRUCK, Item.DIGGER_LEVEL: Item.DIGGER
+	Item.TRUCK_LEVEL: Item.TRUCK,
+	Item.DIGGER_LEVEL: Item.DIGGER,
+	Item.CATAPULT_LEVEL: Item.CATAPULT,
+}
+## The kind of vehicle each level is for, as `ShopRules` names it.
+const LEVEL_KINDS: Dictionary[Item, StringName] = {
+	Item.TRUCK_LEVEL: &"truck", Item.DIGGER_LEVEL: &"digger", Item.CATAPULT_LEVEL: &"catapult"
 }
 ## Nodes that took over the shop items of spec 03, for saves made before the tree.
 const OLD_ITEMS: Dictionary[String, StringName] = {
@@ -61,18 +79,17 @@ func room(coming: bool = false) -> int:
 
 ## The era that opens it.
 func era_of(item: Item) -> int:
-	match item:
-		Item.CART:
-			return rules.cart_era
-		Item.BIG:
-			return rules.big_gremlin_era
-		Item.GOLEM:
-			return rules.golem_era
-		Item.TRUCK, Item.TRUCK_LEVEL:
-			return rules.truck_era
-		Item.DIGGER, Item.DIGGER_LEVEL:
-			return rules.digger_era
-	return 1
+	# A level opens with its vehicle.
+	var kind: Item = VEHICLE_LEVELS.get(item, item)
+	var eras: Dictionary[Item, int] = {
+		Item.CART: rules.cart_era,
+		Item.BIG: rules.big_gremlin_era,
+		Item.GOLEM: rules.golem_era,
+		Item.TRUCK: rules.truck_era,
+		Item.DIGGER: rules.digger_era,
+		Item.CATAPULT: rules.catapult_era,
+	}
+	return eras.get(kind, 1)
 
 
 ## Its era is there, and what it needs is bought: levels need one of their vehicle, a digger
@@ -92,8 +109,10 @@ func _most(item: Item) -> int:
 	match item:
 		Item.TRUCK:
 			return rules.truck_most
-		Item.TRUCK_LEVEL, Item.DIGGER_LEVEL:
-			return rules.level_prices(item == Item.TRUCK_LEVEL).size()
+		Item.TRUCK_LEVEL, Item.DIGGER_LEVEL, Item.CATAPULT_LEVEL:
+			return rules.level_prices(LEVEL_KINDS[item]).size()
+		Item.CATAPULT:
+			return rules.catapult_most
 		Item.DIGGER:
 			return rules.digger_most
 		Item.CART:
@@ -253,15 +272,17 @@ func _hire_price(item: Item) -> int:
 	return maxi(1, roundi(bare * tree.factor(&"hire_price")))
 
 
-## One more truck or digger costs more each time; levels and carts cost what the data says.
+## One more truck, digger or catapult costs more each time; levels and carts cost what the data says.
 func _vehicle_price(item: Item) -> int:
 	match item:
 		Item.TRUCK:
 			return roundi(rules.truck_price * pow(rules.truck_growth, level(item)))
 		Item.DIGGER:
 			return roundi(rules.digger_price * pow(rules.digger_growth, level(item)))
-		Item.TRUCK_LEVEL, Item.DIGGER_LEVEL:
-			return rules.level_prices(item == Item.TRUCK_LEVEL)[level(item)]
+		Item.CATAPULT:
+			return roundi(rules.catapult_price * pow(rules.catapult_growth, level(item)))
+		Item.TRUCK_LEVEL, Item.DIGGER_LEVEL, Item.CATAPULT_LEVEL:
+			return rules.level_prices(LEVEL_KINDS[item])[level(item)]
 	return rules.cart_prices[level(item)]
 
 

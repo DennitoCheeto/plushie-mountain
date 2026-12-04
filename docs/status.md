@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-04 (#52)_
+_Last updated: 2026-12-04 (#29)_
 
 ## Where we are
 
@@ -42,18 +42,23 @@ _Last updated: 2026-12-04 (#52)_
   honk, drive home and tip the bed into the press; several form a convoy and queue. Levels for all:
   bigger bed, turbo engine, giant bed. Diggers (up to 4, need a truck) scoop the pile straight into
   "their" truck; levels: bigger buckets. Balance: everything bought at ~90 min, longest wait 151 s.
+- **#29 catapult built** (Vehicles menu, era 3, up to 3): it winds back and flings its own red daredevil
+  gremlin high up the slope; the landing blasts a crater (things pour down to the foot) and the steep
+  edges start a slide. Levels: longer arm (bigger crater, further up), spring winch (reloads twice as
+  fast). Model: everything bought at ~95 min, longest wait 151 s.
 - **Speed:** the end-of-spec crew runs at ~41-46 fps (not the vehicles: era-3 smashers knock
   ~1,300 things into the air at once). #65 fixes that before the playtest.
 
 ## Next step
 
-1. #29 the catapult, then #65 speed with the end-of-spec crew, without playtests in between.
+1. #65 speed with the end-of-spec crew (the last step before the playtest).
 2. **PO playtest at the milestone**, when all of spec 04 is built (its §18 questions). Things to ask then:
    does the camp look better than the old house, is income on the long road OK, which tree node felt best,
    are the builders fun to watch? Are the finds fun to collect, and is the worship nice to watch? Do the
    big gremlin and the golem feel strong? Too many or too few heavy things?
    Is the clock easy to spot, and does its fall feel like a big moment?
-   Are the trucks and diggers fun to watch? Is era 3 the right length (~56 min in the model)?
+   Are the trucks and diggers fun to watch? Does the catapult feel like a big moment?
+   Is era 3 the right length (~63 min in the model)?
 3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

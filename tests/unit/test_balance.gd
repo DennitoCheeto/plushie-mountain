@@ -74,6 +74,7 @@ func test_everything_of_era_three_can_be_bought_up_to_a_crew_of_200() -> void:
 	assert_gt(model.gear.level(Upgrades.Item.GOLEM), 0, "golems were hired")
 	assert_eq(model.gear.level(Upgrades.Item.TRUCK), Main.SHOP.truck_most, "a full convoy")
 	assert_eq(model.gear.level(Upgrades.Item.DIGGER), Main.SHOP.digger_most, "every digger")
+	assert_eq(model.gear.level(Upgrades.Item.CATAPULT), Main.SHOP.catapult_most, "every catapult")
 
 
 func test_buildings_only_work_once_they_stand() -> void:
@@ -112,3 +113,17 @@ func test_trucks_and_diggers_bring_much_more_home() -> void:
 	haul = model.haul_rate()
 	assert_true(model.gear.buy(Upgrades.Item.DIGGER, stock))
 	assert_gt(model.haul_rate(), haul * 1.25, "so is a digger")
+
+
+func test_a_catapult_knocks_much_more_loose() -> void:
+	var model: Balance = _model()
+	var stock: Stock = Stock.new()
+	stock.diamonds = 100_000_000
+	model.gear.tree.load_save({"workshop": 1, "factory": 1})
+	var smash: float = model.smash_rate()
+	assert_true(model.gear.buy(Upgrades.Item.CATAPULT, stock))
+	assert_gt(model.smash_rate(), smash * 1.25, "a catapult is a big step")
+	for level: int in Main.SHOP.catapult_level_prices.size():
+		smash = model.smash_rate()
+		assert_true(model.gear.buy(Upgrades.Item.CATAPULT_LEVEL, stock))
+		assert_gt(model.smash_rate(), smash * 1.1, "level %d" % (level + 1))

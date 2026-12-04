@@ -87,9 +87,12 @@ var bigs: Array[BigGremlin] = []
 var golems: Array[Golem] = []
 ## The pink builders of the base; they are not hired and need no room.
 var builders: Array[Builder] = []
-## The trucks and diggers. Each truck knows the others (a convoy) and the diggers, and back.
+## The vehicles (`Fleet`); these lists are the fleet's own.
+var fleet: Fleet
 var trucks: Array[Truck] = []
 var diggers: Array[Digger] = []
+var catapults: Array[Catapult] = []
+var daredevils: Array[Daredevil] = []
 var stock: Stock = Stock.new()
 var upgrades: Upgrades = Upgrades.new(SHOP, TREE, FINDS)
 ## Diamonds that came in lately, for "in 40 s" next to prices.
@@ -185,6 +188,19 @@ func _ready() -> void:
 	bonks = Bonks.new(mountain, debris, crew, upgrades)
 	bonks.bonked.connect(_on_bonked)
 	add_child(bonks)
+	fleet = Fleet.new(
+		world, debris, mountain, crew, upgrades, RULES.ground_y + GREMLIN_DEPTH, _vehicle_spot
+	)
+	trucks = fleet.trucks
+	diggers = fleet.diggers
+	catapults = fleet.catapults
+	daredevils = fleet.daredevils
+	fleet.delivered.connect(_on_delivered)
+	fleet.set_off.connect(_on_truck_set_off)
+	fleet.scooped.connect(_on_scooped)
+	fleet.knocked.connect(_on_loose)
+	fleet.flung.connect(_on_flung)
+	fleet.blasted.connect(_on_blasted)
 	_add_crew(saved)
 	hands = Hands.new(mountain, upgrades)
 	world.add_child(hands)
@@ -399,19 +415,14 @@ func buy(item: Upgrades.Item) -> bool:
 			door = crew.home_x + Camp.FACTORY_X
 			_add_golem(door).spread = randf_range(0.0, SMASHER_SPREAD)
 			camp.puff_at(Vector2(Camp.FACTORY_X, -120.0), 90.0)
-		Upgrades.Item.TRUCK, Upgrades.Item.DIGGER:
+		Upgrades.Item.TRUCK, Upgrades.Item.DIGGER, Upgrades.Item.CATAPULT:
 			# Vehicles roll out of the factory.
 			door = crew.home_x + Camp.FACTORY_X
-			if item == Upgrades.Item.TRUCK:
-				_add_truck(door)
-			else:
-				_add_digger(door)
+			fleet.add(item, door)
 			camp.puff_at(Vector2(Camp.FACTORY_X, -120.0), 90.0)
-		Upgrades.Item.TRUCK_LEVEL, Upgrades.Item.DIGGER_LEVEL:
+		Upgrades.Item.TRUCK_LEVEL, Upgrades.Item.DIGGER_LEVEL, Upgrades.Item.CATAPULT_LEVEL:
 			# Every vehicle of the kind shows its new level at once; the flash is where they are.
-			var fleet: Array[Node2D] = []
-			fleet.assign(trucks if item == Upgrades.Item.TRUCK_LEVEL else diggers)
-			for vehicle: Node2D in fleet:
+			for vehicle: Node2D in fleet.of(item):
 				effects.impact(vehicle.position + Vector2(0, -60), Truck.AMBER, 120.0)
 	sounds.bump(ThingKind.Stuff.METAL, 0.6)
 	effects.impact(Vector2(door, RULES.ground_y - 60.0), Camp.WARM, 60.0)
@@ -456,17 +467,7 @@ func save_data() -> Dictionary:
 	for each: Hauler in haulers:
 		hauler_spots.append(each.position.x)
 		loads.append(each.load_ids())
-	var truck_spots: PackedFloat32Array = []
-	var truck_loads: Array = []
-	for each: Truck in trucks:
-		truck_spots.append(each.position.x)
-		truck_loads.append(each.load_ids())
-	var digger_spots: PackedFloat32Array = []
-	var digger_loads: Array = []
-	for each: Digger in diggers:
-		digger_spots.append(each.position.x)
-		digger_loads.append(each.load_ids())
-	return {
+	var saved: Dictionary = {
 		"mountain": mountain.grid.to_save(),
 		"loose": debris.to_save(),
 		"stock": stock.to_save(),
@@ -476,13 +477,12 @@ func save_data() -> Dictionary:
 		"golems": golem_spots,
 		"haulers": hauler_spots,
 		"loads": loads,
-		"trucks": truck_spots,
-		"truck_loads": truck_loads,
-		"diggers": digger_spots,
-		"digger_loads": digger_loads,
 		"view": {"centre": camera.position, "zoom": camera.zoom.x},
 		"finds": finds.to_save(),
 	}
+	# The vehicles: "trucks", "truck_loads", "diggers", "digger_loads", "catapults".
+	saved.merge(fleet.to_save())
+	return saved
 
 
 ## Forgets the save and starts the game afresh.
@@ -502,15 +502,15 @@ func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 	_on_loose(kind, flyer)
 
 
-## A thing came loose, by hand or by gremlin.
-func _on_loose(kind: ThingKind, flyer: MeshInstance2D) -> void:
+## A thing came loose, by hand or by gremlin. With `land_x` it lands there (from high up).
+func _on_loose(kind: ThingKind, flyer: MeshInstance2D, land_x: float = NAN) -> void:
 	var id: int = flyer.get_meta(Mountain.THING, -1)
 	if mountain.grid.is_clock(id):
 		_on_clock_down(flyer.position)
 	elif kind.heavy:
 		_on_heavy_broken(kind, flyer.position)
 	sounds.bump(kind.stuff, 1.0)
-	debris.throw(flyer)
+	debris.throw(flyer, land_x)
 	finds.track(flyer)
 
 
@@ -681,12 +681,7 @@ func _add_crew(saved: Dictionary) -> void:
 		if i < golem_spots.size():
 			spot = golem_spots[i]
 		_add_golem(spot.x).spread = spot.y
-	var truck_spots: PackedFloat32Array = saved.get("trucks", PackedFloat32Array())
-	for i: int in upgrades.level(Upgrades.Item.TRUCK):
-		_add_truck(truck_spots[i] if i < truck_spots.size() else crew.home_x + Camp.FACTORY_X)
-	var digger_spots: PackedFloat32Array = saved.get("diggers", PackedFloat32Array())
-	for i: int in upgrades.level(Upgrades.Item.DIGGER):
-		_add_digger(digger_spots[i] if i < digger_spots.size() else crew.home_x + Camp.FACTORY_X)
+	fleet.load_save(saved, crew.home_x + Camp.FACTORY_X)
 	smasher = smashers[0]
 	hauler = haulers[0]
 
@@ -712,20 +707,8 @@ func _load_loose(saved: Dictionary) -> void:
 				var node: MeshInstance2D = mountain.drawing_of(id)
 				haulers[i].carry_again(node)
 				finds.track(node)
-	_load_vehicles(saved.get("truck_loads", []), trucks)
-	_load_vehicles(saved.get("digger_loads", []), diggers)
+	fleet.load_loads(saved, mountain.drawing_of, finds.track, _is_thing)
 	finds.forget_lost()
-
-
-## Puts back into each truck's bed or digger's bucket what was in it.
-func _load_vehicles(loads: Array, fleet: Array) -> void:
-	for i: int in mini(loads.size(), fleet.size()):
-		var load_ids: PackedInt32Array = loads[i]
-		for id: int in load_ids:
-			if _is_thing(id):
-				var node: MeshInstance2D = mountain.drawing_of(id)
-				fleet[i].call(&"carry_again", node)
-				finds.track(node)
 
 
 func _is_thing(id: int) -> bool:
@@ -770,40 +753,27 @@ func _add_golem(x: float) -> Golem:
 	return gremlin
 
 
-## A truck rolls out: it drives the road with the convoy and tips its loads into the press.
-func _add_truck(x: float) -> Truck:
-	var truck: Truck = Truck.new(debris, mountain, crew, upgrades)
-	truck.home_x = crew.home_x
-	truck.convoy = trucks
-	truck.diggers = diggers
-	truck.delivered.connect(_on_delivered)
-	truck.set_off.connect(_on_truck_set_off)
-	trucks.append(truck)
-	_place_vehicle(truck, x)
-	truck.floor_y = RULES.ground_y + GREMLIN_DEPTH
-	return truck
-
-
-## A digger rolls out: it scoops into the trucks at the pile.
-func _add_digger(x: float) -> Digger:
-	var digger: Digger = Digger.new(debris, mountain, crew, upgrades)
-	digger.trucks = trucks
-	digger.diggers = diggers
-	digger.scooped.connect(_on_scooped)
-	diggers.append(digger)
-	_place_vehicle(digger, x)
-	digger.floor_y = RULES.ground_y + GREMLIN_DEPTH
-	return digger
-
-
-func _place_vehicle(vehicle: Node2D, x: float) -> void:
-	vehicle.position = Vector2(x, RULES.ground_y + GREMLIN_DEPTH)
-	world.add_child(vehicle)
-	# In front of the mountain, behind the gremlins, the hands and the sparks.
+## Vehicles go in front of the mountain, behind the gremlins, the hands and the sparks.
+func _vehicle_spot() -> int:
 	var first: int = hands.get_index() if hands != null else world.get_child_count() - 1
 	for gremlin: Gremlin in everyone():
 		first = mini(first, gremlin.get_index())
-	world.move_child(vehicle, first)
+	return first
+
+
+## The arm let go: a creak of wood and a puff.
+func _on_flung(at: Vector2) -> void:
+	sounds.bump(ThingKind.Stuff.WOOD, 1.0)
+	effects.impact(at, Catapult.WOOD, 60.0, 0.5)
+
+
+## A daredevil came down on the mountain: a red blast as wide as the crater, a deep thud and the
+## whole screen shakes.
+func _on_blasted(at: Vector2, radius: float) -> void:
+	effects.impact(at, Daredevil.RED, radius * 1.6)
+	_shake = MAX_SHAKE
+	_heat = 1.0
+	sounds.thud(1.0)
 
 
 ## A full truck leaves the pile: a honk.

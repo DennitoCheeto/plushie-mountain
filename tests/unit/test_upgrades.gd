@@ -300,7 +300,8 @@ func test_every_vehicle_level_makes_them_better() -> void:
 	assert_true(_gear.buy(Upgrades.Item.TRUCK, _stock))
 	assert_true(_gear.buy(Upgrades.Item.DIGGER, _stock))
 	assert_eq(
-		_rules.level_name(true, _gear.level(Upgrades.Item.TRUCK_LEVEL)), _rules.truck_level_names[0]
+		_rules.level_name(&"truck", _gear.level(Upgrades.Item.TRUCK_LEVEL)),
+		_rules.truck_level_names[0]
 	)
 	for level: int in _rules.truck_level_prices.size():
 		var trip: float = (
@@ -316,7 +317,7 @@ func test_every_vehicle_level_makes_them_better() -> void:
 			trip * 1.25,
 			"no small upgrades"
 		)
-	assert_eq(_rules.level_name(true, _gear.level(Upgrades.Item.TRUCK_LEVEL)), "")
+	assert_eq(_rules.level_name(&"truck", _gear.level(Upgrades.Item.TRUCK_LEVEL)), "")
 	for level: int in _rules.digger_level_prices.size():
 		var bucket: int = _rules.digger_bucket(_gear.level(Upgrades.Item.DIGGER_LEVEL))
 		assert_true(_gear.buy(Upgrades.Item.DIGGER_LEVEL, _stock))
@@ -335,3 +336,24 @@ func test_vehicles_are_saved_by_name_and_clamped() -> void:
 	assert_eq(_gear.level(Upgrades.Item.DIGGER), _rules.digger_most)
 	assert_eq(_gear.level(Upgrades.Item.DIGGER_LEVEL), _rules.digger_level_prices.size())
 	assert_eq(_gear.to_save()["TRUCK"], _rules.truck_most)
+
+
+func test_catapults_wait_for_the_factory_cost_more_each_and_level_up() -> void:
+	_stock.diamonds = RICH * 100
+	assert_false(_gear.buy(Upgrades.Item.CATAPULT, _stock), "not before the factory")
+	_gear.tree.load_save({"workshop": 1, "factory": 1})
+	assert_false(_gear.is_open(Upgrades.Item.CATAPULT_LEVEL), "levels need a catapult")
+	var last: int = 0
+	for i: int in _rules.catapult_most:
+		assert_gt(_gear.price(Upgrades.Item.CATAPULT), last)
+		last = _gear.price(Upgrades.Item.CATAPULT)
+		assert_true(_gear.buy(Upgrades.Item.CATAPULT, _stock))
+	assert_true(_gear.is_maxed(Upgrades.Item.CATAPULT))
+	var first: Dictionary = _rules.catapult_at(0)
+	assert_eq(_rules.level_name(&"catapult", 0), _rules.catapult_level_names[0])
+	assert_true(_gear.buy(Upgrades.Item.CATAPULT_LEVEL, _stock))
+	var longer: Dictionary = _rules.catapult_at(1)
+	assert_gte(longer["things"], first["things"] * 1.25, "a longer arm blasts a bigger crater")
+	assert_true(_gear.buy(Upgrades.Item.CATAPULT_LEVEL, _stock))
+	assert_lte(_rules.catapult_at(2)["reload"], longer["reload"] / 1.25, "a spring reloads faster")
+	assert_true(_gear.is_maxed(Upgrades.Item.CATAPULT_LEVEL))

@@ -52,13 +52,20 @@ func _init(new_ground_y: float, new_left_edge: float) -> void:
 	add_child(_pile)
 
 
-## Takes over the drawing of a thing that came loose (or was dropped).
-func throw(node: MeshInstance2D) -> void:
+## Takes over the drawing of a thing that came loose (or was dropped). It flies towards home; with
+## `land_x`, it is thrown so that it first touches the ground there (from high up the mountain,
+## things tumble down to its foot instead of landing behind it).
+func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	var bit: Bit = Bit.new()
 	bit.node = node
 	bit.speed = Vector2(randf_range(-520.0, -110.0), randf_range(-620.0, -150.0))
 	bit.spin = randf_range(-9.0, 9.0)
 	bit.floor_y = ground_y + randf_range(0.0, 30.0)
+	if not is_nan(land_x):
+		var drop: float = maxf(0.0, bit.floor_y - node.position.y)
+		var rise: float = bit.speed.y
+		var flight: float = (-rise + sqrt(rise * rise + 2.0 * GRAVITY * drop)) / GRAVITY
+		bit.speed.x = (land_x - node.position.x) / maxf(flight, 0.1)
 	node.remove_meta(LYING)
 	node.remove_meta(CLAIMED)
 	node.scale = Vector2.ONE
@@ -202,8 +209,9 @@ func _process(delta: float) -> void:
 ## Moves one thing; false when it has come to rest.
 func _move(bit: Bit, delta: float) -> bool:
 	var node: MeshInstance2D = bit.node
+	# Exact for steady gravity, so that a long frame does not make things fall short.
+	node.position += bit.speed * delta + Vector2(0.0, 0.5 * GRAVITY * delta * delta)
 	bit.speed.y += GRAVITY * delta
-	node.position += bit.speed * delta
 	node.rotation += bit.spin * delta
 	node.scale = node.scale.move_toward(Vector2.ONE * LYING_SCALE, delta * 0.4)
 	if node.position.x < left_edge:
