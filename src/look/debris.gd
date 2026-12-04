@@ -62,6 +62,7 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	bit.spin = randf_range(-9.0, 9.0)
 	bit.floor_y = ground_y + randf_range(0.0, 30.0)
 	if not is_nan(land_x):
+		land_x = maxf(land_x, left_edge + SPOT)
 		var drop: float = maxf(0.0, bit.floor_y - node.position.y)
 		var rise: float = bit.speed.y
 		var flight: float = (-rise + sqrt(rise * rise + 2.0 * GRAVITY * drop)) / GRAVITY
@@ -209,15 +210,21 @@ func _process(delta: float) -> void:
 ## Moves one thing; false when it has come to rest.
 func _move(bit: Bit, delta: float) -> bool:
 	var node: MeshInstance2D = bit.node
+	var before: Vector2 = node.position
 	# Exact for steady gravity, so that a long frame does not make things fall short.
 	node.position += bit.speed * delta + Vector2(0.0, 0.5 * GRAVITY * delta * delta)
 	bit.speed.y += GRAVITY * delta
 	node.rotation += bit.spin * delta
 	node.scale = node.scale.move_toward(Vector2.ONE * LYING_SCALE, delta * 0.4)
+	var down: bool = node.position.y > bit.floor_y and bit.speed.y > 0.0
+	if down and node.position.y > before.y:
+		# It touches the ground where its way crossed it, not where a long frame overshot to.
+		var share: float = clampf((bit.floor_y - before.y) / (node.position.y - before.y), 0.0, 1.0)
+		node.position.x = lerpf(before.x, node.position.x, share)
 	if node.position.x < left_edge:
 		node.position.x = left_edge
 		bit.speed.x = absf(bit.speed.x) * 0.5
-	if node.position.y <= bit.floor_y or bit.speed.y <= 0.0:
+	if not down:
 		return true
 	node.position.y = bit.floor_y
 	bit.landed = true
