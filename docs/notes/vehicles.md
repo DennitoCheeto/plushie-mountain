@@ -56,6 +56,9 @@
 - The crater's things are thrown with `Debris.throw(node, land_x)` so they pour down in front of the
   foot (`Catapult.pour_spot()`) instead of landing behind it. `Debris` moves things with the exact
   formula for steady gravity, so a long frame (the crater frame is one) does not make them fall short.
+  A thing that crosses the ground during a long frame lands where its way crossed it (a long frame
+  used to carry it past the left edge, which bounced it back towards the mountain), and `land_x`
+  never lies past the left edge.
 - `Fleet` (src/vehicles) makes, places, saves (`"catapults"`: x) and loads every vehicle and passes on
   what they do; `Main` only handles the effects and sounds.
 - Balance: `Catapult.cycle_seconds()` (wind-up, whip, then the reload or the gremlin's trip, whichever
