@@ -36,3 +36,27 @@
   the driver and the diggers, tipping). `test_18_vehicles` checks that a real truck drives home about
   as fast as the model says. With trucks and diggers the model buys everything at about 90 minutes.
 - Sound: a two-toot horn (`Sounds.HONK`) when a truck sets off; a rattle and dust per scoop.
+
+## The catapult (#29)
+
+- `Upgrades.Item.CATAPULT` (up to `catapult_most`) and `CATAPULT_LEVEL` (Longer arm, Spring winch).
+  What each level gives is in `shop_rules.tres` (`catapult_reach_columns`, `catapult_radius`,
+  `catapult_things`, `catapult_reload_seconds`, read with `ShopRules.catapult_at(level)`); the timing
+  of a fling in `crew_rules.tres` (`catapult_windup_seconds`, `fling_seconds`, `tumble_seconds`,
+  `catapult_daze_seconds`).
+- `Catapult` stands `STAND_BACK` in front of the foot (each one `APART` further back) and drives along
+  as the mountain recedes. LOAD (waits for its gremlin and the reload), WIND (arm back, shaking),
+  FLING (whip; the gremlin is launched at `target()`: the top of a column up to `reach` columns behind
+  the foot), RETURN (arm back to rest). The reload starts at the fling.
+- `Daredevil` (red, a `Gremlin`) comes with each catapult: not hired, no room, never bonked, cheers
+  only on the ground. RIDE (sits in the cup), UP (an arc to the target, spinning), DOWN (tumbles to
+  just in front of its catapult), DAZED, BACK (walks to the catapult). Landing emits `landed`; the
+  catapult then `Mountain.loosen`s a crater (`strong`: heavy things too). Taking a crater out of the
+  slope leaves steep edges, so the slope slides: the avalanche.
+- The crater's things are thrown with `Debris.throw(node, land_x)` so they pour down in front of the
+  foot (`Catapult.pour_spot()`) instead of landing behind it. `Debris` moves things with the exact
+  formula for steady gravity, so a long frame (the crater frame is one) does not make them fall short.
+- `Fleet` (src/vehicles) makes, places, saves (`"catapults"`: x) and loads every vehicle and passes on
+  what they do; `Main` only handles the effects and sounds.
+- Balance: `Catapult.cycle_seconds()` (wind-up, whip, then the reload or the gremlin's trip, whichever
+  is longer) is used by `Balance.smash_rate()`; `test_19_catapult` checks a real catapult against it.

@@ -37,3 +37,7 @@ tip_seconds = 1.2
 scoop_seconds = 1.6
 digger_reach = 120.0
 digger_speed = 300.0
+catapult_windup_seconds = 1.0
+fling_seconds = 1.4
+tumble_seconds = 1.0
+catapult_daze_seconds = 0.8

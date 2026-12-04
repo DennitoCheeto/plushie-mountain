@@ -28,7 +28,6 @@ extends Resource
 @export var cart_prices: Array[int] = [120, 600]
 ## Things a hauler carries, on top of the bare number.
 @export var cart_extra_carry: Array[int] = [3, 7]
-@export var catapult_era: int = 3
 
 @export_group("Trucks")
 ## Trucks are bought one at a time (a convoy grows), up to `truck_most`; each costs `truck_growth`
@@ -42,6 +41,22 @@ extends Resource
 ## Things one truck carries, and how fast it drives (pixels per second): at level 0, 1, 2, ...
 @export var truck_beds: Array[int] = [30, 60, 60, 110]
 @export var truck_speeds: Array[float] = [450.0, 450.0, 750.0, 750.0]
+
+@export_group("Catapults")
+## Catapults fling their own gremlin up the mountain; bought and levelled like trucks.
+@export var catapult_era: int = 3
+@export var catapult_price: int = 60000
+@export var catapult_growth: float = 1.6
+@export var catapult_most: int = 3
+@export var catapult_level_prices: Array[int] = [80000, 150000]
+@export var catapult_level_names: Array[String] = ["Longer arm", "Spring winch"]
+## At level 0, 1, 2, ...: how many columns behind the foot of the mountain the gremlin lands at
+## most, how wide the crater it blasts is (pixels), the most things it knocks loose, and the
+## seconds the arm takes to reload.
+@export var catapult_reach_columns: Array[int] = [14, 26, 26]
+@export var catapult_radius: Array[float] = [150.0, 220.0, 220.0]
+@export var catapult_things: Array[int] = [30, 60, 60]
+@export var catapult_reload_seconds: Array[float] = [7.0, 7.0, 3.5]
 
 @export_group("Diggers")
 ## Diggers need a truck to scoop into. Bought and levelled like trucks.
@@ -70,14 +85,23 @@ func builders_in(era: int) -> int:
 	return builders[clampi(era, 1, builders.size()) - 1]
 
 
-## The prices of the truck levels, or of the digger levels.
-func level_prices(trucks: bool) -> Array[int]:
-	return truck_level_prices if trucks else digger_level_prices
+## The prices of the levels of a kind of vehicle (&"truck", &"digger", &"catapult").
+func level_prices(kind: StringName) -> Array[int]:
+	match kind:
+		&"truck":
+			return truck_level_prices
+		&"digger":
+			return digger_level_prices
+	return catapult_level_prices
 
 
-## The name of a truck level ("Bigger bed") or a digger level, or "" past the last one.
-func level_name(trucks: bool, level: int) -> String:
-	var names: Array[String] = truck_level_names if trucks else digger_level_names
+## The name of a level of a kind of vehicle ("Bigger bed"), or "" past the last one.
+func level_name(kind: StringName, level: int) -> String:
+	var names: Array[String] = catapult_level_names
+	if kind == &"truck":
+		names = truck_level_names
+	elif kind == &"digger":
+		names = digger_level_names
 	return names[level] if level >= 0 and level < names.size() else ""
 
 
@@ -94,3 +118,14 @@ func truck_speed(level: int) -> float:
 ## Things one scoop of a digger takes with this many levels bought.
 func digger_bucket(level: int) -> int:
 	return digger_buckets[clampi(level, 0, digger_buckets.size() - 1)]
+
+
+## A catapult's numbers with this many levels bought: {"reach", "radius", "things", "reload"}.
+func catapult_at(level: int) -> Dictionary:
+	var at: int = clampi(level, 0, catapult_radius.size() - 1)
+	return {
+		"reach": catapult_reach_columns[mini(at, catapult_reach_columns.size() - 1)],
+		"radius": catapult_radius[at],
+		"things": catapult_things[mini(at, catapult_things.size() - 1)],
+		"reload": catapult_reload_seconds[mini(at, catapult_reload_seconds.size() - 1)],
+	}

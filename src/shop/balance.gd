@@ -75,7 +75,7 @@ func truck_rate() -> float:
 	return trucks * bed / trip
 
 
-## Things all smashers, big gremlins and junk golems knock loose per second.
+## Things all smashers, big gremlins, junk golems and catapults knock loose per second.
 func smash_rate() -> float:
 	var swing: float = crew.windup_seconds + crew.leap_seconds + crew.back_seconds
 	swing *= gear.tool_time_factor()
@@ -85,7 +85,13 @@ func smash_rate() -> float:
 	bigs /= swing * crew.big_swing_factor
 	var golems: float = gear.level(Upgrades.Item.GOLEM) * Golem.most_for(crew, gear)
 	golems /= crew.stomp_seconds
-	return (smashers() * per_hit / swing + bigs + golems) * SMASH_SHARE
+	var flung: float = 0.0
+	var catapults: int = gear.level(Upgrades.Item.CATAPULT)
+	if catapults > 0:
+		var numbers: Dictionary = gear.rules.catapult_at(gear.level(Upgrades.Item.CATAPULT_LEVEL))
+		flung = catapults * float(numbers["things"])
+		flung /= Catapult.cycle_seconds(crew, numbers["reload"])
+	return (smashers() * per_hit / swing + bigs + golems + flung) * SMASH_SHARE
 
 
 ## What one thing is worth on average, before the press.

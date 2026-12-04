@@ -77,3 +77,11 @@ extends Resource
 @export var digger_reach: float = 120.0
 ## It drives this fast to the truck being loaded, in pixels per second.
 @export var digger_speed: float = 300.0
+
+@export_group("Catapult")
+## Winding the arm back, the flight up the mountain, and tumbling back down, in seconds.
+@export var catapult_windup_seconds: float = 1.0
+@export var fling_seconds: float = 1.4
+@export var tumble_seconds: float = 1.0
+## Seeing stars after the tumble, before walking back to the catapult.
+@export var catapult_daze_seconds: float = 0.8
