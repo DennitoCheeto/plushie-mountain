@@ -72,7 +72,13 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	var top: Vector2i = Vector2i(grid.face(0) + 6, grid.height(grid.face(0) + 6) - 1)
 	assert_true(first.finds.place(top))
 	var waiting_id: int = first.finds.waiting().id
+	# The front thing of the lowest row that can be a find (the catapult may have brought a heavy
+	# thing down to the foot).
 	var face: Vector2i = Vector2i(grid.face(0), 0)
+	for row: int in 6:
+		face = Vector2i(grid.face(row), row)
+		if not grid.is_heavy(grid.id_at(face)) and grid.is_reachable(face):
+			break
 	assert_true(first.finds.place(face))
 	var loose_id: int = grid.id_at(face)
 	var flyer: MeshInstance2D = first.mountain.copy_of(face)
