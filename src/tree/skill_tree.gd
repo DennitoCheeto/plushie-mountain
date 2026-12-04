@@ -29,6 +29,11 @@ var _levels: Dictionary[StringName, int] = {}
 var _nodes: Dictionary[StringName, SkillNode] = {}
 ## Oldest first.
 var _jobs: Array[Job] = []
+## What `factor`, `bonus` and `levels_of` last worked out, by effect. Every gremlin asks every frame,
+## and working it out walks the whole tree; cleared whenever a level is bought, built or loaded.
+var _factors: Dictionary[StringName, float] = {}
+var _bonuses: Dictionary[StringName, float] = {}
+var _effect_levels: Dictionary[StringName, int] = {}
 
 
 func _init(new_rules: TreeRules) -> void:
@@ -116,6 +121,7 @@ func buy(id: StringName, stock: Stock) -> bool:
 	if not can_buy(id, stock.diamonds) or not stock.spend(price(id)):
 		return false
 	_levels[id] = level(id) + 1
+	_forget()
 	if node(id).is_building():
 		var job: Job = Job.new()
 		job.id = id
@@ -136,6 +142,8 @@ func tick(delta: float) -> void:
 		if job.left <= 0.0:
 			done.append(job.id)
 	_jobs = _jobs.filter(func(job: Job) -> bool: return job.left > 0.0)
+	if not done.is_empty():
+		_forget()
 	for id: StringName in done:
 		finished.emit(id)
 
@@ -164,21 +172,27 @@ func seconds_left(id: StringName) -> float:
 
 ## Every built factor with this effect, multiplied together (1 when none is built).
 func factor(effect: StringName) -> float:
+	if _factors.has(effect):
+		return _factors[effect]
 	var total: float = 1.0
 	for id: StringName in _levels:
 		var each: SkillNode = node(id)
 		if each.effect == effect and built(id) > 0:
 			total *= each.values[built(id) - 1]
+	_factors[effect] = total
 	return total
 
 
 ## Every built bonus with this effect, added up (0 when none is built).
 func bonus(effect: StringName) -> float:
+	if _bonuses.has(effect):
+		return _bonuses[effect]
 	var total: float = 0.0
 	for id: StringName in _levels:
 		var each: SkillNode = node(id)
 		if each.effect == effect and built(id) > 0:
 			total += each.values[built(id) - 1]
+	_bonuses[effect] = total
 	return total
 
 
@@ -195,10 +209,13 @@ func bonus_coming(effect: StringName) -> float:
 
 ## All built levels of nodes with this effect, e.g. how big the helmets are.
 func levels_of(effect: StringName) -> int:
+	if _effect_levels.has(effect):
+		return _effect_levels[effect]
 	var total: int = 0
 	for id: StringName in _levels:
 		if node(id).effect == effect:
 			total += built(id)
+	_effect_levels[effect] = total
 	return total
 
 
@@ -224,6 +241,7 @@ func to_save() -> Dictionary:
 func load_save(data: Dictionary) -> void:
 	_levels.clear()
 	_jobs.clear()
+	_forget()
 	for key: Variant in data:
 		set_level(StringName(str(key)), int(data[key]))
 
@@ -252,7 +270,7 @@ func load_jobs(data: Array) -> void:
 		job.id = id
 		job.left = clampf(float(pair[1]), 0.001, each.build_seconds)
 		_jobs.append(job)
-
+	_forget()
 
 ## Sets a level directly (loading, old saves), within the node's levels.
 func set_level(id: StringName, wanted: int) -> void:
@@ -264,3 +282,10 @@ func set_level(id: StringName, wanted: int) -> void:
 		_levels[id] = clamped
 	else:
 		_levels.erase(id)
+	_forget()
+
+
+func _forget() -> void:
+	_factors.clear()
+	_bonuses.clear()
+	_effect_levels.clear()

@@ -2,10 +2,11 @@ extends SceneTree
 ## Speed check (#44): the game with a big crew, every upgrade and a slide, measured over a few
 ## seconds. Run it with a window (not headless), vsync off:
 ##   Godot_..._console.exe --path . --disable-vsync -s tools/bench.gd -- gremlins=200 zoom=1 seconds=15
-## Add `trucks=8 diggers=4` for vehicles (they start along the road), `bigs=33 golems=21` for the
-## big kinds (counted in `gremlins`). The crew the balance check ends with (spec 04):
-##   gremlins=200 bigs=33 golems=21 trucks=8 diggers=4
-## Prints the average frames per second, the worst frame and the slowest 1 % of frames.
+## Add `trucks=8 diggers=4 catapults=3` for vehicles (trucks start along the road), `bigs=33 golems=21`
+## for the big kinds (counted in `gremlins`). The crew the balance check ends with (spec 04):
+##   gremlins=200 bigs=33 golems=21 trucks=8 diggers=4 catapults=3
+## Prints the average frames per second, the worst frame, the slowest 1 % of frames, and per frame
+## the time the game update (scripts) took and the time spent preparing and drawing the picture.
 
 const WARMUP_SECONDS: float = 3.0
 
@@ -13,6 +14,7 @@ var _main: Main
 var _gremlins: int = 200
 var _trucks: int = 0
 var _diggers: int = 0
+var _catapults: int = 0
 var _bigs: int = 0
 var _golems: int = 0
 var _zoom: float = 1.0
@@ -25,6 +27,11 @@ var _frames: PackedFloat64Array = []
 var _last: int = 0
 var _started: int = 0
 var _elapsed: float = 0.0
+## Per measured frame: when its update began, and the update, render (CPU) and GPU times added up.
+var _update_began: int = 0
+var _update_ms: float = 0.0
+var _render_ms: float = 0.0
+var _gpu_ms: float = 0.0
 
 
 func _initialize() -> void:
@@ -39,6 +46,8 @@ func _initialize() -> void:
 				_trucks = pair[1].to_int()
 			"diggers":
 				_diggers = pair[1].to_int()
+			"catapults":
+				_catapults = pair[1].to_int()
 			"bigs":
 				_bigs = pair[1].to_int()
 			"golems":
@@ -83,6 +92,10 @@ func _setup() -> void:
 		_main.buy(Upgrades.Item.DIGGER)
 	while _main.upgrades.buy(Upgrades.Item.DIGGER_LEVEL, _main.stock):
 		pass
+	for i: int in _catapults:
+		_main.buy(Upgrades.Item.CATAPULT)
+	while _main.upgrades.buy(Upgrades.Item.CATAPULT_LEVEL, _main.stock):
+		pass
 	for truck: Truck in _main.trucks:
 		truck.position.x = randf_range(-3000.0, 0.0)
 	for i: int in _bigs:
@@ -106,6 +119,8 @@ func _setup() -> void:
 				if child.get_class() in _hide.split(","):
 					(child as CanvasItem).visible = false
 	process_frame.connect(_on_frame)
+	RenderingServer.frame_pre_draw.connect(_on_update_done)
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	_last = Time.get_ticks_usec()
 	_started = _last
 
@@ -123,10 +138,24 @@ func _on_frame() -> void:
 	if _frames.size() % 60 == 0:
 		_aim()
 	_frames.append(frame)
+	var viewport: RID = root.get_viewport_rid()
+	_render_ms += (
+		RenderingServer.viewport_get_measured_render_time_cpu(viewport)
+		+ RenderingServer.get_frame_setup_time_cpu()
+	)
+	_gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+	_update_began = Time.get_ticks_usec()
 	if frame > 25.0:
 		print("SLOW frame %d: %.1f ms" % [_frames.size(), frame])
 	if _elapsed >= WARMUP_SECONDS + _seconds:
 		_report()
+
+
+## The game update of this frame is done (all scripts ran); drawing comes next.
+func _on_update_done() -> void:
+	if _update_began > 0:
+		_update_ms += (Time.get_ticks_usec() - _update_began) / 1000.0
+		_update_began = 0
 
 
 ## The view follows the face of the mountain, which sits a third of the way across the screen.
@@ -150,6 +179,7 @@ func _dig() -> void:
 
 func _report() -> void:
 	process_frame.disconnect(_on_frame)
+	RenderingServer.frame_pre_draw.disconnect(_on_update_done)
 	var sorted: PackedFloat64Array = _frames.duplicate()
 	sorted.sort()
 	var total: float = 0.0
@@ -161,7 +191,7 @@ func _report() -> void:
 		slow_total += sorted[sorted.size() - 1 - i]
 	print(
 		(
-			"BENCH gremlins=%d zoom=%.2f frames=%d avg_fps=%.0f worst_ms=%.1f slowest_1pct_ms=%.1f process_ms=%.1f draws=%d objects=%d"
+			"BENCH gremlins=%d zoom=%.2f frames=%d avg_fps=%.0f worst_ms=%.1f slowest_1pct_ms=%.1f update_ms=%.1f render_cpu_ms=%.1f gpu_ms=%.1f draws=%d objects=%d"
 			% [
 				_main.bonks.gremlins.size(),
 				_zoom,
@@ -169,7 +199,9 @@ func _report() -> void:
 				_frames.size() / (total / 1000.0),
 				sorted[sorted.size() - 1],
 				slow_total / slow,
-				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+				_update_ms / _frames.size(),
+				_render_ms / _frames.size(),
+				_gpu_ms / _frames.size(),
 				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 				Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 			]

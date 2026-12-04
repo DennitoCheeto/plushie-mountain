@@ -50,6 +50,10 @@ var _lifted: int = -1
 var _wait: float = 0.0
 ## The rows below this one are drawn in the columns in view.
 var _top: int = 0
+## Columns that lost things since their drawings were last brought in line, with the lowest row
+## that changed. A mega hit takes dozens of things from a few columns at once; lining each column
+## up once per frame instead of once per thing kept such frames from stuttering.
+var _dirty: Dictionary[int, int] = {}
 
 
 func _init(rules: MountainRules) -> void:
@@ -74,12 +78,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_flush()
 	_slide(delta)
 	_fall(delta)
 
 
 ## Shows this part of the world: thing by thing when `new_detailed`, else as the coarse picture.
 func set_view(new_view: Rect2, new_detailed: bool) -> void:
+	_flush()
 	if new_view == view and new_detailed == detailed:
 		return
 	view = new_view
@@ -104,6 +110,7 @@ func pick(point: Vector2) -> Vector2i:
 
 ## Hides the thing while the hands hold it.
 func lift(id: int) -> void:
+	_flush()
 	put_back()
 	_lifted = id
 	if _drawn.has(id):
@@ -145,7 +152,9 @@ func remove(at: Vector2i, even_buried: bool = false) -> bool:
 	if _lifted == id:
 		_lifted = -1
 	_undraw(id)
-	_sync(at.x, true)
+	if _dirty.is_empty():
+		_flush.call_deferred()
+	_dirty[at.x] = mini(_dirty.get(at.x, at.y), at.y)
 	_wall.queue_redraw()
 	return true
 
@@ -155,20 +164,21 @@ func remove(at: Vector2i, even_buried: bool = false) -> bool:
 ## (kind: ThingKind, flyer: MeshInstance2D). Heavy things only come loose when `strong`. Returns how
 ## many came loose.
 func loosen(centre: Vector2, radius: float, most: int, each: Callable, strong: bool = false) -> int:
-	var cells: int = ceili(radius / grid.rules.cell)
-	var middle: Vector2i = grid.cell_at(centre)
+	# The cells within reach, nearest first, worked out once: looking through the whole circle again
+	# for every thing taken froze the game for a moment with the quake fist.
+	var spots: Array[Vector2i] = _cells_within(centre, radius)
 	for taken: int in most:
 		var best: Vector2i = NONE
-		var best_distance: float = radius
-		for row: int in range(-cells, cells + 1):
-			for column: int in range(-cells, cells + 1):
-				var at: Vector2i = middle + Vector2i(column, row)
-				if not grid.can_take(at, strong):
-					continue
-				var distance: float = grid.centre(at).distance_to(centre)
-				if distance <= best_distance:
-					best = at
-					best_distance = distance
+		var i: int = 0
+		while i < spots.size():
+			if not grid.is_solid(spots[i]):
+				# Columns only get shorter here, so an empty cell stays empty.
+				spots.remove_at(i)
+			elif grid.can_take(spots[i], strong):
+				best = spots[i]
+				break
+			else:
+				i += 1
 		if best == NONE:
 			return taken
 		var kind: ThingKind = ThingLook.kind_of(grid, grid.id_at(best))
@@ -178,8 +188,31 @@ func loosen(centre: Vector2, radius: float, most: int, each: Callable, strong: b
 	return most
 
 
+## The cells whose middle lies within `radius` of `centre`, nearest first; of two just as near,
+## the one higher up first, then the one further in (as it always was).
+func _cells_within(centre: Vector2, radius: float) -> Array[Vector2i]:
+	var cells: int = ceili(radius / grid.rules.cell)
+	var middle: Vector2i = grid.cell_at(centre)
+	var spots: Array[Vector2i] = []
+	var distances: Dictionary[Vector2i, float] = {}
+	for row: int in range(-cells, cells + 1):
+		for column: int in range(-cells, cells + 1):
+			var at: Vector2i = middle + Vector2i(column, row)
+			var distance: float = grid.centre(at).distance_to(centre)
+			if distance <= radius:
+				spots.append(at)
+				distances[at] = distance
+	var nearer: Callable = func(a: Vector2i, b: Vector2i) -> bool:
+		if distances[a] != distances[b]:
+			return distances[a] < distances[b]
+		return a.y > b.y if a.y != b.y else a.x > b.x
+	spots.sort_custom(nearer)
+	return spots
+
+
 ## The thing in this cell is a find of this kind from now on, and is drawn as one.
 func make_find(at: Vector2i, kind: StringName) -> void:
+	_flush()
 	var id: int = grid.id_at(at)
 	grid.finds[id] = kind
 	far.mark(at.x)
@@ -199,40 +232,48 @@ func make_find(at: Vector2i, kind: StringName) -> void:
 
 ## False while the thing is still on its way down.
 func is_resting(id: int) -> bool:
+	_flush()
 	return not _goals.has(id)
 
 
 ## True when nothing slides or falls any more.
 func is_still() -> bool:
+	_flush()
 	return grid.is_settled() and _goals.is_empty()
 
 
 func moving_count() -> int:
+	_flush()
 	return _goals.size()
 
 
 ## How many things are drawn one by one right now.
 func drawn_count() -> int:
+	_flush()
 	return _drawn.size()
 
 
 ## True when the thing is drawn one by one (it is in view and the view is zoomed in).
 func is_drawn(id: int) -> bool:
+	_flush()
 	return _drawn.has(id)
 
 
 ## True when the thing is drawn and not hidden in the player's hand.
 func is_shown(id: int) -> bool:
+	_flush()
 	return _drawn.has(id) and id != _lifted
 
 
 ## Where the thing is drawn right now; only for drawn things.
 func drawn_pose(id: int) -> Transform2D:
+	_flush()
 	return _drawn[id].pose
 
 
 ## Ids of things falling at least `min_speed` fast that have not had their try at bonking.
 func falling(min_speed: float) -> PackedInt32Array:
+	_flush()
 	var found: PackedInt32Array = []
 	for id: int in _goals:
 		if _speeds[id] >= min_speed and not _drawn[id].spent:
@@ -283,13 +324,24 @@ func _fall(delta: float) -> void:
 			drawn.batch.place(drawn.slot, drawn.pose)
 
 
-## Brings the drawings of one column in line with the grid. With `falling`, they move there.
-func _sync(column: int, falling: bool) -> void:
+## Brings the drawings of the columns that lost things in line with the grid.
+func _flush() -> void:
+	if _dirty.is_empty():
+		return
+	var columns: Dictionary[int, int] = _dirty
+	_dirty = {}
+	for column: int in columns:
+		_sync(column, true, columns[column])
+
+
+## Brings the drawings of one column in line with the grid, from `from_row` up (what lies below did
+## not change). With `falling`, they move there.
+func _sync(column: int, falling: bool, from_row: int = 0) -> void:
 	far.mark(column)
 	# Things only ever move down, so what lies above the view needs no drawing yet.
 	var top: int = mini(grid.height(column), grid.cell_at(view.position).y + MARGIN + 1)
 	var in_view: bool = column >= _wall.first_column and column <= _wall.last_column
-	for row: int in top:
+	for row: int in range(from_row, top):
 		var at: Vector2i = Vector2i(column, row)
 		var id: int = grid.id_at(at)
 		var drawn: Drawn = _drawn.get(id)
