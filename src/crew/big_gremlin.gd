@@ -35,6 +35,11 @@ func _stand_back() -> float:
 	return rules.stand_off * (rules.big_scale - 1.0) * 0.5
 
 
+## Still a glowing blob until spec 05 step 4 makes it a bear.
+func _pixel_kind() -> int:
+	return -1
+
+
 ## Its huge tool breaks heavy things, whatever tool it holds.
 func is_strong() -> bool:
 	return true

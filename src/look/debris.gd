@@ -56,7 +56,6 @@ var _slots: Dictionary[int, int] = {}
 func _init(new_ground_y: float, new_left_edge: float) -> void:
 	ground_y = new_ground_y
 	left_edge = new_left_edge
-	_pile.material = ThingMesh.felt()
 	add_child(_pile)
 
 

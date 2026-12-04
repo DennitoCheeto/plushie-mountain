@@ -67,7 +67,6 @@ func _init(rules: MountainRules) -> void:
 	add_child(_wall)
 	for i: int in LAYERS:
 		var layer: Node2D = Node2D.new()
-		layer.material = ThingMesh.felt()
 		add_child(layer)
 		_layers.append(layer)
 		_batches.append({})
@@ -137,7 +136,6 @@ func copy_of(at: Vector2i) -> MeshInstance2D:
 func drawing_of(id: int) -> MeshInstance2D:
 	var node: MeshInstance2D = MeshInstance2D.new()
 	node.mesh = ThingLook.shape_of(grid, id).mesh()
-	node.material = ThingMesh.felt()
 	node.set_meta(THING, id)
 	node.set_meta(Debris.KIND, ThingLook.kind_of(grid, id).id)
 	return node

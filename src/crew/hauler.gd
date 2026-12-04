@@ -76,6 +76,14 @@ func cart_level() -> int:
 	return _drawn_cart
 
 
+func _pixel_kind() -> int:
+	return PixelArt.Kind.HAULER
+
+
+func _carrying() -> bool:
+	return carried() > 0
+
+
 func _act(delta: float) -> void:
 	mood = Mood.HAPPY
 	tool_target = TOOL_AT_EASE

@@ -13,3 +13,4 @@ Traps already solved and how each system works. Read the file for an area before
 | [base.md](base.md) | buildings, builders, eras, the base layout |
 | [finds.md](finds.md) | finds in the mountain, statues and their bonuses, the shrine garden, worship |
 | [vehicles.md](vehicles.md) | trucks, the convoy, diggers, the Vehicles menu |
+| [pixel.md](pixel.md) | pixel art: the drawing tool, sheets, raccoon frames, zoom stops, clips for PRs |

@@ -7,14 +7,22 @@ extends RefCounted
 const TINTS: PackedFloat32Array = [-0.36, -0.25, -0.14, -0.04, 0.08]
 ## How small the patches are (larger number = smaller patches).
 const PATCH_FREQUENCY: float = 0.045
-const MAX_TILT: float = 0.9
-## The night look of `felt.gdshader` (its `night` and `fade`), for the far colours.
-const FAR_NIGHT: Vector3 = Vector3(0.56, 0.46, 0.80)
-const FAR_FADE: float = 0.25
 ## A find is drawn this much bigger than junk.
 const FIND_GROWTH: float = 1.3
-## The grandfather clock leans only this share of what other things do.
-const CLOCK_TILT: float = 0.15
+
+
+## A cell on a pixel-art sheet.
+class Pixels:
+	var sheet: String
+	var cell: Rect2i
+
+	func _init(new_sheet: String, new_cell: Rect2i) -> void:
+		sheet = new_sheet
+		cell = new_cell
+
+	func mesh() -> ArrayMesh:
+		return PixelArt.mesh_of(sheet, cell)
+
 
 ## The junk first, then the heavy things, the grandfather clock and the finds (`FindBook`).
 static var _kinds: Array[ThingKind] = []
@@ -34,12 +42,9 @@ static func kind_of(grid: MountainGrid, id: int) -> ThingKind:
 ## Where and how the thing lies when it rests in the cell `at`.
 static func pose(grid: MountainGrid, id: int, at: Vector2i) -> Transform2D:
 	var from: Vector2i = grid.origin(id)
-	var tilt: float = ((grid.noise(from, 3) % 1000) / 500.0 - 1.0) * MAX_TILT
-	# The grandfather clock mostly stands upright.
-	if grid.is_clock(id):
-		tilt *= CLOCK_TILT
-	var nudge: Vector2 = Vector2(grid.noise(from, 4) % 9 - 4, grid.noise(from, 5) % 9 - 4)
-	return Transform2D(tilt, grid.centre(at) + nudge)
+	# Pixel art lies upright and moves by whole art pixels, so that its pixels stay square.
+	var nudge: Vector2 = Vector2(grid.noise(from, 4) % 3 - 1, grid.noise(from, 5) % 3 - 1)
+	return Transform2D(0.0, grid.centre(at) + nudge * PixelArt.ART)
 
 
 ## The drawing of the thing, around its own middle.
@@ -65,25 +70,34 @@ static func shape_of(grid: MountainGrid, id: int) -> ThingMesh:
 		var scale_by: float = minf(
 			size / sqrt(kind.size.x * kind.size.y), size * 1.25 / maxf(kind.size.x, kind.size.y)
 		)
-		_shapes[key] = ThingMesh.new(kind, scale_by, TINTS[tint])
+		_shapes[key] = ThingMesh.of_mesh(_pixels(index, tint).mesh(), scale_by)
 	return _shapes[key]
 
 
-## The one colour the thing is drawn with from far away: its main colour in the night look, as the
-## felt shader would show it.
+## The one colour the thing is drawn with from far away: its main colour over the dark behind the
+## mountain, by how much of its cell the picture covers (as it looks from close by, on average).
 static func far_colour(grid: MountainGrid, id: int) -> Color:
 	var index: int = _kind_index(grid, id)
 	var tint: int = _tint_of(grid, grid.origin(id))
 	var key: Vector2i = Vector2i(index, tint)
 	if not _far_colours.has(key):
-		var colour: Color = _kinds[index].colors[0]
-		colour = (
-			colour.lightened(TINTS[tint]) if TINTS[tint] >= 0.0 else colour.darkened(-TINTS[tint])
-		)
-		var light: float = colour.r * 0.3 + colour.g * 0.59 + colour.b * 0.11
-		var grey: Color = colour.lerp(Color(light, light, light), FAR_FADE)
-		_far_colours[key] = Color(grey.r * FAR_NIGHT.x, grey.g * FAR_NIGHT.y, grey.b * FAR_NIGHT.z)
+		var picture: Pixels = _pixels(index, tint)
+		var main: Color = PixelArt.main_colour(picture.sheet, picture.cell)
+		var cell_pixels: float = pow(grid.rules.cell / PixelArt.ART, 2.0)
+		var share: float = minf(1.0, PixelArt.coverage(picture.sheet, picture.cell) / cell_pixels)
+		_far_colours[key] = ShadowWall.BEHIND.lerp(main, share)
 	return _far_colours[key]
+
+
+## Where on which sheet the picture of a kind (by index) in a shade is.
+static func _pixels(index: int, tint: int) -> Pixels:
+	if index == _clock_index:
+		return Pixels.new(
+			PixelArt.CLOCK, Rect2i(Vector2i.ZERO, PixelArt.image(PixelArt.CLOCK).get_size())
+		)
+	# Finds are always drawn in the brightest shade.
+	var shade: int = PixelArt.SHADES - 1 if index > _clock_index else tint
+	return Pixels.new(PixelArt.THINGS, PixelArt.thing_cell(_kinds[index].id, index, shade))
 
 
 static func _kind_index(grid: MountainGrid, id: int) -> int:
