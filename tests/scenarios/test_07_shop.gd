@@ -397,7 +397,7 @@ func _bonk_and_time_the_stars() -> float:
 	for i: int in 90:
 		if smasher.is_bonked() or not is_instance_valid(piece):
 			break
-		piece.position.x = smasher.head().x
+		smasher.position.x = piece.position.x
 		await wait_process_frames(1)
 	assert_true(smasher.is_bonked(), "not bonked")
 	var dazed: Callable = func() -> bool: return smasher.bonk_state == Gremlin.Bonk.DAZED

@@ -24,6 +24,10 @@ const MEGA_ROWS: int = 3
 ## break. Kept short: every gremlin asks this every frame.
 const PAST_HEAVY: int = 8
 
+## The column of the foot of each mountain (`stand_x`), by grid and strength, with the grid's
+## `changes` it was worked out at (x: changes, y: column). Every walking smasher asks every frame.
+static var _feet: Dictionary[int, Vector2i] = {}
+
 var mountain: Mountain
 var rules: CrewRules
 var state: State = State.WALK
@@ -63,9 +67,12 @@ static func cell_in_row(grid: MountainGrid, row: int, strong: bool = false) -> V
 ## Where it stands between two hits: just in front of the foot of the mountain.
 func stand_x() -> float:
 	var grid: MountainGrid = mountain.grid
-	# Heavy things it cannot break may lie at the foot: it stands at the first thing it can take.
-	var front: Vector2i = cell_in_row(grid, 0, is_strong())
-	var column: int = grid.face(0) if front == Mountain.NONE else front.x
+	var key: int = grid.get_instance_id() * 2 + int(is_strong())
+	if _feet.get(key, Vector2i(-1, 0)).x != grid.changes:
+		# Heavy things it cannot break may lie at the foot: it stands at the first thing it can take.
+		var front: Vector2i = cell_in_row(grid, 0, is_strong())
+		_feet[key] = Vector2i(grid.changes, grid.face(0) if front == Mountain.NONE else front.x)
+	var column: int = _feet[key].y
 	var foot: float = grid.rules.face_x + column * grid.rules.cell
 	return foot - rules.stand_off - spread - _stand_back()
 

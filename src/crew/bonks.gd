@@ -42,19 +42,28 @@ func _process(_delta: float) -> void:
 	# Gremlins sorted into strips of the ground, so that each falling thing only looks at the few
 	# heads below it. Checking every head against every thing was too slow for a big crew.
 	var strips: Dictionary[int, Array] = {}
+	# Only things between the highest head (less the reach) and the lowest one can bonk anyone.
+	var top: float = INF
+	var bottom: float = -INF
 	for gremlin: Gremlin in gremlins:
 		if gremlin.can_be_bonked():
-			strips.get_or_add(_strip(gremlin.head().x), []).append(gremlin)
+			var head: Vector2 = gremlin.head()
+			strips.get_or_add(_strip(head.x), []).append(gremlin)
+			top = minf(top, head.y - REACH)
+			bottom = maxf(bottom, head.y)
 	if strips.is_empty():
 		return
 	var min_speed: float = rules.bonk_fall_speed
-	for thing: MeshInstance2D in _debris.falling(min_speed):
+	for thing: MeshInstance2D in _debris.falling(min_speed, top, bottom):
 		var gremlin: Gremlin = _head_under(thing.position, strips)
 		if gremlin != null:
 			thing.set_meta(SPENT, true)
 			_try(gremlin, thing)
 	for id: int in _mountain.falling(min_speed):
-		var gremlin: Gremlin = _head_under(_mountain.drawn_pose(id).origin, strips)
+		var at: Vector2 = _mountain.drawn_pose(id).origin
+		if at.y < top or at.y > bottom:
+			continue
+		var gremlin: Gremlin = _head_under(at, strips)
 		if gremlin != null:
 			_mountain.spend(id)
 			_try(gremlin, null)
@@ -63,7 +72,7 @@ func _process(_delta: float) -> void:
 ## A gremlin that can be bonked with its head within reach below `at`, or null.
 func _head_under(at: Vector2, strips: Dictionary[int, Array]) -> Gremlin:
 	var strip: int = _strip(at.x)
-	for near: int in [strip - 1, strip, strip + 1]:
+	for near: int in range(strip - 1, strip + 2):
 		for gremlin: Gremlin in strips.get(near, []):
 			var head: Vector2 = gremlin.head()
 			# From above: a thing below the head does not count.

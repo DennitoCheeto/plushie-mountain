@@ -213,3 +213,26 @@ func test_saved_jobs_are_checked() -> void:
 	)
 	assert_eq(loaded.unbuilt(&"tents"), 1, "no more jobs than bought levels")
 	assert_eq_deep(loaded.jobs_to_save(), _tree.jobs_to_save())
+
+
+## #65: what the tree works out is kept (every gremlin asks every frame), so it must be worked out
+## again whenever a level is bought, a building stands, or levels and jobs are loaded.
+func test_what_the_tree_works_out_follows_every_change() -> void:
+	assert_eq(_tree.factor(&"walk"), 1.0)
+	assert_eq(_tree.levels_of(&"walk"), 0)
+	_tree.buy(&"quick_feet", _stock)
+	assert_eq(_tree.factor(&"walk"), _tree.node(&"quick_feet").values[0], "bought")
+	assert_eq(_tree.levels_of(&"walk"), 1, "bought")
+	_tree.buy(&"tents", _stock)
+	assert_eq(_tree.bonus(&"room"), 0.0)
+	_tree.tick(_tree.node(&"tents").build_seconds)
+	assert_eq(_tree.bonus(&"room"), _tree.node(&"tents").values[0], "the building stands")
+	var saved: Dictionary = _tree.to_save()
+	var loaded: SkillTree = SkillTree.new(TREE)
+	assert_eq(loaded.bonus(&"room"), 0.0)
+	loaded.load_save(saved)
+	assert_eq(loaded.bonus(&"room"), _tree.bonus(&"room"), "levels loaded")
+	loaded.load_jobs([["tents", 1.0]])
+	assert_eq(loaded.bonus(&"room"), 0.0, "loaded as still being put up")
+	loaded.set_level(&"quick_feet", 0)
+	assert_eq(loaded.factor(&"walk"), 1.0, "a level set directly")

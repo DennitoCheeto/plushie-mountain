@@ -14,11 +14,17 @@ var removed_count: int = 0
 var finds: Dictionary[int, StringName] = {}
 ## The id of the grandfather clock (heavy), or -1 when this mountain has none.
 var clock_id: int = -1
+## Goes up whenever anything in the grid moves, so that answers worked out from it can be kept
+## until then.
+var changes: int = 0
 
 ## Ids from the ground up, one list per column, starting at column -rules.apron.
 var _stacks: Array[PackedInt32Array] = []
 ## Columns that may be too steep against a neighbour.
 var _unsettled: Dictionary[int, bool] = {}
+## Where the front of each row was last found. Taking things out only moves a front further in,
+## so it is where to start looking next time; a slide can move it out again and clears this.
+var _faces: Dictionary[int, int] = {}
 
 
 func _init(new_rules: MountainRules) -> void:
@@ -67,8 +73,9 @@ func count() -> int:
 
 ## First column that holds a thing in this row.
 func face(row: int) -> int:
-	for column: int in range(-rules.apron, rules.columns):
-		if height(column) > row:
+	for column: int in range(_faces.get(row, -rules.apron), rules.columns):
+		if _stacks[column + rules.apron].size() > row:
+			_faces[row] = column
 			return column
 	return rules.columns
 
@@ -120,6 +127,7 @@ func remove(at: Vector2i, even_buried: bool = false) -> bool:
 	if not (is_solid(at) if even_buried else is_reachable(at)):
 		return false
 	_stacks[at.x + rules.apron].remove_at(at.y)
+	changes += 1
 	removed_count += 1
 	_disturb(at.x, _unsettled)
 	return true
@@ -148,6 +156,8 @@ func settle_step() -> PackedInt32Array:
 			var last: int = height(column) - 1
 			_stacks[to + rules.apron].append(_stacks[column + rules.apron][last])
 			_stacks[column + rules.apron].remove_at(last)
+			changes += 1
+		_faces.clear()
 		for moved: int in [column, to]:
 			changed[moved] = true
 			_disturb(moved, next)
@@ -200,6 +210,8 @@ func load_save(data: Dictionary) -> bool:
 		_stacks[i] = ids.slice(next, next + heights[i])
 		next += heights[i]
 	removed_count = data.get("removed", 0)
+	_faces.clear()
+	changes += 1
 	_unsettled.clear()
 	for column: int in data.get("unsettled", PackedInt32Array()) as PackedInt32Array:
 		if column >= -rules.apron and column < rules.columns:

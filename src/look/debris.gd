@@ -20,6 +20,14 @@ const SHOWN_PER_SPOT: int = 4
 
 class Bit:
 	var node: MeshInstance2D
+	## Its pose while it flies. Only the position is copied to the node every frame (others may look
+	## at it); the turn and size are given to the node when it comes to rest. Thousands fly at once
+	## in a big crew, and every node property set costs.
+	var position: Vector2
+	var rotation: float
+	var size: float = 1.0
+	var batch: ThingBatch
+	var id: int
 	var speed: Vector2
 	var spin: float
 	var floor_y: float
@@ -58,15 +66,18 @@ func _init(new_ground_y: float, new_left_edge: float) -> void:
 func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	var bit: Bit = Bit.new()
 	bit.node = node
+	bit.position = node.position
+	bit.rotation = node.rotation
+	bit.id = node.get_instance_id()
 	bit.speed = Vector2(randf_range(-520.0, -110.0), randf_range(-620.0, -150.0))
 	bit.spin = randf_range(-9.0, 9.0)
 	bit.floor_y = ground_y + randf_range(0.0, 30.0)
 	if not is_nan(land_x):
 		land_x = maxf(land_x, left_edge + SPOT)
-		var drop: float = maxf(0.0, bit.floor_y - node.position.y)
+		var drop: float = maxf(0.0, bit.floor_y - bit.position.y)
 		var rise: float = bit.speed.y
 		var flight: float = (-rise + sqrt(rise * rise + 2.0 * GRAVITY * drop)) / GRAVITY
-		bit.speed.x = (land_x - node.position.x) / maxf(flight, 0.1)
+		bit.speed.x = (land_x - bit.position.x) / maxf(flight, 0.1)
 	node.remove_meta(LYING)
 	node.remove_meta(CLAIMED)
 	node.scale = Vector2.ONE
@@ -74,6 +85,7 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	# Drawn in the batch of its shape, like the lying things.
 	node.visible = false
 	_show(node)
+	bit.batch = _batch_of(node)
 	_flying.append(bit)
 
 
@@ -98,8 +110,8 @@ func to_save() -> Dictionary:
 		turns.append(node.rotation)
 	for bit: Bit in _flying:
 		ids.append(bit.node.get_meta(Mountain.THING, -1))
-		spots.append(Vector2(bit.node.position.x, bit.floor_y))
-		turns.append(bit.node.rotation)
+		spots.append(Vector2(bit.position.x, bit.floor_y))
+		turns.append(bit.rotation)
 	return {"ids": ids, "spots": spots, "turns": turns}
 
 
@@ -166,6 +178,8 @@ func pick(node: MeshInstance2D) -> bool:
 	for bit: Bit in _flying:
 		if bit.node == node:
 			_flying.erase(bit)
+			node.rotation = bit.rotation
+			node.scale = Vector2.ONE * bit.size
 			_unshow(node)
 			remove_child(node)
 			return true
@@ -179,11 +193,15 @@ func pick(node: MeshInstance2D) -> bool:
 	return true
 
 
-## Things coming down from above at least `min_speed` fast that have not had their try at bonking.
-func falling(min_speed: float) -> Array[MeshInstance2D]:
+## Things coming down from above at least `min_speed` fast that have not had their try at bonking,
+## between the heights `top` and `bottom`.
+func falling(min_speed: float, top: float = -INF, bottom: float = INF) -> Array[MeshInstance2D]:
 	var found: Array[MeshInstance2D] = []
 	for bit: Bit in _flying:
-		if not bit.landed and bit.speed.y >= min_speed and not bit.node.has_meta(Bonks.SPENT):
+		if bit.landed or bit.speed.y < min_speed:
+			continue
+		var y: float = bit.position.y
+		if y >= top and y <= bottom and not bit.node.has_meta(Bonks.SPENT):
 			found.append(bit.node)
 	return found
 
@@ -199,37 +217,43 @@ func bounce_off(node: MeshInstance2D) -> void:
 func _process(delta: float) -> void:
 	var still_flying: Array[Bit] = []
 	for bit: Bit in _flying:
-		if _move(bit, delta):
+		var flying: bool = _move(bit, delta)
+		bit.node.position = bit.position
+		if flying:
 			still_flying.append(bit)
-			_place(bit.node)
+			bit.batch.place(
+				_slots[bit.id],
+				Transform2D(bit.rotation, Vector2(bit.size, bit.size), 0.0, bit.position)
+			)
 		else:
+			bit.node.rotation = bit.rotation
+			bit.node.scale = Vector2.ONE * bit.size
 			_lie(bit.node)
 	_flying = still_flying
 
 
 ## Moves one thing; false when it has come to rest.
 func _move(bit: Bit, delta: float) -> bool:
-	var node: MeshInstance2D = bit.node
-	var before: Vector2 = node.position
+	var before: Vector2 = bit.position
 	# Exact for steady gravity, so that a long frame does not make things fall short.
-	node.position += bit.speed * delta + Vector2(0.0, 0.5 * GRAVITY * delta * delta)
+	bit.position += bit.speed * delta + Vector2(0.0, 0.5 * GRAVITY * delta * delta)
 	bit.speed.y += GRAVITY * delta
-	node.rotation += bit.spin * delta
-	node.scale = node.scale.move_toward(Vector2.ONE * LYING_SCALE, delta * 0.4)
-	var down: bool = node.position.y > bit.floor_y and bit.speed.y > 0.0
-	if down and node.position.y > before.y:
+	bit.rotation += bit.spin * delta
+	bit.size = move_toward(bit.size, LYING_SCALE, delta * 0.4)
+	var down: bool = bit.position.y > bit.floor_y and bit.speed.y > 0.0
+	if down and bit.position.y > before.y:
 		# It touches the ground where its way crossed it, not where a long frame overshot to.
-		var share: float = clampf((bit.floor_y - before.y) / (node.position.y - before.y), 0.0, 1.0)
-		node.position.x = lerpf(before.x, node.position.x, share)
-	if node.position.x < left_edge:
-		node.position.x = left_edge
+		var share: float = clampf((bit.floor_y - before.y) / (bit.position.y - before.y), 0.0, 1.0)
+		bit.position.x = lerpf(before.x, bit.position.x, share)
+	if bit.position.x < left_edge:
+		bit.position.x = left_edge
 		bit.speed.x = absf(bit.speed.x) * 0.5
 	if not down:
 		return true
-	node.position.y = bit.floor_y
+	bit.position.y = bit.floor_y
 	bit.landed = true
 	if bit.speed.y * 0.35 < REST_BELOW:
-		node.scale = Vector2.ONE * LYING_SCALE
+		bit.size = LYING_SCALE
 		return false
 	bit.speed = Vector2(bit.speed.x * 0.6, -bit.speed.y * 0.35)
 	bit.spin *= 0.5
@@ -267,12 +291,17 @@ func _show(node: MeshInstance2D) -> void:
 	var id: int = node.get_instance_id()
 	if _slots.has(id):
 		return
+	_slots[id] = _batch_of(node).add(id, node.transform)
+
+
+## The batch that draws things of this one's shape.
+func _batch_of(node: MeshInstance2D) -> ThingBatch:
 	var key: int = node.mesh.get_instance_id()
 	if not _batches.has(key):
 		var batch: ThingBatch = ThingBatch.new(node.mesh)
 		_pile.add_child(batch)
 		_batches[key] = batch
-	_slots[id] = _batches[key].add(id, node.transform)
+	return _batches[key]
 
 
 ## Moves the drawing of a shown thing to where the thing is now.

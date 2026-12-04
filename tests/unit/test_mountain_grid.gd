@@ -243,3 +243,33 @@ func test_the_clock_stays_the_clock_where_it_falls_and_after_loading() -> void:
 	var loaded: MountainGrid = MountainGrid.new(RULES)
 	assert_true(loaded.load_save(grid.to_save()))
 	assert_true(loaded.is_clock(loaded.id_at(at)))
+
+
+## #65: the front of a row is remembered between questions; taking things out and slides must
+## still give the same answer as looking from the far left every time.
+func test_the_front_of_every_row_is_right_after_taking_sliding_and_loading() -> void:
+	var grid: MountainGrid = _mountain(60)
+	seed(7)
+	for step: int in 300:
+		var row: int = randi() % grid.rules.rows
+		var at: Vector2i = Vector2i(grid.face(row), row)
+		if grid.is_reachable(at):
+			grid.remove(at)
+		if step % 3 == 0:
+			grid.settle_step()
+		_assert_fronts(grid)
+	var loaded: MountainGrid = _mountain(60)
+	for row: int in grid.rules.rows:
+		loaded.face(row)
+	assert_true(loaded.load_save(grid.to_save()))
+	_assert_fronts(loaded)
+
+
+func _assert_fronts(grid: MountainGrid) -> void:
+	for row: int in grid.rules.rows + 1:
+		var first: int = grid.rules.columns
+		for column: int in range(-grid.rules.apron, grid.rules.columns):
+			if grid.height(column) > row:
+				first = column
+				break
+		assert_eq(grid.face(row), first, "front of row %d" % row)

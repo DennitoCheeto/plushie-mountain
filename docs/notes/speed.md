@@ -15,8 +15,15 @@ look at the slowest 1 % of frames, not only the average. Six smashers for every 
 is far harsher than real play.
 
 Since #52 the bench buys every node of the tree (all eras) and takes `bigs`, `golems`, `trucks` and
-`diggers` (big kinds count in `gremlins`). The crew the balance check ends spec 04 with:
-`gremlins=200 bigs=33 golems=21 trucks=8 diggers=4`.
+`diggers`, since #65 also `catapults` (big kinds count in `gremlins`). The crew the balance check ends
+spec 04 with: `gremlins=200 bigs=33 golems=21 trucks=8 diggers=4 catapults=3`.
+
+It prints `update_ms` (all scripts of a frame), `render_cpu_ms` and `gpu_ms` (drawing) per frame. Runs of the
+same setup vary by up to 15 fps (the simulation drifts with frame timing): run 20 seconds, twice. Keep the
+window uncovered: a covered window is not drawn and shows far too many fps (and `update_ms=0.0`).
+
+To find what costs, time each `_process` with `Time.get_ticks_usec()` into a static dictionary and print it
+from the bench (done by hand in #65, then removed); `off=` and `invisible=` only give rough hints.
 
 ## Measured (product owner's PC, RTX 4080 SUPER, 1920x1080 window, 2026-11-30)
 
@@ -27,10 +34,11 @@ Since #52 the bench buys every node of the tree (all eras) and takes `bigs`, `go
 | 40 | 248 fps, slowest 1 %: 5 ms | 220 | 224 | 369 |
 | 200 | 104 fps, slowest 1 %: 13 ms | 83, 18 ms | 71, 19 ms | 154, 12 ms |
 | end of spec 04, every node (#52) | 46 fps, scripts 42 ms | 41 | 41 | 67 |
+| same, with 3 catapults, after #65 (2026-12-04) | 79 fps, slowest 1 %: 22 ms | 81, 22 ms | 63, 31-35 ms | 107, 22 ms |
 
-The last row is under 60: the cost grows with what era-3 smashers knock loose (about 1,300 things in the
-air, 2,000 lying); freezing the smashers gives 95 fps, the vehicles cost nothing measurable. Being fixed
-in #65.
+Before #65 the end-of-spec crew was under 60: the cost grew with what era-3 smashers knock loose (about
+1,300 things in the air, 2,000 lying). After #65, zoom 0.3 is the tightest (scripts ~10 ms, drawing ~5 ms);
+the slowest frames come in big avalanches (3,000 things in the air at once).
 
 ## What made it slow, and the fix
 
@@ -46,6 +54,20 @@ in #65.
   What is behind them (sky, ground, mountain, home) is on `Main.BEHIND_LIGHTS_Z`.
 - **Bonks** checked every head against every falling thing (~10 ms with 200). Heads are now sorted into
   strips of the ground first.
+- **The skill tree (#65)** was asked every frame by every gremlin (helmet, tool, walk and swing speed),
+  and each answer walked the whole tree. `SkillTree` now keeps the answers until a level is bought, a
+  building stands or levels are loaded (`_forget`). This alone took the end-of-spec crew from 35 to 47 fps.
+- **A strike (#65)** lined up its column's drawings for every thing it took (a mega hit takes dozens):
+  `Mountain.remove` now marks the column and `_flush` lines it up once, at the end of the frame or as soon
+  as anyone asks the mountain about its drawings. `MountainGrid.face` remembers where each row's front
+  was (taking things only moves it in; a slide clears it); smashers share where the foot is
+  (`Smasher._feet`, kept until `MountainGrid.changes` moves).
+- **Fist, stomp and crater (#65)** looked through the whole circle again for every thing taken: the quake
+  fist froze the game for ~200 ms. `Mountain.loosen` now sorts the circle once and takes the same things.
+- **Flying things (#65)** keep their pose in `Debris.Bit`; only the position is copied to the node each
+  frame, turn and size when they come to rest. Setting a flying thing.s node
+  position has no effect (tests keep the gremlin under the thing instead). Bonks only look at things
+  between the highest and the lowest head.
 - **Moving the view** only touches the columns and rows at the edges that moved; a column change only
   recomputes things that changed cell (`Mountain.Drawn.cell`).
 
@@ -62,6 +84,8 @@ in #65.
 
 ## Left for later
 
-- Carried things are one draw call each (~300 with 80 haulers).
+- Carried things are one draw call each (~300 with 80 haulers); hiding them did not change the speed in #65.
+- Flying things are still a node each (haulers, finds and saving need one); a strike makes one per thing
+  it takes (~50 µs each). Next step if needed: keep loose things as data only.
 - A gremlin's body has its own shader material (tint, wobble), so 200 bodies are 200 calls.
 - The far picture's lumps look like dots at 0.3; the switch is visible. Not changed in #45: ask the PO first.
