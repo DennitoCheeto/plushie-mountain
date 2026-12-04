@@ -57,3 +57,23 @@ extends Resource
 @export var stomp_seconds: float = 2.4
 @export var stomp_radius: float = 130.0
 @export var stomp_most: int = 14
+
+@export_group("Trucks")
+## The driver throws one thing into the bed every this many seconds, from within `truck_reach`
+## pixels of the middle of the bed.
+@export var truck_load_seconds: float = 0.5
+@export var truck_reach: float = 140.0
+## With something in the bed and nothing loaded for this long, it drives home anyway.
+@export var truck_patience_seconds: float = 4.0
+## Trucks driving the same way keep at least this far apart: a convoy.
+@export var convoy_gap: float = 470.0
+## Tipping the bed at the press takes this long.
+@export var tip_seconds: float = 1.2
+
+@export_group("Digger")
+## One scoop (down, up, over the truck and back) takes this long; it takes things within
+## `digger_reach` pixels of where the bucket comes down.
+@export var scoop_seconds: float = 1.6
+@export var digger_reach: float = 120.0
+## It drives this fast to the truck being loaded, in pixels per second.
+@export var digger_speed: float = 300.0

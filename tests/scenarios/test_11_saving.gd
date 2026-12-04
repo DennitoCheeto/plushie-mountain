@@ -43,10 +43,18 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	first._show_base()
 	assert_true(first.buy(Upgrades.Item.BIG))
 	assert_true(first.buy(Upgrades.Item.GOLEM))
+	# Two trucks, a level for them, and a digger.
+	for item: Upgrades.Item in [
+		Upgrades.Item.TRUCK, Upgrades.Item.TRUCK, Upgrades.Item.TRUCK_LEVEL, Upgrades.Item.DIGGER
+	]:
+		assert_true(first.buy(item))
 	# Dig a while, until things lie around and a hauler is carrying some.
 	var busy: Callable = func() -> bool:
 		return first.debris.lying_count() >= 2 and _carrying(first) > 0 and first.stock.arrived > 0
 	assert_true(await wait_until(busy, 30.0), "the crew never got busy")
+	# A truck has something in its bed.
+	var oldest: MeshInstance2D = first.debris.oldest_lying()
+	first.trucks[1].fill(first.debris.take(oldest.position.x, 1.0, 1))
 	# A tent half put up must come back half put up.
 	assert_true(first.buy_node(&"tents"))
 	first.upgrades.tree.tick(4.0)
@@ -91,6 +99,10 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.haulers.size(), 2)
 	assert_eq(second.bigs.size(), 1, "the big gremlin is back")
 	assert_eq(second.golems.size(), 1, "and the golem")
+	assert_eq(second.trucks.size(), 2, "the trucks are back")
+	assert_eq(second.diggers.size(), 1, "and the digger")
+	assert_eq(second.trucks[1].carried(), 1, "with what was in the bed")
+	assert_eq(second.trucks[0].bed(), first.trucks[0].bed(), "and their level")
 	assert_almost_eq(second.bigs[0].spread, first.bigs[0].spread, 0.01)
 	assert_almost_eq(second.golems[0].spread, first.golems[0].spread, 0.01)
 	assert_false(second.golems[0] in second.bonks.gremlins, "still never bonked")

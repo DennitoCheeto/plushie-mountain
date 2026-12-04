@@ -14,6 +14,10 @@ see what it costs), `off=bonks,effects` (stop a part's scripts). The random numb
 look at the slowest 1 % of frames, not only the average. Six smashers for every four haulers, all with drills,
 is far harsher than real play.
 
+Since #52 the bench buys every node of the tree (all eras) and takes `bigs`, `golems`, `trucks` and
+`diggers` (big kinds count in `gremlins`). The crew the balance check ends spec 04 with:
+`gremlins=200 bigs=33 golems=21 trucks=8 diggers=4`.
+
 ## Measured (product owner's PC, RTX 4080 SUPER, 1920x1080 window, 2026-11-30)
 
 | Crew | Zoom 1 | Zoom 0.6 | Zoom 0.3 | Zoom 0.1 |
@@ -22,6 +26,11 @@ is far harsher than real play.
 | 200 before #44 | 15 fps | | | |
 | 40 | 248 fps, slowest 1 %: 5 ms | 220 | 224 | 369 |
 | 200 | 104 fps, slowest 1 %: 13 ms | 83, 18 ms | 71, 19 ms | 154, 12 ms |
+| end of spec 04, every node (#52) | 46 fps, scripts 42 ms | 41 | 41 | 67 |
+
+The last row is under 60: the cost grows with what era-3 smashers knock loose (about 1,300 things in the
+air, 2,000 lying); freezing the smashers gives 95 fps, the vehicles cost nothing measurable. Being fixed
+in #65.
 
 ## What made it slow, and the fix
 

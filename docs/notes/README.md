@@ -12,3 +12,4 @@ Traps already solved and how each system works. Read the file for an area before
 | [menus.md](menus.md) | the Crew, Skill tree and Vehicles menus, the tree data, prices, the balance check |
 | [base.md](base.md) | buildings, builders, eras, the base layout |
 | [finds.md](finds.md) | finds in the mountain, statues and their bonuses, the shrine garden, worship |
+| [vehicles.md](vehicles.md) | trucks, the convoy, diggers, the Vehicles menu |
