@@ -272,6 +272,7 @@ func load_jobs(data: Array) -> void:
 		_jobs.append(job)
 	_forget()
 
+
 ## Sets a level directly (loading, old saves), within the node's levels.
 func set_level(id: StringName, wanted: int) -> void:
 	var each: SkillNode = node(id)
