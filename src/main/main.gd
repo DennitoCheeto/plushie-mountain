@@ -32,11 +32,13 @@ const SHAKE_FADE: float = 30.0
 const FACE_ZOOM: float = 0.5
 ## Drawn before the crew's lights (Gremlin.LIGHT_Z), so that those lights shine on them.
 const BEHIND_LIGHTS_Z: int = -2
-const INK: Color = Color("#eae4ff")
-const OUTLINE: Color = Color("#0b0a1d")
+## The screen's panels and texts (spec 05 §9): the title, money and statues top left, how much of
+## the mountain is gone top middle, the keys bottom left.
+const HUD_MARGIN: Vector2 = Vector2(30, 20)
+const PERCENT_WIDTH: float = 560.0
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
-const TOO_HEAVY_NOTE: String = "Too heavy! A big gremlin or a drill can break it."
+const TOO_HEAVY_NOTE: String = "Too heavy! A bear or a drill can break it."
 ## Shown where a heavy thing breaks loose, with a big flash in this colour.
 const HEAVY_NOTE: String = "Crack! The %s broke loose."
 const HEAVY_FLASH: Color = Color("#ffb347")
@@ -116,10 +118,15 @@ var bounds: ViewBounds
 var pixels: PixelZoom
 ## Balance of the crew. A test may swap in a copy (a short road) before the scene enters the tree.
 var crew: CrewRules = CREW
+## Everything on the screen above the world, in the pixel style (`MenuStyle`).
+var hud: Control = Control.new()
 var title_label: Label
 var percent_label: Label
 var diamonds_label: Label
+## Diamonds per second lately ("+4/s").
+var rate_label: Label
 var statues_label: Label
+var statues_panel: PanelContainer
 var note_label: Label
 var fps_label: Label
 var settings: SettingsCorner
@@ -231,32 +238,14 @@ func _ready() -> void:
 	hands.too_heavy.connect(_on_too_heavy)
 	hands.punched.connect(_on_punched)
 	add_child(_ui)
-	title_label = _label(TITLE, Vector2(30, 20), 34)
-	percent_label = _label("", Vector2(1270, 16), 40)
-	percent_label.custom_minimum_size = Vector2(630, 66)
-	percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	percent_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	percent_label.add_theme_stylebox_override("normal", _panel())
-	diamonds_label = _label("", Vector2(1270, 92), 34)
-	diamonds_label.custom_minimum_size = Vector2(630, 0)
-	diamonds_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	diamonds_label.add_theme_color_override("font_color", Camp.DIAMOND)
-	statues_label = _label("", Vector2(1270, 140), 24)
-	statues_label.custom_minimum_size = Vector2(630, 0)
-	statues_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	statues_label.add_theme_color_override("font_color", Finds.GLOW)
-	_label(HELP, Vector2(30, 76), 19)
-	note_label = _label("", Vector2.ZERO, 30)
-	note_label.visible = false
-	fps_label = _label("", Vector2(30, 140), 24)
-	fps_label.visible = false
+	_build_hud()
 	menus = Menus.new(upgrades, income, stock)
 	menus.item_chosen.connect(buy)
 	menus.node_chosen.connect(buy_node)
-	_ui.add_child(menus)
+	hud.add_child(menus)
 	settings = SettingsCorner.new()
 	settings.start_over.connect(start_over)
-	_ui.add_child(settings)
+	hud.add_child(settings)
 	# Pinned to the bottom right corner; it grows up and to the left when it opens.
 	settings.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	settings.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -293,6 +282,7 @@ func _process(delta: float) -> void:
 	_menu_refresh_left -= delta
 	if _menu_refresh_left <= 0.0:
 		_menu_refresh_left = MENU_REFRESH_SECONDS
+		rate_label.text = Income.rate_words(income.rate())
 		menus.refresh()
 	_note_left = maxf(_note_left - delta, 0.0)
 	note_label.visible = _note_left > 0.0
@@ -898,9 +888,11 @@ func _follow_view() -> void:
 func _show_counts() -> void:
 	var share: String = Percent.text(stock.arrived, RULES.total_things)
 	percent_label.text = "Mountain removed: " + share
-	diamonds_label.text = "Diamonds: " + Short.number(stock.diamonds)
+	diamonds_label.text = Short.number(stock.diamonds)
+	rate_label.text = Income.rate_words(income.rate())
 	var home: int = upgrades.statues.count()
-	statues_label.text = "" if home == 0 else "Statues: %d / %d" % [home, FINDS.order.size()]
+	statues_label.text = "Statues %d / %d" % [home, FINDS.order.size()]
+	statues_panel.visible = home > 0
 	menus.refresh()
 
 
@@ -979,22 +971,75 @@ func _toggle_fullscreen() -> void:
 	)
 
 
-## A dark plate, so that text stays readable over the things.
-func _panel() -> StyleBoxFlat:
-	var panel: StyleBoxFlat = StyleBoxFlat.new()
-	panel.bg_color = Color(0.05, 0.04, 0.11, 0.85)
-	panel.set_corner_radius_all(14)
-	return panel
+## The panels and texts of the screen; the menus and the settings go on top of them.
+func _build_hud() -> void:
+	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	MenuStyle.dress(hud)
+	_ui.add_child(hud)
+	var corner: VBoxContainer = VBoxContainer.new()
+	corner.position = HUD_MARGIN
+	corner.add_theme_constant_override("separation", 10)
+	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(corner)
+	title_label = MenuStyle.label(TITLE, MenuStyle.TEXT_SIZE, MenuStyle.GOLD)
+	corner.add_child(title_label)
+	var money: HBoxContainer = _row(&"diamond")
+	diamonds_label = MenuStyle.label("", MenuStyle.HUGE_SIZE, MenuStyle.DIAMOND)
+	diamonds_label.size_flags_vertical = Control.SIZE_SHRINK_END
+	money.add_child(diamonds_label)
+	rate_label = MenuStyle.label("", MenuStyle.TEXT_SIZE, MenuStyle.GREY)
+	# On the money's baseline: lifted by what hangs below the bigger letters' baseline.
+	rate_label.size_flags_vertical = Control.SIZE_SHRINK_END
+	var lift: StyleBoxEmpty = StyleBoxEmpty.new()
+	lift.content_margin_bottom = (
+		(MenuStyle.HUGE_SIZE - MenuStyle.TEXT_SIZE) * (PixelFont.HEIGHT - PixelArt.FONT_ASCENT)
+		/ float(PixelFont.HEIGHT)
+	)
+	rate_label.add_theme_stylebox_override("normal", lift)
+	money.add_child(rate_label)
+	corner.add_child(_panel_of(money))
+	var statues: HBoxContainer = _row(&"statue")
+	statues_label = MenuStyle.label("", MenuStyle.BIG_SIZE, MenuStyle.GOLD)
+	statues.add_child(statues_label)
+	statues_panel = _panel_of(statues)
+	statues_panel.visible = false
+	corner.add_child(statues_panel)
+	fps_label = MenuStyle.label("")
+	fps_label.visible = false
+	corner.add_child(fps_label)
+	percent_label = MenuStyle.label("", MenuStyle.BIG_SIZE)
+	percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var percent: PanelContainer = MenuStyle.panel(percent_label)
+	percent.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	percent.custom_minimum_size = Vector2(PERCENT_WIDTH, 0)
+	percent.position = Vector2((SCREEN.x - PERCENT_WIDTH) / 2.0, HUD_MARGIN.y)
+	hud.add_child(percent)
+	var bottom: VBoxContainer = VBoxContainer.new()
+	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bottom.offset_left = HUD_MARGIN.x
+	bottom.offset_top = -HUD_MARGIN.y
+	bottom.offset_bottom = -HUD_MARGIN.y
+	bottom.add_child(MenuStyle.label(HELP))
+	hud.add_child(bottom)
+	note_label = MenuStyle.label("", MenuStyle.BIG_SIZE)
+	note_label.visible = false
+	hud.add_child(note_label)
 
 
-func _label(text: String, at: Vector2, font_size: int) -> Label:
-	var label: Label = Label.new()
-	label.text = text
-	label.position = at
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", INK)
-	label.add_theme_color_override("font_outline_color", OUTLINE)
-	label.add_theme_constant_override("outline_size", 8)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ui.add_child(label)
-	return label
+## A row with an icon in front.
+func _row(icon: StringName) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var picture: TextureRect = MenuStyle.icon_rect(icon)
+	row.add_child(picture)
+	return row
+
+
+func _panel_of(inside: Control) -> PanelContainer:
+	var made: PanelContainer = MenuStyle.panel(inside, &"panel", Vector2(16, 6))
+	made.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return made

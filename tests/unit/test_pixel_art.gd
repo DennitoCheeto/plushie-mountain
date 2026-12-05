@@ -455,3 +455,55 @@ func test_the_string_lights_reach_the_next_pole() -> void:
 		assert_almost_eq(
 			PixelArt.LIGHT_SPANS[row] * PixelArt.ART, Camp.LANTERNS_APART / (row + 1), 0.1
 		)
+
+
+func test_the_font_has_a_letter_for_every_character_and_each_is_outlined() -> void:
+	var sheet: Image = PixelArt.image(PixelArt.FONT)
+	var count: int = PixelArt.FONT_CHARS.length()
+	assert_eq(sheet.get_size(), PixelArt.FONT_CELL * Vector2i(count, 1))
+	for i: int in count:
+		var width: int = PixelFont.width_of(i)
+		if PixelArt.FONT_CHARS[i] == " ":
+			assert_eq(width, 0, "the space is empty")
+			continue
+		assert_between(width, 3, PixelArt.FONT_CELL.x, PixelArt.FONT_CHARS[i])
+		# The first column is outline only: white never touches the cell's edge.
+		for y: int in PixelArt.FONT_CELL.y:
+			var colour: Color = sheet.get_pixel(i * PixelArt.FONT_CELL.x, y)
+			assert_ne(colour.to_html(false), "ffffff", PixelArt.FONT_CHARS[i])
+
+
+func test_the_font_draws_at_whole_pixels_and_lays_letters_one_pixel_apart() -> void:
+	var font: FontFile = PixelFont.font()
+	assert_eq(font.fixed_size, PixelFont.HEIGHT)
+	assert_eq(font.fixed_size_scale_mode, TextServer.FIXED_SIZE_SCALE_INTEGER_ONLY)
+	assert_false(font.allow_system_fallback, "no letter from another font")
+	var size: int = PixelFont.size(2)
+	assert_eq(font.get_height(size), PixelFont.HEIGHT * 2.0)
+	# "il": i is 1 wide, l 2 wide, each followed by one empty pixel.
+	assert_eq(font.get_string_size("il", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x, (2 + 3) * 2.0)
+	assert_true(PixelFont.can_write("Buy · 1.2K diamonds (level 3/3)!"))
+	assert_false(PixelFont.can_write("Café"))
+
+
+func test_frames_icons_and_tree_nodes_have_the_layout_the_game_expects() -> void:
+	var frame: int = PixelArt.FRAME * PixelArt.UI_SCALE
+	assert_eq(
+		PixelArt.image(PixelArt.UI_FRAMES).get_size(),
+		Vector2i(frame * PixelArt.FRAME_NAMES.size(), frame)
+	)
+	var icon: int = PixelArt.ICON * PixelArt.UI_SCALE
+	assert_eq(
+		PixelArt.image(PixelArt.ICONS).get_size(), Vector2i(icon * PixelArt.ICON_NAMES.size(), icon)
+	)
+	var node: int = PixelArt.NODE * PixelArt.UI_SCALE
+	assert_eq(PixelArt.image(PixelArt.NODES).get_size(), Vector2i(node * 6, node))
+	# Every icon and frame has something in it.
+	for i: int in PixelArt.ICON_NAMES.size():
+		var used: Rect2i = PixelArt.image(PixelArt.ICONS).get_region(
+			Rect2i(i * icon, 0, icon, icon)
+		).get_used_rect()
+		assert_gt(used.size.x * 2, icon, PixelArt.ICON_NAMES[i])
+	for i: int in PixelArt.FRAME_NAMES.size():
+		var corner: Color = PixelArt.image(PixelArt.UI_FRAMES).get_pixel(i * frame + frame - 18, 0)
+		assert_eq(corner.to_html(false), "181425", "%s has a dark edge" % PixelArt.FRAME_NAMES[i])

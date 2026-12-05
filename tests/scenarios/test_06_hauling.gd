@@ -27,13 +27,13 @@ func before_each() -> void:
 func test_it_starts_with_a_teal_smasher_and_an_orange_hauler() -> void:
 	assert_eq(_main.smasher.tint, Smasher.TEAL)
 	assert_eq(_hauler.tint, Hauler.ORANGE)
-	assert_eq(_main.diamonds_label.text, "Diamonds: 0")
+	assert_eq(_main.diamonds_label.text, "0")
 
 
 func test_the_first_diamonds_arrive_without_touching_anything() -> void:
 	var paid: Callable = func() -> bool: return _main.stock.diamonds > 0
 	assert_true(await wait_until(paid, 10.0), "nothing came home")
-	assert_eq(_main.diamonds_label.text, "Diamonds: " + Short.number(_main.stock.diamonds))
+	assert_eq(_main.diamonds_label.text, Short.number(_main.stock.diamonds))
 	var expected: String = Percent.text(_main.stock.arrived, Main.RULES.total_things)
 	assert_eq(_main.percent_label.text, "Mountain removed: " + expected)
 

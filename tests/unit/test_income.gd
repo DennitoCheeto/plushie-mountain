@@ -40,3 +40,12 @@ func test_waits_are_written_short() -> void:
 	assert_eq(Income.wait_words(39.2), "in 40 s")
 	assert_eq(Income.wait_words(150.0), "in 3 min")
 	assert_eq(Income.wait_words(4.0 * 3600.0), "in 4 h")
+
+
+func test_the_rate_next_to_the_money_is_short() -> void:
+	assert_eq(Income.rate_words(0.0), "+0/s")
+	assert_eq(Income.rate_words(0.46), "+0.4/s", "a tenth, rounded down")
+	assert_eq(Income.rate_words(4.0), "+4/s")
+	assert_eq(Income.rate_words(9.95), "+9.9/s")
+	assert_eq(Income.rate_words(12.7), "+12/s")
+	assert_eq(Income.rate_words(1234.0), "+1.2K/s")

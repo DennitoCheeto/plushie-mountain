@@ -1,112 +1,176 @@
 class_name Picture
 extends Control
-## The picture on a menu card: a gremlin of its kind, or a vehicle. Locked ones are dark
-## silhouettes.
+## The picture on a menu card: the crew member or vehicle in its own pixel art, standing still, as
+## big as fits (whole screen pixels per art pixel). Locked ones are dark silhouettes.
 
-const SILHOUETTE: Color = Color("#1d1a33")
-const SILHOUETTE_EDGE: Color = Color("#3a3560")
-const EYES: Color = Color("#14102b")
-const COLOURS: Dictionary[StringName, Color] = {
-	&"smasher": Color("#38f2c8"),
-	&"hauler": Color("#ffa24a"),
-	&"big_gremlin": Color("#b27cff"),
-	&"golem": Color("#6be36b"),
-	&"cart": Color("#e0475b"),
-	&"truck": Color("#ffb347"),
-	&"catapult": Color("#c98d63"),
-	&"digger": Color("#ffd23f"),
+## The biggest a picture is blown up, in screen pixels per art pixel.
+const MOST_SCALE: int = 5
+const SIZE: Vector2 = Vector2(288, 200)
+const SILHOUETTE: Color = Color("#181425")
+const SILHOUETTE_SHADER: String = """
+shader_type canvas_item;
+uniform vec4 colour : source_color;
+void fragment() {
+	COLOR = vec4(colour.rgb, texture(TEXTURE, UV).a);
 }
+"""
+
+static var _silhouette: Shader
 
 var kind: StringName
+## The parts, laid out in art pixels; scaled and put on the card's floor.
+var stage: Node2D = Node2D.new()
+## Screen pixels per art pixel.
+var pixel_scale: int = 1
 var lit: bool = true:
 	set(value):
 		lit = value
-		queue_redraw()
+		_show_lit()
 
 
 func _init(new_kind: StringName) -> void:
 	kind = new_kind
-	custom_minimum_size = Vector2(240, 150)
+	custom_minimum_size = SIZE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(stage)
+	for part: Sprite2D in _parts():
+		part.scale = Vector2.ONE
+		part.use_parent_material = true
+		stage.add_child(part)
+	var box: Rect2 = drawn_box()
+	pixel_scale = clampi(floori(minf(SIZE.x / box.size.x, SIZE.y / box.size.y)), 1, MOST_SCALE)
+	stage.scale = Vector2.ONE * pixel_scale
+	# Standing on the bottom, in the middle.
+	stage.position = (
+		Vector2(SIZE.x / 2.0, SIZE.y)
+		- Vector2(box.get_center().x, box.end.y) * pixel_scale
+	).round()
+	_show_lit()
 
 
-func _draw() -> void:
-	var colour: Color = COLOURS.get(kind, Color.WHITE)
-	var fill: Color = colour if lit else SILHOUETTE
-	var middle: Vector2 = Vector2(size.x / 2.0, size.y - 22.0)
+## Where the parts have pixels, in art pixels around the stage's origin.
+func drawn_box() -> Rect2:
+	var box: Rect2 = Rect2()
+	var first: bool = true
+	for part: Sprite2D in stage.get_children():
+		var cell: Vector2i = Vector2i(part.texture.get_size()) / Vector2i(part.hframes, part.vframes)
+		var sheet: Image = PixelArt.image(part.texture.resource_path)
+		var used: Rect2i = sheet.get_region(Rect2i(part.frame_coords * cell, cell)).get_used_rect()
+		var drawn: Rect2 = Rect2(part.position + part.offset + Vector2(used.position), used.size)
+		box = drawn if first else box.merge(drawn)
+		first = false
+	return box
+
+
+func _show_lit() -> void:
 	if lit:
-		draw_circle(middle + Vector2(0, -40), 72.0, Color(colour, 0.12), true, -1.0, true)
+		stage.material = null
+		return
+	if _silhouette == null:
+		_silhouette = Shader.new()
+		_silhouette.code = SILHOUETTE_SHADER
+	var dark: ShaderMaterial = ShaderMaterial.new()
+	dark.shader = _silhouette
+	dark.set_shader_parameter(&"colour", SILHOUETTE)
+	stage.material = dark
+
+
+## The sprites of this kind, as they stand, in art pixels from its feet (or wheels).
+func _parts() -> Array[Sprite2D]:
 	match kind:
-		&"smasher", &"hauler":
-			_blob(middle, 38.0, fill)
+		&"smasher":
+			return [_raccoon(PixelArt.Kind.SMASHER)]
+		&"hauler":
+			return [_raccoon(PixelArt.Kind.HAULER)]
 		&"big_gremlin":
-			_blob(middle, 58.0, fill)
+			return [_big(PixelArt.bear_sheet)]
 		&"golem":
-			_golem(middle, fill)
+			return [_big(PixelArt.golem_sheet)]
 		&"cart":
-			_cart(middle, fill)
+			return [PixelArt.part(PixelArt.CART, PixelArt.CART_CELL, PixelArt.CART_FOOT, 2, 2)]
 		&"truck":
-			_truck(middle, fill)
+			return _truck()
 		&"catapult":
-			_catapult(middle, fill)
+			return _catapult()
 		&"digger":
-			_digger(middle, fill)
+			return _digger()
+	return []
 
 
-func _blob(feet: Vector2, radius: float, fill: Color) -> void:
-	var centre: Vector2 = feet - Vector2(0, radius)
-	draw_circle(centre, radius + 4.0, SILHOUETTE_EDGE if not lit else EYES, true, -1.0, true)
-	draw_circle(centre, radius, fill, true, -1.0, true)
-	if lit:
-		draw_circle(centre + Vector2(-radius * 0.3, -radius * 0.1), radius * 0.13, EYES)
-		draw_circle(centre + Vector2(radius * 0.3, -radius * 0.1), radius * 0.13, EYES)
-		draw_arc(centre + Vector2(0, radius * 0.2), radius * 0.25, 0.3, PI - 0.3, 12, EYES, 3.0)
+func _raccoon(pixel_kind: PixelArt.Kind) -> Sprite2D:
+	var picture: Sprite2D = Gremlin.picture_of(PixelArt.raccoon_sheet)
+	picture.frame = PixelArt.raccoon_frame(pixel_kind, PixelArt.Anim.IDLE, 0)
+	return picture
 
 
-func _golem(feet: Vector2, fill: Color) -> void:
-	var body: Rect2 = Rect2(feet + Vector2(-46, -112), Vector2(92, 112))
-	draw_rect(body.grow(4.0), SILHOUETTE_EDGE if not lit else EYES)
-	draw_rect(body, fill)
-	var eye: Color = Color("#fff59a") if lit else SILHOUETTE_EDGE
-	draw_circle(feet + Vector2(-18, -80), 8.0, eye)
-	draw_circle(feet + Vector2(18, -80), 8.0, eye)
+func _big(sheet: PixelArt.Sheet) -> Sprite2D:
+	var picture: Sprite2D = Gremlin.picture_of(sheet)
+	picture.frame = sheet.frame(0, PixelArt.Anim.IDLE, 0)
+	return picture
 
 
-func _wheels(feet: Vector2, xs: Array[float], radius: float) -> void:
-	for x: float in xs:
-		draw_circle(feet + Vector2(x, -radius), radius + 3.0, EYES, true, -1.0, true)
-		draw_circle(
-			feet + Vector2(x, -radius),
-			radius * 0.5,
-			SILHOUETTE_EDGE if not lit else Color("#cfc8ff")
-		)
-
-
-func _cart(feet: Vector2, fill: Color) -> void:
-	draw_rect(Rect2(feet + Vector2(-60, -72), Vector2(120, 48)), fill)
-	_wheels(feet, [-36.0, 36.0], 14.0)
-
-
-func _truck(feet: Vector2, fill: Color) -> void:
-	draw_rect(Rect2(feet + Vector2(-90, -80), Vector2(120, 54)), fill)
-	draw_rect(Rect2(feet + Vector2(34, -96), Vector2(56, 70)), fill.darkened(0.25))
-	if lit:
-		draw_circle(feet + Vector2(92, -46), 9.0, Color("#fff59a"))
-	_wheels(feet, [-60.0, 0.0, 60.0], 16.0)
-
-
-func _catapult(feet: Vector2, fill: Color) -> void:
-	draw_rect(Rect2(feet + Vector2(-70, -46), Vector2(140, 20)), fill)
-	draw_line(feet + Vector2(-10, -40), feet + Vector2(60, -120), fill, 10.0)
-	draw_circle(feet + Vector2(62, -122), 16.0, fill)
-	_wheels(feet, [-46.0, 46.0], 14.0)
-
-
-func _digger(feet: Vector2, fill: Color) -> void:
-	draw_rect(Rect2(feet + Vector2(-80, -84), Vector2(90, 58)), fill)
-	draw_line(feet + Vector2(0, -70), feet + Vector2(60, -110), fill, 12.0)
-	draw_line(feet + Vector2(60, -110), feet + Vector2(86, -50), fill, 10.0)
-	draw_colored_polygon(
-		[feet + Vector2(70, -54), feet + Vector2(108, -54), feet + Vector2(96, -24)], fill
+func _truck() -> Array[Sprite2D]:
+	var bed: Sprite2D = PixelArt.part(
+		PixelArt.TRUCK_BED,
+		PixelArt.BED_CELL,
+		PixelArt.BED_HINGE,
+		PixelArt.HEAP_STEPS + 1 + 2 * PixelArt.TIP_PICTURES,
+		PixelArt.TRUCK_BEDS.size()
 	)
-	_wheels(feet, [-56.0, -4.0], 15.0)
+	bed.position = Vector2(Truck.BED_FRONT - PixelArt.TRUCK_BEDS[0], Truck.CHASSIS_TOP)
+	var body: Sprite2D = PixelArt.part(
+		PixelArt.TRUCK,
+		PixelArt.TRUCK_CELL,
+		PixelArt.TRUCK_FOOT,
+		PixelArt.TRUCK_COLUMNS,
+		PixelArt.TRUCK_BEDS.size() * 2
+	)
+	return [bed, body]
+
+
+func _catapult() -> Array[Sprite2D]:
+	var arm: Sprite2D = PixelArt.part(
+		PixelArt.CATAPULT_ARM,
+		PixelArt.THROW_CELL,
+		PixelArt.THROW_PIVOT,
+		PixelArt.CATAPULT_ANGLE_COUNT,
+		PixelArt.CATAPULT_ARMS.size()
+	)
+	arm.frame = PixelArt.angle_picture(
+		Catapult.REST_ANGLE, PixelArt.CATAPULT_ANGLES, PixelArt.CATAPULT_ANGLE_COUNT
+	)
+	arm.position = Catapult.PIVOT
+	var body: Sprite2D = PixelArt.part(
+		PixelArt.CATAPULT, PixelArt.CATAPULT_CELL, PixelArt.CATAPULT_FOOT, 2, 2
+	)
+	return [arm, body]
+
+
+func _digger() -> Array[Sprite2D]:
+	var arm: Sprite2D = PixelArt.part(
+		PixelArt.DIGGER_ARM,
+		PixelArt.ARM_CELL,
+		PixelArt.ARM_PIVOT,
+		PixelArt.ARM_COLUMNS,
+		ceili(float(PixelArt.DIGGER_ANGLE_COUNT) / PixelArt.ARM_COLUMNS)
+	)
+	arm.frame = PixelArt.angle_picture(
+		Digger.REST_ANGLE, PixelArt.DIGGER_ANGLES, PixelArt.DIGGER_ANGLE_COUNT
+	)
+	arm.position = Digger.PIVOT
+	var shown: float = PixelArt.picture_angle(
+		arm.frame, PixelArt.DIGGER_ANGLES, PixelArt.DIGGER_ANGLE_COUNT
+	)
+	var body: Sprite2D = PixelArt.part(
+		PixelArt.DIGGER, PixelArt.DIGGER_CELL, PixelArt.DIGGER_FOOT, PixelArt.DIGGER_COLUMNS, 1
+	)
+	var bucket: Sprite2D = PixelArt.part(
+		PixelArt.BUCKET,
+		PixelArt.BUCKET_CELL,
+		PixelArt.BUCKET_PIN,
+		Digger.Scoop.size(),
+		PixelArt.BUCKET_SIZES
+	)
+	bucket.position = Digger.PIVOT + (Vector2.from_angle(shown) * Digger.BOOM).round()
+	return [arm, body, bucket]

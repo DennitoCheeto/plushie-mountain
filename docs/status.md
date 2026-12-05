@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-05 (Pixel 6, #75)_
+_Last updated: 2026-12-05 (Pixel 7, #76)_
 
 ## Where we are
 
@@ -27,15 +27,20 @@ _Last updated: 2026-12-05 (Pixel 6, #75)_
   sorting table, crooked factory, fridge tower, boiler, Ferris-wheel fair, string lights, trophy museum
   with pedestals). Builders put each up in quarters, in scaffolding. Everything moves: smoke, flicker,
   sparks, crusher, wheel, blinking bulbs, "Z z", twinkling diamond. No glow lights left at the base.
+- **#76 Pixel 7 built** (`tools/art/ui.js`, [pixel.md](notes/pixel.md) "The screen and the menus"): own
+  pixel font, pixel frames and icons; money "+4/s" and statues top left; Crew / Tree / Vehicles top
+  right with red badges; cards show the real sprites; pixel tree map; "+120" floats over the press.
+  New names: Bear, More dens, Trash-can bunks, Car crusher, Garage (era 2), String lights, Fridge
+  tower, Boiler furnace, The fair, Junk truck. No "gremlin" on screen (`test_26`); ids are unchanged.
 
 ## Next step
 
-1. **#76 Pixel 7: menus and names** (spec 05 §9, §4 names). Each PR shows a clip (`tools/clip.gd`).
-2. Then #77 clean-up (old shape drawing, the find's glow, builders' pink hit glow, speed check).
-3. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
+1. **#77 clean-up** (old shape drawing, the find's glow, builders' pink hit glow, speed check). Its PR
+   shows a clip (`tools/clip.gd`).
+2. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
    long road, best tree node, builders and worship, big gremlin and golem strength, heavy things, the clock,
    trucks, diggers and catapult as big moments, era 3 length (~63 min), smooth with a huge crew?
-4. #26 recorded sounds.
+3. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
 (B) bomb gremlins, (C) magnet balloon, (D) conveyor belt home, (E) wrecking ball made of a gremlin, (F) moon

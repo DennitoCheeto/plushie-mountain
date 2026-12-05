@@ -54,6 +54,13 @@ const MOST_SHOWN: int = 40
 const DIAMOND_SECONDS: float = 1.6
 const GRAVITY: float = 1100.0
 const PUFF_SECONDS: float = 1.2
+## "+120" floats up over the press (spec 05 §9) for this long, this many world units a second, in
+## the pixel font with one font pixel an art pixel. Loads pressed within `GAIN_MERGE` seconds of
+## the newest number add to it.
+const GAIN_SECONDS: float = 1.4
+const GAIN_RISE: float = 60.0
+const GAIN_MERGE: float = 0.4
+const GAIN_START: float = 64.0
 
 
 class Pop:
@@ -69,8 +76,15 @@ class Puff:
 	var size: float
 
 
+class Gain:
+	var worth: int
+	var age: float = 0.0
+
+
 var pops: Array[Pop] = []
 var puffs: Array[Puff] = []
+## The diamond numbers floating up, the newest last.
+var gains: Array[Gain] = []
 ## How many bigger presses were bought: 0 is the small press, then the car crusher, bigger each time.
 var press_level: int = 0:
 	set(value):
@@ -128,6 +142,7 @@ func _ready() -> void:
 ## A load went into the press and came out as `worth` diamonds.
 func press(worth: int) -> void:
 	_press_left = PRESS_SECONDS
+	_add_gain(worth)
 	var puff: Puff = Puff.new()
 	puff.at = Vector2(PRESS_X, -press_width() * 0.6)
 	puff.size = 40.0
@@ -143,6 +158,22 @@ func press(worth: int) -> void:
 		pop.age = -i * 0.08
 		pop.spin = randf_range(6.0, 14.0)
 		pops.append(pop)
+
+
+func _add_gain(worth: int) -> void:
+	if worth <= 0:
+		return
+	if not gains.is_empty() and gains[-1].age < GAIN_MERGE:
+		gains[-1].worth += worth
+		return
+	var gain: Gain = Gain.new()
+	gain.worth = worth
+	gains.append(gain)
+
+
+## Where a diamond number floats now: over the press, rising (seen from the doorstep).
+func gain_at(gain: Gain) -> Vector2:
+	return _on_pixels(Vector2(PRESS_X, -press_width() - GAIN_START - gain.age * GAIN_RISE))
 
 
 ## A puff of smoke at this spot (seen from the doorstep), e.g. when the factory lets out a golem.
@@ -317,10 +348,13 @@ func _process(delta: float) -> void:
 		puff.age += delta
 		puff.at += Vector2(12.0, -60.0) * delta
 	puffs = puffs.filter(func(puff: Puff) -> bool: return puff.age < PUFF_SECONDS)
+	for gain: Gain in gains:
+		gain.age += delta
+	gains = gains.filter(func(gain: Gain) -> bool: return gain.age < GAIN_SECONDS)
 	_bits.queue_redraw()
 
 
-## Puffs of smoke and spinning diamonds, each on whole art pixels.
+## Puffs of smoke, spinning diamonds and the numbers over the press, each on whole art pixels.
 func _draw_bits() -> void:
 	var puff_sheet: Texture2D = PixelArt.texture(PixelArt.PUFF)
 	var puff_cell: Vector2 = Vector2(PixelArt.PUFF_CELL)
@@ -345,6 +379,29 @@ func _draw_bits() -> void:
 			gem,
 			Rect2(corner, gem_cell * PixelArt.ART),
 			Rect2(Vector2(frame * gem_cell.x, 0.0), gem_cell)
+		)
+	_draw_gains()
+
+
+## "+120" and a diamond, centred over the press.
+func _draw_gains() -> void:
+	var font: Font = PixelFont.font()
+	var size: int = PixelFont.size(int(PixelArt.ART))
+	var gem_cell: Vector2 = Vector2(PixelArt.DIAMOND_CELL)
+	for gain: Gain in gains:
+		var text: String = "+" + Short.number(gain.worth)
+		var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var whole: float = width + (gem_cell.x + 2.0) * PixelArt.ART
+		var at: Vector2 = gain_at(gain)
+		var left: Vector2 = _on_pixels(at - Vector2(whole / 2.0, 0.0))
+		_bits.draw_string(
+			font, left, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, DIAMOND
+		)
+		var gem: Vector2 = left + Vector2(width + 2.0 * PixelArt.ART, -gem_cell.y * PixelArt.ART)
+		_bits.draw_texture_rect_region(
+			PixelArt.texture(PixelArt.DIAMOND),
+			Rect2(gem, gem_cell * PixelArt.ART),
+			Rect2(Vector2.ZERO, gem_cell)
 		)
 
 

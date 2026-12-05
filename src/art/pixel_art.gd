@@ -321,6 +321,55 @@ const ROAD: String = "res://src/art/road.png"
 ## The inside of the mountain behind the things: dim junk that repeats both ways.
 const PILE: String = "res://src/art/pile.png"
 
+## The screen and the menus (spec 05 §9, tools/art/ui.js). The font: a row of `FONT_CELL` cells, one
+## per character of `FONT_CHARS`, each letter white with a dark outline, left aligned; its width is
+## read from its pixels. `FONT_ASCENT` rows lie above the baseline.
+const FONT: String = "res://src/art/font.png"
+const FONT_CHARS: String = (
+	" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
+	+ "abcdefghijklmnopqrstuvwxyz{|}~·"
+)
+const FONT_CELL: Vector2i = Vector2i(7, 11)
+const FONT_ASCENT: int = 8
+const SPACE_WIDTH: int = 2
+## Frames and icons are blown up `UI_SCALE` times in their sheets. A frame is `FRAME` art pixels
+## square, its outer `FRAME_MARGIN` stay as drawn and the middle stretches.
+const UI_SCALE: int = 3
+const UI_FRAMES: String = "res://src/art/frames.png"
+const FRAME: int = 12
+const FRAME_MARGIN: int = 4
+const FRAME_NAMES: PackedStringArray = [
+	"panel",
+	"window",
+	"card",
+	"button",
+	"button_hover",
+	"button_pressed",
+	"button_off",
+	"go",
+	"go_hover",
+	"on",
+	"danger",
+	"danger_hover",
+	"badge",
+]
+const ICONS: String = "res://src/art/icons.png"
+const ICON: int = 16
+const ICON_NAMES: PackedStringArray = [
+	"crew", "tree", "vehicles", "diamond", "statue", "settings"
+]
+## The skill tree's nodes, `NODE` art pixels square, centred, blown up `UI_SCALE` times: a disc
+## (bought), a ring (open), a dithered ring (further on), a ring that breathes (two pictures, can be
+## bought) and a white ring (under the mouse). White takes the branch's colour.
+const NODES: String = "res://src/art/nodes.png"
+const NODE: int = 36
+const NODE_RADIUS: int = 14
+const NODE_BOUGHT: int = 0
+const NODE_OPEN: int = 1
+const NODE_FAR: int = 2
+const NODE_BREATHE: int = 3
+const NODE_HOVER: int = 5
+
 const SHEETS: PackedStringArray = [
 	RACCOONS,
 	BEAR,
@@ -351,6 +400,10 @@ const SHEETS: PackedStringArray = [
 	STARS,
 	GROUND,
 	ROAD,
+	FONT,
+	UI_FRAMES,
+	ICONS,
+	NODES,
 ]
 
 ## The raccoons, the bear and the golem, each laid out as a `Sheet`.

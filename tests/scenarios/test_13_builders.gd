@@ -110,7 +110,7 @@ func test_the_workshop_is_built_and_opens_the_next_tier_in_every_branch() -> voi
 	var done: Callable = func() -> bool: return _tree.era() == 2
 	assert_true(await wait_until(done, 3.0), "the workshop never stood")
 	assert_true(workshop.is_done())
-	assert_string_contains(_main.note_label.text, "Workshop is built")
+	assert_string_contains(_main.note_label.text, "Garage is built")
 	assert_true(_main.note_label.visible)
 	assert_eq(_main.builders.size(), Main.SHOP.builders[1], "the workshop brings more builders")
 	var open_branches: Dictionary[StringName, bool] = {}
@@ -146,7 +146,7 @@ func test_bunk_huts_raise_the_crew_limit() -> void:
 		pass
 	_main.menus.refresh()
 	assert_eq(_main.haulers.size() + _main.smashers.size(), room + more)
-	assert_string_contains(_main.menus.crew_label.text, "Bunk huts")
+	assert_string_contains(_main.menus.crew_label.text, "Trash-can bunks")
 
 
 func test_idle_builders_sit_by_the_fire_wave_and_carry_planks() -> void:

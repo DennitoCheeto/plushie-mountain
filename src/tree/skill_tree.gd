@@ -13,7 +13,7 @@ signal finished(id: StringName)
 enum Seen { BOUGHT, OPEN, SILHOUETTE }
 
 ## What each era's base is called.
-const ERA_NAMES: Array[String] = ["", "Camp", "Workshop", "Factory", "Machine age"]
+const ERA_NAMES: Array[String] = ["", "Camp", "Garage", "Factory", "Machine age"]
 
 
 ## A level of a building that is still being put up.

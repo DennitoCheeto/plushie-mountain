@@ -1,7 +1,8 @@
 class_name Menus
 extends Control
-## The three menus, Crew (C), Skill tree (T) and Vehicles (V), opened with buttons along the bottom
-## of the screen or their keys. One is open at a time; the game keeps running behind it.
+## The three menus, Crew (C), Skill tree (T) and Vehicles (V), opened with buttons in the top right
+## corner or their keys. One is open at a time; the game keeps running behind it. A red badge on a
+## button says how many things can be bought in its menu right now (spec 05 §9).
 
 ## The player wants to buy this in the Crew or Vehicles menu.
 signal item_chosen(item: Upgrades.Item)
@@ -15,6 +16,13 @@ const TITLES: Dictionary[Page, String] = {
 	Page.CREW: "Crew", Page.TREE: "Skill tree", Page.VEHICLES: "Vehicles"
 }
 const KEY_NAMES: Dictionary[Page, String] = {Page.CREW: "C", Page.TREE: "T", Page.VEHICLES: "V"}
+## The buttons' names and icons.
+const BAR_NAMES: Dictionary[Page, String] = {
+	Page.CREW: "Crew", Page.TREE: "Tree", Page.VEHICLES: "Vehicles"
+}
+const ICONS: Dictionary[Page, StringName] = {
+	Page.CREW: &"crew", Page.TREE: &"tree", Page.VEHICLES: &"vehicles"
+}
 ## The crew cards and what each one hires.
 const CREW_ITEMS: Dictionary[StringName, Upgrades.Item] = {
 	&"smasher": Upgrades.Item.SMASHER,
@@ -36,10 +44,12 @@ const VEHICLE_LEVELS: Dictionary[StringName, Upgrades.Item] = {
 	&"digger": Upgrades.Item.DIGGER_LEVEL,
 }
 const ROOM_NODES: Array[String] = [
-	"More tents", "More tents or Bunk huts", "Bunk huts or Gremlin flats"
+	"More dens", "More dens or Trash-can bunks", "Trash-can bunks or the Fridge tower"
 ]
 const WINDOW: Rect2 = Rect2(160, 165, 1600, 810)
-const BAR_LIFT: float = 24.0
+## The bar's distance from the top right corner, and how far a badge sticks out of its button.
+const BAR_MARGIN: Vector2 = Vector2(30, 20)
+const BADGE_OUT: Vector2 = Vector2(12, 14)
 const TREE_HELP: String = (
 	"Drag to look around. Click a lit node to buy its next level. "
 	+ "Buying a node opens its neighbours."
@@ -52,6 +62,7 @@ var page: Page = Page.NONE
 
 var bar: HBoxContainer = HBoxContainer.new()
 var bar_buttons: Dictionary[Page, Button] = {}
+var bar_badges: Dictionary[Page, Label] = {}
 var window: PanelContainer = PanelContainer.new()
 var title_label: Label
 var close_button: Button
@@ -69,6 +80,7 @@ func _init(new_gear: Upgrades, new_income: Income, new_stock: Stock) -> void:
 	stock = new_stock
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	MenuStyle.dress(self)
 	_build_bar()
 	_build_window()
 	pages[Page.CREW] = _build_crew()
@@ -91,8 +103,6 @@ func open(which: Page) -> void:
 		pages[each].visible = each == page
 	if page != Page.NONE:
 		title_label.text = TITLES[page]
-	for each: Page in bar_buttons:
-		MenuStyle.tint(bar_buttons[each], _bar_colour(each))
 	refresh()
 
 
@@ -108,11 +118,11 @@ func is_open() -> bool:
 func refresh() -> void:
 	for each: Page in bar_buttons:
 		var buyable: int = _buyable(each)
-		var text: String = "%s  (%s)" % [TITLES[each], KEY_NAMES[each]]
-		if buyable > 0:
-			text += "   %d to buy" % buyable
-		bar_buttons[each].text = text
-		MenuStyle.tint(bar_buttons[each], _bar_colour(each))
+		bar_badges[each].text = str(buyable)
+		bar_badges[each].visible = buyable > 0
+		var look: StringName = &"on" if each == page else &"button"
+		if MenuStyle.look_of(bar_buttons[each]) != look:
+			MenuStyle.tint(bar_buttons[each], look)
 	match page:
 		Page.CREW:
 			_refresh_crew()
@@ -139,35 +149,39 @@ func _buyable(which: Page) -> int:
 	return count
 
 
-func _bar_colour(which: Page) -> Color:
-	if which == page:
-		return Color(0.2, 0.42, 0.4, 0.98)
-	if _buyable(which) > 0:
-		return Color(0.1, 0.3, 0.28, 0.95)
-	return MenuStyle.PLATE
-
-
 ## "Affordable in 40 s".
 func _wait(price: int) -> String:
 	return "Affordable " + income.wait_text(price - stock.diamonds)
 
 
 func _build_bar() -> void:
-	bar.add_theme_constant_override("separation", 14)
+	bar.add_theme_constant_override("separation", 24)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bar)
-	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bar.offset_top = -BAR_LIFT
-	bar.offset_bottom = -BAR_LIFT
+	bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	bar.offset_left = -BAR_MARGIN.x
+	bar.offset_right = -BAR_MARGIN.x
+	bar.offset_top = BAR_MARGIN.y
+	bar.offset_bottom = BAR_MARGIN.y
 	for each: Page in [Page.CREW, Page.TREE, Page.VEHICLES]:
-		var button: Button = MenuStyle.button(TITLES[each], MenuStyle.PLATE)
-		button.add_theme_font_size_override("font_size", 22)
-		button.custom_minimum_size = Vector2(250, 56)
+		var button: Button = MenuStyle.button("%s (%s)" % [BAR_NAMES[each], KEY_NAMES[each]])
+		button.icon = MenuStyle.icon(ICONS[each])
 		button.pressed.connect(toggle.bind(each))
 		bar.add_child(button)
 		bar_buttons[each] = button
+		var badge: Label = MenuStyle.label("0")
+		badge.add_theme_stylebox_override("normal", MenuStyle.frame(&"badge", Vector2(10, 2)))
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		badge.offset_left = BADGE_OUT.x
+		badge.offset_right = BADGE_OUT.x
+		badge.offset_top = -BADGE_OUT.y
+		badge.offset_bottom = -BADGE_OUT.y
+		badge.visible = false
+		button.add_child(badge)
+		bar_badges[each] = badge
 
 
 func _build_window() -> void:
@@ -175,17 +189,18 @@ func _build_window() -> void:
 	window.size = WINDOW.size
 	window.custom_minimum_size = WINDOW.size
 	window.mouse_filter = Control.MOUSE_FILTER_STOP
-	window.add_theme_stylebox_override("panel", MenuStyle.plate(MenuStyle.PLATE, 22, 26))
+	window.add_theme_stylebox_override("panel", MenuStyle.frame(&"window", Vector2(30, 24)))
 	add_child(window)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	window.add_child(column)
 	var top: HBoxContainer = HBoxContainer.new()
 	column.add_child(top)
-	title_label = MenuStyle.label("", 36)
+	title_label = MenuStyle.label("", MenuStyle.HUGE_SIZE)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title_label)
-	close_button = MenuStyle.button("Close  (Esc)", MenuStyle.BUTTON_OFF)
+	close_button = MenuStyle.button("Close (Esc)")
+	close_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_button.pressed.connect(close)
 	top.add_child(close_button)
 	window.set_meta(&"column", column)
@@ -201,7 +216,7 @@ func _add_page(page_root: Control) -> Control:
 func _build_crew() -> Control:
 	var root: VBoxContainer = VBoxContainer.new()
 	root.add_theme_constant_override("separation", 16)
-	crew_label = MenuStyle.label("", 24)
+	crew_label = MenuStyle.label("")
 	root.add_child(crew_label)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 22)
@@ -212,7 +227,7 @@ func _build_crew() -> Control:
 		[&"hauler", "Hauler", "Carries what lies around home to the press."],
 		[
 			&"big_gremlin",
-			"Big gremlin",
+			"Bear",
 			"Three times the size: one hit knocks loose a whole chunk, and it breaks heavy things."
 		],
 		[
@@ -237,7 +252,7 @@ func _build_tree() -> Control:
 	tree_map.chosen.connect(node_chosen.emit)
 	tree_map.hovered_changed.connect(_show_tree_info)
 	root.add_child(tree_map)
-	tree_info = MenuStyle.label(TREE_HELP, 20)
+	tree_info = MenuStyle.label(TREE_HELP)
 	tree_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tree_info.custom_minimum_size = Vector2(0, 56)
 	root.add_child(tree_info)
@@ -252,10 +267,14 @@ func _build_vehicles() -> Control:
 		[&"cart", "Carts", "Every hauler pushes a cart and carries far more."],
 		[
 			&"truck",
-			"Gremlin truck",
+			"Junk truck",
 			"Drives the road with a big load. More trucks drive as a convoy."
 		],
-		[&"catapult", "Gremlin catapult", "Flings gremlins high up the mountain: avalanches!"],
+		[
+			&"catapult",
+			"Catapult",
+			"Flings a daredevil raccoon high up the mountain: avalanches!"
+		],
 		[&"digger", "Digger", "Scoops what lies around straight into a waiting truck."],
 	]
 	for kind: Array in kinds:

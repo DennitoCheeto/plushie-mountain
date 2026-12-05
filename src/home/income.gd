@@ -37,6 +37,15 @@ func rate() -> float:
 	return 0.0 if total == 0 or span <= 0.0 else total / maxf(span, 1.0)
 
 
+## Diamonds per second, short, next to the money: "+4/s", "+0.5/s" (a tenth when below 10),
+## "+1.2K/s".
+static func rate_words(per_second: float) -> String:
+	var tenths: int = floori(per_second * 10.0 + 0.0001)
+	if tenths < 100 and tenths % 10 != 0:
+		return "+%d.%d/s" % [floori(tenths / 10.0), tenths % 10]
+	return "+%s/s" % Short.number(floori(per_second + 0.0001))
+
+
 ## Seconds until `missing` more diamonds have come in at the recent rate; -1 when nothing comes in.
 func seconds_until(missing: int) -> float:
 	if missing <= 0:
