@@ -10,7 +10,11 @@ extends SceneTree
 ## `golems` and `trucks` (walking up to the mountain from a little way off), `diggers`,
 ## `catapults`, `cart` (the haulers' cart level), `pile` (things knocked loose at the foot first),
 ## `home` (where home is: a short road keeps the trucks' trips in view) and `follow` (smasher,
-## hauler, truck, digger or catapult: the camera follows it, `look` world units off).
+## hauler, truck, digger, catapult or home: the camera follows it, `look` world units off).
+## The base: `base=1` (every building stands, a car crusher that presses now and then, string
+## lights, three finds in the museum), `build=<node>` (that building goes up from bare
+## scaffolding, `buildspeed` times as fast), `with` (more tree nodes bought, e.g. with=workshop),
+## `zoom` (screen pixels per art pixel, 1-4) and `pan` (world units a second the camera moves right).
 
 const WARMUP_FRAMES: int = 40
 ## Run with `--fixed-fps 20`: the game moves on by a twentieth of a second per recorded frame.
@@ -36,6 +40,26 @@ var _pile: int = 0
 var _home: float = NAN
 var _follow: String = "smasher"
 var _look: Vector2 = Vector2(-60, -40)
+var _base: bool = false
+var _build: String = ""
+var _build_speed: float = 1.0
+var _zoom: float = 0.0
+var _pan: float = 0.0
+## More tree nodes bought (level 1), for `with=a,b`.
+var _with: PackedStringArray = []
+## Every building of the tree at its last level, for `base=1`.
+var _buildings: Dictionary = {
+	"tents": 3,
+	"bunk_huts": 3,
+	"workshop": 1,
+	"sorting_table": 1,
+	"factory": 1,
+	"furnace": 1,
+	"gremlin_fair": 1,
+	"flats": 3,
+	"press": 2,
+	"lanterns": 1,
+}
 ## The tree's tool nodes up to each tool level.
 var _tools: Array[String] = ["big_mallet", "pickaxe", "drill"]
 var _crop: Vector2i = Vector2i(640, 360)
@@ -85,6 +109,18 @@ func _initialize() -> void:
 			"look":
 				var by: PackedStringArray = pair[1].split(",")
 				_look = Vector2(by[0].to_float(), by[1].to_float())
+			"base":
+				_base = pair[1] == "1"
+			"build":
+				_build = pair[1]
+			"buildspeed":
+				_build_speed = pair[1].to_float()
+			"zoom":
+				_zoom = pair[1].to_float()
+			"with":
+				_with = pair[1].split(",")
+			"pan":
+				_pan = pair[1].to_float()
 			"crop":
 				var size: PackedStringArray = pair[1].split("x")
 				_crop = Vector2i(size[0].to_int(), size[1].to_int())
@@ -107,7 +143,23 @@ func _setup() -> void:
 	var levels: Dictionary = {}
 	for i: int in mini(_tool, _tools.size()):
 		levels[_tools[i]] = 1
+	if _base:
+		levels.merge(_buildings)
+	for id: String in _with:
+		levels[id] = 1
+	if _build != "" and not levels.has(_build):
+		levels[_build] = 1
 	_main.upgrades.tree.load_save(levels)
+	if _build != "":
+		var node: SkillNode = _main.upgrades.tree.node(_build)
+		_main.upgrades.tree.load_jobs([[_build, node.build_seconds]])
+	_main._show_base()
+	if _base:
+		for kind: StringName in [&"duck", &"gnome", &"shoe", &"shoe"]:
+			_main.upgrades.statues.add(kind)
+			_main.shrine.raise(kind, _main.upgrades.statues.level(kind), true)
+	if _zoom > 0.0:
+		_main.zoom_to(_zoom / PixelArt.ART)
 	for i: int in _smashers - 1:
 		_main._add_smasher(randf_range(200.0, 600.0)).spread = randf_range(0.0, 300.0)
 	for i: int in _haulers - 1:
@@ -150,6 +202,11 @@ func _on_frame() -> void:
 	if _frame < WARMUP_FRAMES:
 		return
 	var recording: int = _frame - WARMUP_FRAMES
+	_look.x += _pan / FPS
+	if _build != "":
+		_main.upgrades.tree.tick((_build_speed - 1.0) / FPS)
+	if _base and recording % 32 == 0:
+		_main.camp.press(4)
 	if _events and recording == roundi(_seconds * FPS * 0.25):
 		_main.hauler.bonk(1.2, 1.0)
 	if _events and recording == roundi(_seconds * FPS * 0.6):
@@ -186,6 +243,8 @@ func _followed() -> Node2D:
 			return _main.diggers[0]
 		"catapult":
 			return _main.catapults[0]
+		"home":
+			return _main.camp
 	return _main.smasher
 
 

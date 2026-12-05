@@ -128,7 +128,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.camp.tent_count(), 3, "the tents stand again, the last one in scaffolding")
 	assert_false(second.camp.sites_being_built().is_empty())
 	assert_eq(second.builders.size(), first.builders.size())
-	assert_eq(second.camp.press_scale(), first.camp.press_scale(), "the press is as big as it was")
+	assert_eq(second.camp.press_width(), first.camp.press_width(), "the press is as big as it was")
 	assert_eq(second.debris.lying_count(), loose, "what was loose lies where it was")
 	assert_eq(_carrying(second), carrying, "the haulers still carry their loads")
 	for i: int in spots.size():

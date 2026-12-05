@@ -7,7 +7,8 @@
   files are committed; CI does not need Node. After drawing, run Godot once with `--import`.
 - `pixels.js` holds the palette, its colour roles and ramps (`P`), the canvas, helpers and the PNG writer;
   `draw.js` runs them all; `crew.js` the raccoons; `big.js` the bear and the golem; `things.js` the mountain things, finds, heavy things, clock, sparkle, the pile and
-  the shade table; `scenery.js` the sky, stars, ground and road (strips that repeat seamlessly).
+  the shade table; `scenery.js` the sky, stars, ground and road (strips that repeat seamlessly); `base.js`
+  the buildings of the base (see "The base").
 - A sheet touched up by hand in Pixelorama goes into `tools/art/hand-edited.txt`; the tool then leaves it alone.
 - Layouts (cell sizes, rows, columns, frame counts) live twice: in the tool and in `PixelArt`
   (`src/art/pixel_art.gd`). `test_pixel_art` checks they agree and that every pixel is a palette colour.
@@ -110,6 +111,24 @@
 - **Far away** a vehicle is a block of `DOT_BLOCK` raccoon dots in its main colour (`Gremlin.square_texture`).
 - No glow lights on vehicles any more: the headlight is a dithered cone in the truck's picture.
 
+## The base (#75, spec 05 §6, §7)
+
+- `base.js`: a building's sheet (`PixelArt.BUILDINGS`: sheet, cell, frames, fps) has row 0 its animation
+  standing and row 1 the four build steps; the anchor is the middle of the cell's bottom row.
+  `buildingSheet` makes both rows from one `draw(cv, ax, ay, frame, still)`: the steps are the still
+  picture (no smoke, sparks or Zs) cut to its bottom 0, 1/4, 1/2, 3/4, with scaffolding in front.
+- Loops are drawn to wrap: smoke (three puffs at k = i * 4 + frame), "Z z", the Ferris wheel (8 frames
+  turn it by one gondola), the cog (8 teeth).
+- `BuildSite` shows `time * fps % frames` standing; its phase comes from its x. Calling `randf` there
+  shifted the random numbers of every seeded test (`test_20`'s hauler failed), so don't. For the same
+  reason `Camp._process` draws its press shake number every frame, as before.
+- `Camp`: the press (`press.png`: a row per press level, the small press then car crushers; four frames
+  of pressing, idle on frame 0; diamonds leave at `PixelArt.press_chute`), the drum fire (`FIRE_ORDER`),
+  the woodpile, string lights (a sprite per pole, a row per distance; `LANTERNS_APART` 704 makes the
+  spans whole pixels; the last pole stands alone), puffs (`puff.png`) and diamonds (`diamond.png`) on
+  whole art pixels. No glow lights at the base: the light is in the pictures.
+- `Shrine`: `museum.png`, `pedestal.png` (single, pair, flowers), the finds from `things.png`.
+
 ## The dusk junkyard (`Backdrop`)
 
 - The sky strip (960 wide, its bottom row the horizon) and the star tile above it are sprites on a canvas
@@ -148,6 +167,11 @@ road keeps a truck's trip in view), `follow=truck|digger|catapult|hauler` with `
 follows it), `smashers=0` / `haulers=0` (the first one stands still too). The #74 clips:
 `trucks=1 pile=6 home=-700 follow=truck look=-40,-110 crop=1280x720 seconds=12 smashers=0 haulers=0`,
 `trucks=1 diggers=1 pile=60 follow=digger look=-260,-130 crop=1280x720 seconds=9`.
+The base: `follow=home`, `base=1` (every building, the crusher pressing, lights, three finds),
+`build=<node> buildspeed=<x> with=<node,...>` (one building goes up), `zoom=<1-4>`, `pan=<units/s>`.
+The #75 clips: `base=1 follow=home zoom=2 look=-1420,-160 pan=250 seconds=10 crop=1280x720`,
+`build=factory with=workshop buildspeed=6 follow=home look=-1440,-180 seconds=10 crop=960x540`,
+`base=1 follow=home look=-200,-100 seconds=4 crop=960x540` (and `look=2280,-110` for the museum).
 To look at a sheet without the game, write a throwaway node script that scales it up 4x with `png()`.
 
 GIFs go on the orphan branch `clips` (`clips/<issue>/…`), not on `main`; the PR links them with

@@ -45,6 +45,8 @@ func test_builders_put_up_a_bought_tent_piece_by_piece() -> void:
 	assert_eq(sites.size(), 1, "scaffolding stands where the tent will be")
 	var site: BuildSite = sites[0]
 	assert_eq(site.shown(), 0, "nothing of it yet")
+	var pieces: Array[int] = [site.shown()]
+	site.piece_added.connect(func(_at: Vector2) -> void: pieces.append(site.shown()))
 	await wait_process_frames(1)
 	var site_x: float = _main.camp.position.x + site.position.x
 	var spread: float = site.box().size.x * site.scale.x
@@ -56,14 +58,10 @@ func test_builders_put_up_a_bought_tent_piece_by_piece() -> void:
 	assert_true(await wait_until(hammering, 6.0), "the builders never got there")
 	var hits: Array[int] = [0]
 	_main.builders[0].hammered.connect(func(_at: Vector2) -> void: hits[0] += 1)
-	var pieces: Array[int] = [site.shown()]
-	var count_pieces: Callable = func() -> bool:
-		if site.shown() > pieces[-1]:
-			pieces.append(site.shown())
-		return site.is_done()
+	var finished: Callable = func() -> bool: return site.is_done()
 	var seconds: float = _tree.node(&"tents").build_seconds
-	assert_true(await wait_until(count_pieces, seconds + 2.0), "the tent was never finished")
-	assert_gte(pieces.size(), 5, "it went up piece by piece: %s" % [pieces])
+	assert_true(await wait_until(finished, seconds + 2.0), "the tent was never finished")
+	assert_eq(pieces, [0, 1, 2, 3, 4] as Array[int], "a quarter, half, three quarters, done")
 	assert_gt(hits[0], 5, "a builder hammered away")
 	assert_gt(_main.upgrades.room(), room, "the tent makes room once it stands")
 	await wait_process_frames(2)
@@ -93,7 +91,7 @@ func test_the_workshop_is_built_and_opens_the_next_tier_in_every_branch() -> voi
 	_main.menus.open(Menus.Page.VEHICLES)
 	assert_false(_main.menus.vehicle_cards[&"cart"].picture.lit, "carts wait for the workshop")
 	var workshop: BuildSite = _main.camp.sites_being_built().back()
-	assert_eq(workshop.kind, &"workshop")
+	assert_eq(workshop.kind, &"garage")
 	assert_lt(workshop.position.x, Camp.TENT_X, "left of the tent, at the far end of the base")
 	var at_workshop: Callable = func() -> bool:
 		var x: float = _main.camp.position.x + workshop.position.x
@@ -137,7 +135,7 @@ func test_bunk_huts_raise_the_crew_limit() -> void:
 	var more: int = roundi(_tree.node(&"bunk_huts").values[0])
 	assert_string_contains(_main.menus.crew_label.text, "making room for %d more" % more)
 	var hut: BuildSite = _main.camp.sites_being_built()[0]
-	assert_eq(hut.kind, &"hut")
+	assert_eq(hut.kind, &"bunks")
 	_tree.tick(_tree.seconds_left(&"bunk_huts"))
 	await wait_process_frames(2)
 	assert_true(hut.is_done())

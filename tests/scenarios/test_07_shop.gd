@@ -260,10 +260,10 @@ func test_the_shockwave_sends_out_a_ring_and_takes_more() -> void:
 
 func test_a_bigger_press_grows_and_squeezes_out_more_diamonds() -> void:
 	_give(RICH)
-	var scale: float = _main.camp.press_scale()
+	var scale: float = _main.camp.press_width()
 	assert_true(_main.buy_node(&"tents"))
 	await _click_node(&"press")
-	assert_gt(_main.camp.press_scale(), scale)
+	assert_gt(_main.camp.press_width(), scale)
 	var before: int = _main.stock.diamonds
 	_main._on_delivered([&"book", &"book"] as Array[StringName])
 	var worth: int = Main.CAMP.worth_of(&"book") * 2

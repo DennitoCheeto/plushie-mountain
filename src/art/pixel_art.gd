@@ -165,6 +165,64 @@ const CATAPULT_ARMS: PackedInt32Array = [44, 58]
 const CATAPULT_ANGLES: Vector2 = Vector2(2.85, 5.35)
 const CATAPULT_ANGLE_COUNT: int = 16
 
+## The base, all built from junk (spec 05 §6), drawn by `tools/art/base.js`. A building's sheet has
+## two rows: row 0 its animation while it stands (`frames` pictures, shown `fps` a second), row 1 the
+## `BUILD_STEPS` steps the builders put it up in (bare scaffolding, a quarter, half, three
+## quarters). Each picture stands on the middle of its cell's bottom row: `building_foot`.
+## By kind: [sheet, cell, frames, fps].
+const BUILDINGS: Dictionary[StringName, Array] = {
+	&"den": ["res://src/art/den.png", Vector2i(56, 60), 4, 6.0],
+	&"den_small": ["res://src/art/den_small.png", Vector2i(44, 48), 4, 6.0],
+	&"bunks": ["res://src/art/bunks.png", Vector2i(52, 58), 4, 3.0],
+	&"garage": ["res://src/art/garage.png", Vector2i(72, 38), 4, 10.0],
+	&"sorting": ["res://src/art/sorting.png", Vector2i(48, 24), 4, 8.0],
+	&"factory": ["res://src/art/factory.png", Vector2i(64, 84), 4, 6.0],
+	&"fridge_tower": ["res://src/art/fridge_tower.png", Vector2i(40, 82), 4, 5.0],
+	&"boiler": ["res://src/art/boiler.png", Vector2i(44, 66), 4, 8.0],
+	&"fair": ["res://src/art/fair.png", Vector2i(72, 54), 8, 5.0],
+}
+const BUILD_STEPS: int = 4
+## The press (row 0: a box with a crank) and the car crusher of each bigger press (rows 1-3), four
+## frames of pressing each. `PRESS_WIDTHS` in art pixels; the diamonds come out of the chute at
+## `press_chute`.
+const PRESS: String = "res://src/art/press.png"
+const PRESS_CELL: Vector2i = Vector2i(72, 60)
+const PRESS_FOOT: Vector2i = Vector2i(36, 59)
+const PRESS_WIDTHS: PackedInt32Array = [24, 44, 52, 60]
+const PRESS_FRAMES: int = 4
+## The oil-drum fire: four frames of flicker.
+const FIRE: String = "res://src/art/fire.png"
+const FIRE_CELL: Vector2i = Vector2i(20, 32)
+const FIRE_FOOT: Vector2i = Vector2i(10, 31)
+const FIRE_FRAMES: int = 4
+const WOODPILE: String = "res://src/art/woodpile.png"
+const WOODPILE_CELL: Vector2i = Vector2i(32, 20)
+const WOODPILE_FOOT: Vector2i = Vector2i(13, 19)
+## String lights: a pole with bulbs sagging to the next pole, a row per distance in `LIGHT_SPANS`
+## (art pixels), then a pole alone; three frames of blinking.
+const LIGHTS: String = "res://src/art/lights.png"
+const LIGHTS_CELL: Vector2i = Vector2i(184, 30)
+const LIGHTS_FOOT: Vector2i = Vector2i(2, 29)
+const LIGHT_SPANS: PackedInt32Array = [176, 88]
+const LIGHT_FRAMES: int = 3
+## The trophy museum: four frames of the diamond on its roof twinkling.
+const MUSEUM: String = "res://src/art/museum.png"
+const MUSEUM_CELL: Vector2i = Vector2i(52, 48)
+const MUSEUM_FOOT: Vector2i = Vector2i(26, 47)
+const MUSEUM_FRAMES: int = 4
+## Pedestals: row 0 for one find, row 1 for a pair (two frames of candles flickering each; the find
+## stands `PEDESTAL_TOPS` art pixels above the foot); row 2: one to six flowers at the foot.
+const PEDESTAL: String = "res://src/art/pedestal.png"
+const PEDESTAL_CELL: Vector2i = Vector2i(32, 22)
+const PEDESTAL_FOOT: Vector2i = Vector2i(16, 21)
+const PEDESTAL_COLUMNS: int = 6
+const PEDESTAL_TOPS: PackedInt32Array = [11, 15]
+## A diamond popping out of the press: four frames of it spinning, centred.
+const DIAMOND: String = "res://src/art/diamond.png"
+const DIAMOND_CELL: Vector2i = Vector2i(11, 9)
+const DIAMOND_MIDDLE: Vector2i = Vector2i(5, 4)
+const DIAMOND_FRAMES: int = 4
+
 const THINGS: String = "res://src/art/things.png"
 const THING_CELL: int = 16
 ## The pictures of the things sheet, one cell each from the left: the junk, then the finds
@@ -276,6 +334,13 @@ const SHEETS: PackedStringArray = [
 	BUCKET,
 	CATAPULT,
 	CATAPULT_ARM,
+	PRESS,
+	FIRE,
+	WOODPILE,
+	LIGHTS,
+	MUSEUM,
+	PEDESTAL,
+	DIAMOND,
 	THINGS,
 	HEAVY,
 	CLOCK,
@@ -327,6 +392,27 @@ static func _every_anim() -> PackedInt32Array:
 	for anim: int in Anim.size():
 		all.append(anim)
 	return all
+
+
+## The sprite of a building of the base, standing on its position (the middle of its foot).
+static func building(kind: StringName) -> Sprite2D:
+	var info: Array = BUILDINGS[kind]
+	return part(info[0], info[1], building_foot(kind), building_columns(kind), 2)
+
+
+static func building_foot(kind: StringName) -> Vector2i:
+	var cell: Vector2i = BUILDINGS[kind][1]
+	return Vector2i(cell.x / 2, cell.y - 1)
+
+
+## How many cells a building's sheet has in a row: its frames, or the build steps if more.
+static func building_columns(kind: StringName) -> int:
+	return maxi(BUILDINGS[kind][2], BUILD_STEPS)
+
+
+## Where the diamonds come out of the press of this level, in art pixels from its foot.
+static func press_chute(level: int) -> Vector2i:
+	return Vector2i(-PRESS_WIDTHS[level] / 2 - 4, -4)
 
 
 ## A sprite showing cells of `cell` from `sheet` (`columns` x `rows` of them), the cells' `anchor` on

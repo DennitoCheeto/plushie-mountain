@@ -378,3 +378,80 @@ func test_a_mesh_knows_each_pixels_palette_colour_and_the_edges_the_sun_lights()
 		assert_true(empty, "pixel %s faces the sky" % pixel)
 	assert_gt(edges.get(PixelArt.Edge.TOP, 0), 3, "the top edge can be lit")
 	assert_gt(edges.get(PixelArt.Edge.LEFT, 0), 3, "the left edge too")
+
+
+func test_every_building_has_its_frames_standing_and_four_build_steps() -> void:
+	for kind: StringName in PixelArt.BUILDINGS:
+		var info: Array = PixelArt.BUILDINGS[kind]
+		var cell: Vector2i = info[1]
+		var frames: int = info[2]
+		var columns: int = PixelArt.building_columns(kind)
+		var picture: Image = PixelArt.image(info[0])
+		assert_eq(picture.get_size(), cell * Vector2i(columns, 2), kind)
+		var seen: Dictionary[PackedByteArray, bool] = {}
+		for row: int in 2:
+			for column: int in columns:
+				var used: Rect2i = (
+					picture.get_region(Rect2i(Vector2i(column, row) * cell, cell)).get_used_rect()
+				)
+				var wanted: bool = column < (frames if row == 0 else PixelArt.BUILD_STEPS)
+				assert_eq(used.has_area(), wanted, "%s %d %d" % [kind, row, column])
+				if wanted:
+					assert_eq(
+						used.end.y, cell.y, "%s stands on its foot: %d %d" % [kind, row, column]
+					)
+					seen[picture.get_region(Rect2i(Vector2i(column, row) * cell, cell)).get_data()] = true
+		assert_eq(seen.size(), frames + PixelArt.BUILD_STEPS, "%s: every picture moves on" % kind)
+
+
+func test_each_build_step_shows_more_of_the_building_in_scaffolding() -> void:
+	for kind: StringName in PixelArt.BUILDINGS:
+		var info: Array = PixelArt.BUILDINGS[kind]
+		var cell: Vector2i = info[1]
+		var picture: Image = PixelArt.image(info[0])
+		var standing: Image = picture.get_region(Rect2i(Vector2i.ZERO, cell))
+		var columns: int = PixelArt.building_columns(kind)
+		var before: int = -1
+		for step: int in PixelArt.BUILD_STEPS:
+			var built: Image = picture.get_region(Rect2i(Vector2i(step, 1) * cell, cell))
+			var same: int = 0
+			var scaffold: int = 0
+			for y: int in cell.y:
+				for x: int in cell.x:
+					var colour: Color = built.get_pixel(x, y)
+					same += int(colour.a8 > 0 and colour == standing.get_pixel(x, y))
+					scaffold += int(colour.to_html(false) == "b86f50")
+			assert_gt(same, before, "%s: step %d shows more of it" % [kind, step])
+			assert_gt(scaffold, 20, "%s: step %d stands in scaffolding" % [kind, step])
+			before = same
+		assert_eq(columns, maxi(info[2], PixelArt.BUILD_STEPS))
+
+
+func test_the_press_grows_into_ever_bigger_car_crushers() -> void:
+	var picture: Image = PixelArt.image(PixelArt.PRESS)
+	var cell: Vector2i = PixelArt.PRESS_CELL
+	var widths: Array[int] = []
+	for level: int in PixelArt.PRESS_WIDTHS.size():
+		var seen: Dictionary[PackedByteArray, bool] = {}
+		for frame: int in PixelArt.PRESS_FRAMES:
+			var one: Image = picture.get_region(Rect2i(Vector2i(frame, level) * cell, cell))
+			assert_eq(one.get_used_rect().end.y, cell.y, "stands on its foot")
+			seen[one.get_data()] = true
+		assert_eq(seen.size(), PixelArt.PRESS_FRAMES, "level %d: four pictures of pressing" % level)
+		widths.append(
+			picture.get_region(Rect2i(Vector2i(0, level) * cell, cell)).get_used_rect().size.x
+		)
+	for level: int in range(1, widths.size()):
+		assert_gt(widths[level], widths[level - 1], "level %d is bigger" % level)
+
+
+func test_the_string_lights_reach_the_next_pole() -> void:
+	var picture: Image = PixelArt.image(PixelArt.LIGHTS)
+	var cell: Vector2i = PixelArt.LIGHTS_CELL
+	for row: int in PixelArt.LIGHT_SPANS.size():
+		var used: Rect2i = picture.get_region(Rect2i(Vector2i(0, row) * cell, cell)).get_used_rect()
+		var reach: int = used.end.x - PixelArt.LIGHTS_FOOT.x
+		assert_almost_eq(reach, PixelArt.LIGHT_SPANS[row], 2, "row %d" % row)
+		assert_almost_eq(
+			PixelArt.LIGHT_SPANS[row] * PixelArt.ART, Camp.LANTERNS_APART / (row + 1), 0.1
+		)
