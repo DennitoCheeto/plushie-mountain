@@ -53,6 +53,8 @@ func test_a_hauler_walks_with_a_load_in_the_carry_pictures_facing_its_way() -> v
 	_main.bonks.rules = Main.CREW.duplicate()
 	_main.bonks.rules.bonk_chance = 0.0
 	var hauler: Hauler = _main.hauler
+	# A way back from the mountain, so that it walks out empty-handed first.
+	hauler.position.x -= 300.0
 	# The test moves it on frame by frame itself, so that each step is seen on its own.
 	hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	var carried_left: int = 0
