@@ -52,6 +52,22 @@ func _pixel_kind() -> int:
 	return PixelArt.Kind.DAREDEVIL
 
 
+## Sitting in the cup, flying with its arms out, tumbling down, seeing stars; running back is a walk.
+func _job_frame() -> Vector2i:
+	match state:
+		State.RIDE:
+			return Vector2i(PixelArt.Anim.SIT, int(_blink > 0.0))
+		State.UP:
+			return Vector2i(PixelArt.Anim.FLY, _beat(2))
+		State.DOWN:
+			return Vector2i(PixelArt.Anim.BONK, PixelArt.BONK_FLYING)
+		State.DAZED:
+			if _clock < LANDED_SECONDS:
+				return Vector2i(PixelArt.Anim.BONK, PixelArt.BONK_LANDED)
+			return Vector2i(PixelArt.Anim.BONK, PixelArt.BONK_STARS + _beat(2))
+	return Vector2i(-1, 0)
+
+
 ## True while it sits in the cup, ready to be flung.
 func is_ready() -> bool:
 	return state == State.RIDE
@@ -74,6 +90,8 @@ func _act(delta: float) -> void:
 			hop = 0.0
 			tumble = 0.0
 			mood = Mood.HAPPY
+			# In the cup it looks at the mountain.
+			_facing = 1.0
 		State.UP, State.DOWN:
 			_flight()
 		State.DAZED:

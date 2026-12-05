@@ -38,14 +38,23 @@ const HELMET_RIM: Color = Color("#c98a12")
 ## A cheer: how high and how fast it jumps for joy.
 const CHEER_JUMP: float = 34.0
 const CHEER_SPEED: float = 9.0
-## The tool is drawn wound up behind this angle, and striking beyond this one.
-const WOUND_UP: float = -1.4
-const STRIKING: float = 0.0
 ## How many frames of the walk play per stride (`_steps` grows by TAU per stride).
 const WALK_FRAMES_PER_STRIDE: float = 4.0
+## Pictures per second of the animations that just take turns (stars, waving, dancing, flying).
+const ANIM_FPS: float = 8.0
+## How long a raccoon shows its squashed landing, and its getting up after a bonk, in seconds.
+const LANDED_SECONDS: float = 0.15
+const GETTING_UP_SECONDS: float = 0.3
+## How high a walking raccoon hops (a blob hops twice as high).
+const PIXEL_HOP: float = 8.0
+## How big a raccoon's dot is far away, in screen pixels of a 1920x1080 view.
+const DOT_PIXELS: float = 4.0
 
 ## How much of every gremlin is drawn; set from how far the view is zoomed out.
 static var look: Look = Look.NEAR
+## How wide a raccoon's dot is far away, in world units; set from the zoom.
+static var dot_size: float = 30.0
+static var _square: ImageTexture
 ## The meshes of faces, helmets and tools, shared by every gremlin that looks the same.
 static var _meshes: Dictionary[String, ArrayMesh] = {}
 
@@ -106,6 +115,9 @@ var _shapes: Node2D
 ## True while it walked this frame, and which way it last went (1: right).
 var _walked: bool = false
 var _facing: float = 1.0
+## Seconds left of the squashed landing and of getting up after a bonk (raccoons).
+var _landed_left: float = 0.0
+var _up_left: float = 0.0
 
 
 func _init(new_tint: Color, new_gear: Upgrades) -> void:
@@ -121,7 +133,13 @@ func _ready() -> void:
 	_halo = Glow.light(Color(tint, 0.3), Vector2(270, 250))
 	_halo.z_index = LIGHT_Z
 	add_child(_halo)
-	_dot = Glow.light(tint.lightened(0.35), Vector2(DOT_SIZE, DOT_SIZE))
+	if is_pixel():
+		# A raccoon far away is a square dot in its gear colour, not a light.
+		_dot = Sprite2D.new()
+		_dot.texture = _square_texture()
+		_dot.modulate = Color(PixelArt.KIND_COLOURS[_pixel_kind()])
+	else:
+		_dot = Glow.light(tint.lightened(0.35), Vector2(DOT_SIZE, DOT_SIZE))
 	_dot.position = Vector2(0, -HEAD_HEIGHT)
 	_dot.z_index = LIGHT_Z
 	_dot.visible = false
@@ -163,6 +181,7 @@ func _ready() -> void:
 		_sprite.vframes = PixelArt.Kind.size() * PixelArt.Anim.size()
 		_sprite.centered = false
 		_sprite.offset = -Vector2(PixelArt.RACCOON_FOOT)
+		_sprite.frame = PixelArt.raccoon_frame(_pixel_kind(), _anim, 0)
 		_sprite.scale = Vector2.ONE * PixelArt.ART
 		_rig.add_child(_sprite)
 
@@ -170,6 +189,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_blink -= delta
+	_landed_left = maxf(0.0, _landed_left - delta)
+	_up_left = maxf(0.0, _up_left - delta)
 	if _blink < -randf_range(1.5, 5.0):
 		_blink = 0.12
 	match bonk_state:
@@ -234,6 +255,20 @@ func shows_as_dot() -> bool:
 	return _dot.visible and not _rig.visible
 
 
+## The colour of its dot far away.
+func dot_colour() -> Color:
+	return _dot.modulate
+
+
+## A single white pixel, shared by every raccoon's dot.
+static func _square_texture() -> ImageTexture:
+	if _square == null:
+		var pixel: Image = Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		pixel.fill(Color.WHITE)
+		_square = ImageTexture.create_from_image(pixel)
+	return _square
+
+
 func is_bonked() -> bool:
 	return bonk_state != Bonk.NONE
 
@@ -292,6 +327,22 @@ func _carrying() -> bool:
 	return false
 
 
+## The picture the job wants right now (x: `PixelArt.Anim`, y: its frame), or x = -1 to leave it to
+## what every raccoon does: walking, carrying or standing and blinking.
+func _job_frame() -> Vector2i:
+	return Vector2i(-1, 0)
+
+
+## The walk's frame, from how far it has walked.
+func walk_step() -> int:
+	return floori(_steps / TAU * WALK_FRAMES_PER_STRIDE)
+
+
+## Which of `count` pictures that take turns at `ANIM_FPS` shows now.
+func _beat(count: int) -> int:
+	return floori(_time * ANIM_FPS) % count
+
+
 ## Lets the job add its own drawings to the body (`rig`), once, when it is made.
 func _dress(_rig_node: Node2D) -> void:
 	pass
@@ -336,7 +387,7 @@ func _step_towards(x: float, speed: float, delta: float) -> bool:
 	position.x = move_toward(position.x, x, speed * delta)
 	var before: float = sin(_steps)
 	_steps += delta * 11.0
-	hop = absf(sin(_steps)) * 16.0
+	hop = absf(sin(_steps)) * (PIXEL_HOP if is_pixel() else 16.0)
 	if signf(before) != signf(sin(_steps)):
 		kick(-1.3)
 		wobble = 0.35
@@ -364,13 +415,15 @@ func _fly(delta: float) -> void:
 		return
 	position.y = floor_y
 	kick(-6.0)
+	_landed_left = LANDED_SECONDS
 	if _thrown.y > BOUNCE_MIN:
 		_thrown = Vector2(_thrown.x * 0.5, -_thrown.y * 0.45)
 		_spin *= 0.6
 		return
 	bonk_state = Bonk.DAZED
 	tumble = wrapf(tumble, -PI, PI)
-	_stars.visible = true
+	# A raccoon's stars are part of its picture.
+	_stars.visible = not is_pixel()
 
 
 func _see_stars(delta: float) -> void:
@@ -388,6 +441,7 @@ func _see_stars(delta: float) -> void:
 	mood = Mood.HAPPY
 	tool_target = TOOL_AT_EASE
 	kick(7.0)
+	_up_left = GETTING_UP_SECONDS
 	_got_up()
 
 
@@ -412,13 +466,19 @@ func _animate(delta: float) -> void:
 	wobble = move_toward(wobble, 0.0, delta * 1.8)
 	flash = move_toward(flash, 0.0, delta * 3.5)
 	tool_angle = lerp_angle(tool_angle, tool_target, minf(1.0, delta * 14.0))
-	# A raccoon does not breathe in and out: at rest its pixels stay square.
-	var stretch: float = squash + (0.0 if is_pixel() else 0.025 * sin(_time * 3.2))
-	_rig.scale = Vector2(1.0 / (1.0 + stretch * 0.85), 1.0 + stretch)
+	# A raccoon is never stretched and turns only by quarter turns, so its pixels stay square;
+	# its squash and stretch are drawn into its pictures.
+	var stretch: float = squash + 0.025 * sin(_time * 3.2)
+	var turn: float = tumble
+	if is_pixel():
+		_rig.scale = Vector2.ONE
+		turn = snappedf(tumble, PI / 2.0)
+	else:
+		_rig.scale = Vector2(1.0 / (1.0 + stretch * 0.85), 1.0 + stretch)
 	# A tumbling body turns around its middle, not around its feet.
 	var middle: Vector2 = Vector2(0, -HEAD_HEIGHT * 0.75)
-	_rig.rotation = tumble
-	_rig.position = middle - middle.rotated(tumble) + Vector2(0, -hop)
+	_rig.rotation = turn
+	_rig.position = middle - middle.rotated(turn) + Vector2(0, -hop)
 	_tool.rotation = tool_angle
 	if look != _drawn_look:
 		_drawn_look = look
@@ -428,13 +488,16 @@ func _animate(delta: float) -> void:
 		_tool.visible = look == Look.NEAR
 		_dot.visible = look == Look.FAR
 	if look == Look.FAR:
-		_dot.modulate.a = brightness
+		if is_pixel():
+			_dot.scale = Vector2.ONE * dot_size
+		else:
+			_dot.modulate.a = brightness
 		_walked = false
 		_check_gear()
 		return
 	if is_pixel():
 		_show_frame()
-		# The helmet levels get their own pictures in spec 05 step 3.
+		# Bought helmets do not show on a raccoon yet; the smasher always wears its own.
 		if has_face:
 			_drawn_helmet = gear.helmet_level()
 		_check_gear()
@@ -462,25 +525,40 @@ func _animate(delta: float) -> void:
 	_check_gear()
 
 
-## Picks the raccoon's picture from what it does: a walk (carrying or not), a swing (by the tool's
-## angle), or standing and blinking. A bonked raccoon has its eyes shut.
+## Picks the raccoon's picture from what it does: a bonk (flying, landing, stars, getting up), a
+## cheer, what its job shows (`_job_frame`), a walk (carrying or not), or standing and blinking.
 func _show_frame() -> void:
-	var step: int = 0
-	var working: bool = bonk_state == Bonk.NONE
-	if _walked and working:
-		_anim = PixelArt.Anim.CARRY if _carrying() else PixelArt.Anim.WALK
-		step = floori(_steps / TAU * WALK_FRAMES_PER_STRIDE)
-	elif working and tool_angle < WOUND_UP:
-		_anim = PixelArt.Anim.WORK
-	elif working and tool_angle > STRIKING:
-		_anim = PixelArt.Anim.WORK
-		step = 1
-	else:
-		_anim = PixelArt.Anim.IDLE
-		step = 1 if _blink > 0.0 or mood == Mood.DIZZY else 0
+	var pick: Vector2i = _bonk_frame()
+	if pick.x < 0 and _cheer_left > 0.0:
+		pick = Vector2i(PixelArt.Anim.CHEER, int(hop > CHEER_JUMP * 0.4))
+	if pick.x < 0:
+		pick = _job_frame()
+	if pick.x < 0 and _walked:
+		pick = Vector2i(PixelArt.Anim.CARRY if _carrying() else PixelArt.Anim.WALK, walk_step())
+	if pick.x < 0:
+		pick = Vector2i(PixelArt.Anim.IDLE, int(_blink > 0.0))
 	_walked = false
-	_sprite.frame = PixelArt.raccoon_frame(_pixel_kind(), _anim, step)
-	_sprite.flip_h = _facing < 0.0
+	_anim = pick.x as PixelArt.Anim
+	_sprite.frame = PixelArt.raccoon_frame(_pixel_kind(), _anim, pick.y)
+	# A flipped picture is mirrored inside its cell: the feet move with it.
+	var flipped: bool = _facing < 0.0
+	_sprite.flip_h = flipped
+	var foot: int = PixelArt.RACCOON_FOOT.x
+	_sprite.offset.x = -(PixelArt.RACCOON_CELL.x - 1 - foot if flipped else foot)
+
+
+## The picture of a bonk, or x = -1 when it is not bonked.
+func _bonk_frame() -> Vector2i:
+	var at: int = -1
+	match bonk_state:
+		Bonk.FLYING:
+			at = PixelArt.BONK_LANDED if _landed_left > 0.0 else PixelArt.BONK_FLYING
+		Bonk.DAZED:
+			at = PixelArt.BONK_LANDED if _landed_left > 0.0 else PixelArt.BONK_STARS + _beat(2)
+		_:
+			if _up_left > 0.0:
+				at = PixelArt.BONK_GETTING_UP
+	return Vector2i(PixelArt.Anim.BONK if at >= 0 else -1, maxi(at, 0))
 
 
 static func _draw_face(pen: Pen, face_mood: Mood, blinking: bool) -> void:

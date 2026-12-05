@@ -23,6 +23,10 @@ const MEGA_ROWS: int = 3
 ## How far behind the front of a row it looks for something to hit, past heavy things it cannot
 ## break. Kept short: every gremlin asks this every frame.
 const PAST_HEAVY: int = 8
+## A raccoon strikes in the last part of the leap, shows the hit (sparks flying, the drill
+## shaking) for the first part of the hop back, then rests.
+const STRIKE_FROM: float = 0.8
+const HIT_UNTIL: float = 0.5
 
 ## The column of the foot of each mountain (`stand_x`), by grid and strength, with the grid's
 ## `changes` it was worked out at (x: changes, y: column). Every walking smasher asks every frame.
@@ -82,8 +86,27 @@ func is_strong() -> bool:
 	return gear.tool_level() >= rules.heavy_tool_level
 
 
+## A raccoon with the tool it holds: each tool has its own pictures.
 func _pixel_kind() -> int:
-	return PixelArt.Kind.SMASHER
+	return (
+		PixelArt.Kind.SMASHER
+		+ clampi(_drawn_tool, 0, PixelArt.Kind.SMASHER_DRILL - PixelArt.Kind.SMASHER)
+	)
+
+
+## Winding up, the hit with its sparks, the rest after it; walking and standing as every raccoon.
+func _job_frame() -> Vector2i:
+	var work: int = -1
+	match state:
+		State.WINDUP:
+			work = PixelArt.WORK_WIND_UP
+		State.LEAP:
+			var share: float = _clock / (rules.leap_seconds * _pace())
+			work = PixelArt.WORK_HIT if share >= STRIKE_FROM else PixelArt.WORK_WIND_UP
+		State.BACK:
+			var back: float = _clock / (rules.back_seconds * _pace())
+			work = PixelArt.WORK_HIT + _beat(2) if back < HIT_UNTIL else PixelArt.WORK_REST
+	return Vector2i(PixelArt.Anim.WORK if work >= 0 else -1, maxi(work, 0))
 
 
 ## The tool level it holds right now (0: the first little mallet).

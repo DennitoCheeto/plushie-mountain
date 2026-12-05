@@ -1,0 +1,344 @@
+// The raccoon crew (spec 05 §4 and §7): hauler, smasher with each of its four tools, builder and
+// daredevil, each with every animation the game plays. Faces look at the player; the gear colour
+// tells the kinds apart.
+'use strict';
+const { P, Canvas, bay, sprite, rot, disc, beam, ell, tri, recolour } = require('./pixels');
+
+// ---------------------------------------------------------------- tools and things in the paws
+// Swung tools stand with the head on top (wound up); a quarter turn points the head forwards (the hit)
+// and two turns rest it on the ground.
+const MALLET = ['kkkkkkk', 'kDDDDCk', 'kDCCCBk', 'kCBBBAk', 'kkkrkkk', '...kr..', '...kr..', '...kr..', '...kr..', '...kk..'];
+const BIG_MALLET = [
+  'kkkkkkkkk', 'kOOOOOONk', 'kONNNNNMk', 'kNNNNNMMk', 'kNMMMMMMk', 'kkkkrkkkk',
+  '....kr...', '....kr...', '....kr...', '....kr...', '....kr...', '....kr...', '....kk...',
+];
+const PICKAXE = [
+  '..kkkkkkk..', '.k4443332k.', 'k43kkrkk32k', 'k3k.kr..k2k', 'kk..kr...kk',
+  '....kr.....', '....kr.....', '....kr.....', '....kr.....', '....kr.....', '....kk.....',
+];
+// Pointing forwards; held at its handle (left).
+const DRILL = [
+  'kkkkkk....................',
+  'kLLLLkkkkkk...............',
+  'kLLKLkDDDDCkkkk...........',
+  'kLKKKkCDDCCCCBCCkkk.......',
+  'kKKKKkCCCBCCBCBBBBBkkkk...',
+  'kKJJKkBCBBBABBAAAAkkk.....',
+  'kJJJJkBBABAAAkkkkk........',
+  'kkkkkkkkkkkkk.............',
+];
+const HAMMER = ['kkkkk..', 'kDCCBk.', 'kBkkkk.', '..kr...', '..ks...', '..ks...', '..kk...'];
+const PLANK = ['kkkkkkkkkkkkkkkk', 'ktttsttttsttttsk', 'ksssrssssrssssrk', 'kkkkkkkkkkkkkkkk'];
+// Sparks where a tool strikes, two pictures that take turns; a dizzy star.
+const SPARK = [
+  ['...H...', '...G...', '.G.H.G.', 'HGHwHGH', '.G.H.G.', '...G...', '...H...'],
+  ['H.....H', '.G...G.', '..GHG..', '..HwH..', '..GHG..', '.G...G.', 'H.....H'],
+];
+const STAR = ['.H.', 'HwH', '.H.'];
+
+// ---------------------------------------------------------------- the raccoon
+// The head, facing the player (turned a little towards dir). o: blink, dizzy, shout.
+function head(cv, hx, hy, s, dir, fur, o = {}) {
+  const u = s * 1.2;
+  tri(cv, [hx - 6.2 * u, hy - 1.5 * u], [hx - 1.8 * u, hy - 4.6 * u], [hx - 5.6 * u, hy - 9 * u], fur[2], fur[0]);
+  tri(cv, [hx + 6.2 * u, hy - 1.5 * u], [hx + 1.8 * u, hy - 4.6 * u], [hx + 5.6 * u, hy - 9 * u], fur[2], fur[0]);
+  const inH = ell(cv, fur, hx, hy, 6.8 * u, 5.5 * u);
+  const fcx = hx + dir * 0.8 * u;
+  for (let y = Math.floor(hy - 6 * u); y <= hy + 6 * u; y++) for (let x = Math.floor(hx - 7 * u); x <= hx + 7 * u; x++) {
+    if (!inH(x, y) || cv.get(x, y) === P.k) continue;
+    const fx = (x - fcx) / u, fy = (y - hy) / u;
+    if (fy > -3.9 && fy < -2.3 && Math.abs(fx) < 4.4) cv.set(x, y, fur[3]);
+    if (Math.abs(fx) < 0.7 && fy < -1.4) cv.set(x, y, fur[1]);
+    for (const e of [-1, 1]) if (((fx - e * 2.7) / 2.5) ** 2 + ((fy + 0.6) / 1.9) ** 2 <= 1) cv.set(x, y, fur[0]);
+    for (const e of [-1, 1]) if (((fx - e * 4.4) / 2.2) ** 2 + ((fy - 2.6) / 1.7) ** 2 <= 1) cv.set(x, y, fur[3]);
+    if ((fx / 3) ** 2 + ((fy - 2.7) / 2.1) ** 2 <= 1) cv.set(x, y, fx < 0.5 && fy < 3 ? P.eyeW : fur[3]);
+  }
+  for (const e of [-1, 1]) {
+    const ex = Math.round(fcx + e * 2.7 * u - 0.5), ey = Math.round(hy - 1.6 * u);
+    const back = dir > 0 ? ex : ex + 1, front = dir > 0 ? ex + 1 : ex;
+    if (o.dizzy) {
+      // Crossed-out eyes, light on the dark mask.
+      for (const d of [-1, 0, 1]) { cv.set(front + d, ey + 1 + d, P.eyeW); cv.set(front - d, ey + 1 + d, P.eyeW); }
+      continue;
+    }
+    if (o.blink) {
+      // Closed eyes: a dark line inside the mask.
+      cv.set(back, ey + 1, P.k); cv.set(front, ey + 1, P.k);
+      continue;
+    }
+    cv.set(back, ey, P.eyeW); cv.set(front, ey, P.eyeW);
+    cv.set(back, ey + 1, P.eyeW); cv.set(front, ey + 1, P.pupil);
+    cv.set(back, ey + 2, P.eyeW); cv.set(front, ey + 2, P.pupil);
+  }
+  const nx = Math.round(fcx), ny = Math.round(hy + 1.2 * u);
+  for (const [x, y] of [[-1, 0], [0, 0], [1, 0], [0, 1]]) cv.set(nx + x, ny + y, P.k);
+  cv.set(nx, ny - 1, P.k); cv.set(nx + 1, ny - 1, P.k); cv.set(nx - 1, ny - 1, P.metal[2]);
+  cv.set(nx - 1, ny + 2, P.k); cv.set(nx + 1, ny + 2, P.k);
+  if (o.shout) { cv.set(nx, ny + 2, P.mouth); cv.set(nx, ny + 3, P.k); cv.set(nx - 1, ny + 3, P.red[1]); cv.set(nx + 1, ny + 3, P.k); }
+  for (const e of [-1, 1]) cv.set(Math.round(fcx + e * 4.6 * u), Math.round(hy + 1.2 * u), P.blush);
+  return hy - 5.5 * u;
+}
+function paw(cv, fur, x, y, s) { ell(cv, [P.k, fur[0], fur[1], fur[1]], x, y, 1.4 * Math.max(1, s * 0.8), 1.2 * Math.max(1, s * 0.8)); }
+function arm(cv, fur, x0, y0, x1, y1, s) { beam(cv, x0, y0, x1, y1, Math.max(2, Math.round(1.8 * s)), [fur[1], fur[2]]); paw(cv, fur, x1, y1, s); }
+// An arm raised past the head: it bends at an elbow beside the cheek, so it never covers the face.
+function raised(cv, fur, x0, y0, ex, ey, x1, y1, s) {
+  const w = Math.max(2, Math.round(1.8 * s));
+  beam(cv, x0, y0, ex, ey, w, [fur[1], fur[2]]);
+  beam(cv, ex, ey, x1, y1, w, [fur[1], fur[2]]);
+  paw(cv, fur, x1, y1, s);
+}
+function helmet(cv, cx, top, rx, ramp) {
+  const hr = Math.round(rx * 0.9), hv = Math.max(3, Math.round(rx * 0.6)), hy = top + Math.round(hv * 0.6);
+  for (let y = hy - hv - 1; y <= hy; y++) for (let x = cx - hr - 2; x <= cx + hr + 2; x++) {
+    const v = ((x - cx) / hr) ** 2 + ((y - hy) / hv) ** 2;
+    if (v <= 1) {
+      const lv = Math.max(0, Math.min(3, Math.floor(((-(x - cx) / hr) * 0.6 + (-(y - hy) / hv) * 0.7 + 0.5) * 2.4 + bay(x, y) * 0.6)));
+      cv.set(x, y, ramp[lv]);
+    } else if (((x - cx) / (hr + 1)) ** 2 + ((y - hy) / (hv + 1)) ** 2 <= 1) cv.set(x, y, P.k);
+  }
+  const bw = Math.round(rx * 1.15);
+  for (let x = cx - bw; x <= cx + bw; x++) { cv.set(x, hy + 1, P.k); cv.set(x, hy + 2, x < cx ? ramp[2] : ramp[1]); cv.set(x, hy + 3, P.k); }
+  cv.set(cx - bw - 1, hy + 2, P.k); cv.set(cx + bw + 1, hy + 2, P.k);
+  cv.set(cx - Math.round(hr * 0.5), hy - hv + 2, ramp[3]);
+}
+
+// A raccoon standing on `bottom`, facing right. o:
+//   gear (ramp), step (feet apart), bob (body up < 0), tail, sx/sy (body squash), blink, dizzy, shout,
+//   drop/lean (head lower / forwards), sit (sitting on the ground, feet forwards),
+//   pose: 'down' (front arm hanging), 'tool' (front paw forwards: reach, pull), 'raise' (front paw up),
+//         'up' (both paws over the head: high), 'carry' (both paws in front), 'push' (both arms forwards:
+//         reach), 'spread' (arms out to the sides: high), 'wave' (front paw at `hand`),
+//         'dance' (one paw up: side -1 back, 1 front).
+// Returns where the head, its top and the front paw are.
+function raccoon(cv, cx, bottom, o = {}) {
+  const s = 1, dir = 1, fur = P.metal, step = o.step || 0;
+  const bob = o.bob || 0;
+  // The ringed tail.
+  const p0 = [cx - dir * 3 * s, bottom - 4 * s], c = [cx - dir * 13 * s, bottom - 2 * s + (o.tail || 0)], p1 = [cx - dir * 10 * s, bottom - 14 * s + (o.tail || 0)];
+  const at = (t) => [0, 1].map((i) => (1 - t) ** 2 * p0[i] + 2 * (1 - t) * t * c[i] + t * t * p1[i]);
+  for (const pass of [0, 1]) for (let i = 0; i <= 80; i++) {
+    const t = i / 80, [x, y] = at(t), r = (2.6 - 0.9 * t) * s + (pass ? 0 : 1);
+    for (let yy = -Math.ceil(r); yy <= r; yy++) for (let xx = -Math.ceil(r); xx <= r; xx++) {
+      if (xx * xx + yy * yy > r * r + 0.3) continue;
+      if (!pass) { cv.set(x + xx, y + yy, P.k); continue; }
+      const dark = Math.floor(t * 6) % 2 === 1 || t > 0.9;
+      cv.set(x + xx, y + yy, dark ? (yy < -r * 0.3 ? fur[1] : fur[0]) : (yy < -r * 0.3 ? fur[3] : fur[2]));
+    }
+  }
+  // Feet and body.
+  const pawR = [P.k, fur[0], fur[1], fur[1]];
+  // Sitting squashes the body onto the ground.
+  const sy = o.sit ? 0.85 : o.sy || 1, sx = o.sx || 1;
+  if (!o.sit) {
+    ell(cv, pawR, cx - 2.2 * s + step, bottom - 0.6 * s, 2 * s, 1.2 * s);
+    ell(cv, pawR, cx + 2.4 * s - step, bottom - 0.6 * s, 2 * s, 1.2 * s);
+  }
+  const bcy = bottom - 5.6 * s * sy + bob, inB = ell(cv, fur, cx, bcy, 4.8 * s * sx, 5.4 * s * sy);
+  const box = [cx - 7 * s, bcy - 7 * s, cx + 7 * s, bottom];
+  if (o.gear) {
+    recolour(cv, ...box, (x, y) => inB(x, y) && y >= bcy - 1.4 * s, fur, o.gear.slice(0, 3));
+    for (const gx of [-2, 2]) for (let y = bcy - 5 * s; y < bcy - 2.6 * s; y++) if (inB(cx + gx * s, y)) cv.set(cx + gx * s, y, o.gear[1]);
+  }
+  if (o.sit) {
+    // Sitting: the feet stick out in front.
+    ell(cv, pawR, cx + 3 * s, bottom - 0.8 * s, 2 * s, 1.2 * s);
+    ell(cv, pawR, cx + 7 * s, bottom - 0.8 * s, 2 * s, 1.2 * s);
+  }
+  const sh = [cx + dir * 2.5 * s * sx, bcy - 3 * s * sy], shB = [cx - dir * 3 * s * sx, bcy - 3 * s * sy];
+  const hx = cx + dir * (1.2 + (o.lean || 0)) * s, hy = bottom - 15.5 * s + bob + (o.drop || 0) + (o.sit ? 2 : 0) + (sy - 1) * 6;
+  let hand = null;
+  const top = head(cv, Math.round(hx), Math.round(hy), s, dir, fur, o);
+  const r = { hx: Math.round(hx), hy: Math.round(hy), top, hand, bcy, bottom };
+  // The gear on the head (helmet, bandana, goggles) goes under the paws.
+  if (o.dress) o.dress(cv, r);
+  if (o.pose === 'up') {
+    const high = o.high || 0;
+    raised(cv, fur, ...shB, hx - 9 * s, hy + 3 * s, hx - 9.5 * s, hy - 7 * s - high, s);
+    raised(cv, fur, ...sh, hx + 9 * s, hy + 3 * s, hx + 9.5 * s, hy - 7 * s - high, s);
+  } else if (o.pose === 'dance') {
+    const low = [hx - o.side * 7 * s, bcy + 0.5 * s];
+    raised(cv, fur, ...(o.side < 0 ? shB : sh), hx + o.side * 9 * s, hy + 3 * s, hx + o.side * 9.5 * s, hy - 7 * s, s);
+    arm(cv, fur, ...(o.side < 0 ? sh : shB), ...low, s);
+  } else if (o.pose === 'carry') {
+    const bx = cx + dir * 4 * s, by = bcy - 0.5 * s;
+    paw(cv, fur, bx - 4.5 * s, by, s); paw(cv, fur, bx + 4.5 * s, by, s);
+    hand = [bx, by];
+  } else if (o.pose === 'push') {
+    hand = [cx + dir * 8 * s, bcy - 1 * s + (o.reach || 0)];
+    arm(cv, fur, ...shB, hand[0] - 1, hand[1] + 1, s);
+    arm(cv, fur, ...sh, ...hand, s);
+  } else if (o.pose === 'spread') {
+    const high = o.high || 0;
+    arm(cv, fur, ...shB, hx - 10 * s, hy + 3 * s - high, s);
+    arm(cv, fur, ...sh, hx + 10 * s, hy + 3 * s - high, s);
+  } else if (o.pose === 'tool') {
+    hand = [cx + dir * 7 * s + (o.pull || 0), bcy - 1 * s + (o.reach || 0)];
+    arm(cv, fur, ...sh, ...hand, s);
+  } else if (o.pose === 'raise') {
+    hand = [cx + dir * 6 * s, bcy - 9 * s];
+    arm(cv, fur, ...sh, ...hand, s);
+  } else if (o.pose === 'wave') {
+    hand = [hx + o.hand[0] * s, hy + o.hand[1] * s];
+    arm(cv, fur, ...sh, ...hand, s);
+  } else arm(cv, fur, ...sh, cx + dir * 4.5 * s, bcy + 1.5 * s, s);
+  r.hand = hand;
+  return r;
+}
+
+// ---------------------------------------------------------------- the kinds
+// How a swung tool is held in each phase: 'up' wound up over the head, 'hit' pointing forwards,
+// 'rest' standing on its head next to the feet, 'hold' carried forwards (walking, standing).
+function swung(rows) {
+  const w = rows[0].length, h = rows.length, mid = Math.floor(w / 2);
+  return (cv, r, phase) => {
+    if (!r.hand) return;
+    const [x, y] = r.hand;
+    if (phase === 'up') sprite(cv, rows, x - mid, y - h + 1);
+    else if (phase === 'rest') sprite(cv, rot(rows, 2), x + 1 - (w - 1 - mid), r.bottom - h + 1);
+    else sprite(cv, rot(rows, 1), x - 1, y - (w - 1 - mid));
+  };
+}
+// Where the struck end of a held tool is, for the sparks.
+function tip(rows, r) { return [r.hand[0] + rows.length - 2, r.hand[1]]; }
+const SMASHER_DRESS = (cv, r) => helmet(cv, r.hx, Math.round(r.top - 2), 6, P.yellow);
+function smasher(rows) {
+  return { gear: P.teal, dress: SMASHER_DRESS, hold: swung(rows), tip: (r) => tip(rows, r) };
+}
+
+const KINDS = {
+  hauler: { gear: P.orange, dress() {} },
+  smasher: smasher(MALLET),
+  smasher_big_mallet: smasher(BIG_MALLET),
+  smasher_pickaxe: smasher(PICKAXE),
+  smasher_drill: {
+    gear: P.teal,
+    dress: SMASHER_DRESS,
+    drill: true,
+    hold(cv, r) { if (r.hand) sprite(cv, DRILL, r.hand[0] - 2, r.hand[1] - 4); },
+    tip: (r) => [r.hand[0] + 21, r.hand[1]],
+  },
+  builder: {
+    gear: P.pink,
+    dress(cv, r) {
+      // A hot-pink bandana with its knot flying out behind.
+      const by = Math.round(r.hy - 3.2);
+      for (let x = -6; x <= 5; x++) { const c = cv.get(r.hx + x, by); if (c && c !== P.k) { cv.set(r.hx + x, by, P.pink[1]); cv.set(r.hx + x, by - 1, x < 0 ? P.pink[2] : P.pink[1]); } }
+      for (const [x, y] of [[-7, 0], [-8, 1], [-9, 0], [-8, 2], [-9, 3]]) cv.set(r.hx + x, by + y, P.pink[1]);
+    },
+    hold: swung(HAMMER),
+    tip: (r) => tip(HAMMER, r),
+    plank: true,
+  },
+  daredevil: {
+    gear: P.red,
+    dress(cv, r) {
+      // Blue goggles on a strap.
+      const gy = Math.round(r.hy - 3);
+      for (let x = -5; x <= 5; x++) cv.set(r.hx + x, gy, P.k);
+      for (const gx of [r.hx - 1, r.hx + 3]) { disc(cv, gx, gy, 2, P.k); disc(cv, gx, gy, 1, P.blue[1]); cv.set(gx - 1, gy - 1, P.blue[2]); }
+    },
+  },
+};
+
+// ---------------------------------------------------------------- the animations
+// Each animation and its frames, in the order of the sheet's rows (and of `PixelArt.Anim`).
+const ANIMS = {
+  walk: 4, // feet apart, together, apart the other way, together
+  work: 4, // wind up, hit, hit (the other sparks; the drill shakes), rest
+  idle: 2, // eyes open, blink
+  carry: 4, // walking with both paws in front (a hauler's load, a builder's plank)
+  push: 4, // walking, pushing a cart
+  drop: 2, // a hauler tips its load into the press: up, in
+  bonk: 5, // flying, landing squashed, seeing stars (two), getting up
+  cheer: 2, // paws up, higher
+  sit: 2, // sitting, blinking
+  wave: 2, // paw out, paw up
+  bow: 2, // a little, deep
+  dance: 2, // one paw up, the other
+  fly: 2, // arms out, flapping
+};
+const STEP = [2, 0, -2, 0];
+const BOB = [0, -1, 0, -1];
+
+// The picture of one frame, drawn on `cv` with the feet at (cx, bottom).
+function raccoonFrame(cv, kind, anim, f, cx, bottom) {
+  const k = KINDS[kind];
+  const walking = { step: STEP[f], bob: BOB[f], tail: BOB[f] };
+  let o = { gear: k.gear }, phase = null, spark = -1, plank = false;
+  const holding = k.hold ? (k.drill ? { pose: 'tool', pull: 0 } : { pose: 'tool', reach: 2 }) : { pose: 'down' };
+  switch (anim) {
+    case 'walk': o = { ...o, ...walking, ...holding }; phase = 'hold'; break;
+    case 'idle': o = { ...o, ...holding, blink: f === 1 }; phase = 'hold'; break;
+    case 'work':
+      if (k.drill) {
+        // Pulled back, then pushed in and shaking, sparks flying.
+        o = { ...o, pose: 'tool', pull: [-3, 2, 1, 0][f], reach: [0, 0, -1, 0][f], shout: f === 1 || f === 2 };
+        phase = 'hold';
+        if (f === 1 || f === 2) spark = f - 1;
+      } else if (k.hold) {
+        if (f === 0) { o = { ...o, pose: 'raise', sx: 1.05, sy: 0.95 }; phase = 'up'; }
+        else if (f < 3) { o = { ...o, pose: 'tool', reach: 2, pull: 2, sy: 0.94, sx: 1.06, shout: true }; phase = 'hit'; spark = f - 1; }
+        else { o = { ...o, pose: 'tool', reach: 1 }; phase = 'rest'; }
+      } else o = { ...o, pose: f % 2 ? 'up' : 'raise' };
+      break;
+    case 'carry': o = { ...o, ...walking, pose: 'carry', sy: f % 2 ? 1.04 : 0.96 }; plank = !!k.plank; break;
+    case 'push': o = { ...o, ...walking, pose: 'push', lean: 1, reach: 1 }; break;
+    case 'drop': o = f === 0 ? { ...o, pose: 'up', bob: -1, shout: true } : { ...o, pose: 'push', reach: 3, lean: 1, bob: 1 }; break;
+    case 'bonk':
+      if (f === 0) o = { ...o, pose: 'spread', high: 2, dizzy: true, shout: true, step: 1 };
+      else if (f === 1) o = { ...o, pose: 'down', sx: 1.3, sy: 0.72, drop: 2, blink: true };
+      else if (f < 4) o = { ...o, pose: 'down', sit: true, dizzy: true };
+      else o = { ...o, pose: 'spread', drop: 2, sy: 0.85, sx: 1.1 };
+      break;
+    case 'cheer': o = { ...o, pose: 'up', high: f * 2, shout: true, bob: -f }; break;
+    case 'sit': o = { ...o, pose: 'down', sit: true, blink: f === 1 }; break;
+    case 'wave': o = { ...o, pose: 'wave', hand: f ? [8, -8] : [9.5, -3], shout: f === 1 }; break;
+    case 'bow': o = { ...o, pose: 'down', drop: 3 + 3 * f, lean: 2 + 2 * f, sy: 0.95 - 0.05 * f, blink: true }; break;
+    case 'dance': o = { ...o, pose: 'dance', side: f ? 1 : -1, step: f ? -1 : 1, shout: true }; break;
+    case 'fly': o = { ...o, pose: 'spread', high: f ? 3 : 0, shout: true }; break;
+    default: throw new Error('no animation ' + anim);
+  }
+  const r = raccoon(cv, cx, bottom, { ...o, dress: k.dress });
+  if (plank) sprite(cv, PLANK, r.hand[0] - 8, r.hand[1] - 3);
+  if (phase && k.hold) k.hold(cv, r, phase);
+  if (spark >= 0) {
+    const [x, y] = k.tip(r);
+    sprite(cv, SPARK[spark], x - 3, y - 3 - (k.drill ? 0 : 2));
+  }
+  if (anim === 'bonk' && (f === 2 || f === 3)) {
+    // Stars circling over the head.
+    const around = f === 2 ? [[-6, -1], [2, -4], [7, 0]] : [[-4, -4], [5, -3], [-1, 0]];
+    for (const [x, y] of around) sprite(cv, STAR, r.hx + x - 1, Math.round(r.top) + y - 3);
+  }
+}
+
+// Raccoon sheet: a cell per frame; for each kind a row per animation (frames from the left). The feet
+// stand at RACCOON_FOOT in every cell. Nothing may stick out of its cell.
+const RACCOON_CELL = [56, 32];
+const RACCOON_FOOT = [16, 29];
+const COLUMNS = Math.max(...Object.values(ANIMS));
+const MARGIN = 16;
+
+function raccoonCell(kind, anim, f) {
+  const [w, h] = RACCOON_CELL;
+  const big = new Canvas(w + 2 * MARGIN, h + 2 * MARGIN);
+  raccoonFrame(big, kind, anim, f, RACCOON_FOOT[0] + MARGIN, RACCOON_FOOT[1] + MARGIN);
+  for (let y = 0; y < big.h; y++) for (let x = 0; x < big.w; x++) {
+    const inside = x >= MARGIN && y >= MARGIN && x < MARGIN + w && y < MARGIN + h;
+    if (!inside && big.get(x, y)) throw new Error(`raccoons: ${kind} ${anim} ${f} sticks out of its cell at ${x - MARGIN}, ${y - MARGIN}`);
+  }
+  const cv = new Canvas(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cv.set(x, y, big.get(x + MARGIN, y + MARGIN));
+  return cv;
+}
+
+function raccoonSheet() {
+  const kinds = Object.keys(KINDS), anims = Object.keys(ANIMS), [w, h] = RACCOON_CELL;
+  const cv = new Canvas(w * COLUMNS, h * kinds.length * anims.length);
+  kinds.forEach((kind, ki) => anims.forEach((anim, ai) => {
+    for (let f = 0; f < ANIMS[anim]; f++) cv.paste(raccoonCell(kind, anim, f), f * w, (ki * anims.length + ai) * h);
+  }));
+  return cv;
+}
+
+module.exports = { sheets: { raccoons: raccoonSheet }, KINDS, ANIMS };

@@ -21,6 +21,9 @@ const STEEL: Color = Color("#c8c4e8")
 const RUN: float = 1.4
 ## Hammer blows per second, before quicker builders.
 const BLOWS: float = 2.6
+## In a hammer blow (0..1): it strikes at `STRIKE` (sparks fly until `STRIKE_END`), then rests.
+const STRIKE: float = 0.6
+const STRIKE_END: float = 0.8
 ## How long one thing of its little life lasts, at least and at most.
 const LIFE_SECONDS: Vector2 = Vector2(3.0, 8.0)
 
@@ -84,6 +87,40 @@ func _pixel_kind() -> int:
 	return PixelArt.Kind.BUILDER
 
 
+## A plank is carried in both paws.
+func _carrying() -> bool:
+	return holds_plank()
+
+
+## Hammering (sparks), sitting by the fire, waving, bowing and dancing at a statue.
+func _job_frame() -> Vector2i:
+	if is_hammering():
+		var work: int = PixelArt.WORK_WIND_UP
+		if _blow >= STRIKE_END:
+			work = PixelArt.WORK_REST
+		elif _blow >= STRIKE:
+			work = PixelArt.WORK_HIT + _beat(2)
+		return Vector2i(PixelArt.Anim.WORK, work)
+	if is_building() or _walked:
+		return Vector2i(-1, 0)
+	return _life_frame()
+
+
+## Sitting, waving, or bowing and dancing at a statue (once its flower lies there).
+func _life_frame() -> Vector2i:
+	var pick: Vector2i = Vector2i(-1, 0)
+	match _life:
+		Life.SIT:
+			pick = Vector2i(PixelArt.Anim.SIT, int(_blink > 0.0))
+		Life.WAVE:
+			pick = Vector2i(PixelArt.Anim.WAVE, _beat(2))
+		Life.WORSHIP when _offered and squash_held:
+			pick = Vector2i(PixelArt.Anim.BOW, int(squash < -0.15))
+		Life.WORSHIP when _offered:
+			pick = Vector2i(PixelArt.Anim.DANCE, _beat(2))
+	return pick
+
+
 func speed() -> float:
 	return rules.walk_speed * RUN / gear.tree.factor(&"build")
 
@@ -112,8 +149,8 @@ func _build(delta: float) -> void:
 	mood = Mood.SHOUT
 	var before: float = _blow
 	_blow = fmod(_blow + delta * BLOWS / gear.tree.factor(&"build"), 1.0)
-	tool_target = -2.3 if _blow < 0.6 else 0.5
-	if before < 0.6 and _blow >= 0.6:
+	tool_target = -2.3 if _blow < STRIKE else 0.5
+	if before < STRIKE and _blow >= STRIKE:
 		kick(-2.5)
 		hammered.emit(position + Vector2(50, -40))
 	# Something new is built next time: the life starts over.

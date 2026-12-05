@@ -9,9 +9,14 @@ signal delivered(kinds: Array[StringName])
 enum State { IDLE, FETCH, HOME }
 
 const ORANGE: Color = Color("#ffa24a")
-## Where the lowest carried thing sits above the feet, and the step up to the next one.
-const LOAD_AT: float = 96.0
+## Where the lowest carried thing sits above the feet and in front of it, and the step up to the
+## next one. It holds them in its paws (a blob carries them on its head).
+const LOAD_AT: float = 36.0
+const LOAD_AHEAD: float = 16.0
+const BLOB_LOAD_AT: float = 96.0
 const LOAD_STEP: float = 26.0
+## How long it stands at the press tipping its load in, in seconds (a raccoon).
+const DROP_SECONDS: float = 0.3
 const LOAD_SCALE: float = 0.62
 ## In a cart things lie in rows of this many, from this spot on.
 const CART_ROW: int = 3
@@ -33,6 +38,7 @@ var _load: Node2D = Node2D.new()
 var _carried: Array[MeshInstance2D] = []
 var _cart: MeshInstance2D = MeshInstance2D.new()
 var _drawn_cart: int = 0
+var _drop_left: float = 0.0
 
 
 func _init(new_debris: Debris, new_rules: CrewRules, new_gear: Upgrades) -> void:
@@ -84,11 +90,28 @@ func _carrying() -> bool:
 	return carried() > 0
 
 
+## True while it tips its load into the press.
+func is_dropping() -> bool:
+	return _drop_left > 0.0
+
+
+## Tipping its load into the press, and pushing its cart.
+func _job_frame() -> Vector2i:
+	if is_dropping():
+		return Vector2i(PixelArt.Anim.DROP, int(_drop_left < DROP_SECONDS / 2.0))
+	if _walked and _drawn_cart > 0:
+		return Vector2i(PixelArt.Anim.PUSH, walk_step())
+	return Vector2i(-1, 0)
+
+
 func _act(delta: float) -> void:
 	mood = Mood.HAPPY
 	tool_target = TOOL_AT_EASE
 	hop = 0.0
 	position.y = move_toward(position.y, floor_y, 600.0 * delta)
+	if is_dropping():
+		_drop_left = maxf(0.0, _drop_left - delta)
+		return
 	var waiting: MeshInstance2D = null
 	if carried() < capacity():
 		waiting = debris.claim(get_instance_id())
@@ -100,6 +123,11 @@ func _act(delta: float) -> void:
 		state = State.IDLE
 		_step_towards(wait_x, rules.walk_speed * gear.walk_factor(), delta)
 	_load.position.y = -hop
+	if is_pixel():
+		# Held in front of it, bobbing with its steps.
+		_load.position.x = _facing * LOAD_AHEAD
+		if _walked and walk_step() % 2 == 1:
+			_load.position.y -= PixelArt.ART
 	_cart.position.y = -hop * 0.3
 
 
@@ -124,6 +152,8 @@ func _go_home(delta: float) -> void:
 		node.queue_free()
 	_carried.clear()
 	kick(-5.0)
+	if is_pixel():
+		_drop_left = DROP_SECONDS
 	delivered.emit(kinds)
 
 
@@ -135,7 +165,8 @@ func _carry(node: MeshInstance2D) -> void:
 		var spot: Vector2 = Vector2(place % CART_ROW, row) * CART_STEP
 		node.position = CART_LOAD_AT + spot + Vector2(randf_range(-3.0, 3.0), 0)
 	else:
-		node.position = Vector2(randf_range(-6.0, 6.0), -LOAD_AT - place * LOAD_STEP)
+		var lowest: float = LOAD_AT if is_pixel() else BLOB_LOAD_AT
+		node.position = Vector2(randf_range(-6.0, 6.0), -lowest - place * LOAD_STEP)
 	node.scale = Vector2.ONE * LOAD_SCALE
 	_carried.append(node)
 	kick(-3.0)
@@ -150,6 +181,7 @@ func _was_bonked() -> void:
 		node.position = at
 		debris.throw(node)
 	_carried.clear()
+	_drop_left = 0.0
 	state = State.IDLE
 
 
