@@ -265,16 +265,8 @@ func _build_vehicles() -> Control:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var kinds: Array[Array] = [
 		[&"cart", "Carts", "Every hauler pushes a cart and carries far more."],
-		[
-			&"truck",
-			"Junk truck",
-			"Drives the road with a big load. More trucks drive as a convoy."
-		],
-		[
-			&"catapult",
-			"Catapult",
-			"Flings a daredevil raccoon high up the mountain: avalanches!"
-		],
+		[&"truck", "Junk truck", "Drives the road with a big load. More trucks drive as a convoy."],
+		[&"catapult", "Catapult", "Flings a daredevil raccoon high up the mountain: avalanches!"],
 		[&"digger", "Digger", "Scoops what lies around straight into a waiting truck."],
 	]
 	for kind: Array in kinds:

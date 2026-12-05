@@ -500,9 +500,12 @@ func test_frames_icons_and_tree_nodes_have_the_layout_the_game_expects() -> void
 	assert_eq(PixelArt.image(PixelArt.NODES).get_size(), Vector2i(node * 6, node))
 	# Every icon and frame has something in it.
 	for i: int in PixelArt.ICON_NAMES.size():
-		var used: Rect2i = PixelArt.image(PixelArt.ICONS).get_region(
-			Rect2i(i * icon, 0, icon, icon)
-		).get_used_rect()
+		var used: Rect2i = (
+			PixelArt
+			. image(PixelArt.ICONS)
+			. get_region(Rect2i(i * icon, 0, icon, icon))
+			. get_used_rect()
+		)
 		assert_gt(used.size.x * 2, icon, PixelArt.ICON_NAMES[i])
 	for i: int in PixelArt.FRAME_NAMES.size():
 		var corner: Color = PixelArt.image(PixelArt.UI_FRAMES).get_pixel(i * frame + frame - 18, 0)
