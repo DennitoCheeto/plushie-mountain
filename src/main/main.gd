@@ -32,10 +32,6 @@ const SHAKE_FADE: float = 30.0
 const FACE_ZOOM: float = 0.5
 ## Drawn before the crew's lights (Gremlin.LIGHT_Z), so that those lights shine on them.
 const BEHIND_LIGHTS_Z: int = -2
-## The screen's panels and texts (spec 05 §9): the title, money and statues top left, how much of
-## the mountain is gone top middle, the keys bottom left.
-const HUD_MARGIN: Vector2 = Vector2(30, 20)
-const PERCENT_WIDTH: float = 560.0
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
 const TOO_HEAVY_NOTE: String = "Too heavy! A bear or a drill can break it."
@@ -118,12 +114,11 @@ var bounds: ViewBounds
 var pixels: PixelZoom
 ## Balance of the crew. A test may swap in a copy (a short road) before the scene enters the tree.
 var crew: CrewRules = CREW
-## Everything on the screen above the world, in the pixel style (`MenuStyle`).
-var hud: Control = Control.new()
+## Everything on the screen above the world; its labels, for short.
+var hud: Hud
 var title_label: Label
 var percent_label: Label
 var diamonds_label: Label
-## Diamonds per second lately ("+4/s").
 var rate_label: Label
 var statues_label: Label
 var statues_panel: PanelContainer
@@ -238,7 +233,16 @@ func _ready() -> void:
 	hands.too_heavy.connect(_on_too_heavy)
 	hands.punched.connect(_on_punched)
 	add_child(_ui)
-	_build_hud()
+	hud = Hud.new(TITLE, HELP)
+	_ui.add_child(hud)
+	title_label = hud.title_label
+	percent_label = hud.percent_label
+	diamonds_label = hud.diamonds_label
+	rate_label = hud.rate_label
+	statues_label = hud.statues_label
+	statues_panel = hud.statues_panel
+	note_label = hud.note_label
+	fps_label = hud.fps_label
 	menus = Menus.new(upgrades, income, stock)
 	menus.item_chosen.connect(buy)
 	menus.node_chosen.connect(buy_node)
@@ -888,11 +892,9 @@ func _follow_view() -> void:
 func _show_counts() -> void:
 	var share: String = Percent.text(stock.arrived, RULES.total_things)
 	percent_label.text = "Mountain removed: " + share
-	diamonds_label.text = Short.number(stock.diamonds)
-	rate_label.text = Income.rate_words(income.rate())
-	var home: int = upgrades.statues.count()
-	statues_label.text = "Statues %d / %d" % [home, FINDS.order.size()]
-	statues_panel.visible = home > 0
+	hud.show_counts(
+		stock.diamonds, income.rate(), upgrades.statues.count(), FINDS.order.size()
+	)
 	menus.refresh()
 
 
@@ -969,77 +971,3 @@ func _toggle_fullscreen() -> void:
 	DisplayServer.window_set_mode(
 		DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN
 	)
-
-
-## The panels and texts of the screen; the menus and the settings go on top of them.
-func _build_hud() -> void:
-	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	MenuStyle.dress(hud)
-	_ui.add_child(hud)
-	var corner: VBoxContainer = VBoxContainer.new()
-	corner.position = HUD_MARGIN
-	corner.add_theme_constant_override("separation", 10)
-	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(corner)
-	title_label = MenuStyle.label(TITLE, MenuStyle.TEXT_SIZE, MenuStyle.GOLD)
-	corner.add_child(title_label)
-	var money: HBoxContainer = _row(&"diamond")
-	diamonds_label = MenuStyle.label("", MenuStyle.HUGE_SIZE, MenuStyle.DIAMOND)
-	diamonds_label.size_flags_vertical = Control.SIZE_SHRINK_END
-	money.add_child(diamonds_label)
-	rate_label = MenuStyle.label("", MenuStyle.TEXT_SIZE, MenuStyle.GREY)
-	# On the money's baseline: lifted by what hangs below the bigger letters' baseline.
-	rate_label.size_flags_vertical = Control.SIZE_SHRINK_END
-	var lift: StyleBoxEmpty = StyleBoxEmpty.new()
-	lift.content_margin_bottom = (
-		(MenuStyle.HUGE_SIZE - MenuStyle.TEXT_SIZE) * (PixelFont.HEIGHT - PixelArt.FONT_ASCENT)
-		/ float(PixelFont.HEIGHT)
-	)
-	rate_label.add_theme_stylebox_override("normal", lift)
-	money.add_child(rate_label)
-	corner.add_child(_panel_of(money))
-	var statues: HBoxContainer = _row(&"statue")
-	statues_label = MenuStyle.label("", MenuStyle.BIG_SIZE, MenuStyle.GOLD)
-	statues.add_child(statues_label)
-	statues_panel = _panel_of(statues)
-	statues_panel.visible = false
-	corner.add_child(statues_panel)
-	fps_label = MenuStyle.label("")
-	fps_label.visible = false
-	corner.add_child(fps_label)
-	percent_label = MenuStyle.label("", MenuStyle.BIG_SIZE)
-	percent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var percent: PanelContainer = MenuStyle.panel(percent_label)
-	percent.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	percent.custom_minimum_size = Vector2(PERCENT_WIDTH, 0)
-	percent.position = Vector2((SCREEN.x - PERCENT_WIDTH) / 2.0, HUD_MARGIN.y)
-	hud.add_child(percent)
-	var bottom: VBoxContainer = VBoxContainer.new()
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	bottom.offset_left = HUD_MARGIN.x
-	bottom.offset_top = -HUD_MARGIN.y
-	bottom.offset_bottom = -HUD_MARGIN.y
-	bottom.add_child(MenuStyle.label(HELP))
-	hud.add_child(bottom)
-	note_label = MenuStyle.label("", MenuStyle.BIG_SIZE)
-	note_label.visible = false
-	hud.add_child(note_label)
-
-
-## A row with an icon in front.
-func _row(icon: StringName) -> HBoxContainer:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var picture: TextureRect = MenuStyle.icon_rect(icon)
-	row.add_child(picture)
-	return row
-
-
-func _panel_of(inside: Control) -> PanelContainer:
-	var made: PanelContainer = MenuStyle.panel(inside, &"panel", Vector2(16, 6))
-	made.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	return made

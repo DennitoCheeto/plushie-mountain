@@ -78,24 +78,25 @@ func _show_lit() -> void:
 
 ## The sprites of this kind, as they stand, in art pixels from its feet (or wheels).
 func _parts() -> Array[Sprite2D]:
+	var parts: Array[Sprite2D] = []
 	match kind:
 		&"smasher":
-			return [_raccoon(PixelArt.Kind.SMASHER)]
+			parts = [_raccoon(PixelArt.Kind.SMASHER)]
 		&"hauler":
-			return [_raccoon(PixelArt.Kind.HAULER)]
+			parts = [_raccoon(PixelArt.Kind.HAULER)]
 		&"big_gremlin":
-			return [_big(PixelArt.bear_sheet)]
+			parts = [_big(PixelArt.bear_sheet)]
 		&"golem":
-			return [_big(PixelArt.golem_sheet)]
+			parts = [_big(PixelArt.golem_sheet)]
 		&"cart":
-			return [PixelArt.part(PixelArt.CART, PixelArt.CART_CELL, PixelArt.CART_FOOT, 2, 2)]
+			parts = [PixelArt.part(PixelArt.CART, PixelArt.CART_CELL, PixelArt.CART_FOOT, 2, 2)]
 		&"truck":
-			return _truck()
+			parts = _truck()
 		&"catapult":
-			return _catapult()
+			parts = _catapult()
 		&"digger":
-			return _digger()
-	return []
+			parts = _digger()
+	return parts
 
 
 func _raccoon(pixel_kind: PixelArt.Kind) -> Sprite2D:
