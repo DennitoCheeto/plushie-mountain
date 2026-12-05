@@ -15,6 +15,9 @@ const FINDS: FindRules = preload("res://data/finds.tres")
 const SMASHER_AT: float = 300.0
 const HAULER_AT: float = 220.0
 const GREMLIN_DEPTH: float = 12.0
+## The things this many cells around a hit jump (spec 05 §7); around a big hit, a mega hit.
+const HIT_JOLT: float = 1.6
+const BIG_JOLT: float = 3.2
 ## Hired smashers wait up to this much further back, so that a big crew spreads out.
 const SMASHER_SPREAD: float = 170.0
 ## Below this many gremlins every light shines fully; above it they are dimmed together.
@@ -122,6 +125,8 @@ var settings: SettingsCorner
 ## `SaveFile.PATH`; a test sets its own file before the scene enters the tree.
 var save_path: String = ""
 
+## The dusk sky behind the world and the ground under it.
+var backdrop: Backdrop
 var _face_light: Sprite2D
 var _ui: CanvasLayer = CanvasLayer.new()
 var _note_left: float = 0.0
@@ -160,8 +165,9 @@ func _ready() -> void:
 	get_window().size_changed.connect(_on_window_resized)
 	camera.position = SCREEN / 2.0
 	add_child(camera)
-	var backdrop: Backdrop = Backdrop.new(RULES.ground_y, crew.home_x, RULES.face_x)
+	backdrop = Backdrop.new(RULES.ground_y, crew.home_x, RULES.face_x)
 	world.add_child(backdrop)
+	backdrop.fit(pixels.screen_scale)
 	mountain = Mountain.new(RULES)
 	if saved.has("mountain") and not mountain.grid.load_save(saved["mountain"]):
 		push_warning("The saved mountain does not fit this one; it starts untouched.")
@@ -409,6 +415,8 @@ func _fit_window() -> void:
 	var whole: ViewBounds = ViewBounds.new(world_rect(), SCREEN)
 	pixels = PixelZoom.new(screen_scale, whole.farthest())
 	bounds = ViewBounds.new(world_rect(), SCREEN, pixels.stops()[0])
+	if backdrop != null:
+		backdrop.fit(screen_scale)
 
 
 func _on_window_resized() -> void:
@@ -629,6 +637,7 @@ func _add_statue(kind: StringName) -> bool:
 ## A big crew hits all the time, so each hit shakes the screen less.
 func _on_hit(at: Vector2, by: Smasher) -> void:
 	effects.impact(at, by.tint, 70.0, minf(1.0, 3.0 / sqrt(smashers.size())))
+	mountain.jolt(at, HIT_JOLT * RULES.cell)
 	_shake = minf(MAX_SHAKE, _shake + 3.5 / sqrt(smashers.size()))
 	_heat = minf(1.0, _heat + 0.4)
 
@@ -636,6 +645,7 @@ func _on_hit(at: Vector2, by: Smasher) -> void:
 ## A big gremlin's hit: a deep thud, a big flash and a big shake.
 func _on_big_hit(at: Vector2) -> void:
 	effects.impact(at, BigGremlin.PURPLE, 190.0, minf(1.0, 2.0 / sqrt(bigs.size())))
+	mountain.jolt(at, BIG_JOLT * RULES.cell)
 	_shake = minf(MAX_SHAKE, _shake + BIG_SHAKE / sqrt(bigs.size()))
 	_heat = minf(1.0, _heat + 0.6)
 	sounds.thud(1.0)
@@ -644,6 +654,7 @@ func _on_big_hit(at: Vector2) -> void:
 ## A golem's stomp: the ground shakes, a green ring as wide as what came loose.
 func _on_stomped(at: Vector2, radius: float) -> void:
 	effects.impact(at, Golem.GREEN, radius, minf(1.0, 2.0 / sqrt(golems.size())))
+	mountain.jolt(at, radius + RULES.cell)
 	_shake = minf(MAX_SHAKE, _shake + BIG_SHAKE / sqrt(golems.size()))
 	sounds.thud(0.7)
 
@@ -651,6 +662,7 @@ func _on_stomped(at: Vector2, radius: float) -> void:
 ## A mega hit: a big flash and a big shake.
 func _on_mega_hit(at: Vector2) -> void:
 	effects.impact(at, Smasher.TEAL.lightened(0.4), 260.0)
+	mountain.jolt(at, BIG_JOLT * RULES.cell)
 	_shake = minf(MAX_SHAKE, _shake + MEGA_SHAKE)
 	sounds.bump(ThingKind.Stuff.WOOD, 1.0)
 

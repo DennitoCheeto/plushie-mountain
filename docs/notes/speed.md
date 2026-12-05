@@ -52,6 +52,18 @@ golems still blobs. Zoom 0.15 is the first far stop.
 The 1-pixel stop shows the most things one by one and is the tightest (scripts 6.6 ms, drawing 3.6 ms).
 A raccoon is one sprite instead of a blob shader, face, helmet and tool: the old look gave 63-107 fps.
 
+### The junk mountain and the dusk sky (#71, 2026-12-05, end-of-spec crew, 15-20 s each)
+
+The same PC ran slower that day, so `main` was measured again next to the branch:
+
+| | 4 px (zoom 1) | 2 px (0.5) | 1 px (0.25) | far (0.15) |
+|---|---|---|---|---|
+| `main` (after #70) | 95 fps, 820 draw calls | 82, 864 | 73, 1,100 | 117, 717 |
+| #71 | 116 fps, 196 draw calls | 96, 211 | 75-76, 445 | 136, 263 |
+
+Shading in the shader instead of a mesh per shade cut the draw calls about four times. Working out the
+looks after changes (`Mountain._relook`) costs about 1 ms of scripts at the 1-pixel stop.
+
 ### Notes on the spec 04 numbers above
 
 Before #65 the end-of-spec crew was under 60: the cost grew with what era-3 smashers knock loose (about

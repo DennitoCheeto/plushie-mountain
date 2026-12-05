@@ -7,6 +7,9 @@ extends RefCounted
 ## The raccoon kinds and their animations, in the order of the rows of the raccoon sheet.
 enum Kind { HAULER, SMASHER, BUILDER, DAREDEVIL }
 enum Anim { WALK, WORK, IDLE, CARRY }
+## In a thing's mesh (`mesh_of`), UV.y says which pixels the low sun can light: none, the top
+## edge, or the left edge (every other pixel of each, like a dither).
+enum Edge { NONE, TOP, LEFT }
 
 ## World units per art pixel.
 const ART: float = 4.0
@@ -56,27 +59,105 @@ const FRAMES: PackedInt32Array = [4, 3, 2, 4]
 
 const THINGS: String = "res://src/art/things.png"
 const THING_CELL: int = 16
-## The columns of the things sheet: small junk first, then the suitcase and the armchair.
-const JUNK_COLUMNS: int = 10
-const SUITCASE_COLUMN: int = 10
-const ARMCHAIR_COLUMN: int = 11
-## Rows of the things sheet: shades, darkest first (as many as `ThingLook.TINTS`).
-const SHADES: int = 5
-## Kinds that have a picture of their own on the sheet (the rest share junk pictures for now).
-const THING_COLUMNS: Dictionary[StringName, int] = {
-	&"ball": 1,
-	&"car": 2,
-	&"duck": 3,
-	&"book": 5,
-	&"cup": 7,
-	&"sock": 8,
-	&"odd_sock": 8,
-	&"suitcase": SUITCASE_COLUMN,
-	&"armchair": ARMCHAIR_COLUMN,
+## The pictures of the things sheet, one cell each from the left: the junk, then the finds
+## ("find_" and the find's id). In the order the drawing tool draws them.
+const THING_PICTURES: PackedStringArray = [
+	"sock",
+	"shoe",
+	"teddy",
+	"duck",
+	"yarn",
+	"hat",
+	"cushion",
+	"ball",
+	"tyre",
+	"bag",
+	"box",
+	"crate",
+	"book",
+	"books",
+	"chair",
+	"drawer",
+	"frame",
+	"guitar",
+	"barrel",
+	"birdhouse",
+	"fridge",
+	"tv",
+	"drum",
+	"can",
+	"mug",
+	"washer",
+	"toaster",
+	"radio",
+	"car",
+	"lamp",
+	"find_shoe",
+	"find_odd_sock",
+	"find_duck",
+	"find_remote",
+	"find_gnome",
+	"find_umbrella",
+	"find_glove",
+	"find_earring",
+	"find_toothbrush",
+	"find_trophy",
+	"find_glasses",
+	"find_mug",
+	"find_skate",
+	"find_die",
+]
+## Each kind of junk looks like one of two pictures of the same stuff (soft, wood or metal), so
+## that the mountain shows about 30 kinds of things while prices and sounds stay as they were.
+const JUNK_PICTURES: Dictionary[StringName, Array] = {
+	&"sock": ["sock", "shoe"],
+	&"mitten": ["teddy", "hat"],
+	&"yarn": ["yarn", "bag"],
+	&"cushion": ["cushion", "duck"],
+	&"ball": ["ball", "tyre"],
+	&"block": ["box", "crate"],
+	&"book": ["book", "books"],
+	&"pencil": ["guitar", "frame"],
+	&"button": ["drawer", "birdhouse"],
+	&"comb": ["chair", "barrel"],
+	&"key": ["can", "radio"],
+	&"spoon": ["washer", "lamp"],
+	&"bell": ["fridge", "toaster"],
+	&"cup": ["mug", "drum"],
+	&"car": ["car", "tv"],
 }
 
+## The heavy things, each standing on the bottom of its cell.
+const HEAVY: String = "res://src/art/heavy.png"
+const HEAVY_CELL: int = 24
+const HEAVY_PICTURES: PackedStringArray = ["suitcase", "armchair"]
+
+## The grandfather clock, standing on the bottom of its picture.
 const CLOCK: String = "res://src/art/clock.png"
-const SHEETS: PackedStringArray = [RACCOONS, THINGS, CLOCK]
+
+## The twinkle over a find: frames of `SPARKLE_FRAME` pixels, side by side.
+const SPARKLE: String = "res://src/art/sparkle.png"
+const SPARKLE_FRAME: int = 7
+const SPARKLE_FRAMES: int = 4
+
+## How a thing deeper in the mountain is darkened: column i is palette colour i, row n is that
+## colour n steps darker in its ramp.
+const SHADES: String = "res://src/art/shades.png"
+const SHADE_STEPS: int = 5
+
+## The dusk junkyard: the sky strip (its bottom row is the horizon), the stars above it, the dirt
+## ground (its top row is the ground line) and the road. Each repeats to the side.
+const SKY: String = "res://src/art/sky.png"
+const STARS: String = "res://src/art/stars.png"
+const GROUND: String = "res://src/art/ground.png"
+const ROAD: String = "res://src/art/road.png"
+
+## The inside of the mountain behind the things: dim junk that repeats both ways.
+const PILE: String = "res://src/art/pile.png"
+
+const SHEETS: PackedStringArray = [
+	RACCOONS, THINGS, HEAVY, CLOCK, SPARKLE, SHADES, PILE, SKY, STARS, GROUND, ROAD
+]
 
 static var _images: Dictionary[String, Image] = {}
 static var _textures: Dictionary[String, Texture2D] = {}
@@ -101,27 +182,46 @@ static func raccoon_frame(kind: Kind, anim: Anim, step: int) -> int:
 	return row * RACCOON_COLUMNS + posmod(step, FRAMES[anim])
 
 
-## The part of the things sheet that shows a thing of this kind in this shade.
-static func thing_cell(kind_id: StringName, index: int, shade: int) -> Rect2i:
-	var column: int = THING_COLUMNS.get(kind_id, index % JUNK_COLUMNS)
-	return Rect2i(column * THING_CELL, shade * THING_CELL, THING_CELL, THING_CELL)
+## The cell of a picture of the things sheet, by its name in `THING_PICTURES`.
+static func thing_cell(picture: String) -> Rect2i:
+	var column: int = THING_PICTURES.find(picture)
+	assert(column >= 0, "no picture called %s" % picture)
+	return Rect2i(column * THING_CELL, 0, THING_CELL, THING_CELL)
+
+
+## The cell of a heavy thing's picture.
+static func heavy_cell(picture: String) -> Rect2i:
+	return Rect2i(HEAVY_PICTURES.find(picture) * HEAVY_CELL, 0, HEAVY_CELL, HEAVY_CELL)
+
+
+## The palette colour `steps` darker (see `SHADES`); a colour outside the palette stays as it is.
+static func shade(colour: Color, steps: int) -> Color:
+	var column: int = PALETTE.find(colour.to_html(false))
+	if column < 0 or steps <= 0:
+		return colour
+	return image(SHADES).get_pixel(column, mini(steps, SHADE_STEPS - 1))
 
 
 ## The pixels of `cell` on `sheet` as one mesh of squares `ART` wide, centred on the cell's middle:
-## each run of same-coloured pixels in a row is one rectangle. Empty pixels are left out.
+## each run of same-coloured pixels in a row is one rectangle. Empty pixels are left out. Each
+## corner carries its pixel's palette colour (UV.x, for darkening) and its `Edge` (UV.y).
 static func mesh_of(sheet: String, cell: Rect2i) -> ArrayMesh:
 	var picture: Image = image(sheet)
 	var points: PackedVector2Array = []
 	var colors: PackedColorArray = []
+	var uvs: PackedVector2Array = []
 	var middle: Vector2 = Vector2(cell.size) / 2.0
 	for y: int in cell.size.y:
 		var x: int = 0
 		while x < cell.size.x:
 			var colour: Color = picture.get_pixel(cell.position.x + x, cell.position.y + y)
+			var edge: Edge = _edge(picture, cell, x, y)
 			var run: int = 1
 			while (
-				x + run < cell.size.x
+				edge == Edge.NONE
+				and x + run < cell.size.x
 				and picture.get_pixel(cell.position.x + x + run, cell.position.y + y) == colour
+				and _edge(picture, cell, x + run, y) == Edge.NONE
 			):
 				run += 1
 			if colour.a > 0.5:
@@ -133,11 +233,15 @@ static func mesh_of(sheet: String, cell: Rect2i) -> ArrayMesh:
 					bottom_right,
 					Vector2(top_left.x, bottom_right.y),
 				]
+				var uv: Vector2 = Vector2(
+					(PALETTE.find(colour.to_html(false)) + 0.5) / PALETTE.size(), edge / 2.0
+				)
 				for corner: int in [0, 1, 2, 0, 2, 3]:
 					points.append(corners[corner])
 					colors.append(colour)
+					uvs.append(uv)
 			x += run
-	return ThingMesh.to_mesh(points, colors)
+	return ThingMesh.to_mesh(points, colors, uvs)
 
 
 ## How many pixels of `cell` are drawn.
@@ -146,7 +250,7 @@ static func coverage(sheet: String, cell: Rect2i) -> int:
 	var picture: Image = image(sheet)
 	for y: int in cell.size.y:
 		for x: int in cell.size.x:
-			used += int(picture.get_pixel(cell.position.x + x, cell.position.y + y).a > 0.5)
+			used += int(_seen(picture, cell, x, y))
 	return used
 
 
@@ -167,3 +271,22 @@ static func main_colour(sheet: String, cell: Rect2i) -> Color:
 			most = counts[colour]
 			best = colour
 	return best
+
+
+## True when the pixel at (x, y) of `cell` is drawn; outside the cell nothing is.
+static func _seen(picture: Image, cell: Rect2i, x: int, y: int) -> bool:
+	if x < 0 or y < 0 or x >= cell.size.x or y >= cell.size.y:
+		return false
+	return picture.get_pixel(cell.position.x + x, cell.position.y + y).a > 0.5
+
+
+## Which edge facing the sun this pixel is on: every other pixel of the top edge, then of the
+## left edge.
+static func _edge(picture: Image, cell: Rect2i, x: int, y: int) -> Edge:
+	if (x + y) % 2 == 1 or not _seen(picture, cell, x, y):
+		return Edge.NONE
+	if not _seen(picture, cell, x, y - 1):
+		return Edge.TOP
+	if not _seen(picture, cell, x - 1, y):
+		return Edge.LEFT
+	return Edge.NONE

@@ -13,7 +13,8 @@
   takes a lot at once (the catapult, #29).
 - Drawing: every thing in view has a pose (`Mountain.Drawn`) that simply moves when it falls; things of one
   shape are drawn in one `ThingBatch`, in four layers that hide the row order. `ShadowWall` draws the dark
-  behind buried things. Nothing outside the view is drawn. Tests ask `is_drawn`, `is_shown`, `drawn_pose`.
+  behind buried things. Nothing outside the view is drawn. Tests ask `is_drawn`, `is_shown`, `drawn_pose`,
+  `shown_pose`, `look_of`. Pixel looks, darkening by depth, jumps and shakes: [pixel.md](pixel.md).
 - The view moves: `Main.camera`, `Main.zoom_to` (around a screen point), `Main.look_at_point`, `Main.to_world`
   (clicks), `Main.to_screen` (labels). `ViewBounds` keeps it between zoom 1 and the whole world (`Main.world_rect`:
   base, road, mountain) and inside that world; a view taller than the world rests on the ground. Wheel zooms around

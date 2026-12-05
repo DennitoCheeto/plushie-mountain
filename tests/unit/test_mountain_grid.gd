@@ -273,3 +273,26 @@ func _assert_fronts(grid: MountainGrid) -> void:
 				first = column
 				break
 		assert_eq(grid.face(row), first, "front of row %d" % row)
+
+
+func test_depth_counts_the_things_between_a_thing_and_the_air_the_shortest_way() -> void:
+	# Dig a little first, so that the face is uneven.
+	for row: int in [0, 0, 2, 1]:
+		_grid.remove(_face(row))
+	_settle(_grid)
+	for column: int in range(-_grid.rules.apron, _grid.rules.columns):
+		for row: int in _grid.height(column):
+			var at: Vector2i = Vector2i(column, row)
+			assert_eq(_grid.depth(at, 4), _depth_by_search(at, 4), "at %s" % at)
+	assert_eq(_grid.depth(_face(0), 4), 0, "the face touches the air")
+
+
+## Every cell around, the slow way: the nearest open one, diagonal steps counting as one.
+func _depth_by_search(at: Vector2i, most: int) -> int:
+	var nearest: int = most
+	for x: int in range(at.x - most - 1, at.x + most + 2):
+		for y: int in range(at.y - most - 1, at.y + most + 2):
+			var spot: Vector2i = Vector2i(x, y)
+			if _grid.is_open(spot):
+				nearest = mini(nearest, maxi(absi(x - at.x), absi(y - at.y)) - 1)
+	return nearest

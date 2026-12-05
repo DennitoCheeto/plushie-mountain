@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-04 (Pixel 1, #70)_
+_Last updated: 2026-12-05 (Pixel 2, #71)_
 
 ## Where we are
 
@@ -14,19 +14,21 @@ _Last updated: 2026-12-04 (Pixel 1, #70)_
   [05-pixel-look.md](specs/05-pixel-look.md), vision revision 5). Issues "Pixel N" in the build order of §14:
   #70 pixel base and speed, #71 mountain and background, #72 raccoon crew, #73 bear and golem,
   #74 vehicles, #75 the base, #76 menus and names, #77 clean-up.
-- **#70 Pixel 1 built** ([pixel.md](notes/pixel.md)): `tools/art/draw.js` draws the sheets into `src/art/`
-  (Endesga 32 only, checked by a test). Haulers, smashers, builders and the daredevil are raccoon sprites
-  whose picture follows what they do (walk, carry, wind up, hit, idle blink); the mountain is pixel art
-  (placeholder junk from the samples). The wheel zooms in whole-pixel stops (4, 3, 2, 1 px, then far) with
-  a 0.2 s slide. Speed: 200 raccoons 106-172 fps, end-of-spec crew 96-150 at every stop
-  ([speed.md](notes/speed.md)). `tools/clip.gd` + `tools/art/gif.js` record PR clips (branch `clips`).
+- **#70 Pixel 1 built** ([pixel.md](notes/pixel.md)): `tools/art/` draws the sheets into `src/art/`
+  (Endesga 32 only, checked by a test); raccoon sprites follow what they do; zoom in whole-pixel stops
+  (4, 3, 2, 1 px, then far). `tools/clip.gd` + `tools/art/gif.js` record PR clips (branch `clips`).
+- **#71 Pixel 2 built**: 30 junk pictures (two per kind of thing, so prices and saves stay), 14 find
+  pictures, a bigger suitcase, armchair and clock; deeper things darker and the edge lit by the low sun
+  (a palette shader), a dim junk pile inside; hits make things jump, heavy things shake, falling things
+  tumble by quarter turns, finds twinkle; the dusk sky, heaps, crane, power lines, dirt and road of the
+  samples. End-of-spec crew 75-136 fps, faster than `main` at every stop ([speed.md](notes/speed.md)).
 
 ## Next step
 
-1. **#71 Pixel 2: the mountain and the background** (real junk sprites, darker deeper, lit edge, dusk sky,
-   heaps, crane). The sample tool is outside the repo: `Desktoppixel-samplesmake-samples.js`; the
-   parts already moved are in `tools/art/draw.js`.
-2. Then #72-#77 in order. Each PR shows a clip from the real game.
+1. **#72 Pixel 3: the raccoon crew** (every tool, builder lives, bonk, cheer, worship, far-view dots).
+   The sample tool is outside the repo: `Desktoppixel-samplesmake-samples.js`; the parts already moved
+   are in `tools/art/`.
+2. Then #73-#77 in order. Each PR shows a clip from the real game.
 3. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
    long road, best tree node, builders and worship, big gremlin and golem strength, heavy things, the clock,
    trucks, diggers and catapult as big moments, era 3 length (~63 min), smooth with a huge crew?

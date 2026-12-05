@@ -16,6 +16,14 @@ const TUMBLE: float = 2.4
 const HIDDEN: Transform2D = Transform2D(Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
 ## Set on every loose drawing to the id of its thing.
 const THING: StringName = &"thing"
+## Darkens deeper things and lights the edge (spec 05 §8).
+const SHADE: Shader = preload("res://src/mountain/shade.gdshader")
+## A hit thing jumps: how many art pixels up it is in each step of its jump.
+const JUMP: PackedInt32Array = [1, 2, 2, 1]
+## A heavy thing shakes instead: art pixels to the side in each step.
+const SHAKE: PackedInt32Array = [1, -1, 1, -1, 1, -1, 0]
+## How long each step of a jump or a shake shows.
+const JOLT_STEP_SECONDS: float = 0.05
 
 
 ## A thing in view: where it is drawn right now, and in which batch and slot.
@@ -27,6 +35,8 @@ class Drawn:
 	var slot: int
 	## It has had its try at bonking a gremlin.
 	var spent: bool = false
+	## How it is drawn where it lies (`ThingLook.look`).
+	var look: Color
 
 
 var grid: MountainGrid
@@ -50,6 +60,12 @@ var _lifted: int = -1
 var _wait: float = 0.0
 ## The rows below this one are drawn in the columns in view.
 var _top: int = 0
+## How long each jumping or shaking thing has been at it.
+var _jolts: Dictionary[int, float] = {}
+## Columns whose things may lie deeper or shallower now, and each column's height when its
+## neighbours' looks were last worked out.
+var _reshade: Dictionary[int, bool] = {}
+var _heights: Dictionary[int, int] = {}
 ## Columns that lost things since their drawings were last brought in line, with the lowest row
 ## that changed. A mega hit takes dozens of things from a few columns at once; lining each column
 ## up once per frame instead of once per thing kept such frames from stuttering.
@@ -65,8 +81,13 @@ func _init(rules: MountainRules) -> void:
 	# Nothing is drawn yet.
 	_wall.last_column = _wall.first_column - 1
 	add_child(_wall)
+	var shading: ShaderMaterial = ShaderMaterial.new()
+	shading.shader = SHADE
+	shading.set_shader_parameter(&"shades", PixelArt.texture(PixelArt.SHADES))
+	shading.set_shader_parameter(&"steps", float(PixelArt.SHADE_STEPS))
 	for i: int in LAYERS:
 		var layer: Node2D = Node2D.new()
+		layer.material = shading
 		add_child(layer)
 		_layers.append(layer)
 		_batches.append({})
@@ -80,6 +101,8 @@ func _process(delta: float) -> void:
 	_flush()
 	_slide(delta)
 	_fall(delta)
+	_relook()
+	_jolt(delta)
 
 
 ## Shows this part of the world: thing by thing when `new_detailed`, else as the coarse picture.
@@ -223,6 +246,7 @@ func make_find(at: Vector2i, kind: StringName) -> void:
 	var again: Drawn = _draw_thing(id, old.pose)
 	again.cell = old.cell
 	again.spent = old.spent
+	_set_look(id, again)
 	if goal != null:
 		_goals[id] = goal
 		_speeds[id] = speed
@@ -285,6 +309,28 @@ func spend(id: int) -> void:
 		_drawn[id].spent = true
 
 
+## The things lying within `radius` of `centre` feel a hit: each jumps a little, a heavy one
+## shakes.
+func jolt(centre: Vector2, radius: float) -> void:
+	_flush()
+	for at: Vector2i in _cells_within(centre, radius):
+		var id: int = grid.id_at(at)
+		if _drawn.has(id) and not _goals.has(id) and id != _lifted:
+			_jolts[id] = 0.0
+
+
+## True while the thing jumps or shakes from a hit.
+func is_jolting(id: int) -> bool:
+	return _jolts.has(id)
+
+
+## How the thing is drawn where it lies: see `ThingLook.look`. Only for drawn things.
+func look_of(id: int) -> Color:
+	_flush()
+	_relook()
+	return _drawn[id].look
+
+
 ## Lets the next wave of sliding happen when its time has come.
 func _slide(delta: float) -> void:
 	if grid.is_settled():
@@ -319,7 +365,81 @@ func _fall(delta: float) -> void:
 			)
 			_speeds[id] = speed
 		if id != _lifted:
-			drawn.batch.place(drawn.slot, drawn.pose)
+			drawn.batch.place(drawn.slot, _on_pixels(drawn.pose))
+
+
+## A falling pose as pixel art shows it: turned by whole quarter turns (it tumbles in steps), on
+## whole art pixels.
+static func _on_pixels(pose: Transform2D) -> Transform2D:
+	var turn: float = snappedf(pose.get_rotation(), PI / 2.0)
+	return Transform2D(turn, pose.origin.snapped(Vector2.ONE * PixelArt.ART))
+
+
+## Moves the jumping and shaking things on, and puts them back down when they are done.
+func _jolt(delta: float) -> void:
+	for id: int in _jolts.keys():
+		var drawn: Drawn = _drawn.get(id)
+		var age: float = _jolts[id] + delta
+		var steps: int = SHAKE.size() if grid.is_heavy(id) else JUMP.size()
+		if drawn == null or _goals.has(id) or id == _lifted or age >= steps * JOLT_STEP_SECONDS:
+			_jolts.erase(id)
+			if drawn != null and not _goals.has(id) and id != _lifted:
+				drawn.batch.place(drawn.slot, drawn.pose)
+			continue
+		_jolts[id] = age
+		drawn.batch.place(drawn.slot, shown_pose(id))
+
+
+## Where the thing is drawn right now: on whole pixels and quarter turns while it falls, up or to
+## the side while it jumps or shakes. Only for drawn things.
+func shown_pose(id: int) -> Transform2D:
+	var drawn: Drawn = _drawn[id]
+	if _goals.has(id):
+		return _on_pixels(drawn.pose)
+	if not _jolts.has(id):
+		return drawn.pose
+	var step: int = mini(floori(_jolts[id] / JOLT_STEP_SECONDS), SHAKE.size() - 1)
+	var offset: Vector2 = Vector2(0, -JUMP[mini(step, JUMP.size() - 1)])
+	if grid.is_heavy(id):
+		offset = Vector2(SHAKE[step], 0)
+	return drawn.pose.translated(offset * PixelArt.ART)
+
+
+## Works out again how the things lie in and around the columns that changed (deeper is darker,
+## the edge is lit). Only the rows near the surface can change: deeper down every thing lies as
+## deep as `ThingLook.DEPTH_STEPS` counts.
+func _relook() -> void:
+	if _reshade.is_empty():
+		return
+	var reach: int = ThingLook.DEPTH_STEPS.size()
+	var columns: Dictionary[int, bool] = {}
+	for changed: int in _reshade:
+		for side: int in range(-reach, reach + 1):
+			columns[changed + side] = true
+	_reshade.clear()
+	for column: int in columns:
+		if column < _wall.first_column or column > _wall.last_column:
+			_heights.erase(column)
+			continue
+		var lowest: int = grid.height(column)
+		for side: int in range(-reach, reach + 1):
+			var known: int = _heights.get(column + side, grid.height(column + side))
+			lowest = mini(lowest, mini(known, grid.height(column + side)))
+		var top: int = mini(grid.height(column), grid.cell_at(view.position).y + MARGIN + 1)
+		for row: int in range(maxi(0, lowest - reach - 1), top):
+			var id: int = grid.id_at(Vector2i(column, row))
+			var drawn: Drawn = _drawn.get(id)
+			if drawn != null:
+				_set_look(id, drawn)
+	for column: int in columns:
+		_heights[column] = grid.height(column)
+
+
+func _set_look(id: int, drawn: Drawn) -> void:
+	var look: Color = ThingLook.look(grid, id, drawn.cell)
+	if look != drawn.look:
+		drawn.look = look
+		drawn.batch.set_look(drawn.slot, look)
 
 
 ## Brings the drawings of the columns that lost things in line with the grid.
@@ -336,6 +456,7 @@ func _flush() -> void:
 ## not change). With `falling`, they move there.
 func _sync(column: int, falling: bool, from_row: int = 0) -> void:
 	far.mark(column)
+	_reshade[column] = true
 	# Things only ever move down, so what lies above the view needs no drawing yet.
 	var top: int = mini(grid.height(column), grid.cell_at(view.position).y + MARGIN + 1)
 	var in_view: bool = column >= _wall.first_column and column <= _wall.last_column
@@ -353,6 +474,7 @@ func _sync(column: int, falling: bool, from_row: int = 0) -> void:
 			var above: Vector2 = Vector2(0, -grid.rules.cell) if falling else Vector2.ZERO
 			drawn = _draw_thing(id, Transform2D(goal.get_rotation(), goal.origin + above))
 		drawn.cell = at
+		_set_look(id, drawn)
 		var heading: Vector2 = _goals[id].origin if _goals.has(id) else drawn.pose.origin
 		if heading.is_equal_approx(goal.origin):
 			continue
@@ -377,7 +499,9 @@ func _draw_thing(id: int, pose: Transform2D) -> Drawn:
 	var drawn: Drawn = Drawn.new()
 	drawn.pose = pose
 	drawn.batch = batches[key]
-	drawn.slot = drawn.batch.add(id, HIDDEN if id == _lifted else pose)
+	drawn.slot = drawn.batch.add(id, HIDDEN if id == _lifted else _on_pixels(pose))
+	# Not a look any thing can have, so that the first real one is always set.
+	drawn.look = Color(-1, -1, -1, -1)
 	_drawn[id] = drawn
 	return drawn
 
@@ -393,6 +517,7 @@ func _undraw(id: int) -> void:
 	_drawn.erase(id)
 	_goals.erase(id)
 	_speeds.erase(id)
+	_jolts.erase(id)
 
 
 func _covers(at: Vector2i, point: Vector2) -> bool:
