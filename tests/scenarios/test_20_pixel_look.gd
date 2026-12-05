@@ -49,6 +49,9 @@ func test_the_smasher_winds_up_hits_and_walks_in_its_pictures() -> void:
 
 
 func test_a_hauler_walks_with_a_load_in_the_carry_pictures_facing_its_way() -> void:
+	# No bonks: getting up, it already walks in the getting-up picture (test_22 is about bonks).
+	_main.bonks.rules = Main.CREW.duplicate()
+	_main.bonks.rules.bonk_chance = 0.0
 	var hauler: Hauler = _main.hauler
 	# The test moves it on frame by frame itself, so that each step is seen on its own.
 	hauler.process_mode = Node.PROCESS_MODE_DISABLED
