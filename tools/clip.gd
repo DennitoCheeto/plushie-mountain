@@ -7,7 +7,10 @@ extends SceneTree
 ##   zoom  the whole screen while the wheel zooms out stop by stop and back in
 ## Options: `seconds` (how long), `smashers`, `haulers`, `tool` (the smashers' tool level, 0-3),
 ## `events=1` (a hauler is bonked a quarter of the way in, everyone cheers at 60 %), `bears`,
-## `golems` and `trucks` (walking up to the mountain from a little way off).
+## `golems` and `trucks` (walking up to the mountain from a little way off), `diggers`,
+## `catapults`, `cart` (the haulers' cart level), `pile` (things knocked loose at the foot first),
+## `home` (where home is: a short road keeps the trucks' trips in view) and `follow` (smasher,
+## hauler, truck, digger or catapult: the camera follows it, `look` world units off).
 
 const WARMUP_FRAMES: int = 40
 ## Run with `--fixed-fps 20`: the game moves on by a twentieth of a second per recorded frame.
@@ -26,6 +29,13 @@ var _events: bool = false
 var _bears: int = 0
 var _golems: int = 0
 var _trucks: int = 0
+var _diggers: int = 0
+var _catapults: int = 0
+var _cart: int = 0
+var _pile: int = 0
+var _home: float = NAN
+var _follow: String = "smasher"
+var _look: Vector2 = Vector2(-60, -40)
 ## The tree's tool nodes up to each tool level.
 var _tools: Array[String] = ["big_mallet", "pickaxe", "drill"]
 var _crop: Vector2i = Vector2i(640, 360)
@@ -60,6 +70,21 @@ func _initialize() -> void:
 				_golems = pair[1].to_int()
 			"trucks":
 				_trucks = pair[1].to_int()
+			"diggers":
+				_diggers = pair[1].to_int()
+			"catapults":
+				_catapults = pair[1].to_int()
+			"cart":
+				_cart = pair[1].to_int()
+			"pile":
+				_pile = pair[1].to_int()
+			"home":
+				_home = pair[1].to_float()
+			"follow":
+				_follow = pair[1]
+			"look":
+				var by: PackedStringArray = pair[1].split(",")
+				_look = Vector2(by[0].to_float(), by[1].to_float())
 			"crop":
 				var size: PackedStringArray = pair[1].split("x")
 				_crop = Vector2i(size[0].to_int(), size[1].to_int())
@@ -71,6 +96,9 @@ func _initialize() -> void:
 	seed(3)
 	var scene: PackedScene = load("res://src/main/main.tscn")
 	_main = scene.instantiate()
+	if not is_nan(_home):
+		_main.crew = Main.CREW.duplicate()
+		_main.crew.home_x = _home
 	root.add_child(_main)
 	process_frame.connect(_setup, CONNECT_ONE_SHOT)
 
@@ -91,13 +119,34 @@ func _setup() -> void:
 		var golem: Golem = _main._add_golem(0.0)
 		golem.spread = 60.0 * i
 		golem.position.x = golem.stand_x() - 200.0
+	# None at all: the first smasher or hauler stands still too.
+	if _smashers == 0:
+		_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
+	if _haulers == 0:
+		_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
+	if _cart > 0:
+		_main.upgrades.load_save({"CART": _cart})
+	if _pile > 0:
+		var grid: MountainGrid = _main.mountain.grid
+		var foot: Vector2 = grid.centre(Vector2i(grid.face(0), 0))
+		_main.mountain.loosen(foot, 400.0, _pile, _main._on_loose, true)
 	for i: int in _trucks:
-		_main.fleet.add(Upgrades.Item.TRUCK, randf_range(300.0, 600.0))
+		var truck: Truck = _main.fleet.add(Upgrades.Item.TRUCK, 0.0)
+		truck.position.x = truck.front_x() - 500.0 - Main.CREW.convoy_gap * i
+	for i: int in _diggers:
+		var digger: Digger = _main.fleet.add(Upgrades.Item.DIGGER, 0.0)
+		digger.position.x = digger._spot() - 300.0
+	for i: int in _catapults:
+		var catapult: Catapult = _main.fleet.add(Upgrades.Item.CATAPULT, 0.0)
+		catapult.position.x = catapult.stand_x() - 150.0
+		catapult.rider.position.x = catapult.position.x
 	process_frame.connect(_on_frame)
 
 
 func _on_frame() -> void:
 	_frame += 1
+	if _mode == "crew" and _follow != "smasher":
+		_main.look_at_point(_followed().position + _look)
 	if _frame < WARMUP_FRAMES:
 		return
 	var recording: int = _frame - WARMUP_FRAMES
@@ -112,7 +161,7 @@ func _on_frame() -> void:
 			_main.step_zoom(_notches.pop_front(), _main.to_screen(_main.smasher.position))
 	var picture: Image = root.get_texture().get_image()
 	if _mode == "crew":
-		var middle: Vector2 = _screen_point(_main.smasher.position + Vector2(-60, -40))
+		var middle: Vector2 = _screen_point(_followed().position + _look)
 		var corner: Vector2i = Vector2i(middle) - _crop / 2
 		corner = corner.clamp(Vector2i.ZERO, picture.get_size() - _crop)
 		picture = picture.get_region(Rect2i(corner, _crop))
@@ -124,6 +173,20 @@ func _on_frame() -> void:
 	if done:
 		print("CLIP %d frames in %s" % [_saved, _out])
 		quit()
+
+
+## What the clip looks at.
+func _followed() -> Node2D:
+	match _follow:
+		"hauler":
+			return _main.hauler
+		"truck":
+			return _main.trucks[0]
+		"digger":
+			return _main.diggers[0]
+		"catapult":
+			return _main.catapults[0]
+	return _main.smasher
 
 
 ## Where a world point is in the window's pixels (the view is 1920x1080, scaled to the window).

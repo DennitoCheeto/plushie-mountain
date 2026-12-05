@@ -139,7 +139,7 @@ func _ready() -> void:
 	if is_pixel():
 		# Far away it is a square dot in its gear colour, not a light.
 		_dot = Sprite2D.new()
-		_dot.texture = _square_texture()
+		_dot.texture = square_texture()
 		_dot.modulate = Color(_sheet().colours[_pixel_kind()])
 	else:
 		_dot = Glow.light(tint.lightened(0.35), Vector2(DOT_SIZE, DOT_SIZE))
@@ -270,8 +270,8 @@ func dot_colour() -> Color:
 	return _dot.modulate
 
 
-## A single white pixel, shared by every raccoon's dot.
-static func _square_texture() -> ImageTexture:
+## A single white pixel, shared by every raccoon's and vehicle's dot.
+static func square_texture() -> ImageTexture:
 	if _square == null:
 		var pixel: Image = Image.create(1, 1, false, Image.FORMAT_RGBA8)
 		pixel.fill(Color.WHITE)

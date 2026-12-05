@@ -17,7 +17,10 @@ const HAND_EDITED = path.join(__dirname, 'hand-edited.txt');
 const { png } = require('./pixels');
 
 // ---------------------------------------------------------------- every sheet
-const SHEETS = { ...require('./crew').sheets, ...require('./big').sheets, ...require('./things').sheets, ...require('./scenery').sheets };
+const SHEETS = {
+  ...require('./crew').sheets, ...require('./big').sheets, ...require('./vehicles').sheets, ...require('./things').sheets,
+  ...require('./scenery').sheets,
+};
 
 const handEdited = fs.existsSync(HAND_EDITED)
   ? fs.readFileSync(HAND_EDITED, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))

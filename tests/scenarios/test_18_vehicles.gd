@@ -95,8 +95,7 @@ func test_a_truck_loads_the_pile_drives_home_and_tips_it_into_the_press() -> voi
 	assert_gt(_main.stock.diamonds, diamonds, "the press made diamonds")
 	assert_has(heard, Sounds.HONK, "it honks as it sets off")
 	var press: float = SHORT_ROAD_HOME + Truck.HOME_BACK
-	var bed: float = Truck._bed_length(truck.bed())
-	var back: float = truck.position.x + (Truck.BED_FRONT - bed) * Truck.SIZE
+	var back: float = truck.position.x + (Truck.BED_FRONT - truck.bed_length()) * Truck.SIZE
 	assert_almost_eq(back, press, 3.0, "the back of the bed is over the press")
 
 
@@ -159,27 +158,26 @@ func test_every_level_shows_on_every_vehicle_of_its_kind() -> void:
 	await wait_process_frames(2)
 	var trucks: Array[Truck] = _main.trucks
 	for level: int in Main.SHOP.truck_level_prices.size():
-		var looks: Array[Mesh] = [trucks[0]._body.mesh, trucks[0]._bed_mesh.mesh]
+		var looks: Array[int] = _truck_rows(trucks[0])
 		var bed: int = trucks[0].bed()
 		var speed: float = _main.trucks[0].speed()
 		assert_true(_main.buy(Upgrades.Item.TRUCK_LEVEL), "level %d" % (level + 1))
 		await wait_process_frames(2)
 		assert_true(bed < trucks[0].bed() or speed < _main.trucks[0].speed(), "it helps")
 		for truck: Truck in trucks:
-			var now: Array[Mesh] = [truck._body.mesh, truck._bed_mesh.mesh]
-			assert_ne(now, looks, "level %d shows on every truck" % (level + 1))
+			assert_ne(_truck_rows(truck), looks, "level %d shows on every truck" % (level + 1))
 	assert_false(_main.buy(Upgrades.Item.TRUCK_LEVEL), "every level bought")
 	var digger: Digger = _main.diggers[0]
 	for level: int in Main.SHOP.digger_level_prices.size():
-		var bucket: Mesh = digger._bucket.mesh
+		var bucket: int = _row(digger._bucket)
 		var size: int = _main.diggers[0].bucket()
 		assert_true(_main.buy(Upgrades.Item.DIGGER_LEVEL))
 		await wait_process_frames(2)
 		assert_gt(_main.diggers[0].bucket(), size)
-		assert_ne(digger._bucket.mesh, bucket, "a bigger bucket")
+		assert_gt(_row(digger._bucket), bucket, "a bigger bucket")
 	_main.zoom_to(0.1)
 	await wait_process_frames(2)
-	assert_true(trucks[0]._dot.visible, "far out a truck is a light")
+	assert_true(trucks[0]._dot.visible, "far out a truck is a block")
 	assert_false(trucks[0]._rig.visible)
 	assert_true(digger._dot.visible)
 
@@ -214,6 +212,16 @@ func test_the_balance_model_knows_how_long_a_truck_drives() -> void:
 	var expected: float = model.road() / _main.trucks[0].speed() + Main.CREW.tip_seconds / 2.0
 	gut.p("a real drive home: %.1f s, the model: %.1f s" % [drive, expected])
 	assert_almost_eq(drive, expected, expected * 0.2)
+
+
+## The rows of a truck's body and bed pictures it shows: its bed size and engine.
+func _truck_rows(truck: Truck) -> Array[int]:
+	return [_row(truck._body), _row(truck._bed)]
+
+
+## The row of its sheet a part shows.
+func _row(part: Sprite2D) -> int:
+	return part.frame / part.hframes
 
 
 ## The factory stands, as if built long ago.

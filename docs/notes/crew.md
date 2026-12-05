@@ -1,8 +1,8 @@
 # The crew and the look
 
 - `Gremlin` (src/crew) is only the look: glow, gel shader, squash spring, blinking face, tool in the hand.
-  A job is a subclass that overrides `_act`, `_draw_tool_shape(pen)` and `_tool_look`. Face, helmet, tool and
-  cart are drawn with a `Pen` into meshes shared by every gremlin that looks the same; never draw them shape
+  A job is a subclass that overrides `_act`, `_draw_tool_shape(pen)` and `_tool_look`. Face, helmet and tool
+  of a blob are drawn with a `Pen` into meshes shared by every gremlin that looks the same; never draw them shape
   by shape on a canvas item (one draw call per shape, see [speed.md](speed.md)).
 - `Gremlin.look` (NEAR, MIDDLE, FAR) is set by `Main` from the zoom: far out a gremlin is a dot of light.
 - `Smasher`: walk, wind up, leap, strike, hop back. It aims at a row (`reach_rows`) and takes what is at the

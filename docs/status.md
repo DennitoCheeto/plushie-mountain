@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-05 (Pixel 4, #73)_
+_Last updated: 2026-12-05 (Pixel 5, #74)_
 
 ## Where we are
 
@@ -27,13 +27,16 @@ _Last updated: 2026-12-05 (Pixel 4, #73)_
   little ground shake, two-handed overhead smash, bonk, cheer) and the junk golem (heavy walk, stomp: leg
   up, slam, dust ring; chimney smoke and blinking eyes over every frame). Lanes: bears and golems at the
   back, raccoons in the middle, vehicles in front (`Lanes`). The whole crew is pixel art now.
+- **#74 Pixel 5 built** (`tools/art/vehicles.js`, `Vehicle`): carts (handcart, wagon) pushed by haulers;
+  the truck (rolling wheels, bouncing bed with a real junk heap, exhaust, turbo flames, honking driver,
+  bed tipping into the press); the digger (tracks, beacon, arm swinging in 32 turned pictures, bucket
+  scooping and tipping); the catapult (winds back shaking, flings, springs past and wobbles). Far away
+  each is a coloured block. Turned parts are drawn RotSprite-style. End-of-spec crew 98-130 fps.
 
 ## Next step
 
-1. **#74 Pixel 5: vehicles** (carts, truck, digger, catapult and their animations). The sample tool is
-   outside the repo: `Desktop/pixel-samples/make-samples.js` (it has `truck`, `digger`, `catapult`);
-   the parts already moved are in `tools/art/`.
-2. Then #75-#77 in order. Each PR shows a clip from the real game.
+1. **#75 Pixel 6: the base** (spec 05 §6, §7). Each PR shows a clip from the real game (`tools/clip.gd`).
+2. Then #76 menus and names, #77 clean-up.
 3. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
    long road, best tree node, builders and worship, big gremlin and golem strength, heavy things, the clock,
    trucks, diggers and catapult as big moments, era 3 length (~63 min), smooth with a huge crew?

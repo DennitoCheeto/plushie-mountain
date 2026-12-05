@@ -1,7 +1,7 @@
 class_name Hauler
 extends Gremlin
-## An orange gremlin: fetches what lies around and carries it home, on its head or, once carts are
-## bought, in a cart it pushes. A bonk makes it drop everything.
+## A raccoon in an orange vest: fetches what lies around and carries it home, in its paws or, once
+## carts are bought, in a wooden handcart it pushes. A bonk makes it drop everything.
 
 ## These things (the ids of their kinds) arrived at the base.
 signal delivered(kinds: Array[StringName])
@@ -18,14 +18,13 @@ const LOAD_STEP: float = 26.0
 ## How long it stands at the press tipping its load in, in seconds (a raccoon).
 const DROP_SECONDS: float = 0.3
 const LOAD_SCALE: float = 0.62
-## In a cart things lie in rows of this many, from this spot on.
+## In a cart things lie in rows of this many, from this spot on (seen from its feet, facing the
+## way it walks), each row on top of the one before.
 const CART_ROW: int = 3
-const CART_LOAD_AT: Vector2 = Vector2(66, -34)
-const CART_STEP: Vector2 = Vector2(18, -17)
+const CART_LOAD_AT: Vector2 = Vector2(68, -58)
+const CART_STEP: Vector2 = Vector2(28, -18)
 ## Where it waits when nothing lies around, seen from home, unless `wait_x` is set.
 const WAIT_AT: float = 130.0
-const CART_RED: Color = Color("#e0475b")
-const CART_BLUE: Color = Color("#4a7dff")
 
 var debris: Debris
 var rules: CrewRules
@@ -36,7 +35,7 @@ var wait_x: float
 ## Holds the drawings of what it carries; it hops along with the body.
 var _load: Node2D = Node2D.new()
 var _carried: Array[MeshInstance2D] = []
-var _cart: MeshInstance2D = MeshInstance2D.new()
+var _cart: Sprite2D
 var _drawn_cart: int = 0
 var _drop_left: float = 0.0
 
@@ -50,6 +49,8 @@ func _init(new_debris: Debris, new_rules: CrewRules, new_gear: Upgrades) -> void
 
 func _ready() -> void:
 	super()
+	_cart = PixelArt.part(PixelArt.CART, PixelArt.CART_CELL, PixelArt.CART_FOOT, 2, 2)
+	_cart.visible = false
 	add_child(_cart)
 	add_child(_load)
 
@@ -124,11 +125,11 @@ func _act(delta: float) -> void:
 		_step_towards(wait_x, rules.walk_speed * gear.walk_factor(), delta)
 	_load.position.y = -hop
 	if is_pixel():
-		# Held in front of it, bobbing with its steps.
-		_load.position.x = _facing * LOAD_AHEAD
-		if _walked and walk_step() % 2 == 1:
+		# Held in front of it, bobbing with its steps, or in the cart in front of it.
+		_load.scale.x = _facing
+		_load.position.x = 0.0 if _drawn_cart > 0 else _facing * LOAD_AHEAD
+		if _walked and walk_step() % 2 == 1 and _drawn_cart <= 0:
 			_load.position.y -= PixelArt.ART
-	_cart.position.y = -hop * 0.3
 
 
 func _fetch(at: float, delta: float) -> void:
@@ -176,7 +177,7 @@ func _carry(node: MeshInstance2D) -> void:
 func _was_bonked() -> void:
 	debris.release(get_instance_id())
 	for node: MeshInstance2D in _carried:
-		var at: Vector2 = position + _load.position + node.position
+		var at: Vector2 = position + _load.position + node.position * _load.scale
 		_load.remove_child(node)
 		node.position = at
 		debris.throw(node)
@@ -188,12 +189,13 @@ func _was_bonked() -> void:
 func _check_gear() -> void:
 	if gear.cart_level() != _drawn_cart:
 		_drawn_cart = gear.cart_level()
-		_cart.mesh = shared_mesh("cart %d" % _drawn_cart, _draw_cart.bind(_drawn_cart))
 		_redraw_tool()
 		flash = 0.6
 		kick(6.0)
-	# The cart stays upright on the ground while the gremlin tumbles through the air.
-	_cart.visible = bonk_state == Bonk.NONE and look != Look.FAR
+	# The cart stays upright on the ground while the raccoon tumbles through the air.
+	_cart.visible = _drawn_cart > 0 and bonk_state == Bonk.NONE and look != Look.FAR
+	if _cart.visible:
+		_show_cart()
 	# From far away a gremlin is only a dot of light.
 	_load.visible = look != Look.FAR
 
@@ -211,20 +213,17 @@ func _draw_tool_shape(pen: Pen) -> void:
 	pen.oval(Vector2(22, 6), 14, 16, Color("#d9a36a"))
 
 
-## A little red cart, then a big blue wagon with three wheels.
-static func _draw_cart(pen: Pen, level: int) -> void:
-	if level <= 0:
-		return
-	var big: bool = level >= 2
-	var length: float = 84.0 if big else 62.0
-	var depth: float = 34.0 if big else 26.0
-	var body: Rect2 = Rect2(48, -14 - depth, length, depth)
-	pen.line(Vector2(30, -20), body.position + Vector2(0, 6), INK, 6.0)
-	pen.rect(body.grow(3.0), INK)
-	pen.rect(body, CART_BLUE if big else CART_RED)
-	pen.rect(Rect2(body.position, Vector2(length, 5)), Color(1, 1, 1, 0.35))
-	var wheels: int = 3 if big else 2
-	for i: int in wheels:
-		var x: float = body.position.x + 12.0 + i * (length - 24.0) / (wheels - 1)
-		pen.circle(Vector2(x, -9), 11.0, INK)
-		pen.circle(Vector2(x, -9), 5.0, Color("#cfc8ff"))
+## The small handcart, then the big wagon with three wheels, in front of it whichever way it walks;
+## the wheels turn with its steps.
+func _show_cart() -> void:
+	var level: int = mini(_drawn_cart, _cart.vframes) - 1
+	_cart.frame = level * _cart.hframes + walk_step() % 2
+	_cart.flip_h = _facing < 0.0
+	var foot: int = PixelArt.CART_FOOT.x
+	_cart.offset.x = -(PixelArt.CART_CELL.x - 1 - foot if _cart.flip_h else foot)
+	_cart.position.y = -hop * 0.3
+
+
+## The cart level it shows (0: none).
+func cart_shown() -> int:
+	return _drawn_cart if _cart.visible else 0

@@ -123,6 +123,38 @@ function recolour(cv, x0, y0, x1, y1, test, from, to) {
   }
 }
 
+// ---------------------------------------------------------------- turning a picture
+// Scale2x (EPX): doubles a picture, rounding its diagonal edges instead of making them blocky.
+function scale2x(src) {
+  const out = new Canvas(src.w * 2, src.h * 2);
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) {
+    const p = src.get(x, y), a = src.get(x, y - 1), b = src.get(x + 1, y), c = src.get(x - 1, y), d = src.get(x, y + 1);
+    out.set(2 * x, 2 * y, c === a && c !== d && a !== b ? a : p);
+    out.set(2 * x + 1, 2 * y, a === b && a !== c && b !== d ? b : p);
+    out.set(2 * x, 2 * y + 1, d === c && d !== b && c !== a ? c : p);
+    out.set(2 * x + 1, 2 * y + 1, b === d && b !== a && d !== c ? d : p);
+  }
+  return out;
+}
+// Pastes `src` turned by `angle` (radians, clockwise on screen, as in Godot) around its point
+// (sx, sy) so that this point lands on (dx, dy) of `dst` (points are pixel corners: the middle of
+// pixel (x, y) is x + 0.5, y + 0.5). Like RotSprite: the picture is blown up 8 times with Scale2x
+// first, so the outlines stay unbroken and no new colours appear.
+function rotPaste(dst, src, sx, sy, angle, dx, dy) {
+  const big = scale2x(scale2x(scale2x(src)));
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const xs = [], ys = [];
+  for (const [x, y] of [[0, 0], [src.w, 0], [0, src.h], [src.w, src.h]]) {
+    xs.push(dx + (x - sx) * cos - (y - sy) * sin); ys.push(dy + (x - sx) * sin + (y - sy) * cos);
+  }
+  for (let y = Math.floor(Math.min(...ys)) - 1; y <= Math.ceil(Math.max(...ys)) + 1; y++) for (let x = Math.floor(Math.min(...xs)) - 1; x <= Math.ceil(Math.max(...xs)) + 1; x++) {
+    const px = x + 0.5 - dx, py = y + 0.5 - dy;
+    const u = sx + px * cos + py * sin, v = sy - px * sin + py * cos;
+    if (u < 0 || v < 0 || u >= src.w || v >= src.h) continue;
+    dst.set(x, y, big.get(Math.floor(u * 8), Math.floor(v * 8)));
+  }
+}
+
 // ---------------------------------------------------------------- PNG out
 function png(file, cv) {
   const raw = Buffer.alloc((cv.w * 4 + 1) * cv.h);
@@ -143,4 +175,4 @@ function png(file, cv) {
   fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
 }
 
-module.exports = { ENDESGA_32, P, Canvas, bay, sprite, rot, disc, beam, ell, tri, recolour, png };
+module.exports = { ENDESGA_32, P, Canvas, bay, sprite, rot, disc, beam, ell, tri, recolour, scale2x, rotPaste, png };

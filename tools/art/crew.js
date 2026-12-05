@@ -341,4 +341,4 @@ function raccoonSheet() {
   return cv;
 }
 
-module.exports = { sheets: { raccoons: raccoonSheet }, KINDS, ANIMS, SPARK, STAR };
+module.exports = { sheets: { raccoons: raccoonSheet }, KINDS, ANIMS, SPARK, STAR, head };
