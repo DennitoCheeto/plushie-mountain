@@ -394,9 +394,7 @@ func _draw_gains() -> void:
 		var whole: float = width + (gem_cell.x + 2.0) * PixelArt.ART
 		var at: Vector2 = gain_at(gain)
 		var left: Vector2 = _on_pixels(at - Vector2(whole / 2.0, 0.0))
-		_bits.draw_string(
-			font, left, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, DIAMOND
-		)
+		_bits.draw_string(font, left, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, DIAMOND)
 		var gem: Vector2 = left + Vector2(width + 2.0 * PixelArt.ART, -gem_cell.y * PixelArt.ART)
 		_bits.draw_texture_rect_region(
 			PixelArt.texture(PixelArt.DIAMOND),

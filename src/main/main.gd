@@ -892,9 +892,7 @@ func _follow_view() -> void:
 func _show_counts() -> void:
 	var share: String = Percent.text(stock.arrived, RULES.total_things)
 	percent_label.text = "Mountain removed: " + share
-	hud.show_counts(
-		stock.diamonds, income.rate(), upgrades.statues.count(), FINDS.order.size()
-	)
+	hud.show_counts(stock.diamonds, income.rate(), upgrades.statues.count(), FINDS.order.size())
 	menus.refresh()
 
 

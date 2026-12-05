@@ -355,9 +355,7 @@ const FRAME_NAMES: PackedStringArray = [
 ]
 const ICONS: String = "res://src/art/icons.png"
 const ICON: int = 16
-const ICON_NAMES: PackedStringArray = [
-	"crew", "tree", "vehicles", "diamond", "statue", "settings"
-]
+const ICON_NAMES: PackedStringArray = ["crew", "tree", "vehicles", "diamond", "statue", "settings"]
 ## The skill tree's nodes, `NODE` art pixels square, centred, blown up `UI_SCALE` times: a disc
 ## (bought), a ring (open), a dithered ring (further on), a ring that breathes (two pictures, can be
 ## bought) and a white ring (under the mouse). White takes the branch's colour.

@@ -43,9 +43,9 @@ func _init(new_kind: StringName) -> void:
 	stage.scale = Vector2.ONE * pixel_scale
 	# Standing on the bottom, in the middle.
 	stage.position = (
-		Vector2(SIZE.x / 2.0, SIZE.y)
-		- Vector2(box.get_center().x, box.end.y) * pixel_scale
-	).round()
+		(Vector2(SIZE.x / 2.0, SIZE.y) - Vector2(box.get_center().x, box.end.y) * pixel_scale)
+		. round()
+	)
 	_show_lit()
 
 
@@ -54,7 +54,9 @@ func drawn_box() -> Rect2:
 	var box: Rect2 = Rect2()
 	var first: bool = true
 	for part: Sprite2D in stage.get_children():
-		var cell: Vector2i = Vector2i(part.texture.get_size()) / Vector2i(part.hframes, part.vframes)
+		var cell: Vector2i = (
+			Vector2i(part.texture.get_size()) / Vector2i(part.hframes, part.vframes)
+		)
 		var sheet: Image = PixelArt.image(part.texture.resource_path)
 		var used: Rect2i = sheet.get_region(Rect2i(part.frame_coords * cell, cell)).get_used_rect()
 		var drawn: Rect2 = Rect2(part.position + part.offset + Vector2(used.position), used.size)

@@ -64,8 +64,6 @@ static func _make() -> FontFile:
 		made.set_glyph_advance(0, HEIGHT, letter, Vector2(advance, 0))
 		made.set_glyph_offset(0, cache, letter, Vector2(-1, -PixelArt.FONT_ASCENT))
 		made.set_glyph_size(0, cache, letter, Vector2(width, HEIGHT))
-		made.set_glyph_uv_rect(
-			0, cache, letter, Rect2(i * PixelArt.FONT_CELL.x, 0, width, HEIGHT)
-		)
+		made.set_glyph_uv_rect(0, cache, letter, Rect2(i * PixelArt.FONT_CELL.x, 0, width, HEIGHT))
 		made.set_glyph_texture_idx(0, cache, letter, 0)
 	return made
