@@ -2,9 +2,9 @@ class_name Gremlin
 extends Node2D
 ## A worker: how it looks, squashes, wobbles and blinks. What it does comes from its job (a subclass
 ## that overrides `_act`). Its position is where it touches the ground. Any gremlin can be bonked:
-## it flies, bounces, sees stars and gets up again. A job with a `_pixel_kind` is a pixel-art
-## raccoon (spec 05): its picture comes from `PixelArt.RACCOONS`, picked by what it is doing.
-## Other jobs are still a glowing blob.
+## it flies, bounces, sees stars and gets up again. A job with a `_pixel_kind` is pixel art
+## (spec 05): its picture comes from its `_sheet` (the raccoons, the bear or the golem), picked by
+## what it is doing. Other jobs are still a glowing blob.
 
 enum Mood { HAPPY, ANGRY, SHOUT, DIZZY }
 ## What a bonk is doing to it right now.
@@ -66,6 +66,9 @@ var has_face: bool = true
 var gear: Upgrades
 ## 1 for a small crew; lower in a big one, so that many lights together do not burn to white.
 var brightness: float = 1.0
+## How many times as big as a raccoon it counts for its head (bonks) and where it turns when it
+## tumbles. A blob is scaled by it; a picture is drawn at its own size.
+var size: float = 1.0
 var floor_y: float = 0.0
 var mood: Mood = Mood.HAPPY
 var squash: float = 0.0
@@ -134,13 +137,13 @@ func _ready() -> void:
 	_halo.z_index = LIGHT_Z
 	add_child(_halo)
 	if is_pixel():
-		# A raccoon far away is a square dot in its gear colour, not a light.
+		# Far away it is a square dot in its gear colour, not a light.
 		_dot = Sprite2D.new()
 		_dot.texture = _square_texture()
-		_dot.modulate = Color(PixelArt.KIND_COLOURS[_pixel_kind()])
+		_dot.modulate = Color(_sheet().colours[_pixel_kind()])
 	else:
 		_dot = Glow.light(tint.lightened(0.35), Vector2(DOT_SIZE, DOT_SIZE))
-	_dot.position = Vector2(0, -HEAD_HEIGHT)
+	_dot.position = Vector2(0, -HEAD_HEIGHT * size)
 	_dot.z_index = LIGHT_Z
 	_dot.visible = false
 	add_child(_dot)
@@ -174,16 +177,23 @@ func _ready() -> void:
 	if is_pixel():
 		_shapes.visible = false
 		_halo.visible = false
-		_sprite = Sprite2D.new()
-		_sprite.texture = PixelArt.texture(PixelArt.RACCOONS)
-		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_sprite.hframes = PixelArt.RACCOON_COLUMNS
-		_sprite.vframes = PixelArt.Kind.size() * PixelArt.Anim.size()
-		_sprite.centered = false
-		_sprite.offset = -Vector2(PixelArt.RACCOON_FOOT)
-		_sprite.frame = PixelArt.raccoon_frame(_pixel_kind(), _anim, 0)
-		_sprite.scale = Vector2.ONE * PixelArt.ART
+		_sprite = picture_of(_sheet())
+		_sprite.frame = _sheet().frame(_pixel_kind(), _anim, 0)
 		_rig.add_child(_sprite)
+		_dress_picture(_rig)
+
+
+## A sprite showing frames of `sheet`, its feet on its position, an art pixel `PixelArt.ART` wide.
+static func picture_of(sheet: PixelArt.Sheet) -> Sprite2D:
+	var picture: Sprite2D = Sprite2D.new()
+	picture.texture = PixelArt.texture(sheet.path)
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.hframes = PixelArt.RACCOON_COLUMNS
+	picture.vframes = sheet.rows()
+	picture.centered = false
+	picture.offset = -Vector2(sheet.foot)
+	picture.scale = Vector2.ONE * PixelArt.ART
+	return picture
 
 
 func _process(delta: float) -> void:
@@ -218,9 +228,9 @@ func is_cheering() -> bool:
 	return _cheer_left > 0.0
 
 
-## The middle of its head, in the world (a big gremlin is drawn bigger).
+## The middle of its head, in the world (the bear's is `size` times as high).
 func head() -> Vector2:
-	return position + Vector2(0, -HEAD_HEIGHT - hop) * scale.y
+	return position + Vector2(0, -HEAD_HEIGHT * size - hop * scale.y)
 
 
 ## The helmet level it wears right now.
@@ -317,9 +327,25 @@ func _tool_look() -> int:
 	return 0
 
 
-## Which raccoon of `PixelArt.Kind` the job is drawn as, or -1 for a glowing blob.
+## Which kind of its `_sheet` the job is drawn as (for raccoons a `PixelArt.Kind`), or -1 for a
+## glowing blob.
 func _pixel_kind() -> int:
 	return -1
+
+
+## The sheet its pictures come from.
+func _sheet() -> PixelArt.Sheet:
+	return PixelArt.raccoon_sheet
+
+
+## How high it hops with each step, in world units.
+func _walk_hop() -> float:
+	return PIXEL_HOP if is_pixel() else 16.0
+
+
+## A foot came down while walking.
+func _footfall() -> void:
+	pass
 
 
 ## True while it carries something in front of it (the walk then shows the carry pictures).
@@ -338,13 +364,18 @@ func walk_step() -> int:
 	return floori(_steps / TAU * WALK_FRAMES_PER_STRIDE)
 
 
-## Which of `count` pictures that take turns at `ANIM_FPS` shows now.
-func _beat(count: int) -> int:
-	return floori(_time * ANIM_FPS) % count
+## Which of `count` pictures that take turns `fps` times a second shows now.
+func _beat(count: int, fps: float = ANIM_FPS) -> int:
+	return floori(_time * fps) % count
 
 
 ## Lets the job add its own drawings to the body (`rig`), once, when it is made.
 func _dress(_rig_node: Node2D) -> void:
+	pass
+
+
+## Lets a pixel-art job lay its own pictures over its picture (`rig`), once, when it is made.
+func _dress_picture(_rig_node: Node2D) -> void:
 	pass
 
 
@@ -387,10 +418,11 @@ func _step_towards(x: float, speed: float, delta: float) -> bool:
 	position.x = move_toward(position.x, x, speed * delta)
 	var before: float = sin(_steps)
 	_steps += delta * 11.0
-	hop = absf(sin(_steps)) * (PIXEL_HOP if is_pixel() else 16.0)
+	hop = absf(sin(_steps)) * _walk_hop()
 	if signf(before) != signf(sin(_steps)):
 		kick(-1.3)
 		wobble = 0.35
+		_footfall()
 	return false
 
 
@@ -475,8 +507,9 @@ func _animate(delta: float) -> void:
 		turn = snappedf(tumble, PI / 2.0)
 	else:
 		_rig.scale = Vector2(1.0 / (1.0 + stretch * 0.85), 1.0 + stretch)
-	# A tumbling body turns around its middle, not around its feet.
-	var middle: Vector2 = Vector2(0, -HEAD_HEIGHT * 0.75)
+	# A tumbling body turns around its middle, not around its feet (a blob's rig is already
+	# scaled by `size`, a picture's is not).
+	var middle: Vector2 = Vector2(0, -HEAD_HEIGHT * 0.75 * size / scale.y)
 	_rig.rotation = turn
 	_rig.position = middle - middle.rotated(turn) + Vector2(0, -hop)
 	_tool.rotation = tool_angle
@@ -489,7 +522,7 @@ func _animate(delta: float) -> void:
 		_dot.visible = look == Look.FAR
 	if look == Look.FAR:
 		if is_pixel():
-			_dot.scale = Vector2.ONE * dot_size
+			_dot.scale = Vector2.ONE * dot_size * _sheet().dot_scale
 		else:
 			_dot.modulate.a = brightness
 		_walked = false
@@ -525,9 +558,11 @@ func _animate(delta: float) -> void:
 	_check_gear()
 
 
-## Picks the raccoon's picture from what it does: a bonk (flying, landing, stars, getting up), a
-## cheer, what its job shows (`_job_frame`), a walk (carrying or not), or standing and blinking.
+## Picks the picture from what it does: a bonk (flying, landing, stars, getting up), a cheer, what
+## its job shows (`_job_frame`), a walk (carrying or not), or standing and blinking. What its sheet
+## has no pictures for shows it standing.
 func _show_frame() -> void:
+	var sheet: PixelArt.Sheet = _sheet()
 	var pick: Vector2i = _bonk_frame()
 	if pick.x < 0 and _cheer_left > 0.0:
 		pick = Vector2i(PixelArt.Anim.CHEER, int(hop > CHEER_JUMP * 0.4))
@@ -535,16 +570,16 @@ func _show_frame() -> void:
 		pick = _job_frame()
 	if pick.x < 0 and _walked:
 		pick = Vector2i(PixelArt.Anim.CARRY if _carrying() else PixelArt.Anim.WALK, walk_step())
-	if pick.x < 0:
+	if pick.x < 0 or not sheet.has(pick.x as PixelArt.Anim):
 		pick = Vector2i(PixelArt.Anim.IDLE, int(_blink > 0.0))
 	_walked = false
 	_anim = pick.x as PixelArt.Anim
-	_sprite.frame = PixelArt.raccoon_frame(_pixel_kind(), _anim, pick.y)
+	_sprite.frame = sheet.frame(_pixel_kind(), _anim, pick.y)
 	# A flipped picture is mirrored inside its cell: the feet move with it.
-	var flipped: bool = _facing < 0.0
+	var flipped: bool = _facing < 0.0 and sheet.flips
 	_sprite.flip_h = flipped
-	var foot: int = PixelArt.RACCOON_FOOT.x
-	_sprite.offset.x = -(PixelArt.RACCOON_CELL.x - 1 - foot if flipped else foot)
+	var foot: int = sheet.foot.x
+	_sprite.offset.x = -(sheet.cell.x - 1 - foot if flipped else foot)
 
 
 ## The picture of a bonk, or x = -1 when it is not bonked.

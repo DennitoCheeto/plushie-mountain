@@ -74,7 +74,7 @@ func test_a_big_gremlin_tears_a_whole_chunk_out_of_the_mountain() -> void:
 	assert_eq(_main.upgrades.gremlins(), crew + 1, "it takes room like any gremlin")
 	var big: BigGremlin = _main.bigs[0]
 	assert_eq(big.tint, BigGremlin.PURPLE)
-	assert_almost_eq(big.scale.x, Main.CREW.big_scale, 0.001, "it is drawn big")
+	assert_almost_eq(big.size, Main.CREW.big_scale, 0.001, "it is big")
 	assert_true(big in _main.bonks.gremlins, "it can be bonked")
 	# It walks out slowly; send it to the mountain so the test does not wait for that.
 	big.position.x = big.stand_x()

@@ -15,6 +15,8 @@ const FINDS: FindRules = preload("res://data/finds.tres")
 const SMASHER_AT: float = 300.0
 const HAULER_AT: float = 220.0
 const GREMLIN_DEPTH: float = 12.0
+## How much each heavy step of a bear or golem shakes the ground (less in a crowd of them).
+const STEP_SHAKE: float = 1.2
 ## The things this many cells around a hit jump (spec 05 §7); around a big hit, a mega hit.
 const HIT_JOLT: float = 1.6
 const BIG_JOLT: float = 3.2
@@ -127,6 +129,8 @@ var save_path: String = ""
 
 ## The dusk sky behind the world and the ground under it.
 var backdrop: Backdrop
+## Bears and golems at the back, raccoons in the middle, vehicles in front.
+var lanes: Lanes
 var _face_light: Sprite2D
 var _ui: CanvasLayer = CanvasLayer.new()
 var _note_left: float = 0.0
@@ -199,8 +203,9 @@ func _ready() -> void:
 	bonks = Bonks.new(mountain, debris, crew, upgrades)
 	bonks.bonked.connect(_on_bonked)
 	add_child(bonks)
+	lanes = Lanes.new(world)
 	fleet = Fleet.new(
-		world, debris, mountain, crew, upgrades, RULES.ground_y + GREMLIN_DEPTH, _vehicle_spot
+		world, debris, mountain, crew, upgrades, RULES.ground_y + GREMLIN_DEPTH, lanes.front_spot
 	)
 	trucks = fleet.trucks
 	diggers = fleet.diggers
@@ -804,6 +809,7 @@ func _add_big(x: float) -> BigGremlin:
 	var gremlin: BigGremlin = BigGremlin.new(mountain, crew, upgrades)
 	gremlin.knocked.connect(_on_loose)
 	gremlin.hit.connect(_on_big_hit)
+	gremlin.stepped.connect(_on_heavy_step)
 	bigs.append(gremlin)
 	_place(gremlin, x)
 	return gremlin
@@ -813,17 +819,15 @@ func _add_golem(x: float) -> Golem:
 	var gremlin: Golem = Golem.new(mountain, crew, upgrades)
 	gremlin.knocked.connect(_on_loose)
 	gremlin.stomped.connect(_on_stomped)
+	gremlin.stepped.connect(_on_heavy_step)
 	golems.append(gremlin)
 	_place(gremlin, x)
 	return gremlin
 
 
-## Vehicles go in front of the mountain, behind the gremlins, the hands and the sparks.
-func _vehicle_spot() -> int:
-	var first: int = hands.get_index() if hands != null else world.get_child_count() - 1
-	for gremlin: Gremlin in everyone():
-		first = mini(first, gremlin.get_index())
-	return first
+## A bear's or golem's heavy step shakes the ground a little.
+func _on_heavy_step(_at: Vector2) -> void:
+	_shake = minf(MAX_SHAKE, _shake + STEP_SHAKE / sqrt(bigs.size() + golems.size()))
 
 
 ## The arm let go: a creak of wood and a puff.
@@ -860,12 +864,11 @@ func everyone() -> Array[Gremlin]:
 
 
 func _place(gremlin: Gremlin, x: float) -> void:
-	gremlin.floor_y = RULES.ground_y + GREMLIN_DEPTH
+	gremlin.floor_y = RULES.ground_y + GREMLIN_DEPTH - Lanes.rise(Lanes.of(gremlin))
 	gremlin.position = Vector2(x, gremlin.floor_y)
 	world.add_child(gremlin)
-	# Gremlins stand in front of the mountain and behind the hands and the sparks.
-	if hands != null:
-		world.move_child(gremlin, hands.get_index())
+	# In front of the mountain, in its lane, behind the hands and the sparks.
+	lanes.put(gremlin, Lanes.of(gremlin))
 	gremlin.kick(8.0)
 	# Things coming down never bonk a golem.
 	if not gremlin is Golem:
@@ -963,7 +966,7 @@ func _add_builder() -> Builder:
 	builder.shrine = shrine.statue_xs()
 	builder.offered.connect(shrine.offer)
 	world.add_child(builder)
-	world.move_child(builder, hands.get_index())
+	lanes.put(builder, Lanes.Lane.MIDDLE)
 	builder.kick(8.0)
 	builders.append(builder)
 	return builder

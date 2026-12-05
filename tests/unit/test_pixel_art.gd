@@ -104,6 +104,54 @@ func test_frames_count_on_and_wrap_around_within_their_animation() -> void:
 	assert_eq(PixelArt.raccoon_frame(PixelArt.Kind.HAULER, PixelArt.Anim.IDLE, 2), idle)
 
 
+func test_the_bear_and_golem_sheets_have_every_frame_and_nothing_more() -> void:
+	for sheet: PixelArt.Sheet in [PixelArt.bear_sheet, PixelArt.golem_sheet]:
+		var picture: Image = PixelArt.image(sheet.path)
+		assert_eq(picture.get_width(), PixelArt.RACCOON_COLUMNS * sheet.cell.x, sheet.path)
+		assert_eq(picture.get_height(), sheet.rows() * sheet.cell.y, sheet.path)
+		for row: int in sheet.anims.size():
+			var anim: int = sheet.anims[row]
+			for column: int in PixelArt.RACCOON_COLUMNS:
+				var cell: Rect2i = Rect2i(Vector2i(column, row) * sheet.cell, sheet.cell)
+				var used: Rect2i = picture.get_region(cell).get_used_rect()
+				var wanted: bool = column < PixelArt.FRAMES[anim]
+				assert_eq(used.has_area(), wanted, "%s %d %d" % [sheet.path, anim, column])
+				if wanted:
+					assert_eq(used.end.y, sheet.foot.y + 1, "stands on its feet: %d" % column)
+	for anim: PixelArt.Anim in [PixelArt.Anim.WORK, PixelArt.Anim.CHEER]:
+		assert_true(PixelArt.bear_sheet.has(anim))
+		assert_true(PixelArt.golem_sheet.has(anim))
+	assert_true(PixelArt.bear_sheet.has(PixelArt.Anim.BONK), "a bear can be bonked")
+	assert_false(PixelArt.golem_sheet.has(PixelArt.Anim.BONK), "a golem never is")
+
+
+func test_the_golem_has_four_different_puffs_of_smoke_and_shut_eyes() -> void:
+	var sheet: PixelArt.Sheet = PixelArt.golem_sheet
+	var picture: Image = PixelArt.image(sheet.path)
+	var seen: Dictionary[PackedByteArray, bool] = {}
+	for index: int in PixelArt.GOLEM_SMOKE_FRAMES + 1:
+		var frame: int = sheet.extra(index)
+		var at: Vector2i = Vector2i(
+			frame % PixelArt.RACCOON_COLUMNS, frame / PixelArt.RACCOON_COLUMNS
+		)
+		var cell: Image = picture.get_region(Rect2i(at * sheet.cell, sheet.cell))
+		assert_true(cell.get_used_rect().has_area(), "picture %d is drawn" % index)
+		seen[cell.get_data()] = true
+	assert_eq(seen.size(), PixelArt.GOLEM_SMOKE_FRAMES + 1, "no two the same")
+
+
+func test_the_bear_wears_purple_overalls() -> void:
+	var sheet: PixelArt.Sheet = PixelArt.bear_sheet
+	var frame: int = sheet.frame(0, PixelArt.Anim.IDLE, 0)
+	var at: Vector2i = Vector2i(frame % PixelArt.RACCOON_COLUMNS, frame / PixelArt.RACCOON_COLUMNS)
+	var picture: Image = PixelArt.image(sheet.path).get_region(Rect2i(at * sheet.cell, sheet.cell))
+	var purple: int = 0
+	for y: int in sheet.cell.y:
+		for x: int in sheet.cell.x:
+			purple += int(picture.get_pixel(x, y).to_html(false) in ["68386c", "b55088"])
+	assert_gt(purple, 100, "overalls")
+
+
 func test_the_things_sheet_has_a_picture_in_every_cell() -> void:
 	var picture: Image = PixelArt.image(PixelArt.THINGS)
 	assert_eq(picture.get_width(), PixelArt.THING_PICTURES.size() * PixelArt.THING_CELL)

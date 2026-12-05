@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-05 (Pixel 3, #72)_
+_Last updated: 2026-12-05 (Pixel 4, #73)_
 
 ## Where we are
 
@@ -23,13 +23,17 @@ _Last updated: 2026-12-05 (Pixel 3, #72)_
   carrying in front, tipping its load in, pushing a cart; builder running with a plank, hammering, sitting,
   waving, bowing, dancing; daredevil sitting, flying with arms out; bonk, cheer and blink for all. Raccoons
   are never stretched and tumble by quarter turns. Far away each is a square dot in its gear colour.
+- **#73 Pixel 4 built** (`tools/art/big.js`): the bear in purple overalls (heavy walk with dust and a
+  little ground shake, two-handed overhead smash, bonk, cheer) and the junk golem (heavy walk, stomp: leg
+  up, slam, dust ring; chimney smoke and blinking eyes over every frame). Lanes: bears and golems at the
+  back, raccoons in the middle, vehicles in front (`Lanes`). The whole crew is pixel art now.
 
 ## Next step
 
-1. **#73 Pixel 4: bear and golem** (the bear's heavy walk and two-handed smash; the golem's stomp,
-   smoke, blinking eyes). The sample tool is outside the repo: `Desktoppixel-samplesmake-samples.js`
-   (it has `bigGremlin` and the golem); the parts already moved are in `tools/art/`.
-2. Then #74-#77 in order. Each PR shows a clip from the real game.
+1. **#74 Pixel 5: vehicles** (carts, truck, digger, catapult and their animations). The sample tool is
+   outside the repo: `Desktop/pixel-samples/make-samples.js` (it has `truck`, `digger`, `catapult`);
+   the parts already moved are in `tools/art/`.
+2. Then #75-#77 in order. Each PR shows a clip from the real game.
 3. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
    long road, best tree node, builders and worship, big gremlin and golem strength, heavy things, the clock,
    trucks, diggers and catapult as big moments, era 3 length (~63 min), smooth with a huge crew?
