@@ -36,7 +36,8 @@ _Last updated: 2026-12-05 (Pixel 7, #76)_
 ## Next step
 
 1. **#77 clean-up** (old shape drawing, the find's glow, builders' pink hit glow, speed check). Its PR
-   shows a clip (`tools/clip.gd`).
+   shows a clip (`tools/clip.gd`). Also fix a flaky test: `test_25` crusher "and stops again" can see the
+   last pressing frame (the test and `Camp` count time one frame apart; failed once on CI in #76).
 2. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
    long road, best tree node, builders and worship, big gremlin and golem strength, heavy things, the clock,
    trucks, diggers and catapult as big moments, era 3 length (~63 min), smooth with a huge crew?
