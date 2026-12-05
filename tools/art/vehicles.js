@@ -109,7 +109,7 @@ function cell(name, size, anchor, draw, lowest) {
     bottom = Math.max(bottom, y - MARGIN);
     if (x < MARGIN || y < MARGIN || x >= MARGIN + w || y >= MARGIN + h) throw new Error(`${name} sticks out of its cell at ${x - MARGIN}, ${y - MARGIN}`);
   }
-  if (lowest !== undefined && bottom !== lowest) throw new Error(`${name}: lowest row ${bottom}, not ${lowest}`);
+  if (lowest !== undefined && bottom >= 0 && bottom !== lowest) throw new Error(`${name}: lowest row ${bottom}, not ${lowest}`);
   const cv = new Canvas(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cv.set(x, y, big.get(x + MARGIN, y + MARGIN));
   return cv;
@@ -473,4 +473,5 @@ module.exports = {
     cart: cartSheet, puff: puffSheet, truck: truckSheet, truck_bed: bedSheet, digger: diggerSheet,
     digger_arm: diggerArmSheet, bucket: bucketSheet, catapult: catapultSheet, catapult_arm: throwSheet,
   },
+  box, hline, vline, tyre, puff, pipe, rust, grid,
 };

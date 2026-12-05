@@ -29,8 +29,10 @@
   emits `added` (Upgrades forwards it as `changed`). Factors multiply and bonuses add, like the tree;
   `Upgrades._factor` / `_bonus` combine both for walk, helmet, daze, tool, press, pull, carry, hit things
   and mega. Saved in `Upgrades.to_save()["statues"]` in the order they came home.
-- **`Shrine`** (src/finds) draws the garden: pedestals `APART` 150 from `Camp.SHRINE_X` (1640, past the
-  bunk huts, along the road), candles, a stone path, flowers, the statue (two of it, bigger, for a pair).
+- **`Shrine`** (src/finds) is the trophy museum (#75): the museum building at `Camp.SHRINE_X` (2060, past
+  the bunks) once the first find is home, then a pedestal per kind from `FIRST`, `APART` 152, with
+  candles, flowers and the find's own mountain picture on top (two side by side on a taller pedestal for
+  a pair; a new one hops by whole pixels).
   It shows only what `raise` was told (a clicked find shows once it lands).
 - **Worship:** builders with nothing to build get a `WORSHIP` life (two in six chances once statues
   stand): walk to a statue, lay a flower (`offered` -> `Shrine.offer`), then bow and dance. When a statue

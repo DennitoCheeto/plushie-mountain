@@ -219,7 +219,7 @@ func _seen() -> Dictionary:
 		"walk": Main.CREW.walk_speed * _main.upgrades.walk_factor(),
 		"bonk": _main.bonks.chance(),
 		"stars": _main.bonks.daze_seconds(),
-		"press": _main.camp.press_scale(),
+		"press": _main.camp.press_width(),
 		"tents": _main.camp.tent_count(),
 		"buildings": _main.camp.sites().size(),
 		"lanterns": _main.camp.lantern_count(),

@@ -14,15 +14,19 @@
   Carts and big gremlins open with the workshop, golems with the factory (#51).
 - **Saving:** `Upgrades.to_save()` has `"building"`: `[id, seconds of work left]` per job
   (`SkillTree.jobs_to_save` / `load_jobs`, loaded after the levels). A save without it stands complete.
-- **Drawing:** `BuildSite` (src/home) is one building: a list of flat pieces per kind (tent, hut,
-  workshop, table), drawn bottom up; while being built it shows `share` of its pieces in scaffolding.
-  `Camp.sync(tree)` makes one site per bought level at its spot (`Camp.SPOTS`: kind, x, apart, scale)
-  and sets each share from `SkillTree.progress`. A new piece puffs; a finished one puffs and lights up.
-  The main tent is a `BuildSite` too. Unknown ids in `SPOTS` (era 3 later) need a kind in `BuildSite`.
-- **Base layout** (from the doorstep): gremlin flats from -1800 leftwards, factory -1440, junk furnace
-  -1120, workshop -840, sorting table -600, tent -420, fire -250, press -70, woodpile 190, extra tents
-  from 340, bunk huts from 880 (240 apart), lanterns from 1500, shrine garden from 2060 along the road.
-  `Camp.WEST_X` is the left end; `Main.world_rect` starts there. Builders stroll from `STROLL_WEST`.
+- **Drawing** (spec 05 §6, #75; see [pixel.md](pixel.md) "The base"): `BuildSite` (src/home) is one
+  building, a sprite of its junk kind (`PixelArt.BUILDINGS`: den, den_small, bunks, garage, sorting,
+  factory, fridge_tower, boiler, fair). `shown()` is its build step: 0 bare scaffolding, 1-3 a quarter,
+  half, three quarters (`floor(share * 4)`), 4 done; each new step emits `piece_added` (a puff).
+  Standing, it plays its animation. Never scaled. `Camp.sync(tree)` makes one site per bought level at
+  its spot (`Camp.SPOTS`: tree id, kind, x, apart) and sets each share from `SkillTree.progress`. The
+  main den is a `BuildSite` too. The fair (`gremlin_fair`) is no building job: it stands once bought.
+- **Base layout** (from the doorstep, world units, multiples of 4): fridge towers from -1880 leftwards (168
+  apart), fair -1692, factory -1440, boiler -1120, garage -840, sorting table -600, den -420, drum fire
+  -252, press -72, woodpile 192, small dens from 360 (168 apart), bunks from 880 (240 apart), string
+  lights from 1500, the museum at 2060 with the pedestals right of it. `Camp.WEST_X` is the left end;
+  `Main.world_rect` starts there. Builders stroll from `STROLL_WEST`. `test_25_base_look` checks
+  that nothing overlaps.
 - **Builders** (`Builder`, src/crew, pink): `ShopRules.builders` per era (3, 5, 7). Not hired, no
   room, not in `bonks.gremlins` (never bonked). `Main._send_builders` spreads them over the sites being
   built each frame (`site_x`); they run there with a plank and hammer (`hammered` makes sparks and a
