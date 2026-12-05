@@ -14,11 +14,12 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 
 
-func test_the_smasher_and_the_hauler_are_raccoons_and_the_big_worker_not_yet() -> void:
+func test_the_whole_crew_is_pixel_art() -> void:
 	assert_true(_main.smasher.is_pixel())
 	assert_true(_main.hauler.is_pixel())
 	assert_true(_main.builders.all(func(each: Builder) -> bool: return each.is_pixel()))
-	assert_false(BigGremlin.new(_main.mountain, Main.CREW, _main.upgrades).is_pixel())
+	assert_true(autofree(BigGremlin.new(_main.mountain, Main.CREW, _main.upgrades)).is_pixel())
+	assert_true(autofree(Golem.new(_main.mountain, Main.CREW, _main.upgrades)).is_pixel())
 
 
 func test_the_smasher_winds_up_hits_and_walks_in_its_pictures() -> void:

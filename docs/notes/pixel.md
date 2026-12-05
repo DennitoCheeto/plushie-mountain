@@ -6,7 +6,7 @@
   and writes PNGs to `src/art/`. It refuses any colour outside Endesga 32. The PNGs and their `.import`
   files are committed; CI does not need Node. After drawing, run Godot once with `--import`.
 - `pixels.js` holds the palette, its colour roles and ramps (`P`), the canvas, helpers and the PNG writer;
-  `draw.js` runs them all; `crew.js` the raccoons; `things.js` the mountain things, finds, heavy things, clock, sparkle, the pile and
+  `draw.js` runs them all; `crew.js` the raccoons; `big.js` the bear and the golem; `things.js` the mountain things, finds, heavy things, clock, sparkle, the pile and
   the shade table; `scenery.js` the sky, stars, ground and road (strips that repeat seamlessly).
 - A sheet touched up by hand in Pixelorama goes into `tools/art/hand-edited.txt`; the tool then leaves it alone.
 - Layouts (cell sizes, rows, columns, frame counts) live twice: in the tool and in `PixelArt`
@@ -16,7 +16,8 @@
   out of its cell), `things.png` (one row of 16x16 cells, named in `PixelArt.THING_PICTURES`: 30
   junk pictures, then the 14 finds as `find_<id>`), `heavy.png` (24x24, standing on the cell bottom),
   `clock.png` (16x40), `sparkle.png` (four 7x7 frames), `shades.png`, `pile.png`, `sky.png`, `stars.png`,
-  `ground.png`, `road.png`.
+  `ground.png`, `road.png`, `bear.png` (72x80), `golem.png` (80x100; a last row with the four smoke
+  frames and the shut eyes). `big.js` throws unless a frame's lowest row is the foot row.
 - **30 kinds of junk, 15 kinds of thing.** Each of the 15 `ThingBook.junk()` kinds looks like one of two
   pictures of the same stuff (`PixelArt.JUNK_PICTURES`, picked by `noise(origin, 11)`), so prices, sounds,
   the balance and saves did not change. A typed `const Dictionary[StringName, PackedStringArray]` crashed
@@ -25,9 +26,10 @@
 ## How it is drawn
 
 - **One art pixel is `PixelArt.ART` = 4 world units.** At zoom 1 on a 1920x1080 window that is 4x4 screen pixels.
-- Raccoons are a `Sprite2D` (nearest filter, scale `ART`) in `Gremlin._rig`. A job says which raccoon it is
-  with `_pixel_kind()` (-1: still a glowing blob: big gremlins and golems until step 4; a smasher adds its
-  tool level). `_show_frame` picks the picture each frame, first match wins: a bonk (flying, `LANDED_SECONDS`
+- Every worker is a `Sprite2D` (nearest filter, scale `ART`, `Gremlin.picture_of`) in `Gremlin._rig`. A job
+  says which sheet (`_sheet()`, a `PixelArt.Sheet`: raccoons, bear or golem; it knows its cell, foot, rows
+  and far dot) and which kind on it (`_pixel_kind()`; a smasher adds its tool level; -1 would be a blob).
+  An animation the sheet has no row for shows it standing. `_show_frame` picks the picture each frame, first match wins: a bonk (flying, `LANDED_SECONDS`
   squashed after each touchdown, stars, `GETTING_UP_SECONDS`), a cheer, the job's `_job_frame()` (smasher:
   wind up / hit / rest by its state; hauler: drop at the press (`DROP_SECONDS`, it stands still), push with a
   cart; builder: hammer by its blow, sit, wave, bow, dance; daredevil: sit in the cup, fly, tumble, stars),
@@ -38,7 +40,20 @@
   keep the feet in place. A hauler holds its load in front (`LOAD_AHEAD`), up one pixel on the walk's
   bobbing frames. Bought helmets do not show on raccoons (the smasher always wears its own).
 - **Far away** a raccoon is a square dot (`PixelArt.KIND_COLOURS`) of `DOT_PIXELS` screen pixels;
-  `Main` sets `Gremlin.dot_size` from the zoom.
+  `Main` sets `Gremlin.dot_size` from the zoom. The bear and golem dots are `BIG_DOT` times as big.
+- **Bear** (`BigGremlin`): front view; WORK is the two-handed smash (paws clasped over the head, slammed
+  down in a V with sparks and dust, rest), on the smasher's states. No walking hop: the heavy bob is in the
+  frames. `Gremlin.size` (= `big_scale`) keeps its head (bonks) and tumbling middle where the scaled
+  blob had them; the node itself is no longer scaled.
+- **Golem**: never mirrored (`Sheet.flips`). WORK is the stomp, timed in `_job_frame`: slam and ring by
+  seconds since the slam (`SLAM_SECONDS`, `RING_SECONDS`, even if it steps meanwhile), then standing, then
+  the leg up while `hop` lifts it. Its head never moves inside the frames, so the smoke (`_beat` at
+  `SMOKE_FPS`) and the shut eyes (while `_blink`) are sprites laid over it (`_dress_picture`).
+- **Heavy steps:** `Gremlin._footfall` (each time a walking foot comes down); bears and golems emit
+  `stepped` and `Main` shakes the screen by `STEP_SHAKE` (less in a crowd).
+- **Lanes** (`Lanes`, spec 05 §3): three empty nodes in the world end the back, middle and front lanes;
+  bears and golems go before the first (and stand `BACK_RISE` higher), raccoons before the second,
+  vehicles before the third (`Fleet` gets `lanes.front_spot`). The hands, sparks and effects come after.
 - Things are still `ThingBatch` meshes: `PixelArt.mesh_of` turns a sheet cell into one rectangle per run of
   same-coloured pixels (vertex colours, no texture). They lie upright and are nudged by whole art pixels.
   A heavy thing or the clock stands on the bottom of its cell (`ThingLook.Pixels.lift`).

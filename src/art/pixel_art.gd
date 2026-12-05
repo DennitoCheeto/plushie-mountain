@@ -83,6 +83,27 @@ const KIND_COLOURS: PackedStringArray = [
 	"f77622", "2ce8f5", "2ce8f5", "2ce8f5", "2ce8f5", "b55088", "e43b44"
 ]
 
+## The bear in purple overalls (the big worker): its animations, one row each. Its WORK is the
+## two-handed overhead smash (wind up, slam, slam, rest).
+const BEAR: String = "res://src/art/bear.png"
+const BEAR_CELL: Vector2i = Vector2i(72, 80)
+const BEAR_FOOT: Vector2i = Vector2i(34, 77)
+const BEAR_ANIMS: PackedInt32Array = [Anim.WALK, Anim.WORK, Anim.IDLE, Anim.BONK, Anim.CHEER]
+## The junk golem. Its WORK is the stomp (one leg up, slam with a small dust ring, the ring
+## spreads, standing). A last row holds what is laid over every frame: the chimney smoke
+## (`GOLEM_SMOKE_FRAMES` from the left), then the shut eyes (`GOLEM_SHUT_EYES`).
+const GOLEM: String = "res://src/art/golem.png"
+const GOLEM_CELL: Vector2i = Vector2i(80, 100)
+const GOLEM_FOOT: Vector2i = Vector2i(40, 97)
+const GOLEM_ANIMS: PackedInt32Array = [Anim.WALK, Anim.WORK, Anim.IDLE, Anim.CHEER]
+const GOLEM_SMOKE_FRAMES: int = 4
+const GOLEM_SHUT_EYES: int = 4
+## Far away the bear is a dot in the purple of its overalls, the golem in its green, twice as
+## big as a raccoon's.
+const BEAR_COLOUR: String = "b55088"
+const GOLEM_COLOUR: String = "63c74d"
+const BIG_DOT: float = 2.0
+
 const THINGS: String = "res://src/art/things.png"
 const THING_CELL: int = 16
 ## The pictures of the things sheet, one cell each from the left: the junk, then the finds
@@ -182,9 +203,20 @@ const ROAD: String = "res://src/art/road.png"
 const PILE: String = "res://src/art/pile.png"
 
 const SHEETS: PackedStringArray = [
-	RACCOONS, THINGS, HEAVY, CLOCK, SPARKLE, SHADES, PILE, SKY, STARS, GROUND, ROAD
+	RACCOONS, BEAR, GOLEM, THINGS, HEAVY, CLOCK, SPARKLE, SHADES, PILE, SKY, STARS, GROUND, ROAD
 ]
 
+## The raccoons, the bear and the golem, each laid out as a `Sheet`.
+static var raccoon_sheet: Sheet = Sheet.new(
+	RACCOONS, RACCOON_CELL, RACCOON_FOOT, _every_anim(), Kind.size(), KIND_COLOURS, 1.0, true
+)
+static var bear_sheet: Sheet = Sheet.new(
+	BEAR, BEAR_CELL, BEAR_FOOT, BEAR_ANIMS, 1, [BEAR_COLOUR], BIG_DOT, true
+)
+## The golem looks at the player whichever way it walks: it is never mirrored.
+static var golem_sheet: Sheet = Sheet.new(
+	GOLEM, GOLEM_CELL, GOLEM_FOOT, GOLEM_ANIMS, 1, [GOLEM_COLOUR], BIG_DOT, false, 1
+)
 static var _images: Dictionary[String, Image] = {}
 static var _textures: Dictionary[String, Texture2D] = {}
 
@@ -204,8 +236,15 @@ static func image(sheet: String) -> Image:
 ## The frame number (left to right, top to bottom) of a raccoon's animation; `step` counts on and
 ## wraps around the animation's frames.
 static func raccoon_frame(kind: Kind, anim: Anim, step: int) -> int:
-	var row: int = kind * Anim.size() + anim
-	return row * RACCOON_COLUMNS + posmod(step, FRAMES[anim])
+	return raccoon_sheet.frame(kind, anim, step)
+
+
+## Every animation, in the order of `Anim`: the rows of each raccoon kind.
+static func _every_anim() -> PackedInt32Array:
+	var all: PackedInt32Array = []
+	for anim: int in Anim.size():
+		all.append(anim)
+	return all
 
 
 ## The cell of a picture of the things sheet, by its name in `THING_PICTURES`.
@@ -316,3 +355,61 @@ static func _edge(picture: Image, cell: Rect2i, x: int, y: int) -> Edge:
 	if not _seen(picture, cell, x - 1, y):
 		return Edge.LEFT
 	return Edge.NONE
+
+
+## How a sheet of animated pictures is laid out: one cell per frame, `RACCOON_COLUMNS` to a row; for
+## each kind a row per animation of `anims` (frames from the left), then `extra_rows` of pictures
+## laid over the others. The feet stand at `foot` in every cell.
+class Sheet:
+	extends RefCounted
+
+	var path: String
+	var cell: Vector2i
+	var foot: Vector2i
+	## The animations it has, in the order of its rows.
+	var anims: PackedInt32Array
+	var kinds: int
+	var extra_rows: int
+	## Far away: the colour of each kind's dot, and how many times as big as a raccoon's it is.
+	var colours: PackedStringArray
+	var dot_scale: float
+	## True when a picture is mirrored to face the way it walks.
+	var flips: bool
+
+	func _init(
+		new_path: String,
+		new_cell: Vector2i,
+		new_foot: Vector2i,
+		new_anims: PackedInt32Array,
+		new_kinds: int,
+		new_colours: PackedStringArray,
+		new_dot_scale: float,
+		new_flips: bool,
+		new_extra_rows: int = 0
+	) -> void:
+		path = new_path
+		cell = new_cell
+		foot = new_foot
+		anims = new_anims
+		kinds = new_kinds
+		colours = new_colours
+		dot_scale = new_dot_scale
+		flips = new_flips
+		extra_rows = new_extra_rows
+
+	func rows() -> int:
+		return kinds * anims.size() + extra_rows
+
+	func has(anim: Anim) -> bool:
+		return anims.has(anim)
+
+	## The frame number (left to right, top to bottom) of `kind` playing `anim`; `step` counts on
+	## and wraps around the animation's frames.
+	func frame(kind: int, anim: Anim, step: int) -> int:
+		assert(has(anim), "%s has no animation %d" % [path, anim])
+		var row: int = kind * anims.size() + anims.find(anim)
+		return row * RACCOON_COLUMNS + posmod(step, FRAMES[anim])
+
+	## The frame number of the `index`th picture of the extra rows.
+	func extra(index: int) -> int:
+		return kinds * anims.size() * RACCOON_COLUMNS + index

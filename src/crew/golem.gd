@@ -1,26 +1,34 @@
 class_name Golem
 extends Gremlin
-## A junk golem, built by the factory out of trash: a big green jelly with scrap stuck all over
-## it, a pot for a helmet and glowing eyes. It stomps along to the foot of the mountain and stomps
-## there; each stomp shakes loose a circle of things. Things coming down never bonk it.
+## A junk golem, built by the factory out of trash: a green junk robot with tyre shoulders, a boiler
+## belly, a bucket head with glowing eyes and a smoking chimney. It stomps along to the foot of the
+## mountain and stomps there: one leg up, slam, a ring of dust; each stomp shakes loose a circle of
+## things. Things coming down never bonk it.
 
 ## A thing came loose. `flyer` is its drawing, now the receiver's to animate.
 signal knocked(kind: ThingKind, flyer: MeshInstance2D)
 ## A stomp landed: the circle of this radius around `at` shook.
 signal stomped(at: Vector2, radius: float)
+## A foot came down while walking, here.
+signal stepped(at: Vector2)
 
 enum State { WALK, STOMP }
 
 const GREEN: Color = Color("#6be36b")
-const EYE: Color = Color("#fff59a")
-const SCRAP: Color = Color("#4b4470")
-const SCRAP_LIGHT: Color = Color("#7b72a8")
-const RUST: Color = Color("#b5653a")
-const TIRE: Color = Color("#1e1b33")
-## How high it lifts itself before a stomp.
-const LIFT: float = 34.0
+## How high it lifts itself before a stomp (its leg goes up in the picture as well).
+const LIFT: float = 12.0
 ## It walks again when the mountain has receded this far from where it stands.
 const KEEP_UP: float = 40.0
+## How high it hops with each heavy step.
+const STEP_HOP: float = 4.0
+## Seconds after a slam: the slam with a small dust ring, then the ring spreading (even if it
+## has to take a step meanwhile).
+const SLAM_SECONDS: float = 0.15
+const RING_SECONDS: float = 0.35
+## The share of a stomp's time it stands before the leg goes up for the next one.
+const STAND_UNTIL: float = 0.3
+## The chimney puffs this many pictures a second.
+const SMOKE_FPS: float = 5.0
 
 var mountain: Mountain
 var rules: CrewRules
@@ -29,7 +37,10 @@ var state: State = State.WALK
 var spread: float = 0.0
 
 var _clock: float = 0.0
-var _eyes: Array[Sprite2D] = []
+## Seconds since the last slam.
+var _since_slam: float = INF
+var _smoke: Sprite2D
+var _shut_eyes: Sprite2D
 
 
 func _init(new_mountain: Mountain, new_rules: CrewRules, new_gear: Upgrades) -> void:
@@ -37,7 +48,7 @@ func _init(new_mountain: Mountain, new_rules: CrewRules, new_gear: Upgrades) -> 
 	mountain = new_mountain
 	rules = new_rules
 	has_face = false
-	scale = Vector2.ONE * rules.golem_scale
+	size = rules.golem_scale
 
 
 ## Where it stomps: in front of the foot of the mountain.
@@ -72,15 +83,24 @@ func can_be_bonked() -> bool:
 	return false
 
 
+## True while its eyes are shut (a blink).
+func eyes_shut() -> bool:
+	return _shut_eyes != null and _shut_eyes.visible
+
+
+## The chimney smoke's picture now (0 to `PixelArt.GOLEM_SMOKE_FRAMES` - 1).
+func smoke_frame() -> int:
+	return _smoke.frame - PixelArt.golem_sheet.extra(0)
+
+
 func _act(delta: float) -> void:
 	_clock += delta
+	_since_slam += delta
 	match state:
 		State.WALK:
 			_walk(delta)
 		State.STOMP:
 			_stomp_cycle()
-	for eye: Sprite2D in _eyes:
-		eye.modulate.a = 0.55 + 0.45 * minf(1.0, flash * 2.0 + 0.3)
 
 
 func _walk(delta: float) -> void:
@@ -88,20 +108,23 @@ func _walk(delta: float) -> void:
 	if _step_towards(stand_x(), rules.walk_speed * rules.golem_walk_factor, delta):
 		state = State.STOMP
 		_clock = 0.0
+		hop = 0.0
 
 
-## It lifts itself slowly, then slams down: the stomp.
+## It stands a moment after a slam, lifts a leg and itself slowly, then slams down: the stomp.
 func _stomp_cycle() -> void:
 	if absf(position.x - stand_x()) > KEEP_UP:
 		state = State.WALK
 		hop = 0.0
 		return
 	var share: float = minf(1.0, _clock / rules.stomp_seconds)
-	hop = LIFT * sin(share * PI * 0.5) if share < 0.85 else LIFT * (1.0 - share) / 0.15
+	var rise: float = clampf((share - STAND_UNTIL) / (0.85 - STAND_UNTIL), 0.0, 1.0)
+	hop = LIFT * sin(rise * PI * 0.5) if share < 0.85 else LIFT * (1.0 - share) / 0.15
 	if share < 1.0:
 		return
 	_clock = 0.0
 	hop = 0.0
+	_since_slam = 0.0
 	kick(-12.0)
 	flash = 0.5
 	var centre: Vector2 = stomp_centre()
@@ -109,32 +132,49 @@ func _stomp_cycle() -> void:
 	mountain.loosen(centre, radius(), most(), knocked.emit, true)
 
 
-## Scrap stuck all over the jelly, a pot for a helmet and two glowing eyes.
-func _dress(rig_node: Node2D) -> void:
-	var junk: MeshInstance2D = MeshInstance2D.new()
-	junk.mesh = shared_mesh("golem junk", _draw_junk)
-	rig_node.add_child(junk)
-	for x: float in [-4.0, 22.0]:
-		var eye: Sprite2D = Glow.light(Color(EYE, 0.9), Vector2(46, 46))
-		eye.position = Vector2(x, -42)
-		rig_node.add_child(eye)
-		_eyes.append(eye)
+## The slam and its dust ring right after a stomp; at the mountain it stands, then lifts the leg
+## for the next one; walking and standing as every worker.
+func _job_frame() -> Vector2i:
+	if _since_slam < SLAM_SECONDS:
+		return Vector2i(PixelArt.Anim.WORK, PixelArt.WORK_HIT)
+	if _since_slam < RING_SECONDS:
+		return Vector2i(PixelArt.Anim.WORK, PixelArt.WORK_HIT + 1)
+	if state != State.STOMP:
+		return Vector2i(-1, 0)
+	var standing: bool = _clock / rules.stomp_seconds < STAND_UNTIL
+	return Vector2i(PixelArt.Anim.WORK, PixelArt.WORK_REST if standing else PixelArt.WORK_WIND_UP)
 
 
-static func _draw_junk(pen: Pen) -> void:
-	# A tyre around the belly.
-	pen.round_box(Rect2(-44, -26, 90, 18), 9, TIRE)
-	pen.round_box(Rect2(-40, -22, 82, 6), 3, SCRAP_LIGHT)
-	# Scrap plates on the chest and a rusty can on the shoulder.
-	pen.rect(Rect2(-30, -60, 24, 20), INK)
-	pen.rect(Rect2(-27, -57, 18, 14), SCRAP_LIGHT)
-	pen.rect(Rect2(26, -64, 18, 26), INK)
-	pen.rect(Rect2(29, -61, 12, 20), RUST)
-	# A pot for a helmet, with its handle.
-	pen.round_box(Rect2(-32, -96, 72, 26), 8, INK)
-	pen.round_box(Rect2(-28, -92, 64, 18), 6, SCRAP)
-	pen.rect(Rect2(36, -88, 18, 6), INK)
-	# Dark sockets behind the glowing eyes.
-	for x: float in [-4.0, 22.0]:
-		pen.circle(Vector2(x, -42), 9.0, INK)
-		pen.circle(Vector2(x, -42), 6.0, EYE)
+func _pixel_kind() -> int:
+	return 0
+
+
+func _sheet() -> PixelArt.Sheet:
+	return PixelArt.golem_sheet
+
+
+func _walk_hop() -> float:
+	return STEP_HOP
+
+
+func _footfall() -> void:
+	stepped.emit(position)
+
+
+## The chimney smoke and the eyelids, laid over every picture.
+func _dress_picture(rig_node: Node2D) -> void:
+	_smoke = picture_of(PixelArt.golem_sheet)
+	_smoke.frame = PixelArt.golem_sheet.extra(0)
+	rig_node.add_child(_smoke)
+	_shut_eyes = picture_of(PixelArt.golem_sheet)
+	_shut_eyes.frame = PixelArt.golem_sheet.extra(PixelArt.GOLEM_SHUT_EYES)
+	_shut_eyes.visible = false
+	rig_node.add_child(_shut_eyes)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _smoke == null:
+		return
+	_smoke.frame = PixelArt.golem_sheet.extra(_beat(PixelArt.GOLEM_SMOKE_FRAMES, SMOKE_FPS))
+	_shut_eyes.visible = _blink > 0.0

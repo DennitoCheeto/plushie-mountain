@@ -6,7 +6,8 @@ extends SceneTree
 ##   crew  a small crew at work up close, cut out around the smasher (`crop`, default 640x360)
 ##   zoom  the whole screen while the wheel zooms out stop by stop and back in
 ## Options: `seconds` (how long), `smashers`, `haulers`, `tool` (the smashers' tool level, 0-3),
-## `events=1` (a hauler is bonked a quarter of the way in, everyone cheers at 60 %).
+## `events=1` (a hauler is bonked a quarter of the way in, everyone cheers at 60 %), `bears`,
+## `golems` and `trucks` (walking up to the mountain from a little way off).
 
 const WARMUP_FRAMES: int = 40
 ## Run with `--fixed-fps 20`: the game moves on by a twentieth of a second per recorded frame.
@@ -22,6 +23,9 @@ var _smashers: int = 3
 var _haulers: int = 3
 var _tool: int = 0
 var _events: bool = false
+var _bears: int = 0
+var _golems: int = 0
+var _trucks: int = 0
 ## The tree's tool nodes up to each tool level.
 var _tools: Array[String] = ["big_mallet", "pickaxe", "drill"]
 var _crop: Vector2i = Vector2i(640, 360)
@@ -50,6 +54,12 @@ func _initialize() -> void:
 				_tool = pair[1].to_int()
 			"events":
 				_events = pair[1] == "1"
+			"bears":
+				_bears = pair[1].to_int()
+			"golems":
+				_golems = pair[1].to_int()
+			"trucks":
+				_trucks = pair[1].to_int()
 			"crop":
 				var size: PackedStringArray = pair[1].split("x")
 				_crop = Vector2i(size[0].to_int(), size[1].to_int())
@@ -74,6 +84,15 @@ func _setup() -> void:
 		_main._add_smasher(randf_range(200.0, 600.0)).spread = randf_range(0.0, 300.0)
 	for i: int in _haulers - 1:
 		_main._add_hauler(randf_range(150.0, 600.0))
+	for i: int in _bears:
+		var bear: BigGremlin = _main._add_big(0.0)
+		bear.position.x = bear.stand_x() - 260.0 - 90.0 * i
+	for i: int in _golems:
+		var golem: Golem = _main._add_golem(0.0)
+		golem.spread = 60.0 * i
+		golem.position.x = golem.stand_x() - 200.0
+	for i: int in _trucks:
+		_main.fleet.add(Upgrades.Item.TRUCK, randf_range(300.0, 600.0))
 	process_frame.connect(_on_frame)
 
 

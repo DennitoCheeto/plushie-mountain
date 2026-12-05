@@ -30,7 +30,7 @@ var _mountain: Mountain
 var _crew: CrewRules
 var _gear: Upgrades
 var _floor_y: float
-## Returns the child index of the world that vehicles are put in front of (behind the gremlins).
+## Returns the child index of the world where the next vehicle goes (the front lane).
 var _place_at: Callable
 
 
@@ -180,7 +180,7 @@ func _add_catapult(x: float) -> Catapult:
 	return catapult
 
 
-## In the world, on the road, in front of the mountain and behind the gremlins.
+## In the world, on the road, in front of the mountain: the front lane, over the crew.
 func _place(vehicle: Node2D, x: float) -> void:
 	vehicle.position = Vector2(x, _floor_y)
 	vehicle.set(&"floor_y", _floor_y)
