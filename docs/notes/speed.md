@@ -60,6 +60,7 @@ The same PC ran slower that day, so `main` was measured again next to the branch
 |---|---|---|---|---|
 | `main` (after #70) | 95 fps, 820 draw calls | 82, 864 | 73, 1,100 | 117, 717 |
 | #71 | 116 fps, 196 draw calls | 96, 211 | 75-76, 445 | 136, 263 |
+| #74 (pixel vehicles) | 130 fps, 188 draw calls; slowest 1%: 15.6 ms | | 98, 278; slowest 1%: 28.2 ms | |
 
 Shading in the shader instead of a mesh per shade cut the draw calls about four times. Working out the
 looks after changes (`Mountain._relook`) costs about 1 ms of scripts at the 1-pixel stop.

@@ -152,6 +152,136 @@ func test_the_bear_wears_purple_overalls() -> void:
 	assert_gt(purple, 100, "overalls")
 
 
+func test_every_vehicle_part_has_a_picture_in_every_cell() -> void:
+	var digger_rows: int = ceili(float(PixelArt.DIGGER_ANGLE_COUNT) / PixelArt.ARM_COLUMNS)
+	var parts: Array[Array] = [
+		[PixelArt.CART, PixelArt.CART_CELL, Vector2i(2, 2)],
+		[PixelArt.PUFF, PixelArt.PUFF_CELL, Vector2i(PixelArt.PUFF_FRAMES, 2)],
+		[PixelArt.TRUCK, PixelArt.TRUCK_CELL, Vector2i(PixelArt.TRUCK_COLUMNS, 6)],
+		[
+			PixelArt.TRUCK_BED,
+			PixelArt.BED_CELL,
+			Vector2i(PixelArt.HEAP_STEPS + 1 + 2 * PixelArt.TIP_PICTURES, 3)
+		],
+		[PixelArt.DIGGER, PixelArt.DIGGER_CELL, Vector2i(PixelArt.DIGGER_COLUMNS, 1)],
+		[PixelArt.DIGGER_ARM, PixelArt.ARM_CELL, Vector2i(PixelArt.ARM_COLUMNS, digger_rows)],
+		[PixelArt.BUCKET, PixelArt.BUCKET_CELL, Vector2i(Digger.Scoop.size(), 3)],
+		[PixelArt.CATAPULT, PixelArt.CATAPULT_CELL, Vector2i(2, 2)],
+		[
+			PixelArt.CATAPULT_ARM,
+			PixelArt.THROW_CELL,
+			Vector2i(PixelArt.CATAPULT_ANGLE_COUNT, PixelArt.CATAPULT_ARMS.size())
+		],
+	]
+	assert_eq(PixelArt.TRUCK_BEDS.size(), 3)
+	for part: Array in parts:
+		var picture: Image = PixelArt.image(part[0])
+		var cell: Vector2i = part[1]
+		var grid: Vector2i = part[2]
+		assert_eq(picture.get_size(), cell * grid, part[0])
+		for row: int in grid.y:
+			for column: int in grid.x:
+				if (
+					part[0] == PixelArt.DIGGER_ARM
+					and row * grid.x + column >= PixelArt.DIGGER_ANGLE_COUNT
+				):
+					continue
+				var region: Rect2i = Rect2i(Vector2i(column, row) * cell, cell)
+				var used: bool = picture.get_region(region).get_used_rect().has_area()
+				assert_true(used, "%s %d %d" % [part[0], column, row])
+
+
+func test_vehicles_and_the_cart_stand_on_their_wheels() -> void:
+	var standing: Array[Array] = [
+		[PixelArt.CART, PixelArt.CART_CELL, PixelArt.CART_FOOT],
+		[PixelArt.TRUCK, PixelArt.TRUCK_CELL, PixelArt.TRUCK_FOOT],
+		[PixelArt.DIGGER, PixelArt.DIGGER_CELL, PixelArt.DIGGER_FOOT],
+		[PixelArt.CATAPULT, PixelArt.CATAPULT_CELL, PixelArt.CATAPULT_FOOT],
+	]
+	for part: Array in standing:
+		var picture: Image = PixelArt.image(part[0])
+		var cell: Vector2i = part[1]
+		var foot: Vector2i = part[2]
+		for row: int in picture.get_height() / cell.y:
+			for column: int in picture.get_width() / cell.x:
+				var region: Rect2i = Rect2i(Vector2i(column, row) * cell, cell)
+				var used: Rect2i = picture.get_region(region).get_used_rect()
+				assert_eq(used.end.y, foot.y + 1, "%s %d %d" % [part[0], column, row])
+
+
+## Each picture of an arm points where its angle says: the middle of its pixels lies that way
+## from the pivot.
+func test_the_arms_are_drawn_at_their_angles() -> void:
+	var arms: Array[Array] = [
+		[
+			PixelArt.DIGGER_ARM,
+			PixelArt.ARM_CELL,
+			PixelArt.ARM_PIVOT,
+			PixelArt.ARM_COLUMNS,
+			PixelArt.DIGGER_ANGLES,
+			PixelArt.DIGGER_ANGLE_COUNT
+		],
+		[
+			PixelArt.CATAPULT_ARM,
+			PixelArt.THROW_CELL,
+			PixelArt.THROW_PIVOT,
+			PixelArt.CATAPULT_ANGLE_COUNT,
+			PixelArt.CATAPULT_ANGLES,
+			PixelArt.CATAPULT_ANGLE_COUNT
+		],
+	]
+	for arm: Array in arms:
+		var picture: Image = PixelArt.image(arm[0])
+		var cell: Vector2i = arm[1]
+		var pivot: Vector2i = arm[2]
+		var columns: int = arm[3]
+		for index: int in arm[5]:
+			var at: Vector2i = Vector2i(index % columns, index / columns) * cell
+			var middle: Vector2 = Vector2.ZERO
+			var count: int = 0
+			for y: int in cell.y:
+				for x: int in cell.x:
+					if picture.get_pixel(at.x + x, at.y + y).a > 0.5:
+						middle += Vector2(x, y) - Vector2(pivot)
+						count += 1
+			var angle: float = PixelArt.picture_angle(index, arm[4], arm[5])
+			var off: float = absf(angle_difference(middle.angle(), angle))
+			assert_lt(off, 0.25, "%s picture %d points at %.2f" % [arm[0], index, middle.angle()])
+
+
+func test_an_angle_picks_the_closest_picture() -> void:
+	var angles: Vector2 = Vector2(-1.0, 2.0)
+	assert_eq(PixelArt.angle_picture(-1.0, angles, 4), 0)
+	assert_eq(PixelArt.angle_picture(0.1, angles, 4), 1)
+	assert_eq(PixelArt.angle_picture(1.6, angles, 4), 3)
+	assert_eq(PixelArt.angle_picture(-3.0, angles, 4), 0, "never past the first")
+	assert_eq(PixelArt.angle_picture(5.0, angles, 4), 3, "or the last")
+	assert_almost_eq(PixelArt.picture_angle(1, angles, 4), 0.0, 0.001)
+
+
+## The heap grows with each step; tipping lifts the front of the bed.
+func test_the_truck_bed_fills_up_and_tips() -> void:
+	var picture: Image = PixelArt.image(PixelArt.TRUCK_BED)
+	var cell: Vector2i = PixelArt.BED_CELL
+	for row: int in PixelArt.TRUCK_BEDS.size():
+		var tops: Array[int] = []
+		var pixels: Array[int] = []
+		for column: int in PixelArt.HEAP_STEPS + 1 + 2 * PixelArt.TIP_PICTURES:
+			var region: Image = picture.get_region(Rect2i(Vector2i(column, row) * cell, cell))
+			tops.append(region.get_used_rect().position.y)
+			var drawn: int = 0
+			for y: int in cell.y:
+				for x: int in cell.x:
+					drawn += int(region.get_pixel(x, y).a > 0.5)
+			pixels.append(drawn)
+		for step: int in PixelArt.HEAP_STEPS:
+			assert_gt(pixels[step + 1], pixels[step], "bed %d: step %d adds things" % [row, step])
+		var empty_tip: int = PixelArt.HEAP_STEPS + PixelArt.TIP_PICTURES
+		for step: int in range(1, PixelArt.TIP_PICTURES):
+			assert_lt(tops[empty_tip + step + 1], tops[empty_tip + step], "higher and higher")
+		assert_lt(tops[empty_tip + 1], tops[0], "the tipped front is higher than the bed")
+
+
 func test_the_things_sheet_has_a_picture_in_every_cell() -> void:
 	var picture: Image = PixelArt.image(PixelArt.THINGS)
 	assert_eq(picture.get_width(), PixelArt.THING_PICTURES.size() * PixelArt.THING_CELL)

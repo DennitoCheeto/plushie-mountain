@@ -91,22 +91,22 @@ func test_its_levels_fling_further_and_reload_faster() -> void:
 	assert_true(_main.buy(Upgrades.Item.CATAPULT))
 	var catapult: Catapult = _main.catapults[0]
 	await wait_process_frames(2)
-	var arm: Mesh = catapult._arm_mesh.mesh
-	var body: Mesh = catapult._body.mesh
+	var arm: int = catapult._arm.frame / catapult._arm.hframes
+	var body: int = catapult._body.frame / catapult._body.hframes
 	var before: Dictionary = catapult.numbers()
 	assert_true(_main.buy(Upgrades.Item.CATAPULT_LEVEL), "a longer arm")
 	await wait_process_frames(2)
 	assert_gt(catapult.numbers()["reach"], before["reach"])
 	assert_gt(catapult.numbers()["radius"], before["radius"])
-	assert_ne(catapult._arm_mesh.mesh, arm, "the arm is drawn longer")
+	assert_gt(catapult._arm.frame / catapult._arm.hframes, arm, "the arm is drawn longer")
 	assert_true(_main.buy(Upgrades.Item.CATAPULT_LEVEL), "a spring winch")
 	await wait_process_frames(2)
 	assert_lt(catapult.numbers()["reload"], before["reload"])
-	assert_ne(catapult._body.mesh, body, "a big spring shows")
+	assert_gt(catapult._body.frame / catapult._body.hframes, body, "a big spring shows")
 	assert_false(_main.buy(Upgrades.Item.CATAPULT_LEVEL), "every level bought")
 	_main.zoom_to(0.1)
 	await wait_process_frames(2)
-	assert_true(catapult._dot.visible, "far out it is a light")
+	assert_true(catapult._dot.visible, "far out it is a block")
 
 
 ## The balance check trusts a model; a real catapult flings about as often as it says.

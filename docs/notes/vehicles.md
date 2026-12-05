@@ -26,12 +26,11 @@
   `Finds.arrived` sees them freed when the bed is tipped); the bed shows a heap in `HEAP_STEPS`
   sizes. Saved as `"trucks"`, `"truck_loads"`, `"diggers"`, `"digger_loads"` (x and the thing ids).
   A truck on its way home when the game closes starts again as OUT with its load and goes back home.
-- **Drawn** with `Pen` meshes shared by every vehicle with the same look (`Gremlin.shared_mesh`),
-  `SIZE` times as big as a gremlin's drawing; positions on the road stay in world pixels, so every
-  offset that comes from the drawing (`bed_middle`, `front_x`, the stop at home, `dig_spot`,
-  `dump_spot`) is multiplied by `SIZE`. Each level changes the drawing: a bigger bed, a turbo engine
-  (stripe, exhaust and flame), a giant bed with a fourth wheel; bigger buckets. Far out (`Gremlin.Look.FAR`)
-  a vehicle is a light only.
+- **Drawn** in pixel art since #74 (see [pixel.md](pixel.md), "Vehicles"). Their parts are measured in
+  art pixels (`SIZE` = `PixelArt.ART` world units each), so every offset that comes from the picture
+  (`bed_middle`, `front_x`, the stop at home, `dig_spot`, `dump_spot`, `cup`) is multiplied by
+  `SIZE`. Each level shows: a bigger bed, the turbo engine, the giant bed with a fourth wheel; bigger
+  buckets; a longer arm, the spring winch.
 - **Balance:** `Balance.truck_rate()` adds trucks to the haul rate (there and back, loading a bed by
   the driver and the diggers, tipping). `test_18_vehicles` checks that a real truck drives home about
   as fast as the model says. With trucks and diggers the model buys everything at about 90 minutes.

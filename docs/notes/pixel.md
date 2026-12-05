@@ -18,6 +18,11 @@
   `clock.png` (16x40), `sparkle.png` (four 7x7 frames), `shades.png`, `pile.png`, `sky.png`, `stars.png`,
   `ground.png`, `road.png`, `bear.png` (72x80), `golem.png` (80x100; a last row with the four smoke
   frames and the shut eyes). `big.js` throws unless a frame's lowest row is the foot row.
+- `vehicles.js` draws the vehicles in parts (see "Vehicles" below): `cart`, `puff`, `truck`,
+  `truck_bed`, `digger`, `digger_arm`, `bucket`, `catapult`, `catapult_arm`. Parts that turn are drawn
+  once and turned by `rotPaste` (`pixels.js`): RotSprite-like, the picture is blown up 8 times with
+  Scale2x and sampled back, so outlines stay unbroken and no colour is new. The drivers are `crew.js`'s
+  raccoon `head` at 0.7, the truck's heap the real junk pictures of `things.js`.
 - **30 kinds of junk, 15 kinds of thing.** Each of the 15 `ThingBook.junk()` kinds looks like one of two
   pictures of the same stuff (`PixelArt.JUNK_PICTURES`, picked by `noise(origin, 11)`), so prices, sounds,
   the balance and saves did not change. A typed `const Dictionary[StringName, PackedStringArray]` crashed
@@ -76,6 +81,35 @@
 - The far picture's colour of a thing is its main colour, darkened by its patch (`FAR_STEPS`), over
   `ShadowWall.BEHIND` by how much of its cell the picture covers.
 
+## Vehicles (#74, spec 05 §5, §7)
+
+- **Parts, not whole frames.** Each vehicle (`Vehicle`, src/vehicles) puts sprites (`PixelArt.part`) on
+  its `_rig`: one sheet per part, a grid of equal cells, the same anchor in every cell (the feet, a
+  hinge, a pivot). The sizes and anchors live in `vehicles.js` and `PixelArt`; the offsets between
+  parts (`Truck.BED_FRONT`, `CHASSIS_TOP`, `PIPE_AT`, `Digger.PIVOT`, `BOOM`, `Catapult.PIVOT`) in the
+  vehicle's script and in `vehicles.js`. Keep both in step.
+- **Never turned or stretched:** a vehicle faces left with `scale.x = -1` only. Parts that turn have a
+  picture per angle: `PixelArt.angle_picture` picks the closest, `picture_angle` says which angle it
+  shows. The game keeps the real angle for its rules (`bucket_at`), but puts what hangs on an arm (the
+  bucket, the raccoon in the cup) at the end of the *shown* picture, rounded to whole art pixels.
+- **Truck:** body rows by bed (`bed_picture()`: how many of the shop's beds are smaller) and engine
+  (turbo), columns wheels (a new picture every `WHEEL_STEP` art pixels driven) and honk
+  (`HONK_SECONDS` after it sets off: the driver shouts, sound rings). The bed is its own sprite at its
+  hinge: heap step by how full, or one of `TIP_PICTURES` tipped pictures (loaded until the load goes
+  into the press at the top, then empty). Driving, the body and the bed bounce a pixel each, out of
+  step. Exhaust puffs at `PIPE_AT` (row 1, with flames, for the turbo).
+- **Digger:** arm (32 angles from -3.05 to 0.3) behind the body, the bucket in front, hanging level
+  (`Scoop`: empty, full, tipping out for `TIPPING_SECONDS` after the dump). Tracks by distance
+  driven, the beacon blinks.
+- **Catapult:** 16 arm angles from 2.85 to 5.35, a row per arm length (`arm_picture()`). Winding up
+  the rig shakes a pixel each way; after the fling the arm springs past the top (`OVERSHOOT`) and the
+  whole catapult wobbles for `WOBBLE_SECONDS`.
+- **Cart:** `Hauler._cart` is a sprite anchored at the hauler's feet, mirrored with it (like
+  `_show_frame`), wheels by walk step. What lies in the cart is in `_load`, which has `scale.x =
+  _facing` so it stays in front.
+- **Far away** a vehicle is a block of `DOT_BLOCK` raccoon dots in its main colour (`Gremlin.square_texture`).
+- No glow lights on vehicles any more: the headlight is a dithered cone in the truck's picture.
+
 ## The dusk junkyard (`Backdrop`)
 
 - The sky strip (960 wide, its bottom row the horizon) and the star tile above it are sprites on a canvas
@@ -108,7 +142,12 @@ Godot_..._console.exe --path . --resolution 1920x1080 --fixed-fps 20 -s tools/cl
 node tools/art/gif.js <dir> crew.gif 1 5        # mode=zoom: shrink 3
 ```
 
-Options: `tool=0..3` (the smashers' tool), `events=1` (a hauler is bonked, then everyone cheers).
+Options: `tool=0..3` (the smashers' tool), `events=1` (a hauler is bonked, then everyone cheers),
+`trucks`, `diggers`, `catapults`, `cart=1|2`, `pile=N` (things knocked loose first), `home=<x>` (a short
+road keeps a truck's trip in view), `follow=truck|digger|catapult|hauler` with `look=x,y` (the camera
+follows it), `smashers=0` / `haulers=0` (the first one stands still too). The #74 clips:
+`trucks=1 pile=6 home=-700 follow=truck look=-40,-110 crop=1280x720 seconds=12 smashers=0 haulers=0`,
+`trucks=1 diggers=1 pile=60 follow=digger look=-260,-130 crop=1280x720 seconds=9`.
 To look at a sheet without the game, write a throwaway node script that scales it up 4x with `png()`.
 
 GIFs go on the orphan branch `clips` (`clips/<issue>/…`), not on `main`; the PR links them with

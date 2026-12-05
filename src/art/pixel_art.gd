@@ -104,6 +104,67 @@ const BEAR_COLOUR: String = "b55088"
 const GOLEM_COLOUR: String = "63c74d"
 const BIG_DOT: float = 2.0
 
+## The vehicles (spec 05 §5), drawn by `tools/art/vehicles.js` in parts that move on their own.
+## Each part's sheet is a grid of equal cells; the anchor is the same point in every cell (the feet,
+## a hinge, a pivot). Facing the mountain.
+## The haulers' carts: a row per cart level, two frames of the wheels turning. The anchor is the
+## pushing hauler's feet.
+const CART: String = "res://src/art/cart.png"
+const CART_CELL: Vector2i = Vector2i(52, 22)
+const CART_FOOT: Vector2i = Vector2i(2, 21)
+## Exhaust puffs: four frames, anchored at the top of the pipe; row 1 for a turbo engine.
+const PUFF: String = "res://src/art/puff.png"
+const PUFF_CELL: Vector2i = Vector2i(20, 30)
+const PUFF_AT: Vector2i = Vector2i(12, 29)
+const PUFF_FRAMES: int = 4
+## The truck's body: a row per bed size, plain and turbo; columns: two frames of the wheels, then
+## the same honking.
+const TRUCK: String = "res://src/art/truck.png"
+const TRUCK_CELL: Vector2i = Vector2i(124, 44)
+const TRUCK_FOOT: Vector2i = Vector2i(70, 43)
+const TRUCK_COLUMNS: int = 4
+## How long each bed size is, in art pixels.
+const TRUCK_BEDS: PackedInt32Array = [40, 50, 62]
+## The truck's bed, anchored at its hinge (the back bottom corner): a row per bed size; columns:
+## upright with the heap at each step (0 empty, `HEAP_STEPS` full), then tipped up in
+## `TIP_PICTURES` steps of `TIP_ANGLE` with the load sliding out, then the same empty.
+const TRUCK_BED: String = "res://src/art/truck_bed.png"
+const BED_CELL: Vector2i = Vector2i(92, 80)
+const BED_HINGE: Vector2i = Vector2i(24, 66)
+const HEAP_STEPS: int = 5
+const TIP_PICTURES: int = 3
+const TIP_ANGLE: float = 0.7
+## The digger's body: two frames of the tracks, beacon off, then on.
+const DIGGER: String = "res://src/art/digger.png"
+const DIGGER_CELL: Vector2i = Vector2i(60, 50)
+const DIGGER_FOOT: Vector2i = Vector2i(30, 49)
+const DIGGER_COLUMNS: int = 4
+## The digger's arm, anchored at its pivot: a picture per angle, `ARM_COLUMNS` to a row, from
+## `DIGGER_ANGLES.x` to `.y` in `DIGGER_ANGLE_COUNT` even steps (0 points at the mountain).
+const DIGGER_ARM: String = "res://src/art/digger_arm.png"
+const ARM_CELL: Vector2i = Vector2i(212, 144)
+const ARM_PIVOT: Vector2i = Vector2i(106, 106)
+const ARM_COLUMNS: int = 8
+const DIGGER_ANGLES: Vector2 = Vector2(-3.05, 0.3)
+const DIGGER_ANGLE_COUNT: int = 32
+## The digger's bucket, hanging from its pin: a row per size; columns empty, full, tipping out.
+const BUCKET: String = "res://src/art/bucket.png"
+const BUCKET_CELL: Vector2i = Vector2i(56, 52)
+const BUCKET_PIN: Vector2i = Vector2i(28, 24)
+const BUCKET_SIZES: int = 3
+## The catapult's frame: two frames of the wheels; row 1 with the spring winch.
+const CATAPULT: String = "res://src/art/catapult.png"
+const CATAPULT_CELL: Vector2i = Vector2i(60, 48)
+const CATAPULT_FOOT: Vector2i = Vector2i(30, 47)
+## The catapult's arm, anchored at its pivot: a row per arm length (`CATAPULT_ARMS`, art pixels), a
+## picture per angle from `CATAPULT_ANGLES.x` to `.y` in `CATAPULT_ANGLE_COUNT` even steps.
+const CATAPULT_ARM: String = "res://src/art/catapult_arm.png"
+const THROW_CELL: Vector2i = Vector2i(136, 136)
+const THROW_PIVOT: Vector2i = Vector2i(68, 68)
+const CATAPULT_ARMS: PackedInt32Array = [44, 58]
+const CATAPULT_ANGLES: Vector2 = Vector2(2.85, 5.35)
+const CATAPULT_ANGLE_COUNT: int = 16
+
 const THINGS: String = "res://src/art/things.png"
 const THING_CELL: int = 16
 ## The pictures of the things sheet, one cell each from the left: the junk, then the finds
@@ -203,7 +264,28 @@ const ROAD: String = "res://src/art/road.png"
 const PILE: String = "res://src/art/pile.png"
 
 const SHEETS: PackedStringArray = [
-	RACCOONS, BEAR, GOLEM, THINGS, HEAVY, CLOCK, SPARKLE, SHADES, PILE, SKY, STARS, GROUND, ROAD
+	RACCOONS,
+	BEAR,
+	GOLEM,
+	CART,
+	PUFF,
+	TRUCK,
+	TRUCK_BED,
+	DIGGER,
+	DIGGER_ARM,
+	BUCKET,
+	CATAPULT,
+	CATAPULT_ARM,
+	THINGS,
+	HEAVY,
+	CLOCK,
+	SPARKLE,
+	SHADES,
+	PILE,
+	SKY,
+	STARS,
+	GROUND,
+	ROAD,
 ]
 
 ## The raccoons, the bear and the golem, each laid out as a `Sheet`.
@@ -245,6 +327,34 @@ static func _every_anim() -> PackedInt32Array:
 	for anim: int in Anim.size():
 		all.append(anim)
 	return all
+
+
+## A sprite showing cells of `cell` from `sheet` (`columns` x `rows` of them), the cells' `anchor` on
+## its position, an art pixel `ART` wide.
+static func part(
+	sheet: String, cell: Vector2i, anchor: Vector2i, columns: int, rows: int
+) -> Sprite2D:
+	var picture: Sprite2D = Sprite2D.new()
+	picture.texture = texture(sheet)
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	picture.hframes = columns
+	picture.vframes = rows
+	picture.centered = false
+	picture.offset = -Vector2(anchor)
+	picture.scale = Vector2.ONE * ART
+	assert(picture.texture.get_size() == Vector2(cell * Vector2i(columns, rows)), sheet)
+	return picture
+
+
+## Which of `count` pictures drawn at even steps from `angles.x` to `angles.y` is closest to `angle`.
+static func angle_picture(angle: float, angles: Vector2, count: int) -> int:
+	var share: float = (angle - angles.x) / (angles.y - angles.x)
+	return clampi(roundi(share * (count - 1)), 0, count - 1)
+
+
+## The angle the `index`th of those pictures shows.
+static func picture_angle(index: int, angles: Vector2, count: int) -> float:
+	return lerpf(angles.x, angles.y, float(index) / (count - 1))
 
 
 ## The cell of a picture of the things sheet, by its name in `THING_PICTURES`.

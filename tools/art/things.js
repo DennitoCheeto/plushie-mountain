@@ -323,4 +323,5 @@ function darkest(c) {
 module.exports = {
   sheets: { things: thingsSheet, pile: pileSheet, heavy: heavySheet, clock: clockSheet, sparkle: sparkleSheet, shades: shadesSheet },
   names: { junk: Object.keys(JUNK), finds: Object.keys(FINDS), heavy: Object.keys(HEAVY) },
+  JUNK,
 };
