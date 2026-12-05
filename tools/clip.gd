@@ -5,7 +5,8 @@ extends SceneTree
 ## Modes:
 ##   crew  a small crew at work up close, cut out around the smasher (`crop`, default 640x360)
 ##   zoom  the whole screen while the wheel zooms out stop by stop and back in
-## Options: `seconds` (how long), `smashers`, `haulers`.
+## Options: `seconds` (how long), `smashers`, `haulers`, `tool` (the smashers' tool level, 0-3),
+## `events=1` (a hauler is bonked a quarter of the way in, everyone cheers at 60 %).
 
 const WARMUP_FRAMES: int = 40
 ## Run with `--fixed-fps 20`: the game moves on by a twentieth of a second per recorded frame.
@@ -19,6 +20,10 @@ var _out: String = ""
 var _seconds: float = 3.0
 var _smashers: int = 3
 var _haulers: int = 3
+var _tool: int = 0
+var _events: bool = false
+## The tree's tool nodes up to each tool level.
+var _tools: Array[String] = ["big_mallet", "pickaxe", "drill"]
 var _crop: Vector2i = Vector2i(640, 360)
 var _frame: int = 0
 var _saved: int = 0
@@ -41,6 +46,10 @@ func _initialize() -> void:
 				_smashers = pair[1].to_int()
 			"haulers":
 				_haulers = pair[1].to_int()
+			"tool":
+				_tool = pair[1].to_int()
+			"events":
+				_events = pair[1] == "1"
 			"crop":
 				var size: PackedStringArray = pair[1].split("x")
 				_crop = Vector2i(size[0].to_int(), size[1].to_int())
@@ -57,6 +66,10 @@ func _initialize() -> void:
 
 
 func _setup() -> void:
+	var levels: Dictionary = {}
+	for i: int in mini(_tool, _tools.size()):
+		levels[_tools[i]] = 1
+	_main.upgrades.tree.load_save(levels)
 	for i: int in _smashers - 1:
 		_main._add_smasher(randf_range(200.0, 600.0)).spread = randf_range(0.0, 300.0)
 	for i: int in _haulers - 1:
@@ -69,6 +82,11 @@ func _on_frame() -> void:
 	if _frame < WARMUP_FRAMES:
 		return
 	var recording: int = _frame - WARMUP_FRAMES
+	if _events and recording == roundi(_seconds * FPS * 0.25):
+		_main.hauler.bonk(1.2, 1.0)
+	if _events and recording == roundi(_seconds * FPS * 0.6):
+		for each: Gremlin in _main.everyone():
+			each.cheer(1.5)
 	if _mode == "zoom":
 		if recording % NOTCH_FRAMES == 0 and not _notches.is_empty():
 			# Around the crew at the foot of the mountain, so that it stays in view.

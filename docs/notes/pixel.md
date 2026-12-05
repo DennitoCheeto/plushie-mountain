@@ -6,13 +6,14 @@
   and writes PNGs to `src/art/`. It refuses any colour outside Endesga 32. The PNGs and their `.import`
   files are committed; CI does not need Node. After drawing, run Godot once with `--import`.
 - `pixels.js` holds the palette, its colour roles and ramps (`P`), the canvas, helpers and the PNG writer;
-  `draw.js` the raccoons; `things.js` the mountain things, finds, heavy things, clock, sparkle, the pile and
+  `draw.js` runs them all; `crew.js` the raccoons; `things.js` the mountain things, finds, heavy things, clock, sparkle, the pile and
   the shade table; `scenery.js` the sky, stars, ground and road (strips that repeat seamlessly).
 - A sheet touched up by hand in Pixelorama goes into `tools/art/hand-edited.txt`; the tool then leaves it alone.
 - Layouts (cell sizes, rows, columns, frame counts) live twice: in the tool and in `PixelArt`
   (`src/art/pixel_art.gd`). `test_pixel_art` checks they agree and that every pixel is a palette colour.
-- Sheets so far: `raccoons.png` (32x32 cells; per kind four rows: walk 4, work 3, idle 2, carry 4 frames; the
-  feet at `RACCOON_FOOT`), `things.png` (one row of 16x16 cells, named in `PixelArt.THING_PICTURES`: 30
+- Sheets so far: `raccoons.png` (56x32 cells, wide for the drill; a row per `PixelArt.Anim` for each
+  `PixelArt.Kind`, the smasher once per tool; the feet at `RACCOON_FOOT`; `crew.js` throws if a frame sticks
+  out of its cell), `things.png` (one row of 16x16 cells, named in `PixelArt.THING_PICTURES`: 30
   junk pictures, then the 14 finds as `find_<id>`), `heavy.png` (24x24, standing on the cell bottom),
   `clock.png` (16x40), `sparkle.png` (four 7x7 frames), `shades.png`, `pile.png`, `sky.png`, `stars.png`,
   `ground.png`, `road.png`.
@@ -25,11 +26,19 @@
 
 - **One art pixel is `PixelArt.ART` = 4 world units.** At zoom 1 on a 1920x1080 window that is 4x4 screen pixels.
 - Raccoons are a `Sprite2D` (nearest filter, scale `ART`) in `Gremlin._rig`. A job says which raccoon it is
-  with `_pixel_kind()` (-1: still a glowing blob: big gremlins and golems until step 4). `_show_frame` picks
-  the picture each frame: walking (`_step_towards` ran: walk, or carry when `_carrying()`), then the tool's
-  angle (wound up / striking: work 0 / 1), else idle with a blink. Walking wins over the tool, so a raccoon
-  that just got up does not walk in its "hit" picture. A raccoon does not breathe (no idle stretch), so its
-  pixels stay square at rest. `flip_h` follows the way it last walked.
+  with `_pixel_kind()` (-1: still a glowing blob: big gremlins and golems until step 4; a smasher adds its
+  tool level). `_show_frame` picks the picture each frame, first match wins: a bonk (flying, `LANDED_SECONDS`
+  squashed after each touchdown, stars, `GETTING_UP_SECONDS`), a cheer, the job's `_job_frame()` (smasher:
+  wind up / hit / rest by its state; hauler: drop at the press (`DROP_SECONDS`, it stands still), push with a
+  cart; builder: hammer by its blow, sit, wave, bow, dance; daredevil: sit in the cup, fly, tumble, stars),
+  then walking (walk, or carry when `_carrying()`), else idle with a blink. Pictures that just take turns
+  run at `ANIM_FPS` (`_beat`).
+- **A raccoon stays square:** never scaled (its squash and stretch are in the frames), tumbles only by
+  quarter turns, hops half as high as a blob. `flip_h` mirrors inside the cell, so `offset.x` moves to
+  keep the feet in place. A hauler holds its load in front (`LOAD_AHEAD`), up one pixel on the walk's
+  bobbing frames. Bought helmets do not show on raccoons (the smasher always wears its own).
+- **Far away** a raccoon is a square dot (`PixelArt.KIND_COLOURS`) of `DOT_PIXELS` screen pixels;
+  `Main` sets `Gremlin.dot_size` from the zoom.
 - Things are still `ThingBatch` meshes: `PixelArt.mesh_of` turns a sheet cell into one rectangle per run of
   same-coloured pixels (vertex colours, no texture). They lie upright and are nudged by whole art pixels.
   A heavy thing or the clock stands on the bottom of its cell (`ThingLook.Pixels.lift`).
@@ -83,6 +92,9 @@
 Godot_..._console.exe --path . --resolution 1920x1080 --fixed-fps 20 -s tools/clip.gd -- mode=crew out=<dir>
 node tools/art/gif.js <dir> crew.gif 1 5        # mode=zoom: shrink 3
 ```
+
+Options: `tool=0..3` (the smashers' tool), `events=1` (a hauler is bonked, then everyone cheers).
+To look at a sheet without the game, write a throwaway node script that scales it up 4x with `png()`.
 
 GIFs go on the orphan branch `clips` (`clips/<issue>/…`), not on `main`; the PR links them with
 `https://github.com/<owner>/<repo>/blob/clips/<issue>/<name>.gif?raw=true`.

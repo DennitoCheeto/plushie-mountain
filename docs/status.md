@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-05 (Pixel 2, #71)_
+_Last updated: 2026-12-05 (Pixel 3, #72)_
 
 ## Where we are
 
@@ -14,21 +14,22 @@ _Last updated: 2026-12-05 (Pixel 2, #71)_
   [05-pixel-look.md](specs/05-pixel-look.md), vision revision 5). Issues "Pixel N" in the build order of §14:
   #70 pixel base and speed, #71 mountain and background, #72 raccoon crew, #73 bear and golem,
   #74 vehicles, #75 the base, #76 menus and names, #77 clean-up.
-- **#70 Pixel 1 built** ([pixel.md](notes/pixel.md)): `tools/art/` draws the sheets into `src/art/`
-  (Endesga 32 only, checked by a test); raccoon sprites follow what they do; zoom in whole-pixel stops
-  (4, 3, 2, 1 px, then far). `tools/clip.gd` + `tools/art/gif.js` record PR clips (branch `clips`).
-- **#71 Pixel 2 built**: 30 junk pictures (two per kind of thing, so prices and saves stay), 14 find
-  pictures, a bigger suitcase, armchair and clock; deeper things darker and the edge lit by the low sun
-  (a palette shader), a dim junk pile inside; hits make things jump, heavy things shake, falling things
-  tumble by quarter turns, finds twinkle; the dusk sky, heaps, crane, power lines, dirt and road of the
-  samples. End-of-spec crew 75-136 fps, faster than `main` at every stop ([speed.md](notes/speed.md)).
+- **#70, #71 built** ([pixel.md](notes/pixel.md)): `tools/art/` draws the sheets into `src/art/` (Endesga 32
+  only); whole-pixel zoom stops; the junk mountain (30 pictures, darker deeper, lit edge, things jump and
+  tumble) and the dusk junkyard. PR clips: `tools/clip.gd` + `tools/art/gif.js` (branch `clips`).
+  End-of-spec crew 75-136 fps ([speed.md](notes/speed.md)).
+- **#72 Pixel 3 built**: the raccoon crew with every animation of §7 (`tools/art/crew.js`): the smasher
+  in its own pictures for each tool (mallet, big mallet, pickaxe, drill; sparks, the drill shakes), hauler
+  carrying in front, tipping its load in, pushing a cart; builder running with a plank, hammering, sitting,
+  waving, bowing, dancing; daredevil sitting, flying with arms out; bonk, cheer and blink for all. Raccoons
+  are never stretched and tumble by quarter turns. Far away each is a square dot in its gear colour.
 
 ## Next step
 
-1. **#72 Pixel 3: the raccoon crew** (every tool, builder lives, bonk, cheer, worship, far-view dots).
-   The sample tool is outside the repo: `Desktoppixel-samplesmake-samples.js`; the parts already moved
-   are in `tools/art/`.
-2. Then #73-#77 in order. Each PR shows a clip from the real game.
+1. **#73 Pixel 4: bear and golem** (the bear's heavy walk and two-handed smash; the golem's stomp,
+   smoke, blinking eyes). The sample tool is outside the repo: `Desktoppixel-samplesmake-samples.js`
+   (it has `bigGremlin` and the golem); the parts already moved are in `tools/art/`.
+2. Then #74-#77 in order. Each PR shows a clip from the real game.
 3. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
    long road, best tree node, builders and worship, big gremlin and golem strength, heavy things, the clock,
    trucks, diggers and catapult as big moments, era 3 length (~63 min), smooth with a huge crew?
@@ -48,6 +49,8 @@ pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 - With many smashers, things pile up faster than haulers carry them: balance for the playtest.
 - One hit makes a small slide; the catapult (#29) is what should make big ones.
 - The game's name is undecided.
+- Pixel art: bought helmets no longer show on the crew (only the smasher's own); carried and lying things
+  are still shrunk (0.62 / 0.7), so their pixels are smaller than the raccoons'. Both for #77 or later.
 - Pixel art: a window that is not 16:9 still shows black bars, not background (spec 05 §3); mountain things
   lie upright now (no tilt), which #71 may revisit.
 - The squash merges up to #57 show the account's main email as author (GitHub used it). New merges keep

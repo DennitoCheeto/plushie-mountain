@@ -4,9 +4,22 @@ extends RefCounted
 ## pixel is `ART` world units: at the closest zoom on a 1920x1080 screen that is 4x4 screen pixels.
 ## Keep the layouts here in step with the drawing tool.
 
-## The raccoon kinds and their animations, in the order of the rows of the raccoon sheet.
-enum Kind { HAULER, SMASHER, BUILDER, DAREDEVIL }
-enum Anim { WALK, WORK, IDLE, CARRY }
+## The raccoon kinds and their animations, in the order of the rows of the raccoon sheet. A smasher
+## is drawn once per tool: `SMASHER` plus its tool level.
+enum Kind {
+	HAULER,
+	SMASHER,
+	SMASHER_BIG_MALLET,
+	SMASHER_PICKAXE,
+	SMASHER_DRILL,
+	BUILDER,
+	DAREDEVIL,
+}
+## WALK: feet apart, together, apart, together. WORK: wind up, hit, hit (other sparks), rest.
+## IDLE: eyes open, blink. CARRY: walking, paws in front (a load, a plank). PUSH: walking behind a
+## cart. DROP: lifting the load, tipping it in. BONK: see `BONK_FLYING` and on. CHEER: paws up,
+## higher. SIT: sitting, blinking. WAVE, BOW, DANCE, FLY (arms out): two pictures that take turns.
+enum Anim { WALK, WORK, IDLE, CARRY, PUSH, DROP, BONK, CHEER, SIT, WAVE, BOW, DANCE, FLY }
 ## In a thing's mesh (`mesh_of`), UV.y says which pixels the low sun can light: none, the top
 ## edge, or the left edge (every other pixel of each, like a dither).
 enum Edge { NONE, TOP, LEFT }
@@ -49,13 +62,26 @@ const PALETTE: PackedStringArray = [
 	"c28569",
 ]
 const RACCOONS: String = "res://src/art/raccoons.png"
-## One cell per frame; the feet stand at `RACCOON_FOOT` in every cell.
-const RACCOON_CELL: int = 32
-const RACCOON_FOOT: Vector2i = Vector2i(15, 29)
-const RACCOON_COLUMNS: int = 4
+## One cell per frame; the feet stand at `RACCOON_FOOT` in every cell (wide enough for the drill).
+const RACCOON_CELL: Vector2i = Vector2i(56, 32)
+const RACCOON_FOOT: Vector2i = Vector2i(16, 29)
+const RACCOON_COLUMNS: int = 5
 ## Each kind has a row per animation, in the order of `Anim`.
 ## How many frames each animation has.
-const FRAMES: PackedInt32Array = [4, 3, 2, 4]
+const FRAMES: PackedInt32Array = [4, 4, 2, 4, 4, 2, 5, 2, 2, 2, 2, 2, 2]
+## The frames of the hit (two, sparks taking turns) and the rest after it, in `Anim.WORK`.
+const WORK_WIND_UP: int = 0
+const WORK_HIT: int = 1
+const WORK_REST: int = 3
+## The frames of `Anim.BONK`: flying, landing squashed, seeing stars (two), getting up.
+const BONK_FLYING: int = 0
+const BONK_LANDED: int = 1
+const BONK_STARS: int = 2
+const BONK_GETTING_UP: int = 4
+## Far away each raccoon is a dot in the colour of its gear (`Kind` order).
+const KIND_COLOURS: PackedStringArray = [
+	"f77622", "2ce8f5", "2ce8f5", "2ce8f5", "2ce8f5", "b55088", "e43b44"
+]
 
 const THINGS: String = "res://src/art/things.png"
 const THING_CELL: int = 16

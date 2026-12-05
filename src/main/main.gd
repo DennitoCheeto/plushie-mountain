@@ -884,6 +884,7 @@ func _follow_view() -> void:
 	effects.view = view_rect()
 	hands.zoom = zoom
 	finds.zoom = zoom
+	Gremlin.dot_size = Gremlin.DOT_PIXELS / zoom
 	Gremlin.look = (
 		Gremlin.Look.NEAR
 		if zoom >= FACE_ZOOM

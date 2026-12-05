@@ -31,16 +31,17 @@ func test_the_palette_has_32_different_colours() -> void:
 
 func test_the_raccoon_sheet_has_every_frame_of_every_kind_and_nothing_more() -> void:
 	var picture: Image = PixelArt.image(PixelArt.RACCOONS)
-	var cell: int = PixelArt.RACCOON_CELL
-	assert_eq(picture.get_width(), PixelArt.RACCOON_COLUMNS * cell)
-	assert_eq(picture.get_height(), PixelArt.Kind.size() * PixelArt.Anim.size() * cell)
+	var cell: Vector2i = PixelArt.RACCOON_CELL
+	assert_eq(picture.get_width(), PixelArt.RACCOON_COLUMNS * cell.x)
+	assert_eq(picture.get_height(), PixelArt.Kind.size() * PixelArt.Anim.size() * cell.y)
+	assert_eq(PixelArt.FRAMES.size(), PixelArt.Anim.size(), "a frame count for every animation")
 	for kind: int in PixelArt.Kind.size():
 		for anim: int in PixelArt.Anim.size():
 			for column: int in PixelArt.RACCOON_COLUMNS:
 				var row: int = kind * PixelArt.Anim.size() + anim
 				var used: bool = (
 					picture
-					. get_region(Rect2i(column * cell, row * cell, cell, cell))
+					. get_region(Rect2i(Vector2i(column, row) * cell, cell))
 					. get_used_rect()
 					. has_area()
 				)
@@ -50,17 +51,49 @@ func test_the_raccoon_sheet_has_every_frame_of_every_kind_and_nothing_more() -> 
 
 func test_a_raccoon_stands_on_its_feet_in_every_frame() -> void:
 	var picture: Image = PixelArt.image(PixelArt.RACCOONS)
-	var cell: int = PixelArt.RACCOON_CELL
-	for frame: int in [0, 5, 18, 33, 60]:
+	var cell: Vector2i = PixelArt.RACCOON_CELL
+	for frame: int in PixelArt.RACCOON_COLUMNS * PixelArt.Kind.size() * PixelArt.Anim.size():
 		var at: Vector2i = Vector2i(
 			frame % PixelArt.RACCOON_COLUMNS, frame / PixelArt.RACCOON_COLUMNS
 		)
-		var used: Rect2i = (
-			picture.get_region(Rect2i(at * cell, Vector2i(cell, cell))).get_used_rect()
-		)
+		var used: Rect2i = picture.get_region(Rect2i(at * cell, cell)).get_used_rect()
 		if not used.has_area():
 			continue
 		assert_almost_eq(used.end.y, PixelArt.RACCOON_FOOT.y + 1, 1, "frame %d" % frame)
+
+
+func test_each_kind_wears_its_own_gear_colour() -> void:
+	# The middle colour of each kind's vest, shirt or suit, at the belly.
+	var gear: Dictionary[PixelArt.Kind, String] = {
+		PixelArt.Kind.HAULER: "f77622",
+		PixelArt.Kind.SMASHER: "0099db",
+		PixelArt.Kind.BUILDER: "ff0044",
+		PixelArt.Kind.DAREDEVIL: "a22633",
+	}
+	var picture: Image = PixelArt.image(PixelArt.RACCOONS)
+	var belly: Vector2i = PixelArt.RACCOON_FOOT + Vector2i(0, -3)
+	for kind: PixelArt.Kind in gear:
+		var frame: int = PixelArt.raccoon_frame(kind, PixelArt.Anim.IDLE, 0)
+		var at: Vector2i = _cell_of(frame).position + belly
+		assert_eq(picture.get_pixel(at.x, at.y).to_html(false), gear[kind], "kind %d" % kind)
+
+
+func test_each_smasher_tool_has_its_own_pictures() -> void:
+	var seen: Dictionary[PackedByteArray, int] = {}
+	for kind: int in range(PixelArt.Kind.SMASHER, PixelArt.Kind.SMASHER_DRILL + 1):
+		for anim: PixelArt.Anim in [PixelArt.Anim.WALK, PixelArt.Anim.WORK]:
+			var frame: int = PixelArt.raccoon_frame(kind, anim, PixelArt.WORK_HIT)
+			var picture: Image = PixelArt.image(PixelArt.RACCOONS).get_region(_cell_of(frame))
+			assert_false(
+				seen.has(picture.get_data()),
+				"kind %d looks like kind %d" % [kind, seen.get(picture.get_data(), -1)]
+			)
+			seen[picture.get_data()] = kind
+
+
+func _cell_of(frame: int) -> Rect2i:
+	var at: Vector2i = Vector2i(frame % PixelArt.RACCOON_COLUMNS, frame / PixelArt.RACCOON_COLUMNS)
+	return Rect2i(at * PixelArt.RACCOON_CELL, PixelArt.RACCOON_CELL)
 
 
 func test_frames_count_on_and_wrap_around_within_their_animation() -> void:
