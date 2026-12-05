@@ -89,6 +89,20 @@ func is_open(at: Vector2i) -> bool:
 	return at.y >= 0 and at.x < rules.columns and not is_solid(at)
 
 
+## How many things lie between the thing at `at` and open air, the shortest way (diagonal steps
+## count as one), at most `most`: 0 when it touches air. Columns are stacks without holes, so the
+## heights of the columns around are enough. Past the last column counts as solid, the ground too.
+func depth(at: Vector2i, most: int) -> int:
+	var nearest: int = most
+	for side: int in range(-most - 1, most + 2):
+		var column: int = at.x + side
+		if column >= rules.columns:
+			continue
+		var steps: int = maxi(absi(side), height(column) - at.y)
+		nearest = mini(nearest, steps - 1)
+	return maxi(nearest, 0)
+
+
 ## True for a heavy thing (`ThingBook.heavy`): only a big gremlin, a drill or a golem breaks it
 ## loose. Like a thing's look, it follows from where the thing first lay, so it needs no saving.
 ## A find is never heavy; the grandfather clock always is.

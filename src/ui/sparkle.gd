@@ -5,12 +5,26 @@ extends Node2D
 const COLORS: Array[Color] = [
 	Color("#ffd23f"), Color("#ff6b8a"), Color("#5ad1ff"), Color("#8dffb0"), Color.WHITE
 ]
+## A twinkle runs through these pictures of the sparkle sheet.
+const TWINKLE: PackedInt32Array = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 3, 0]
 
 var duration: float = 1.0
 var is_hint: bool = false
 
 var _age: float = 0.0
 var _bits: PackedVector2Array = []
+
+
+## Draws picture `frame` of the sparkle sheet on `canvas`, centred on `at`, `pixel` units per
+## art pixel.
+static func draw_frame(canvas: CanvasItem, at: Vector2, frame: int, pixel: float) -> void:
+	var side: float = PixelArt.SPARKLE_FRAME
+	var size: Vector2 = Vector2.ONE * side * pixel
+	canvas.draw_texture_rect_region(
+		PixelArt.texture(PixelArt.SPARKLE),
+		Rect2(at - size / 2.0, size),
+		Rect2(frame * side, 0, side, side)
+	)
 
 
 static func confetti(at: Vector2) -> Sparkle:
@@ -27,6 +41,7 @@ static func twinkle(at: Vector2) -> Sparkle:
 	sparkle.position = at
 	sparkle.duration = 2.4
 	sparkle.is_hint = true
+	sparkle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	return sparkle
 
 
@@ -40,9 +55,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var share: float = _age / duration
 	if is_hint:
-		var size: float = 34.0 * absf(sin(share * PI * 3.0))
-		draw_set_transform(Vector2.ZERO, share * PI)
-		draw_colored_polygon(Shapes.star(size + 1.0, (size + 1.0) * 0.22, 4), Color("#fff6c4"))
+		# Grows from a dot to a star and back, three times.
+		var frame: int = TWINKLE[mini(floori(share * TWINKLE.size()), TWINKLE.size() - 1)]
+		draw_frame(self, Vector2.ZERO, frame, PixelArt.ART)
 		return
 	for i: int in _bits.size():
 		var at: Vector2 = _bits[i] * _age + Vector2(0.0, 260.0 * _age * _age)

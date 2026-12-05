@@ -220,12 +220,13 @@ func _process(delta: float) -> void:
 		bit.node.position = bit.position
 		if flying:
 			still_flying.append(bit)
+			# Pixel art tumbles by whole quarter turns, so that its pixels stay square.
+			var turn: float = snappedf(bit.rotation, PI / 2.0)
 			bit.batch.place(
-				_slots[bit.id],
-				Transform2D(bit.rotation, Vector2(bit.size, bit.size), 0.0, bit.position)
+				_slots[bit.id], Transform2D(turn, Vector2(bit.size, bit.size), 0.0, bit.position)
 			)
 		else:
-			bit.node.rotation = bit.rotation
+			bit.node.rotation = snappedf(bit.rotation, PI / 2.0)
 			bit.node.scale = Vector2.ONE * bit.size
 			_lie(bit.node)
 	_flying = still_flying

@@ -13,7 +13,6 @@ signal sent_home(kind: StringName, at: Vector2)
 signal landed(kind: StringName)
 
 const GLOW: Color = Color("#ffe27a")
-const STAR: Color = Color("#fff6c4")
 ## A click this close to a find (in the world at zoom 1, at least `CLICK_SCREEN` on the screen)
 ## sends it home.
 const CLICK_REACH: float = 70.0
@@ -22,6 +21,8 @@ const CLICK_SCREEN: float = 40.0
 const FLY_SECONDS: float = 2.6
 const FLY_HEIGHT: float = 1400.0
 const TWINKLE_SECONDS: float = 0.45
+## How many pictures of the twinkle over a find show per second.
+const SPARKLE_FPS: float = 8.0
 ## Not in the mountain: no cell.
 const NOWHERE: Vector2i = Vector2i(-1, -1)
 
@@ -73,6 +74,7 @@ func _init(
 	debris = new_debris
 	gear = new_gear
 	left = rules.first_seconds
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _process(delta: float) -> void:
@@ -304,14 +306,17 @@ func _add_twinkle(at: Vector2, grow: float) -> void:
 	add_child(twinkle)
 
 
-## A slowly turning star over every find out there.
+## A twinkling pixel star over every find out there (spec 05 §7: a find sparkles).
 func _draw() -> void:
-	var grow: float = _grow()
+	var pixel: float = PixelArt.ART * roundf(_grow())
 	for out: Out in _out:
 		var at: Vector2 = position_of(out)
 		if is_nan(at.x):
 			continue
-		var size: float = (30.0 + 8.0 * sin(_time * 4.0)) * grow
-		draw_set_transform(at + Vector2(0, -46) * grow, _time * 1.3)
-		draw_colored_polygon(Shapes.star(size, size * 0.25, 4), Color(STAR, 0.85))
-	draw_set_transform(Vector2.ZERO)
+		var over: Vector2 = (at + Vector2(0, -46) * _grow()).snapped(Vector2.ONE * PixelArt.ART)
+		Sparkle.draw_frame(self, over, sparkle_frame(), pixel)
+
+
+## The picture of the twinkle over the finds right now.
+func sparkle_frame() -> int:
+	return floori(_time * SPARKLE_FPS) % PixelArt.SPARKLE_FRAMES
