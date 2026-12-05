@@ -63,7 +63,7 @@ func test_hiring_a_smasher_adds_a_teal_gremlin_that_gets_to_work() -> void:
 	await _click_control(_card(&"smasher").buy_button)
 	assert_eq(_main.smashers.size(), 2)
 	assert_eq(_main.stock.diamonds, 5)
-	assert_eq(_main.diamonds_label.text, "Diamonds: 5")
+	assert_eq(_main.diamonds_label.text, "5")
 	var hired: Smasher = _main.smashers[1]
 	assert_true(hired.is_inside_tree())
 	assert_eq(hired.tint, Smasher.TEAL)

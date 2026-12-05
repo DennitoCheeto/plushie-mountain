@@ -5,6 +5,8 @@ extends SceneTree
 ## Modes:
 ##   crew  a small crew at work up close, cut out around the smasher (`crop`, default 640x360)
 ##   zoom  the whole screen while the wheel zooms out stop by stop and back in
+##   screen  the whole screen while loads arrive at the press (the money counts up, "+N" floats
+##           up), then the Crew, Tree and Vehicles menus open in turn; `money` to start with
 ## Options: `seconds` (how long), `smashers`, `haulers`, `tool` (the smashers' tool level, 0-3),
 ## `events=1` (a hauler is bonked a quarter of the way in, everyone cheers at 60 %), `bears`,
 ## `golems` and `trucks` (walking up to the mountain from a little way off), `diggers`,
@@ -21,6 +23,10 @@ const WARMUP_FRAMES: int = 40
 const FPS: float = 20.0
 ## In zoom mode: one wheel notch every this many frames.
 const NOTCH_FRAMES: int = 14
+## In screen mode: a load arrives this often (frames), and the menus open at these shares of the
+## clip, then close.
+const LOAD_FRAMES: int = 14
+const MENU_TIMES: Array[float] = [0.3, 0.5, 0.7, 0.9]
 
 var _main: Main
 var _mode: String = "crew"
@@ -66,6 +72,7 @@ var _crop: Vector2i = Vector2i(640, 360)
 var _frame: int = 0
 var _saved: int = 0
 var _notches: Array[bool] = [true, true, true, true, false, false, false, false]
+var _money: int = 0
 
 
 func _initialize() -> void:
@@ -106,6 +113,8 @@ func _initialize() -> void:
 				_home = pair[1].to_float()
 			"follow":
 				_follow = pair[1]
+			"money":
+				_money = pair[1].to_int()
 			"look":
 				var by: PackedStringArray = pair[1].split(",")
 				_look = Vector2(by[0].to_float(), by[1].to_float())
@@ -192,12 +201,13 @@ func _setup() -> void:
 		var catapult: Catapult = _main.fleet.add(Upgrades.Item.CATAPULT, 0.0)
 		catapult.position.x = catapult.stand_x() - 150.0
 		catapult.rider.position.x = catapult.position.x
+	_main.stock.diamonds += _money
 	process_frame.connect(_on_frame)
 
 
 func _on_frame() -> void:
 	_frame += 1
-	if _mode == "crew" and _follow != "smasher":
+	if (_mode == "crew" or _mode == "screen") and _follow != "smasher":
 		_main.look_at_point(_followed().position + _look)
 	if _frame < WARMUP_FRAMES:
 		return
@@ -216,6 +226,8 @@ func _on_frame() -> void:
 		if recording % NOTCH_FRAMES == 0 and not _notches.is_empty():
 			# Around the crew at the foot of the mountain, so that it stays in view.
 			_main.step_zoom(_notches.pop_front(), _main.to_screen(_main.smasher.position))
+	if _mode == "screen":
+		_screen_events(recording)
 	var picture: Image = root.get_texture().get_image()
 	if _mode == "crew":
 		var middle: Vector2 = _screen_point(_followed().position + _look)
@@ -230,6 +242,18 @@ func _on_frame() -> void:
 	if done:
 		print("CLIP %d frames in %s" % [_saved, _out])
 		quit()
+
+
+## Loads arrive; the menus open one after the other, then close.
+func _screen_events(recording: int) -> void:
+	if recording % LOAD_FRAMES == 0:
+		_main._on_delivered([&"sock", &"book", &"car"] as Array[StringName])
+	var pages: Array[Menus.Page] = [
+		Menus.Page.CREW, Menus.Page.TREE, Menus.Page.VEHICLES, Menus.Page.NONE
+	]
+	for i: int in MENU_TIMES.size():
+		if recording == roundi(_seconds * FPS * MENU_TIMES[i]):
+			_main.menus.open(pages[i])
 
 
 ## What the clip looks at.

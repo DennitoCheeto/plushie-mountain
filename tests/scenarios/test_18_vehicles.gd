@@ -62,7 +62,7 @@ func test_trucks_and_diggers_wait_for_the_factory() -> void:
 	assert_false(digger_card.buy_button.disabled, "now a digger can be bought")
 	digger_card.chosen.emit()
 	assert_eq(_main.diggers.size(), 1)
-	assert_string_contains(_main.menus.bar_buttons[Menus.Page.VEHICLES].text, "to buy")
+	assert_true(_main.menus.bar_badges[Menus.Page.VEHICLES].visible, "more can be bought")
 
 
 func test_a_truck_loads_the_pile_drives_home_and_tips_it_into_the_press() -> void:

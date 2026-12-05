@@ -2,7 +2,8 @@ class_name Card
 extends PanelContainer
 ## One card in the Crew or Vehicles menu: a picture, the name, one line on what it does, how many
 ## there are, and a button that buys the next one. A vehicle card has a second button for the next
-## level of every vehicle of its kind. Locked cards are dark and say which era opens them.
+## level of every vehicle of its kind. Locked cards are dark and say which era opens them. A button
+## that can be paid for now is green.
 
 ## The buy button was pressed.
 signal chosen
@@ -21,20 +22,20 @@ var wait_label: Label
 func _init(kind: StringName, title: String, line: String) -> void:
 	custom_minimum_size = Vector2(320, 0)
 	size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	add_theme_stylebox_override("panel", MenuStyle.plate(Color(0.09, 0.08, 0.18, 0.95), 16, 16))
+	add_theme_stylebox_override("panel", MenuStyle.frame(&"card", Vector2(18, 16)))
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
 	picture = Picture.new(kind)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(picture)
-	name_label = MenuStyle.label(title, 26)
+	name_label = MenuStyle.label(title, MenuStyle.BIG_SIZE)
 	box.add_child(name_label)
-	line_label = MenuStyle.label(line, 17, MenuStyle.GREY)
+	line_label = MenuStyle.label(line, MenuStyle.TEXT_SIZE, MenuStyle.GREY)
 	line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line_label.custom_minimum_size = Vector2(288, 48)
+	line_label.custom_minimum_size = Vector2(288, 66)
 	box.add_child(line_label)
-	count_label = MenuStyle.label("", 19)
+	count_label = MenuStyle.label("")
 	box.add_child(count_label)
 	buy_button = MenuStyle.button("")
 	buy_button.pressed.connect(func() -> void: chosen.emit())
@@ -43,7 +44,7 @@ func _init(kind: StringName, title: String, line: String) -> void:
 	upgrade_button.pressed.connect(func() -> void: upgraded.emit())
 	upgrade_button.visible = false
 	box.add_child(upgrade_button)
-	wait_label = MenuStyle.label("", 17, MenuStyle.GREY)
+	wait_label = MenuStyle.label("", MenuStyle.TEXT_SIZE, MenuStyle.GREY)
 	box.add_child(wait_label)
 
 
@@ -69,8 +70,8 @@ func show_offer(count: String, price: int, can_pay: bool, wait: String, full_tex
 		buy_button.disabled = true
 		wait_label.text = ""
 		return
-	buy_button.text = "Buy  ·  %s diamonds" % Short.number(price)
-	buy_button.disabled = not can_pay
+	buy_button.text = "Buy · %s diamonds" % Short.number(price)
+	_can_pay(buy_button, can_pay)
 	wait_label.text = "" if can_pay else wait
 
 
@@ -82,5 +83,13 @@ func show_upgrade(title: String, price: int, can_pay: bool) -> void:
 		upgrade_button.text = "Every level bought"
 		upgrade_button.disabled = true
 		return
-	upgrade_button.text = "%s  ·  %s diamonds" % [title, Short.number(price)]
-	upgrade_button.disabled = not can_pay
+	upgrade_button.text = "%s · %s diamonds" % [title, Short.number(price)]
+	_can_pay(upgrade_button, can_pay)
+
+
+## A button that can be paid for now is green; one that can't is greyed out.
+func _can_pay(button: Button, can_pay: bool) -> void:
+	button.disabled = not can_pay
+	var look: StringName = &"go" if can_pay else &"button"
+	if MenuStyle.look_of(button) != look:
+		MenuStyle.tint(button, look)

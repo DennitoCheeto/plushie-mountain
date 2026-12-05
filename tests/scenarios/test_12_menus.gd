@@ -27,16 +27,18 @@ func after_each() -> void:
 	_gut_layer(true)
 
 
-func test_the_shop_panel_is_gone_and_three_buttons_wait_at_the_bottom() -> void:
+func test_the_shop_panel_is_gone_and_three_buttons_wait_in_the_top_right_corner() -> void:
 	assert_eq(_main.find_children("", "ShopPanel", true, false).size(), 0)
 	var bar: Dictionary[Menus.Page, Button] = _main.menus.bar_buttons
 	assert_eq(bar.size(), 3)
 	for page: Menus.Page in bar:
 		var button: Button = bar[page]
 		assert_true(button.is_visible_in_tree())
-		assert_gt(button.get_global_rect().position.y, Main.SCREEN.y * 0.85, "along the bottom")
+		assert_lt(button.get_global_rect().end.y, Main.SCREEN.y * 0.1, "along the top")
+		assert_gt(button.get_global_rect().position.x, Main.SCREEN.x * 0.5, "on the right")
+		assert_not_null(button.icon, "with an icon")
 	assert_string_contains(bar[Menus.Page.CREW].text, "Crew")
-	assert_string_contains(bar[Menus.Page.TREE].text, "Skill tree")
+	assert_string_contains(bar[Menus.Page.TREE].text, "Tree")
 	assert_string_contains(bar[Menus.Page.VEHICLES].text, "Vehicles")
 	assert_false(_main.menus.window.visible, "no menu is open at the start")
 
@@ -158,13 +160,19 @@ func test_an_unaffordable_price_says_how_long_until_it_can_be_paid() -> void:
 	assert_string_contains(_main.menus.tree_info.text, _main.income.wait_text(missing))
 
 
-func test_the_bar_says_when_something_can_be_bought() -> void:
+func test_a_red_badge_says_how_much_can_be_bought() -> void:
 	_main.menus.refresh()
-	assert_false(_main.menus.bar_buttons[Menus.Page.TREE].text.contains("to buy"))
+	var badges: Dictionary[Menus.Page, Label] = _main.menus.bar_badges
+	assert_false(badges[Menus.Page.TREE].visible, "nothing to buy, no badge")
 	_give(RICH)
-	assert_string_contains(_main.menus.bar_buttons[Menus.Page.TREE].text, "5 to buy")
-	assert_string_contains(_main.menus.bar_buttons[Menus.Page.CREW].text, "2 to buy")
-	assert_false(_main.menus.bar_buttons[Menus.Page.VEHICLES].text.contains("to buy"))
+	assert_true(badges[Menus.Page.TREE].is_visible_in_tree())
+	assert_eq(badges[Menus.Page.TREE].text, "5")
+	assert_eq(badges[Menus.Page.CREW].text, "2")
+	assert_false(badges[Menus.Page.VEHICLES].visible)
+	var button: Rect2 = _main.menus.bar_buttons[Menus.Page.CREW].get_global_rect()
+	var badge: Rect2 = badges[Menus.Page.CREW].get_global_rect()
+	assert_gt(badge.end.x, button.end.x, "it sticks out of the top right corner")
+	assert_lt(badge.position.y, button.position.y)
 
 
 func test_kinds_and_vehicles_of_later_eras_are_dark_silhouettes() -> void:
@@ -175,7 +183,7 @@ func test_kinds_and_vehicles_of_later_eras_are_dark_silhouettes() -> void:
 		var card: Card = _main.menus.crew_cards[kind]
 		assert_false(card.picture.lit, kind)
 		assert_false(card.buy_button.visible, kind)
-	assert_eq(_main.menus.crew_cards[&"big_gremlin"].wait_label.text, "Opens in era 2: Workshop")
+	assert_eq(_main.menus.crew_cards[&"big_gremlin"].wait_label.text, "Opens in era 2: Garage")
 	assert_eq(_main.menus.crew_cards[&"golem"].wait_label.text, "Opens in era 3: Factory")
 	_key(KEY_V)
 	await wait_process_frames(1)

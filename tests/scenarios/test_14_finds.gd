@@ -69,7 +69,8 @@ func test_a_clicked_find_flies_home_and_becomes_a_statue_that_helps_and_is_worsh
 	assert_almost_eq(_main.upgrades.walk_factor(), walk * 1.15, 0.0001, "haulers walk faster")
 	assert_eq(_main.stock.arrived, arrived + 1, "it counts as removed")
 	assert_string_contains(_main.note_label.text, "A single shoe is home")
-	assert_string_contains(_main.statues_label.text, "Statues: 1 / 20")
+	assert_string_contains(_main.statues_label.text, "Statues 1 / 20")
+	assert_true(_main.statues_panel.is_visible_in_tree())
 	assert_eq(_main.shrine.level_of(&"shoe"), 0, "not there yet")
 	var landed: Callable = func() -> bool: return _main.shrine.level_of(&"shoe") == 1
 	assert_true(await wait_until(landed, 5.0), "it never reached its pedestal")

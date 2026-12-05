@@ -39,7 +39,7 @@ func test_what_arrives_is_pressed_into_diamonds_by_its_worth() -> void:
 	for cargo: Array in _loads:
 		for kind: StringName in cargo:
 			assert_true(Main.CAMP.worth.has(kind), "a delivered thing forgot its kind: '%s'" % kind)
-	assert_eq(_main.diamonds_label.text, "Diamonds: " + Short.number(_main.stock.diamonds))
+	assert_eq(_main.diamonds_label.text, Short.number(_main.stock.diamonds))
 
 
 func test_the_press_shakes_and_diamonds_pop_out() -> void:
@@ -61,7 +61,7 @@ func test_there_are_no_buttons_anywhere() -> void:
 	_main._on_delivered([&"sock"] as Array[StringName])
 	for text: String in _shown_texts(_main):
 		assert_false(text.to_lower().contains("button"), "still says buttons: " + text)
-	assert_string_contains(_main.diamonds_label.text, "Diamonds")
+	assert_eq(_main.diamonds_label.text, Short.number(_main.stock.diamonds))
 
 
 func test_the_percentage_counts_only_arrivals_and_only_goes_up() -> void:
@@ -88,7 +88,7 @@ func test_the_percentage_counts_only_arrivals_and_only_goes_up() -> void:
 func test_big_numbers_are_shown_short() -> void:
 	_main.stock.diamonds = 1_234_567 - Main.CAMP.worth_of(&"button")
 	_main._on_delivered([&"button"] as Array[StringName])
-	assert_eq(_main.diamonds_label.text, "Diamonds: 1.2M")
+	assert_eq(_main.diamonds_label.text, "1.2M")
 
 
 func _on_delivered(kinds: Array[StringName]) -> void:

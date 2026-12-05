@@ -49,7 +49,7 @@ id = &"umbrella"
 title = "An umbrella"
 effect = &"daze"
 values = Array[float]([0.8])
-hints = Array[String](["Bonked gremlins get up 20% sooner."])
+hints = Array[String](["Bonked raccoons get up 20% sooner."])
 
 [sub_resource type="Resource" id="glove"]
 script = ExtResource("2")

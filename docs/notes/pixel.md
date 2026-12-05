@@ -154,6 +154,32 @@
 - Not done: a window that is not 16:9 still gets black bars (`aspect = keep`), not background.
 - Still glowing (for #77): the find's soft light, the teal light at the face, hit flashes.
 
+## The screen and the menus (#76, spec 05 §9)
+
+- `tools/art/ui.js` draws `font.png`, `frames.png`, `icons.png` and `nodes.png`. Frames, icons and nodes
+  are blown up `UI_SCALE` (3) times in the sheet itself: a nine-patch and a button icon are drawn at the
+  size of their picture, and Godot cannot scale either.
+- **Font** (`PixelFont`): a `FontFile` built at run time from `font.png` (`FONT_CHARS`, one cell each,
+  ASCII plus "·"). Each letter is white with a dark outline baked in, so a font colour tints the white
+  and the outline stays dark (a bitmap font cannot have Godot's outline). Widths come from the pixels;
+  letters overlap by their outline, one pixel apart. `fixed_size` + `FIXED_SIZE_SCALE_INTEGER_ONLY`:
+  sizes are `PixelFont.size(n)` (11 n), `MenuStyle.TEXT_SIZE` / `BIG_SIZE` / `HUGE_SIZE` = 2, 3, 4.
+  `allow_system_fallback` is off: a letter the font lacks shows nothing (`PixelFont.can_write`, and
+  `test_26` checks every text of the game).
+- **Theme** (`MenuStyle.theme()`, `dress()`): the font, white text, buttons in `frames.png`. Main puts
+  everything of the screen under `Main.hud`, dressed once with nearest filtering; the menus and the
+  settings inherit it. Button looks (`MenuStyle.LOOKS`): `button`, `go` (green: can be paid now), `on`
+  (yellow: the open menu), `danger` (red: start over); `look_of` tells which.
+- The screen: title, money (+ `Income.rate_words`) and statues top left, "Mountain removed" top middle,
+  the three menu buttons with icons and red badges (`Menus.bar_badges`) top right, keys bottom left.
+- **Cards** (`Picture`): the real sprites (raccoon idle frame, bear, golem; vehicles put together from
+  their parts at rest, with the offsets of their scripts), at the biggest whole scale that fits
+  (`drawn_box` from the used pixels, at most 5). Locked: a flat dark silhouette by a small shader.
+- **Tree map**: nodes from `nodes.png` tinted with the branch colour (white takes the colour), lines of
+  square pixels on the 3-pixel grid, a pink bar inside a node while it is built.
+- **"+120"** (`Camp.gains`): loads pressed within `GAIN_MERGE` add to the newest number; drawn on
+  `Camp._bits` in the pixel font at one font pixel per art pixel, with the press diamond.
+
 ## Clips for pull requests (spec 05 §7)
 
 ```
@@ -172,6 +198,8 @@ The base: `follow=home`, `base=1` (every building, the crusher pressing, lights,
 The #75 clips: `base=1 follow=home zoom=2 look=-1420,-160 pan=250 seconds=10 crop=1280x720`,
 `build=factory with=workshop buildspeed=6 follow=home look=-1440,-180 seconds=10 crop=960x540`,
 `base=1 follow=home look=-200,-100 seconds=4 crop=960x540` (and `look=2280,-110` for the museum).
+The screen and menus: `mode=screen follow=home look=-200,-150 money=600 seconds=10` (loads arrive, then
+Crew, Tree and Vehicles open in turn), `gif.js ... 2 5`.
 To look at a sheet without the game, write a throwaway node script that scales it up 4x with `png()`.
 
 GIFs go on the orphan branch `clips` (`clips/<issue>/…`), not on `main`; the PR links them with
