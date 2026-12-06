@@ -159,7 +159,7 @@ func test_idle_builders_sit_by_the_fire_wave_and_carry_planks() -> void:
 		for builder: Builder in _main.builders:
 			lives[builder.life()] = true
 			if builder.life() == Builder.Life.SIT and absf(builder.position.x - fire_x) < 100.0:
-				sat_by_fire[0] = sat_by_fire[0] or builder.squash < -0.1
+				sat_by_fire[0] = sat_by_fire[0] or builder.anim() == PixelArt.Anim.SIT
 			planks[0] = planks[0] or builder.holds_plank()
 		# Worship needs a statue (test_14).
 		return lives.size() == Builder.Life.size() - 1 and sat_by_fire[0] and planks[0]

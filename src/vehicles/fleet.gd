@@ -16,9 +16,6 @@ signal knocked(kind: ThingKind, flyer: MeshInstance2D, land_x: float)
 signal flung(at: Vector2)
 signal blasted(at: Vector2, radius: float)
 
-## Daredevils are few and stay near the mountain: they glow a little less than a lone gremlin.
-const DAREDEVIL_BRIGHTNESS: float = 0.8
-
 var trucks: Array[Truck] = []
 var diggers: Array[Digger] = []
 var catapults: Array[Catapult] = []
@@ -171,7 +168,6 @@ func _add_catapult(x: float) -> Catapult:
 	daredevil.position = Vector2(x, _floor_y)
 	daredevil.home_x = x
 	daredevil.cup = daredevil.position
-	daredevil.brightness = DAREDEVIL_BRIGHTNESS
 	_world.add_child(daredevil)
 	# In front of its catapult.
 	_world.move_child(daredevil, catapult.get_index() + 1)

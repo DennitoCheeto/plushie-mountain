@@ -78,7 +78,7 @@ static func shape_of(grid: MountainGrid, id: int) -> ThingMesh:
 		var scale_by: float = minf(
 			size / sqrt(kind.size.x * kind.size.y), size * 1.25 / maxf(kind.size.x, kind.size.y)
 		)
-		_shapes[key] = ThingMesh.of_mesh(_picture(grid, id).mesh(), scale_by)
+		_shapes[key] = ThingMesh.new(_picture(grid, id).mesh(), scale_by)
 	return _shapes[key]
 
 

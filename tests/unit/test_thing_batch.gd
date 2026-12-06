@@ -5,9 +5,13 @@ var _batch: ThingBatch
 
 
 func before_each() -> void:
-	var pen: Pen = Pen.new()
-	pen.rect(Rect2(0, 0, 4, 4), Color.WHITE)
-	_batch = ThingBatch.new(pen.mesh())
+	var square: PackedVector2Array = [
+		Vector2(0, 0), Vector2(4, 0), Vector2(4, 4), Vector2(0, 0), Vector2(4, 4), Vector2(0, 4)
+	]
+	var white: PackedColorArray = []
+	white.resize(square.size())
+	white.fill(Color.WHITE)
+	_batch = ThingBatch.new(ThingMesh.to_mesh(square, white))
 	add_child_autofree(_batch)
 
 

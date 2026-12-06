@@ -15,11 +15,13 @@ func before_each() -> void:
 
 
 func test_the_whole_crew_is_pixel_art() -> void:
-	assert_true(_main.smasher.is_pixel())
-	assert_true(_main.hauler.is_pixel())
-	assert_true(_main.builders.all(func(each: Builder) -> bool: return each.is_pixel()))
-	assert_true(autofree(BigGremlin.new(_main.mountain, Main.CREW, _main.upgrades)).is_pixel())
-	assert_true(autofree(Golem.new(_main.mountain, Main.CREW, _main.upgrades)).is_pixel())
+	var crew: Array[Gremlin] = [_main.smasher, _main.hauler]
+	crew.append_array(_main.builders)
+	crew.append(add_child_autofree(BigGremlin.new(_main.mountain, Main.CREW, _main.upgrades)))
+	crew.append(add_child_autofree(Golem.new(_main.mountain, Main.CREW, _main.upgrades)))
+	for each: Gremlin in crew:
+		assert_eq(each._sprite.texture.resource_path, each._sheet().path, "a picture of its sheet")
+		assert_gte(each.frame(), 0)
 
 
 func test_the_smasher_winds_up_hits_and_walks_in_its_pictures() -> void:
@@ -88,7 +90,7 @@ func test_a_raccoon_standing_still_blinks_now_and_then() -> void:
 	var seen: Dictionary[int, bool] = {}
 	# Its job stands still; only the look goes on.
 	for i: int in 600:
-		hauler._animate(1.0 / 60.0)
+		hauler._animate()
 		hauler._blink -= 1.0 / 60.0
 		if hauler._blink < -2.0:
 			hauler._blink = 0.12

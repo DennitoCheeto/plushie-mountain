@@ -1,6 +1,6 @@
 class_name Main
 extends Node2D
-## A massive mountain of lost things at night. You knock things loose by hand, glowing gremlins
+## A massive mountain of lost things at dusk. You knock things loose by hand, a raccoon crew
 ## smash along and carry it all home, and what rested on a removed thing falls.
 
 const TITLE: String = "Lost & Found Mountain"
@@ -22,16 +22,12 @@ const HIT_JOLT: float = 1.6
 const BIG_JOLT: float = 3.2
 ## Hired smashers wait up to this much further back, so that a big crew spreads out.
 const SMASHER_SPREAD: float = 170.0
-## Below this many gremlins every light shines fully; above it they are dimmed together.
-const FULL_GLOW_CREW: float = 9.0
 const MAX_SHAKE: float = 9.0
 const SHAKE_FADE: float = 30.0
 ## Down to the last pixel stop (`PixelZoom.is_near`) the mountain is drawn thing by thing and the
-## crew in full; further out the mountain is one coarse picture and the crew dots of light. Glowing
-## blobs (not yet pixel art) leave out their faces and tools below `FACE_ZOOM`.
-const FACE_ZOOM: float = 0.5
-## Drawn before the crew's lights (Gremlin.LIGHT_Z), so that those lights shine on them.
-const BEHIND_LIGHTS_Z: int = -2
+## crew in full; further out the mountain is one coarse picture and the crew square dots.
+## Drawn before the crew's dots (Gremlin.DOT_Z), so that the dots show in front of them.
+const BEHIND_DOTS_Z: int = -2
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
 const TOO_HEAVY_NOTE: String = "Too heavy! A bear or a drill can break it."
@@ -49,8 +45,6 @@ const ERA_NOTE_SECONDS: float = 6.0
 ## Shown when a find turns up, and when one comes home.
 const FIND_NOTE: String = "Something sparkles in the mountain! Click it to send it home."
 const HOME_NOTE: String = "%s is home: a new statue! %s"
-## Builders stay at the base, away from the crowd, so they glow a little less than a lone gremlin.
-const BUILDER_BRIGHTNESS: float = 0.8
 ## Moving the view with the keys, in screen pixels per second.
 const PAN_SPEED: float = 1600.0
 ## Room left around the base and the mountain when zoomed all the way out, and how much ground shows
@@ -133,13 +127,10 @@ var save_path: String = ""
 var backdrop: Backdrop
 ## Bears and golems at the back, raccoons in the middle, vehicles in front.
 var lanes: Lanes
-var _face_light: Sprite2D
 var _ui: CanvasLayer = CanvasLayer.new()
 var _note_left: float = 0.0
 var _menu_refresh_left: float = 0.0
 var _shake: float = 0.0
-## 0..1: how much hitting is going on at the face.
-var _heat: float = 0.0
 ## The right mouse button is held: moving the mouse drags the view.
 var _dragging: bool = false
 var _pan_left: bool = false
@@ -179,8 +170,6 @@ func _ready() -> void:
 		push_warning("The saved mountain does not fit this one; it starts untouched.")
 	mountain.view = view_rect()
 	world.add_child(mountain)
-	_face_light = Glow.light(Color(Smasher.TEAL, 0.0), Vector2(620, 620))
-	world.add_child(_face_light)
 	camp = Camp.new()
 	camp.position = Vector2(crew.home_x, RULES.ground_y)
 	camp.road = RULES.face_x - crew.home_x
@@ -191,8 +180,8 @@ func _ready() -> void:
 	for kind: StringName in upgrades.statues.order:
 		shrine.raise(kind, upgrades.statues.level(kind), true)
 	upgrades.tree.finished.connect(_on_built)
-	for behind: CanvasItem in [backdrop, mountain, _face_light, camp, shrine]:
-		behind.z_index = BEHIND_LIGHTS_Z
+	for behind: CanvasItem in [backdrop, mountain, camp, shrine]:
+		behind.z_index = BEHIND_DOTS_Z
 	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
 	world.add_child(debris)
 	finds = Finds.new(FINDS, mountain, debris, upgrades)
@@ -292,9 +281,6 @@ func _process(delta: float) -> void:
 	note_label.visible = _note_left > 0.0
 	_shake = move_toward(_shake, 0.0, delta * SHAKE_FADE)
 	world.position = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake
-	_heat = move_toward(_heat, 0.0, delta * 0.8)
-	_face_light.position = mountain.grid.centre(Vector2i(mountain.grid.face(2), 2))
-	_face_light.modulate.a = 0.08 + 0.2 * _heat
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -496,9 +482,6 @@ func buy_node(id: StringName) -> bool:
 	if not upgrades.buy_node(id, stock):
 		return false
 	_show_base()
-	for gremlin: Gremlin in everyone():
-		gremlin.flash = 0.6
-		gremlin.kick(6.0)
 	sounds.bump(ThingKind.Stuff.METAL, 0.8)
 	_show_counts()
 	return true
@@ -612,7 +595,7 @@ func _on_find_sent_home(kind: StringName, at: Vector2) -> void:
 func _on_find_landed(kind: StringName) -> void:
 	shrine.raise(kind, upgrades.statues.level(kind))
 	var spot: Vector2 = shrine.world_spot(kind)
-	effects.impact(spot, Finds.GLOW, 140.0)
+	effects.impact(spot, Finds.GOLD, 140.0)
 	sounds.bump(ThingKind.Stuff.METAL, 1.0)
 	for builder: Builder in builders:
 		builder.shrine = shrine.statue_xs()
@@ -627,8 +610,6 @@ func _add_statue(kind: StringName) -> bool:
 	var title: String = FINDS.info(kind).title
 	_show_note(HOME_NOTE % [title, upgrades.statues.hint(kind)], ERA_NOTE_AT, ERA_NOTE_SECONDS)
 	sounds.cheer(Sounds.FOUND)
-	for gremlin: Gremlin in everyone():
-		gremlin.flash = 0.6
 	_show_counts()
 	return true
 
@@ -638,7 +619,6 @@ func _on_hit(at: Vector2, by: Smasher) -> void:
 	effects.impact(at, by.tint, 70.0, minf(1.0, 3.0 / sqrt(smashers.size())))
 	mountain.jolt(at, HIT_JOLT * RULES.cell)
 	_shake = minf(MAX_SHAKE, _shake + 3.5 / sqrt(smashers.size()))
-	_heat = minf(1.0, _heat + 0.4)
 
 
 ## A big gremlin's hit: a deep thud, a big flash and a big shake.
@@ -646,7 +626,6 @@ func _on_big_hit(at: Vector2) -> void:
 	effects.impact(at, BigGremlin.PURPLE, 190.0, minf(1.0, 2.0 / sqrt(bigs.size())))
 	mountain.jolt(at, BIG_JOLT * RULES.cell)
 	_shake = minf(MAX_SHAKE, _shake + BIG_SHAKE / sqrt(bigs.size()))
-	_heat = minf(1.0, _heat + 0.6)
 	sounds.thud(1.0)
 
 
@@ -835,7 +814,6 @@ func _on_flung(at: Vector2) -> void:
 func _on_blasted(at: Vector2, radius: float) -> void:
 	effects.impact(at, Daredevil.RED, radius * 1.6)
 	_shake = MAX_SHAKE
-	_heat = 1.0
 	sounds.thud(1.0)
 
 
@@ -863,14 +841,9 @@ func _place(gremlin: Gremlin, x: float) -> void:
 	world.add_child(gremlin)
 	# In front of the mountain, in its lane, behind the hands and the sparks.
 	lanes.put(gremlin, Lanes.of(gremlin))
-	gremlin.kick(8.0)
 	# Things coming down never bonk a golem.
 	if not gremlin is Golem:
 		bonks.gremlins.append(gremlin)
-	var crowd: Array[Gremlin] = everyone()
-	var glow: float = minf(1.0, sqrt(FULL_GLOW_CREW / crowd.size()))
-	for each: Gremlin in crowd:
-		each.brightness = glow
 
 
 ## Tells the mountain and the crew what is in view and how far away it is.
@@ -878,15 +851,10 @@ func _follow_view() -> void:
 	var zoom: float = camera.zoom.x
 	var near: bool = pixels.is_near(zoom)
 	mountain.set_view(view_rect(), near)
-	effects.view = view_rect()
 	hands.zoom = zoom
 	finds.zoom = zoom
 	Gremlin.dot_size = Gremlin.DOT_PIXELS / zoom
-	Gremlin.look = (
-		Gremlin.Look.NEAR
-		if zoom >= FACE_ZOOM
-		else Gremlin.Look.MIDDLE if near else Gremlin.Look.FAR
-	)
+	Gremlin.look = Gremlin.Look.NEAR if near else Gremlin.Look.FAR
 
 
 func _show_counts() -> void:
@@ -927,9 +895,6 @@ func _send_builders() -> void:
 func _on_built(id: StringName) -> void:
 	_show_base()
 	var each: SkillNode = upgrades.tree.node(id)
-	for gremlin: Gremlin in everyone() + builders:
-		gremlin.flash = 0.6
-		gremlin.kick(6.0)
 	if each.effect == &"era":
 		var era: int = upgrades.tree.era()
 		_show_note(ERA_NOTE % [SkillTree.ERA_NAMES[era], era], ERA_NOTE_AT, ERA_NOTE_SECONDS)
@@ -953,13 +918,11 @@ func _add_builder() -> Builder:
 	builder.stroll = Vector2(Camp.STROLL_WEST, Camp.WOODPILE_X + 200.0)
 	builder.floor_y = RULES.ground_y + GREMLIN_DEPTH
 	builder.position = Vector2(crew.home_x + Camp.DOOR_X, builder.floor_y)
-	builder.brightness = BUILDER_BRIGHTNESS
 	builder.hammered.connect(_on_hammered)
 	builder.shrine = shrine.statue_xs()
 	builder.offered.connect(shrine.offer)
 	world.add_child(builder)
 	lanes.put(builder, Lanes.Lane.MIDDLE)
-	builder.kick(8.0)
 	builders.append(builder)
 	return builder
 

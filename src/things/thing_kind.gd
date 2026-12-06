@@ -1,6 +1,7 @@
 class_name ThingKind
 extends RefCounted
-## What one sort of thing is: its material, its drawn shapes and the box it collides with.
+## What one sort of thing is: its material, its outline and the box it collides with. It looks like
+## its pixel-art picture (`ThingLook`); the outline (`parts`) only says where the mouse points at it.
 
 enum Stuff { SOFT, WOOD, METAL }
 
@@ -11,10 +12,10 @@ var size: Vector2
 var is_round: bool = false
 ## Too heavy for hands and small tools: only a big gremlin, a drill or a golem breaks it loose.
 var heavy: bool = false
-## Filled shapes, drawn in order, around the thing's middle.
+## Shapes around the thing's middle (the old drawing): together they are its outline.
 var parts: Array[PackedVector2Array] = []
 var colors: PackedColorArray = []
-## Thin lines on top (stitches, details).
+## Lines of the old drawing, kept with the outlines; not drawn.
 var lines: Array[PackedVector2Array] = []
 var line_colors: PackedColorArray = []
 

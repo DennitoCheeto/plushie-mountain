@@ -1,7 +1,8 @@
 class_name Hands
 extends Node2D
-## Your hands: hold the mouse on a reachable thing, it wobbles, then pops loose. A bought fist pulls
-## faster and punches loose everything reachable in a circle around the pointer, shown as a ring.
+## Your hands: hold the mouse on a reachable thing, it shakes, then pops loose. A bought fist pulls
+## faster and punches loose everything reachable in a circle around the pointer, shown as a ring of
+## pixels. The held thing shakes sideways by whole art pixels and is lifted one, never turned.
 
 signal grabbed(kind: ThingKind)
 ## The thing is gone from the mountain. `flyer` is its drawing, now the receiver's to animate.
@@ -13,13 +14,14 @@ signal too_heavy(at: Vector2)
 ## A punch knocked loose the circle of this radius around `at`.
 signal punched(at: Vector2, radius: float)
 
-const WOBBLE: float = 0.22
+## How far the held thing shakes to each side, in art pixels, and how fast.
+const WOBBLE_PIXELS: float = 2.0
 const WOBBLE_SPEED: float = 28.0
-const HELD_SCALE: float = 1.15
+const HELD_LIFT: float = 1.0
 ## A heavy thing only shakes this much, a little faster.
-const STUCK_WOBBLE: float = 0.07
+const STUCK_PIXELS: float = 1.0
 const STUCK_SPEED: float = 55.0
-const RING: Color = Color("#38f2c8")
+const RING: Color = Color("#2ce8f5")
 
 var mountain: Mountain
 var gear: Upgrades
@@ -31,7 +33,8 @@ var target: Vector2i = Mountain.NONE
 var target_id: int = -1
 ## 0..1 of the way to popping loose.
 var progress: float = 0.0
-## How close the view is; the ring keeps the same width on the screen at any zoom.
+## How close the view is; far out the ring's pixels grow, so that it never gets thinner than one
+## screen pixel.
 var zoom: float = 1.0:
 	set(value):
 		if value != zoom:
@@ -39,7 +42,8 @@ var zoom: float = 1.0:
 			queue_redraw()
 
 var _held: MeshInstance2D
-var _tilt: float = 0.0
+## Where the held thing lies in the mountain; it shakes around this.
+var _rest: Vector2
 var _complained: bool = false
 ## The held thing is heavy: it shakes but never pops loose.
 var _stuck: bool = false
@@ -78,7 +82,7 @@ func pull_seconds() -> float:
 	return mountain.grid.rules.pull_seconds * gear.pull_factor()
 
 
-## Every drawn frame, so the wobble is smooth on fast screens too.
+## Every drawn frame, so the shake keeps up on fast screens too.
 func _process(delta: float) -> void:
 	if not holding:
 		return
@@ -88,22 +92,28 @@ func _process(delta: float) -> void:
 		return
 	if _stuck:
 		_shaken += delta
-		_held.rotation = _tilt + sin(_shaken * STUCK_SPEED) * STUCK_WOBBLE
+		_shake(_shaken * STUCK_SPEED, STUCK_PIXELS)
 		return
 	progress += delta / pull_seconds()
-	_held.rotation = _tilt + sin(progress * pull_seconds() * WOBBLE_SPEED) * WOBBLE
+	_shake(progress * pull_seconds() * WOBBLE_SPEED, WOBBLE_PIXELS)
 	if progress >= 1.0:
 		_pop()
 
 
-## The reach of the fist around the pointer: faint, and bright while the mouse is held.
+## The reach of the fist around the pointer: a ring of pixels, broken while the mouse is up and
+## whole while it is held.
 func _draw() -> void:
 	var radius: float = gear.fist_radius()
 	if radius <= 0.0:
 		return
-	var alpha: float = 0.7 if holding else 0.25
-	draw_arc(pointer, radius, 0.0, TAU, 48, Color(RING, alpha), 3.0 / zoom, true)
-	draw_circle(pointer, radius, Color(RING, alpha * 0.12), true, -1.0, true)
+	var pixel: float = maxf(PixelArt.ART, ceilf(1.0 / zoom))
+	PixelDots.ring(self, pointer, radius, RING, pixel, 1.0 if holding else 0.35)
+
+
+## Shows the held thing `pixels` art pixels to the side by `sin(phase)`, lifted `HELD_LIFT`.
+func _shake(phase: float, pixels: float) -> void:
+	var side: float = roundf(sin(phase) * pixels)
+	_held.position = _rest + Vector2(side, -HELD_LIFT) * PixelArt.ART
 
 
 func _aim() -> void:
@@ -127,8 +137,8 @@ func _grab(at: Vector2i) -> void:
 	progress = 0.0
 	mountain.lift(target_id)
 	_held = mountain.copy_of(at)
-	_tilt = _held.rotation
-	_held.scale = Vector2.ONE * HELD_SCALE
+	_rest = _held.position
+	_shake(0.0, 0.0)
 	add_child(_held)
 	_stuck = mountain.grid.is_heavy(target_id)
 	_shaken = 0.0

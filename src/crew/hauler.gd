@@ -10,10 +10,9 @@ enum State { IDLE, FETCH, HOME }
 
 const ORANGE: Color = Color("#ffa24a")
 ## Where the lowest carried thing sits above the feet and in front of it, and the step up to the
-## next one. It holds them in its paws (a blob carries them on its head).
+## next one. It holds them in its paws.
 const LOAD_AT: float = 36.0
 const LOAD_AHEAD: float = 16.0
-const BLOB_LOAD_AT: float = 96.0
 const LOAD_STEP: float = 26.0
 ## How long it stands at the press tipping its load in, in seconds (a raccoon).
 const DROP_SECONDS: float = 0.3
@@ -55,7 +54,7 @@ func _ready() -> void:
 	add_child(_load)
 
 
-## How many things it has on its head or in its cart.
+## How many things it has in its paws or in its cart.
 func carried() -> int:
 	return _carried.size()
 
@@ -106,8 +105,6 @@ func _job_frame() -> Vector2i:
 
 
 func _act(delta: float) -> void:
-	mood = Mood.HAPPY
-	tool_target = TOOL_AT_EASE
 	hop = 0.0
 	position.y = move_toward(position.y, floor_y, 600.0 * delta)
 	if is_dropping():
@@ -124,12 +121,11 @@ func _act(delta: float) -> void:
 		state = State.IDLE
 		_step_towards(wait_x, rules.walk_speed * gear.walk_factor(), delta)
 	_load.position.y = -hop
-	if is_pixel():
-		# Held in front of it, bobbing with its steps, or in the cart in front of it.
-		_load.scale.x = _facing
-		_load.position.x = 0.0 if _drawn_cart > 0 else _facing * LOAD_AHEAD
-		if _walked and walk_step() % 2 == 1 and _drawn_cart <= 0:
-			_load.position.y -= PixelArt.ART
+	# Held in front of it, bobbing with its steps, or in the cart in front of it.
+	_load.scale.x = _facing
+	_load.position.x = 0.0 if _drawn_cart > 0 else _facing * LOAD_AHEAD
+	if _walked and walk_step() % 2 == 1 and _drawn_cart <= 0:
+		_load.position.y -= PixelArt.ART
 
 
 func _fetch(at: float, delta: float) -> void:
@@ -152,9 +148,7 @@ func _go_home(delta: float) -> void:
 		kinds.append(node.get_meta(Debris.KIND, &""))
 		node.queue_free()
 	_carried.clear()
-	kick(-5.0)
-	if is_pixel():
-		_drop_left = DROP_SECONDS
+	_drop_left = DROP_SECONDS
 	delivered.emit(kinds)
 
 
@@ -166,11 +160,9 @@ func _carry(node: MeshInstance2D) -> void:
 		var spot: Vector2 = Vector2(place % CART_ROW, row) * CART_STEP
 		node.position = CART_LOAD_AT + spot + Vector2(randf_range(-3.0, 3.0), 0)
 	else:
-		var lowest: float = LOAD_AT if is_pixel() else BLOB_LOAD_AT
-		node.position = Vector2(randf_range(-6.0, 6.0), -lowest - place * LOAD_STEP)
+		node.position = Vector2(randf_range(-6.0, 6.0), -LOAD_AT - place * LOAD_STEP)
 	node.scale = Vector2.ONE * LOAD_SCALE
 	_carried.append(node)
-	kick(-3.0)
 
 
 ## Everything it carried flies off and lies around again.
@@ -187,30 +179,13 @@ func _was_bonked() -> void:
 
 
 func _check_gear() -> void:
-	if gear.cart_level() != _drawn_cart:
-		_drawn_cart = gear.cart_level()
-		_redraw_tool()
-		flash = 0.6
-		kick(6.0)
+	_drawn_cart = gear.cart_level()
 	# The cart stays upright on the ground while the raccoon tumbles through the air.
 	_cart.visible = _drawn_cart > 0 and bonk_state == Bonk.NONE and look != Look.FAR
 	if _cart.visible:
 		_show_cart()
-	# From far away a gremlin is only a dot of light.
+	# From far away a raccoon is only a dot.
 	_load.visible = look != Look.FAR
-
-
-func _tool_look() -> int:
-	return _drawn_cart
-
-
-## A sack, until it pushes a cart.
-func _draw_tool_shape(pen: Pen) -> void:
-	if _drawn_cart > 0:
-		return
-	pen.line(Vector2(2, 0), Vector2(20, -10), INK, 5.0)
-	pen.oval(Vector2(22, 6), 17, 19, INK)
-	pen.oval(Vector2(22, 6), 14, 16, Color("#d9a36a"))
 
 
 ## The small handcart, then the big wagon with three wheels, in front of it whichever way it walks;

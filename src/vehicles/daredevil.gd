@@ -76,10 +76,6 @@ func is_ready() -> bool:
 ## Off it goes, from the cup to `target` on the mountain.
 func fling(target: Vector2) -> void:
 	_start(State.UP, cup, target, rules.fling_seconds)
-	mood = Mood.SHOUT
-	tool_target = -2.4
-	flash = 0.8
-	kick(10.0)
 
 
 func _act(delta: float) -> void:
@@ -89,22 +85,17 @@ func _act(delta: float) -> void:
 			position = cup
 			hop = 0.0
 			tumble = 0.0
-			mood = Mood.HAPPY
 			# In the cup it looks at the mountain.
 			_facing = 1.0
 		State.UP, State.DOWN:
 			_flight()
 		State.DAZED:
-			mood = Mood.DIZZY
 			if _clock >= rules.catapult_daze_seconds:
 				state = State.BACK
-				mood = Mood.HAPPY
-				kick(6.0)
 		State.BACK:
 			position.y = move_toward(position.y, floor_y, 600.0 * delta)
 			if _step_towards(home_x, rules.walk_speed, delta):
 				state = State.RIDE
-				kick(8.0)
 
 
 func _flight() -> void:
@@ -123,12 +114,9 @@ func _flight() -> void:
 			home_x + LAND_AHEAD + randf_range(-LAND_SPREAD, LAND_SPREAD), floor_y
 		)
 		_start(State.DOWN, _to, ground, rules.tumble_seconds)
-		mood = Mood.DIZZY
-		kick(-12.0)
 	else:
 		state = State.DAZED
 		_clock = 0.0
-		kick(-8.0)
 
 
 func _start(next: State, from: Vector2, to: Vector2, seconds: float) -> void:
@@ -137,10 +125,3 @@ func _start(next: State, from: Vector2, to: Vector2, seconds: float) -> void:
 	_to = to
 	_clock = 0.0
 	_length = maxf(seconds, 0.05)
-
-
-## A sparkler in its hand: a daredevil.
-func _draw_tool_shape(pen: Pen) -> void:
-	pen.line(Vector2(-4, 4), Vector2(14, -14), INK, 5.0)
-	pen.circle(Vector2(16, -16), 7.0, INK)
-	pen.circle(Vector2(16, -16), 4.5, Color("#fff3b8"))
