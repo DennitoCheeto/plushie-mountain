@@ -9,6 +9,8 @@ const RICH: int = 10_000_000
 ## test_09).
 const SHORT_ROAD_HOME: float = 90.0
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
+## Written by the spec 04 game (#77), see the test that loads it.
+const SPEC_04_SAVE: String = "res://tests/data/spec04_save.dat"
 
 
 func before_each() -> void:
@@ -206,12 +208,54 @@ func test_start_over_asks_first_then_resets_everything() -> void:
 	assert_eq_deep(second.upgrades.tree.to_save(), {})
 
 
-## A game that saves to the test's own file.
-func _start() -> Main:
+## Spec 05 §12 (#77): a save written by the spec 04 game (before the pixel art; made with its code
+## at ca56e08) loads in the pixel game exactly where it was, plays on, and saves and loads again.
+func test_a_save_from_spec_04_loads_exactly_where_it_was_and_plays_on() -> void:
+	var old: Dictionary = SaveFile.read(SPEC_04_SAVE)
+	assert_false(old.is_empty(), "the spec 04 save can be read")
+	# A copy: the game writes to its save when it closes.
+	assert_true(SaveFile.write(PATH, old))
+	var first: Main = _start(false)
+	var now: Dictionary = first.save_data()
+	for key: String in old:
+		if key != "version":
+			assert_eq_deep(now.get(key), old[key])
+	assert_eq(first.stock.diamonds, old["stock"]["diamonds"])
+	assert_eq(first.smashers.size(), 3)
+	assert_eq(first.haulers.size(), 3)
+	assert_eq(_carrying(first), 6, "the haulers still carry their loads")
+	assert_eq(first.bigs.size(), 1, "the bear")
+	assert_eq(first.golems.size(), 1, "the golem")
+	assert_eq(first.trucks.size(), 1)
+	assert_gt(first.trucks[0].carried(), 0, "with its load")
+	assert_eq(first.diggers.size(), 1)
+	assert_eq(first.catapults.size(), 1)
+	assert_eq(first.daredevils.size(), 1)
+	assert_eq(first.upgrades.tree.level(&"factory"), 1)
+	assert_eq(first.upgrades.statues.level(&"duck"), 1, "the statue still helps")
+	assert_eq(first.shrine.level_of(&"duck"), 1, "and stands")
+	assert_not_null(first.finds.waiting(), "the find still waits in the mountain")
+	assert_eq(first.debris.lying_count(), (old["loose"]["ids"] as Array).size())
+	assert_almost_eq(first.camera.zoom.x, 0.5, 0.0001, "the view rests on a pixel stop")
+	# It plays on.
+	var removed: int = first.mountain.grid.removed_count
+	var dug: Callable = func() -> bool: return first.mountain.grid.removed_count > removed
+	assert_true(await wait_until(dug, 10.0), "the crew never dug on")
+	# Saved by the pixel game, it loads again just the same.
+	var before: Dictionary = first.save_data()
+	first.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	remove_child(first)
+	var second: Main = _start(false)
+	assert_eq_deep(second.save_data(), before)
+
+
+## A game that saves to the test's own file; with `short_road` its home is next to the mountain.
+func _start(short_road: bool = true) -> Main:
 	var main: Main = MAIN.instantiate()
 	main.save_path = PATH
 	main.crew = Main.CREW.duplicate()
-	main.crew.home_x = SHORT_ROAD_HOME
+	if short_road:
+		main.crew.home_x = SHORT_ROAD_HOME
 	add_child_autofree(main)
 	main.bonks.rules = Main.CREW.duplicate()
 	main.bonks.rules.bonk_chance = 0.0

@@ -74,15 +74,15 @@ the slowest frames come in big avalanches (3,000 things in the air at once).
 ## What made it slow, and the fix
 
 - **Draw calls.** Every shape drawn on its own is a draw call. A gremlin's face, tool and helmet were drawn
-  shape by shape (about 40 calls a gremlin): 16,000 calls a frame with 200. `Pen` now draws them into one mesh
-  each, shared by every gremlin that looks the same (`Gremlin.shared_mesh`).
+  shape by shape (about 40 calls a gremlin): 16,000 calls a frame with 200. They were then drawn into one
+  shared mesh each; since spec 05 a worker is one sprite (the blob and `Pen` were removed in #77).
 - **Things.** Every thing in the mountain, and every loose thing, was a `MeshInstance2D` (one call each).
   `ThingBatch` (a `MultiMeshInstance2D`) now draws all things of one shape at once; the mountain has one per
   shape and layer, `Debris` one per shape for flying and lying things. Carried things are still single nodes.
-- **Sparks.** Lines and arcs are not batched; sparks and rings are now soft textures drawn as rectangles,
-  all in one batch. A big crew makes fewer sparks per hit.
-- **Lights.** All gremlin lights are drawn on `Gremlin.LIGHT_Z`, so they come one after another and batch.
-  What is behind them (sky, ground, mountain, home) is on `Main.BEHIND_LIGHTS_Z`.
+- **Sparks.** Lines and arcs are not batched; since #77 chips and dust rings are plain square rectangles
+  (`PixelDots`), all in one batch. A big crew makes fewer chips per hit and thinner rings.
+- **Dots.** Far away all workers' dots are drawn on `Gremlin.DOT_Z`, so they come one after another and
+  batch. What is behind them (sky, ground, mountain, home) is on `Main.BEHIND_DOTS_Z`.
 - **Bonks** checked every head against every falling thing (~10 ms with 200). Heads are now sorted into
   strips of the ground first.
 - **The skill tree (#65)** was asked every frame by every gremlin (helmet, tool, walk and swing speed),
@@ -104,11 +104,10 @@ the slowest frames come in big avalanches (3,000 things in the air at once).
 
 ## Zoom levels (`Main`, stops since #70: [pixel.md](pixel.md))
 
-| Zoom | Mountain | Raccoons | Blobs (big gremlins, golems) |
-|------|----------|----------|------------------------------|
-| from 0.5 | thing by thing | in full | in full |
-| down to the 1-pixel stop (0.25 on 1080) | thing by thing | in full | body and helmet |
-| further out | `FarMountain`: one pixel per cell, a shader draws lumps | glowing dots | glowing dots |
+| Zoom | Mountain | Workers and vehicles |
+|------|----------|----------------------|
+| down to the 1-pixel stop (0.25 on 1080) | thing by thing | in full |
+| further out | `FarMountain`: one pixel per cell, a shader draws lumps | square dots, blocks |
 
 - `FarMountain` is painted the first time it is shown (about a tenth of a second), then only changed columns.
 - Zoomed out, the mountain has no single things, so things falling inside it cannot bonk anyone.

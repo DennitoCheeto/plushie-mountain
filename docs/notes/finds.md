@@ -14,13 +14,14 @@
   (`left`, divided by the Sharp eyes factor `find_time`), then `place`s the next one on top of a column
   4-11 columns behind the foot (above the smashers' rows). It follows each find (`Out`): in the mountain
   by id (`MountainGrid.locate`, cached cell), once loose by its drawing (`track`, called by
-  `Main._on_loose` and when loading). It draws a turning star, a light and twinkles there, bigger when
-  zoomed out (`_grow`).
+  `Main._on_loose` and when loading). It draws a twinkling pixel star and twinkles there, bigger by
+  whole times when zoomed out (`_grow`). No soft light since #77.
 - **Click:** `Main` asks `finds.click(point)` before the hands; the reach is 70 world px or 40 screen
   px. A find in the mountain comes out even buried (`MountainGrid.remove(at, true)`); a loose one is
   taken from `Debris.pick`; one on a hauler's head cannot be clicked (it is on its way). The statue and
   its bonus count **at the click** (`sent_home`), the drawing then flies home in an arc
-  (`FLY_SECONDS`) and the statue shows when it lands (`landed`). So a save mid-flight needs nothing
+  (`FLY_SECONDS`), tumbling by quarter turns and twice as big from halfway, and the statue shows when
+  it lands (`landed`). So a save mid-flight needs nothing
   extra. A clicked find counts as removed (`stock.deliver(1, 0)`).
 - **Unclicked:** a hauler carries it like junk; `Main._on_delivered` gives the finds in a load to
   `finds.arrived` (the outs whose drawing is being freed) and they become statues at once. Finds are

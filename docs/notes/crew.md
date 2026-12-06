@@ -1,20 +1,17 @@
 # The crew and the look
 
-- `Gremlin` (src/crew) is only the look: glow, gel shader, squash spring, blinking face, tool in the hand.
-  A job is a subclass that overrides `_act`, `_draw_tool_shape(pen)` and `_tool_look`. Face, helmet and tool
-  of a blob are drawn with a `Pen` into meshes shared by every gremlin that looks the same; never draw them shape
-  by shape on a canvas item (one draw call per shape, see [speed.md](speed.md)).
-- `Gremlin.look` (NEAR, MIDDLE, FAR) is set by `Main` from the zoom: far out a gremlin is a dot of light.
+- `Gremlin` (src/crew) is the look and the bonk: a pixel-art picture picked by what it does (see
+  [pixel.md](pixel.md)), a square dot far away. A job is a subclass that overrides `_act`, `_pixel_kind`
+  and `_job_frame`. The glowing blob (gel shader, face, tool and helmet meshes, lights) is gone since #77.
+- `Gremlin.look` (NEAR, FAR) is set by `Main` from the zoom: past the last pixel stop a worker is a dot.
 - `Smasher`: walk, wind up, leap, strike, hop back. It aims at a row (`reach_rows`) and takes what is at the
   front of that row *when the mallet lands*, so falling things never leave it hitting air. It stands just in
   front of the lowest row's front, so it follows the mountain as that recedes or slides out.
 - Numbers are in `data/crew_rules.tres`: about one hit every 1.2 s, 2 things each.
 - Knocked-loose things go to `Debris`: they fly, bounce and stay lying until a hauler takes them.
-- The night look of the mountain is in `felt.gdshader` (`night`, `fade`), so it covers the mountain, the held
-  thing and debris at once. `Backdrop` is the sky; `Glow` makes the additive lights; `Effects` the sparks.
+- `Backdrop` is the sky; `Effects` the hit chips and dust rings, square palette pixels (`PixelDots`).
 - Screen shake moves `Main.world`; the interface stays still.
-- A big crew is dimmed together: `Main` sets each gremlin's `brightness` to `min(1, sqrt(9 / count))`.
-  Each hit shakes the screen by `3.5 / sqrt(smashers)`, so twenty smashers don't shake it non-stop.
+- Each hit shakes the screen by `3.5 / sqrt(smashers)`, so twenty smashers don't shake it non-stop.
 - Measured on the product owner's PC with one smasher and the mouse held: 313 fps, worst frame 6 ms.
 
 ## Bonks
@@ -84,9 +81,9 @@
   lay on them, so the slope starts sliding. Heavy hitters (Crew, era 2) add to the chunk.
 - `Golem` (green) is its own job: walks to the foot of the mountain and stomps every `stomp_seconds`;
   `Mountain.loosen` takes what is reachable within `stomp_radius` of the foot, nearest first (the fist
-  uses the same helper). It hides the blob face (`has_face`) and dresses itself (`_dress`: scrap, a tyre,
-  a pot helmet, glowing eyes). It is never in `bonks.gremlins` and `can_be_bonked` is false.
-  `Main.everyone()` is every hired gremlin, golems included (for cheers and the crowd's glow).
+  uses the same helper). It wears no bought helmet (`wears_helmet`) and lays its smoke and shut eyes
+  over its picture (`_dress_picture`). It is never in `bonks.gremlins` and `can_be_bonked` is false.
+  `Main.everyone()` is every hired gremlin, golems included (for cheers).
 - New golems come out of the factory door (`Camp.FACTORY_X`) with a puff; others out of the tent.
 - Saved as `"bigs"` and `"golems"` (x and spread each) in `Main.save_data()`.
 - Their hits and stomps shake the screen (`Main.BIG_SHAKE`, less in a crowd of them) and play a deep

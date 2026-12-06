@@ -27,3 +27,7 @@
   game time yourself, add up `get_process_delta_time()` on `get_tree().process_frame`.
 - A GDScript lambda copies a plain local number when it is made; keep a changing count in an array.
 - gdformat on Windows writes CRLF line endings into the files it reformats; turn them back with `sed -i 's/\r$//' <files>` before editing them again.
+- **Timing in scenario tests:** the first frames after setup can be long (the runner catches up physics
+  ticks), so a thing falling one cell can pass a head in one step, and a working hauler can start a new
+  pressing in the middle of a test about the press. Stand the crew still and slow what must be seen (a
+  copy of the rules, e.g. `gravity`) instead of hoping for short frames (#77: `test_05`, `test_25`).
