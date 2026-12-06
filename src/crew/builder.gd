@@ -52,6 +52,19 @@ func _init(new_rules: CrewRules, new_gear: Upgrades) -> void:
 	rules = new_rules
 
 
+## Spreads the builders evenly over the sites ([x where each starts, how wide it is]), each at its
+## own spot on its site; with no site they all live their little lives.
+static func share_out(builders: Array[Builder], sites: Array[Vector2]) -> void:
+	for i: int in builders.size():
+		if sites.is_empty():
+			builders[i].site_x = NAN
+			continue
+		var site: Vector2 = sites[i % sites.size()]
+		var per_site: int = ceili(float(builders.size()) / sites.size())
+		var share: float = (floorf(float(i) / sites.size()) + 0.5) / per_site
+		builders[i].site_x = site.x + site.y * share
+
+
 ## What it does right now when nothing is being built.
 func life() -> Life:
 	return _life

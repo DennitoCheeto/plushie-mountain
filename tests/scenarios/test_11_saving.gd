@@ -95,6 +95,21 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	lift.load = on_lift.slice(0, 2)
 	first.lifts.drop(1, on_lift.slice(2))
 	first.bigs[0].put_on(1)
+	# A belt runs home with things on it and more waiting at its start (spec 06 §5, #91).
+	assert_true(first.buy_node(&"belt"))
+	first.belts.tick(0.0)
+	var belt: Belt = first.belts.all[0]
+	belt.build = Pit.Build.UP
+	# Home is right of the shaft in this test: the belt is simply laid 400 long.
+	belt.left = belt.right - 400.0
+	var for_belt: Array = []
+	for i: int in 6:
+		var cell: Vector2i = Smasher.cell_in_row(first.mountain.grid, 0)
+		for_belt.append(first.mountain.copy_of(cell))
+		assert_true(first.mountain.remove(cell, true))
+	first.belts.drop_home(for_belt)
+	for i: int in 3:
+		first.belts.tick(0.5)
 	# A tent half put up must come back half put up.
 	assert_true(first.buy_node(&"tents"))
 	first.upgrades.tree.tick(4.0)
@@ -183,6 +198,11 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.lifts.all[0].load.size(), 2, "with its load")
 	assert_eq(second.lifts.waiting_at(1), 3, "and what waited at its stop")
 	assert_eq(second.bigs[0].level, 1, "the bear is still below")
+	assert_eq(second.belts.all.size(), 1, "the belt is back")
+	assert_true(second.belts.home_running(), "and runs")
+	assert_eq(second.belts.all[0].things.size(), 3, "with what was on it")
+	assert_eq(second.belts.all[0].at, first.belts.all[0].at, "where it was")
+	assert_eq(second.belts.home_pile.size(), 3, "and what waited at its start")
 	for i: int in first.smashers.size():
 		assert_eq(second.smashers[i].level, first.smashers[i].level)
 		assert_eq(second.smashers[i].goal, first.smashers[i].goal)

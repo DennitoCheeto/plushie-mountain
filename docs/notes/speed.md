@@ -146,3 +146,15 @@ the slowest frames come in big avalanches (3,000 things in the air at once).
   it takes (~50 µs each). Next step if needed: keep loose things as data only.
 - A gremlin's body has its own shader material (tint, wobble), so 200 bodies are 200 calls.
 - The far picture's lumps look like dots at 0.3; the switch is visible. Not changed in #45: ask the PO first.
+
+### Conveyor belts (#91, 2026-12-06, end-of-spec crew, every node bought, 20 s, 1920x1080)
+
+| | 1 px (zoom 0.25) | 4 px (zoom 1) |
+|---|---|---|
+| `main` before #91 | 54 fps, slowest 1 % 61 ms | 77 fps, 36 ms |
+| #91, a node per thing on a belt | 48 fps, 68 ms, 892 draw calls | 71 fps, 51 ms |
+| #91, belt things in `ThingBatch`es (`Conveyors._show`) | 57 fps, 69 ms | 84 fps, 39 ms |
+
+Things on belts and in their piles keep a hidden node; `Conveyors` refills one batch per shape each
+frame (only what is in view). Already before #91 the 1-pixel stop is under 60 fps with this crew:
+for #95 (balance) or a speed ticket.

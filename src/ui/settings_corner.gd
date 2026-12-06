@@ -60,6 +60,26 @@ func _init() -> void:
 	_go(Step.CLOSED)
 
 
+## Pins it to the bottom right corner of its parent, `margin` in from the edges; it grows up and to
+## the left when it opens.
+func pin_bottom_right(margin: float) -> void:
+	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	grow_vertical = Control.GROW_DIRECTION_BEGIN
+	offset_left = -margin
+	offset_right = -margin
+	offset_top = -margin * 0.8
+	offset_bottom = -margin * 0.8
+
+
+## Switches the game's window between fullscreen and a window.
+static func toggle_fullscreen() -> void:
+	var full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(
+		DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN
+	)
+
+
 func _toggle() -> void:
 	_go(Step.OPEN if step == Step.CLOSED else Step.CLOSED)
 

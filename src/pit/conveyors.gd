@@ -1,0 +1,234 @@
+class_name Conveyors
+extends Node2D
+## Draws the conveyor belts (spec 06 §5): a rubber band sliding over a wooden frame on legs, a drum
+## spinning at each end, the things riding on it and the pile waiting at its start, with a sign of
+## how many things a second it carries and how many more wait. The second home belt runs on longer
+## legs above the first. What reaches the press is tipped in once a second (`delivered`). The things
+## on the belts are its children. Everything in art pixels from `tools/art/pit.js`.
+
+## These things (the ids of their kinds) came off the home belts at the press.
+signal delivered(kinds: Array[StringName])
+
+## What reached the press is tipped in this often, all at once.
+const TIP_SECONDS: float = 1.0
+## How high the legs lift the band and frame off the floor, for each home belt spot (a belt along a
+## level stands like the first).
+const RAISE: PackedFloat32Array = [16.0, 72.0]
+## A leg under the frame every this many pixels, and one at each end.
+const LEG_EVERY: float = 200.0
+## A thing on the band lies this far above the band's top; a pile lies this far above the floor.
+const ON_BAND: float = 8.0
+const ON_FLOOR: float = 8.0
+## How many things of a pile are drawn (a sign counts the rest), and how they are heaped: so many
+## side by side, each this far apart, right of the belt's end.
+const PILE_SHOWN: int = 12
+const PILE_ROW: int = 4
+const PILE_STEP: Vector2 = Vector2(14.0, -12.0)
+const PILE_FROM: float = 24.0
+const SIGN: Color = Color("#fee761")
+## The sign of what a belt carries stands this far back from its start.
+const SIGN_BACK: float = 120.0
+
+var belts: Belts
+## The part of the world in view: only that much is drawn.
+var view: Rect2 = Rect2(0, 0, 1920, 1080)
+
+## How far the belts have run, in world pixels (slides the band, spins the drums).
+var _run: float = 0.0
+## The kinds that reached the press since the last tip, and seconds until the next.
+var _kinds: Array[StringName] = []
+var _tip_left: float = TIP_SECONDS
+## The things on the belts are drawn in batches, one per shape (their nodes stay hidden: one draw
+## call per thing made full belts slow).
+var _batches: Dictionary[int, ThingBatch] = {}
+
+
+func _init(new_belts: Belts) -> void:
+	belts = new_belts
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+func _process(delta: float) -> void:
+	_run += belts.speed() * delta
+	for node: Variant in belts.take_arrived():
+		_kinds.append((node as Node).get_meta(Debris.KIND, &""))
+		(node as Node).queue_free()
+	_tip_left -= delta
+	if _tip_left <= 0.0:
+		_tip_left = TIP_SECONDS
+		if not _kinds.is_empty():
+			var kinds: Array[StringName] = _kinds
+			_kinds = []
+			delivered.emit(kinds)
+	_place_things()
+	queue_redraw()
+
+
+## The world y of a belt's floor: the ground or the planks of its level.
+func floor_y(belt: Belt) -> float:
+	return belts.pit.level_y(belt.level) + Shaft.PLANK_BELOW
+
+
+## The world y of the top of a belt's band.
+func band_y(belt: Belt) -> float:
+	var raise: float = RAISE[belt.spot] if belt.home else RAISE[0]
+	var tall: float = (PixelArt.BELT_TILE.y + PixelArt.BELT_FRAME_TILE.y) * PixelArt.ART
+	return floor_y(belt) - raise - tall
+
+
+## Where the thing at `index` of the pile at the start of `belt` lies.
+func pile_spot(belt: Belt, index: int) -> Vector2:
+	var at: Vector2 = Vector2(belt.right + PILE_FROM, floor_y(belt) - ON_FLOOR)
+	return at + Vector2(index % PILE_ROW, floori(float(index) / PILE_ROW)) * PILE_STEP
+
+
+## The text of a belt's sign: how many things a second it carries (spec 06 §5: the limit you can see).
+func belt_sign() -> String:
+	var rate: float = snappedf(belts.per_second(), 0.1)
+	return ("%d/s" % roundi(rate)) if rate == roundf(rate) else ("%.1f/s" % rate)
+
+
+## How many things are drawn right now: on the belts and the top of each pile, in view.
+func shown() -> int:
+	var count: int = 0
+	for batch: ThingBatch in _batches.values():
+		count += batch.count()
+	return count
+
+
+## Draws the things on the belts and the top of the piles at their starts where they lie, in
+## batches of their shape (filled again each frame: they all move).
+func _place_things() -> void:
+	for batch: ThingBatch in _batches.values():
+		batch.clear()
+	var seen: Rect2 = view.grow(80.0)
+	var piles_done: Dictionary[int, bool] = {}
+	for belt: Belt in belts.all:
+		for i: int in belt.things.size():
+			_show(belt.things[i], Vector2(belt.left + belt.at[i], band_y(belt) - ON_BAND), seen)
+		var pile: Array = belts.pile_of(belt)
+		# The home belts share one pile.
+		var key: int = -1 if belt.home else belt.level
+		if piles_done.has(key):
+			continue
+		piles_done[key] = true
+		for i: int in pile.size():
+			_show(pile[i], pile_spot(belt, i) if i < PILE_SHOWN else Vector2.INF, seen)
+
+
+## Takes a thing over from whoever drew it (a hauler's paws, the shaft): its node stays hidden, and
+## it is drawn at `at` in the batch of its shape when that is in `seen`.
+func _show(node: MeshInstance2D, at: Vector2, seen: Rect2) -> void:
+	if node.get_parent() != self:
+		if node.get_parent() != null:
+			node.get_parent().remove_child(node)
+		node.visible = false
+		add_child(node)
+	node.position = at
+	if not seen.has_point(at):
+		return
+	var key: int = node.mesh.get_instance_id()
+	if not _batches.has(key):
+		var batch: ThingBatch = ThingBatch.new(node.mesh)
+		add_child(batch)
+		_batches[key] = batch
+	var pose: Transform2D = Transform2D(0.0, Vector2.ONE * Debris.LYING_SCALE, 0.0, at)
+	_batches[key].add(node.get_instance_id(), pose)
+
+
+func _draw() -> void:
+	# In art pixels, so that the tiles' pixels line up with everything else.
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PixelArt.ART)
+	for belt: Belt in belts.all:
+		_draw_belt(belt)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_signs()
+
+
+## A belt: legs down to the floor, the frame, the band sliding along it and a drum at each end;
+## only the part in view.
+func _draw_belt(belt: Belt) -> void:
+	var top: float = band_y(belt)
+	var floor_at: float = floor_y(belt)
+	if top > view.end.y + 40.0 or floor_at < view.position.y - 40.0 or belt.length() <= 0.0:
+		return
+	var from: float = maxf(belt.left, view.position.x - LEG_EVERY)
+	var to: float = minf(belt.right, view.end.x + LEG_EVERY)
+	if to <= from:
+		return
+	var band_tall: float = PixelArt.BELT_TILE.y * PixelArt.ART
+	var frame_tall: float = PixelArt.BELT_FRAME_TILE.y * PixelArt.ART
+	var below: float = top + band_tall + frame_tall
+	var post: Texture2D = PixelArt.texture(PixelArt.POST)
+	var post_wide: float = PixelArt.POST_TILE.x * PixelArt.ART
+	var legs: Array[float] = [belt.left + 8.0, belt.right - 8.0 - post_wide]
+	var first: int = ceili((from - belt.left) / LEG_EVERY)
+	for i: int in range(maxi(first, 1), floori((to - belt.left) / LEG_EVERY) + 1):
+		legs.append(belt.left + i * LEG_EVERY)
+	for x: float in legs:
+		if x >= from - post_wide and x <= to:
+			_tile(post, Rect2(x, below, post_wide, floor_at - below))
+	_tile(
+		PixelArt.texture(PixelArt.BELT_FRAME), Rect2(from, top + band_tall, to - from, frame_tall)
+	)
+	# The band slides to the left as the belt runs: the picture starts further on.
+	var corner: Vector2 = _snap(Vector2(from, top))
+	var end: Vector2 = _snap(Vector2(to, top + band_tall))
+	var slide: float = 0.0 if not belt.is_running() else floorf(_run / PixelArt.ART)
+	var source: Rect2 = Rect2(
+		corner.x / PixelArt.ART + slide, 0.0, (end.x - corner.x) / PixelArt.ART, 4.0
+	)
+	var band: Texture2D = PixelArt.texture(PixelArt.BELT)
+	draw_texture_rect_region(band, _in_art(Rect2(corner, end - corner)), source)
+	var drum: Texture2D = PixelArt.texture(PixelArt.BELT_DRUM)
+	var cell: Vector2 = Vector2(PixelArt.BELT_DRUM_CELL)
+	var spin: int = 0 if not belt.is_running() else int(_run / PixelArt.ART / 2.0) % 2
+	for x: float in [belt.left, belt.right]:
+		if x < from - 40.0 or x > to + 40.0:
+			continue
+		var at: Vector2 = _snap(Vector2(x - cell.x * PixelArt.ART / 2.0, top))
+		var picture: Rect2 = Rect2(spin * cell.x, 0.0, cell.x, cell.y)
+		draw_texture_rect_region(drum, Rect2(at / PixelArt.ART, cell), picture)
+
+
+## The signs in pixel letters: at each belt's start how many things a second it carries, and how many
+## things wait in its pile under the ones drawn.
+func _draw_signs() -> void:
+	var font: Font = PixelFont.font()
+	var size: int = PixelFont.size(int(PixelArt.ART))
+	var piles_done: Dictionary[int, bool] = {}
+	for belt: Belt in belts.all:
+		if (
+			not belt.is_running()
+			or not view.grow(200.0).has_point(Vector2(belt.right, band_y(belt)))
+		):
+			continue
+		var at: Vector2 = Vector2(belt.right - SIGN_BACK, band_y(belt) - 3.0 * PixelArt.ART)
+		draw_string(font, _snap(at), belt_sign(), HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN)
+		var key: int = -1 if belt.home else belt.level
+		var hidden: int = belts.pile_of(belt).size() - PILE_SHOWN
+		if hidden > 0 and not piles_done.has(key):
+			piles_done[key] = true
+			var spot: Vector2 = pile_spot(belt, PILE_SHOWN) + Vector2(0.0, -8.0)
+			draw_string(
+				font, _snap(spot), "+%d" % hidden, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN
+			)
+
+
+## A repeating tile over a world rectangle, on whole art pixels.
+func _tile(texture: Texture2D, area: Rect2) -> void:
+	var corner: Vector2 = _snap(area.position)
+	var end: Vector2 = _snap(area.end)
+	if end.x <= corner.x or end.y <= corner.y:
+		return
+	draw_texture_rect(texture, _in_art(Rect2(corner, end - corner)), true)
+
+
+## A world rectangle in art pixels (what is drawn is scaled up by `PixelArt.ART`).
+static func _in_art(area: Rect2) -> Rect2:
+	return Rect2(area.position / PixelArt.ART, area.size / PixelArt.ART)
+
+
+static func _snap(point: Vector2) -> Vector2:
+	return point.snapped(Vector2.ONE * PixelArt.ART)

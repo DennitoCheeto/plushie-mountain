@@ -21,6 +21,7 @@ const FACTORS: Array[StringName] = [
 	&"stomp",
 	&"climb",
 	&"lift_speed",
+	&"belt_speed",
 ]
 const BONUSES: Array[StringName] = [
 	&"none",
@@ -35,6 +36,9 @@ const BONUSES: Array[StringName] = [
 	&"ladders",
 	&"lifts",
 	&"lift_load",
+	&"belts",
+	&"level_belts",
+	&"belt_reach",
 ]
 
 @export var id: StringName

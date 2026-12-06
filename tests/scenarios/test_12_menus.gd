@@ -246,6 +246,10 @@ func _seen() -> Dictionary:
 		"lifts": _main.lifts.most(),
 		"lift load": _main.lifts.load_limit(),
 		"lift speed": _main.lifts.speed(),
+		"belts": _main.belts.most(),
+		"belt speed": _main.belts.per_second(),
+		"belts along levels": _main.belts.along_levels(),
+		"belt reach": _main.belts.reach(),
 	}
 
 

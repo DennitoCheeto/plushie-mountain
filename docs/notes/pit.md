@@ -79,4 +79,39 @@
 - Art: `lift` (the pallet platform, floor row 26) and `liftframe` in `tools/art/pit.js`. Clip:
   `tools/clip.gd ... with=big_mallet,level_1,level_2,workshop,ladders,lift smashers=8 haulers=10
   bears=2 home=-900 follow=shaft look=500,1150 crop=1920x1080 zoom=3` (a lift in `with` stands at once).
-- `main.gd` is at the 1000-line lint limit: move something out before adding to it.
+- `main.gd` is near the 1000-line lint limit (994 after #91): move something out before adding to it.
+
+# Conveyor belts (#91, spec 06 §5)
+
+- **`Belts`** (src/pit/belts.gd, pure logic) holds every `Belt` (src/pit/belt.gd); `Main` owns it next to
+  `Lifts`, sets `Gremlin.belts` and `Shaft.belts`; `Conveyors` (src/pit/conveyors.gd) draws them and
+  holds the things on them as its children. Numbers in `pit_rules.tres` ("Belts"). Tree (Haul branch):
+  "Conveyor belt" (`belts` bonus: 1, then a second, era 2, after The lift), "Faster belts"
+  (`belt_speed` factor), "Belts along the levels" (`level_belts` bonus, era 3), "Longer belts"
+  (`belt_reach` bonus, pixels).
+- **A belt** carries to the left: things go on at `right`, come off at `left`. `at` holds each thing's
+  distance from the left end; `Belt.advance` moves them, lets the first off if it can unload, closes the
+  rest up never nearer than `belt_gap`, and puts the next of its pile on once there is room. So a belt
+  carries at most `speed() / belt_gap` things a second (`per_second`, the "3/s" sign); the rest waits in
+  the pile at its start (drawn `PILE_SHOWN`, "+N" for the rest).
+- **Home belts** start at `home_x()` (left of both lift wells, with room for the pile) and end at
+  `press_x` (`crew.home_x + Camp.PRESS_X`). The builders lay them towards the press at `belt_lay_speed`
+  (site: the moving end); they run once there. Both share `home_pile`. What comes off at the press
+  (`take_arrived`) is tipped in by `Conveyors` once a second (`delivered`, like a hauler's load).
+  The lift's tip-out goes onto `home_pile` while a home belt runs (`Shaft._tip_out`).
+- **Haulers** (`Hauler._leave_load`): carrying, they leave the load at the nearest running belt on their
+  level (`Belts.nearest`) when its start is nearer than where they would go anyway (home on the ground,
+  the lift stop below). Every frame a hauler carries, it calls `belts.note(goal)`.
+- **Belts along a level** (era 3): one per level where haulers carried (`note`) and the face is
+  `belt_min_length` past the shaft (on the ground the walk over the lift wells is not worth one). Left end
+  at the lift stop (below; it unloads onto the lift pile) or at `home_x()` (ground; onto `home_pile`); it
+  only unloads while that outlet runs, else it stops and closes up. It runs once `belt_min_length` long,
+  reaches to `belt_face_gap` before the face but at most `reach()`; the builders lengthen it (`extending`)
+  once the face is `belt_extend_at` further. Unused for `belt_idle_seconds` and empty: taken down at
+  twice the speed; used again: put up again. Builders for a belt below work at the shaft.
+- **Saving:** `"belts"` (`Belts.to_save`: each belt, its things as ids with where they lie, its pile, and
+  the home pile). Old saves have none.
+- Art: `belt` (band, slides along by `_run`), `beltframe`, `beltdrum` (two pictures, spins) in
+  `tools/art/pit.js`; legs are the `post` tile. Clip: `tools/clip.gd ... with=big_mallet,level_1,workshop,
+  ladders,lift,belt smashers=4 haulers=6 pile=60 home=-1500 follow=shaft look=-200,1100 crop=1920x1080
+  zoom=4` (a belt in `with` stands at once).

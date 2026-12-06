@@ -46,6 +46,8 @@ static var _square: ImageTexture
 static var pit: Pit
 ## The lifts in the shaft (spec 06 §5); set by `Main`. Bears ride them, haulers below load them.
 static var lifts: Lifts
+## The conveyor belts (spec 06 §5); set by `Main`. Haulers leave their loads at a belt's end.
+static var belts: Belts
 
 ## The colour of its job (its hit sparks).
 var tint: Color

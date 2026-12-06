@@ -36,6 +36,25 @@ extends Resource
 @export var lift_build_seconds: float = 25.0
 @export var stop_build_seconds: float = 8.0
 
+@export_group("Belts")
+## Room for this many belts home side by side (the second one runs on legs above the first).
+@export var belt_spots: int = 2
+## A belt runs this fast, in pixels per second, before the tree makes it faster.
+@export var belt_speed: float = 90.0
+## Things lie at least this far apart on a belt: it carries `belt_speed / belt_gap` things a second.
+@export var belt_gap: float = 30.0
+## The builders lay this many pixels of belt a second (twice as fast taking one down).
+@export var belt_lay_speed: float = 150.0
+## A belt along a level reaches this far from the shaft before the tree makes it longer.
+@export var belt_reach: float = 1200.0
+## It ends this far before the level's work face, and is only put up once it would reach this far
+## past the shaft.
+@export var belt_face_gap: float = 80.0
+@export var belt_min_length: float = 160.0
+## The builders lengthen a belt along a level once the face has moved on this far past its end.
+@export var belt_extend_at: float = 200.0
+## A belt along a level nobody used for this long is taken down.
+@export var belt_idle_seconds: float = 45.0
 @export_group("Spreading the crew")
 ## Every this many seconds the crew is spread over the levels again, moving at most
 ## `spread_moves` smashers and as many haulers.

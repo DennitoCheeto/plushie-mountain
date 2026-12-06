@@ -386,8 +386,19 @@ const LIFT_CELL: Vector2i = Vector2i(40, 30)
 const LIFT_FLOOR: int = 26
 const LIFT_FRAME: String = "res://src/art/liftframe.png"
 const LIFT_FRAME_CELL: Vector2i = Vector2i(48, 44)
+## The conveyor belt (spec 06 §5): its band (slides along while it runs) over its frame, both tiles
+## that repeat sideways, and the drum at each end (two pictures: it spins).
+const BELT: String = "res://src/art/belt.png"
+const BELT_TILE: Vector2i = Vector2i(8, 4)
+const BELT_FRAME: String = "res://src/art/beltframe.png"
+const BELT_FRAME_TILE: Vector2i = Vector2i(8, 4)
+const BELT_DRUM: String = "res://src/art/beltdrum.png"
+const BELT_DRUM_CELL: Vector2i = Vector2i(8, 8)
 
 const SHEETS: PackedStringArray = [
+	BELT,
+	BELT_FRAME,
+	BELT_DRUM,
 	LADDER,
 	PLANKS,
 	POST,

@@ -243,6 +243,16 @@ func sites_being_built() -> Array[BuildSite]:
 	return going
 
 
+## Where the buildings being put up stand in the world: [x where each starts, how wide it is].
+func build_spans() -> Array[Vector2]:
+	var spans: Array[Vector2] = []
+	for site: BuildSite in sites_being_built():
+		var box: Rect2 = site.box()
+		var left: float = position.x + site.position.x + box.position.x * site.scale.x
+		spans.append(Vector2(left, box.size.x * site.scale.x))
+	return spans
+
+
 ## How many poles of string lights stand along the road.
 func lantern_count() -> int:
 	return _lantern_spots().size()
