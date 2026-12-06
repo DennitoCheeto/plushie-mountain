@@ -379,12 +379,21 @@ const POST: String = "res://src/art/post.png"
 const POST_TILE: Vector2i = Vector2i(4, 10)
 const HEADFRAME: String = "res://src/art/headframe.png"
 const HEADFRAME_CELL: Vector2i = Vector2i(36, 40)
+## The lift (spec 06 §5): its platform (the pallet's top is row `LIFT_FLOOR`, the rope's hook at the
+## top middle) and the frame over its well, standing on the middle of its bottom row.
+const LIFT: String = "res://src/art/lift.png"
+const LIFT_CELL: Vector2i = Vector2i(40, 30)
+const LIFT_FLOOR: int = 26
+const LIFT_FRAME: String = "res://src/art/liftframe.png"
+const LIFT_FRAME_CELL: Vector2i = Vector2i(48, 44)
 
 const SHEETS: PackedStringArray = [
 	LADDER,
 	PLANKS,
 	POST,
 	HEADFRAME,
+	LIFT,
+	LIFT_FRAME,
 	RACCOONS,
 	BEAR,
 	GOLEM,

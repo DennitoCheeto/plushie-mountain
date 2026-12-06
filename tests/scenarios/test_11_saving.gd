@@ -76,6 +76,25 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	first.pit.leave(1)
 	first.pit.leave(2)
 	assert_eq(first.pit.ladders.size(), 2)
+	# A lift runs between the ground and level 1, half way down with a load, more waits at level
+	# 1's stop, and the bear works on level 1 (spec 06 §5, #90).
+	assert_true(first.buy_node(&"lift"))
+	first.lifts.tick(0.0)
+	var lift: Lift = first.lifts.all[0]
+	lift.build = Pit.Build.UP
+	lift.share = 1.0
+	lift.stops = 2
+	lift.at = 0.5
+	lift.target = 1
+	var on_lift: Array = []
+	for i: int in 5:
+		var cell: Vector2i = Smasher.cell_in_row(first.mountain.grid, 0)
+		var thing: MeshInstance2D = first.mountain.copy_of(cell)
+		assert_true(first.mountain.remove(cell, true))
+		on_lift.append(thing)
+	lift.load = on_lift.slice(0, 2)
+	first.lifts.drop(1, on_lift.slice(2))
+	first.bigs[0].put_on(1)
 	# A tent half put up must come back half put up.
 	assert_true(first.buy_node(&"tents"))
 	first.upgrades.tree.tick(4.0)
@@ -159,6 +178,11 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 		second.pit.digging(), first.pit.digging(), 0.0001, "level 2 is still being dug"
 	)
 	assert_eq(second.pit.ladders.size(), 2, "the second ladder is still going up")
+	assert_eq(second.lifts.all.size(), 1, "the lift is back")
+	assert_almost_eq(second.lifts.all[0].at, 0.5, 0.0001, "where it was")
+	assert_eq(second.lifts.all[0].load.size(), 2, "with its load")
+	assert_eq(second.lifts.waiting_at(1), 3, "and what waited at its stop")
+	assert_eq(second.bigs[0].level, 1, "the bear is still below")
 	for i: int in first.smashers.size():
 		assert_eq(second.smashers[i].level, first.smashers[i].level)
 		assert_eq(second.smashers[i].goal, first.smashers[i].goal)

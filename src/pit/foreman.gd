@@ -2,19 +2,22 @@ class_name Foreman
 extends RefCounted
 ## Decides who works on which level of the quarry (spec 06 §4, choice 5A: the game spreads the
 ## crew): smashers where the most can be taken, haulers after what lies there and where the
-## smashers go. A few move at a time, each down the shaft or up it. Also keeps who stood where
-## across saving.
+## smashers go; bears where the most can be taken, on the levels a lift reaches (they ride it). A
+## few move at a time, each down the shaft or up it. Also keeps who stood where across saving.
 
 
-## Spreads the smashers and haulers over the open levels of `pit` a little more.
+## Spreads the smashers, haulers and bears over the open levels of `pit` a little more.
 static func spread(
 	pit: Pit,
 	grid: MountainGrid,
 	debris: Debris,
 	smashers: Array[Smasher],
 	haulers: Array[Hauler],
-	reach_rows: int
+	reach_rows: int,
+	bigs: Array[BigGremlin] = [],
+	lifts: Lifts = null
 ) -> void:
+	_spread_bears(pit, grid, bigs, reach_rows, lifts)
 	if smashers.is_empty():
 		return
 	var levels: int = pit.levels()
@@ -24,10 +27,26 @@ static func spread(
 		work.append(pit.work_at(grid, level, reach_rows, strong))
 	var wanted: PackedInt32Array = Pit.share(work, smashers.size())
 	send_to_levels(smashers, wanted, pit.rules.spread_moves)
+	# A bear counts as a smasher here: what it knocks loose needs haulers too.
+	for bear: BigGremlin in bigs:
+		wanted[mini(bear.goal, levels - 1)] += 1
 	var haul: PackedFloat32Array = []
 	for level: int in levels:
 		haul.append(debris.lying_on(level) + pit.rules.haul_per_smasher * wanted[level])
 	send_to_levels(haulers, Pit.share(haul, haulers.size()), pit.rules.spread_moves)
+
+
+## Bears go where the most heavy work is, but only to levels a lift stops at (and the ground).
+static func _spread_bears(
+	pit: Pit, grid: MountainGrid, bigs: Array[BigGremlin], reach_rows: int, lifts: Lifts
+) -> void:
+	if bigs.is_empty():
+		return
+	var work: PackedFloat32Array = []
+	for level: int in pit.levels():
+		var reached: bool = level == 0 or (lifts != null and lifts.reaches(level))
+		work.append(pit.work_at(grid, level, reach_rows, true) if reached else 0.0)
+	send_to_levels(bigs, Pit.share(work, bigs.size()), pit.rules.spread_moves)
 
 
 ## Sends up to `most` workers to other levels so that as many work on each as `wanted` says. The

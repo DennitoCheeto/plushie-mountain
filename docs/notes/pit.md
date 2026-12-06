@@ -48,3 +48,35 @@
   from the level it left.
 - Clip: `tools/clip.gd ... with=big_mallet,level_1,level_2 smashers=8 haulers=8 home=-900
   follow=shaft look=900,1150 crop=1920x1080 zoom=2`.
+
+# The lift (#90, spec 06 §5)
+
+- **`Lifts`** (src/pit/lifts.gd, pure logic) holds every `Lift` (src/pit/lift.gd), the piles at the
+  stops and who rides. `Main` owns it next to `Pit` (it looks at the pit; the pit does not know it, so
+  there is no reference cycle) and sets `Gremlin.lifts`. Tree: "The lift" (`lifts` bonus: 1, then a
+  second), "Fast winch" (`lift_speed` factor), "Bigger platform" (`lift_load` bonus), Haul branch,
+  era 2, after More ladders. Numbers in `pit_rules.tres` ("Lifts").
+- **Where:** each lift hangs in its own well `lift_width` (160) wide left of the ladder shaft, lift 0
+  right next to it (`left(spot)`, `middle(spot)`). Loads wait and riders get on at `drop_x()`, on the
+  landing just inside the ladder shaft, so nobody walks into a well.
+- **Building:** once there is a shaft, the builders put up the lifts the tree allows
+  (`lift_build_seconds`); a lift then stops at every open level (`stops`), and the builders add a stop
+  for each new level (`stop_build_seconds`). `lifts.needs_builders()` sends them over like the shaft.
+- **A trip:** `at` is where the platform is, in levels (float), `target` its stop. At a stop it waits
+  `lift_stop_seconds` and `_swap`s: at the top it tips its load out (`take_unloaded`, [thing, spot]),
+  riders get off/on (`lift_riders`, 1), it loads up to `load_limit()` from that level's pile. Then
+  `_next_stop`: riders' level; with a load, more here or the top; a waiting rider; the biggest pile no
+  other lift goes for.
+- **Haulers** below with a lift at their `goal` walk to `drop_x()` and `lifts.drop` their load (no
+  climbing). `Shaft` holds the dropped things as its children and draws `PILE_SHOWN` per pile, "+N"
+  for the rest, the load on the platform and the "3/8" sign. `Shaft._tip_out` throws what came up
+  onto the ground left of the well (`Bonks.SPENT`: it never bonks), for the ground's haulers.
+- **Bears** (`BigGremlin._travel`) ride: walk to `drop_x()`, `call_lift`, follow the platform while
+  `lift_of` is theirs, `got_off` gives the level. `Foreman` sends bears only to levels a lift reaches
+  (and the ground) and counts them like smashers for the haulers. Golems stay on the ground.
+- **Saving:** `"lifts"` (`Lifts.to_save`: each lift and its load as thing ids, the piles) and
+  `"big_levels"`. Riders are not saved; a bear starts again from the level it got on at.
+- Art: `lift` (the pallet platform, floor row 26) and `liftframe` in `tools/art/pit.js`. Clip:
+  `tools/clip.gd ... with=big_mallet,level_1,level_2,workshop,ladders,lift smashers=8 haulers=10
+  bears=2 home=-900 follow=shaft look=500,1150 crop=1920x1080 zoom=3` (a lift in `with` stands at once).
+- `main.gd` is at the 1000-line lint limit: move something out before adding to it.

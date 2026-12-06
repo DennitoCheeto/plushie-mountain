@@ -13,7 +13,8 @@ extends SceneTree
 ## `catapults`, `cart` (the haulers' cart level), `pile` (things knocked loose at the foot first),
 ## `home` (where home is: a short road keeps the trucks' trips in view) and `follow` (smasher,
 ## hauler, truck, digger, catapult, home or shaft: the camera follows it, `look` world units off).
-## The pit: `with=level_1,level_2` opens levels; the crew spreads over them on its own.
+## The pit: `with=level_1,level_2` opens levels; the crew spreads over them on its own. A lift bought
+## with `with=lift` stands from the start, with a stop at every level.
 ## The base: `base=1` (every building stands, a car crusher that presses now and then, string
 ## lights, three finds in the museum), `build=<node>` (that building goes up from bare
 ## scaffolding, `buildspeed` times as fast), `with` (more tree nodes bought, e.g. with=workshop),
@@ -164,6 +165,11 @@ func _setup() -> void:
 		var node: SkillNode = _main.upgrades.tree.node(_build)
 		_main.upgrades.tree.load_jobs([[_build, node.build_seconds]])
 	_main._show_base()
+	_main.lifts.tick(0.0)
+	for lift: Lift in _main.lifts.all:
+		lift.build = Pit.Build.UP
+		lift.share = 1.0
+		lift.stops = _main.pit.levels()
 	if _base:
 		for kind: StringName in [&"duck", &"gnome", &"shoe", &"shoe"]:
 			_main.upgrades.statues.add(kind)

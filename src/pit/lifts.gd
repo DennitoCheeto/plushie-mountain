@@ -1,0 +1,289 @@
+class_name Lifts
+extends RefCounted
+## The lifts in the shaft (spec 06 §5). Once the tree has one, the builders hang it in a well next to
+## the ladders with a stop at every level (`Lift`), and put up a new stop for every new level.
+## Haulers below drop their loads at their level's stop (`drop`); a lift fetches them, carries at most
+## `load_limit` per trip up and tips them out at the top (`take_unloaded`). Bears ride it
+## (`call_lift`, `lift_of`, `got_off`). Pure logic: what it carries is whatever the caller dropped
+## (the game drops drawings of things). `Pit` runs it; `Shaft` draws it.
+
+var pit: Pit
+## The lifts, in the order they were put up (each in its own well, `Lift.spot`).
+var all: Array[Lift] = []
+## What waits at each level's lift stop (by level), first dropped first.
+var piles: Dictionary[int, Array] = {}
+
+## What the lifts tipped out at the top since the last `take_unloaded`: [thing, lift spot] each.
+var _unloaded: Array = []
+## Who waits for a lift (instance id): x the level it waits on, y the level it wants to go to.
+var _calls: Dictionary[int, Vector2i] = {}
+## Who stepped off a lift since it last asked (`got_off`), and on which level.
+var _arrived: Dictionary[int, int] = {}
+
+
+func _init(new_pit: Pit) -> void:
+	pit = new_pit
+
+
+## How many lifts the tree allows (the `lifts` bonus: The lift, and a second one).
+func most() -> int:
+	return mini(roundi(pit.gear.tree.bonus(&"lifts")), pit.rules.lift_spots)
+
+
+## How many things a platform carries per trip (the `lift_load` bonus: Bigger platform).
+func load_limit() -> int:
+	return pit.rules.lift_load + roundi(pit.gear.tree.bonus(&"lift_load"))
+
+
+## How fast the lifts go, in pixels per second (the `lift_speed` factor: Fast winch).
+func speed() -> float:
+	return pit.rules.lift_speed * pit.gear.tree.factor(&"lift_speed")
+
+
+## The world x of a lift well's left side: the first is dug right next to the ladders, the next
+## left of it.
+func left(spot: int) -> float:
+	return pit.shaft_left() - (spot + 1) * pit.rules.lift_width
+
+
+## The world x of the middle of a lift's platform.
+func middle(spot: int) -> float:
+	return left(spot) + pit.rules.lift_width / 2.0
+
+
+## The world y of a lift's platform floor.
+func floor_y(lift: Lift) -> float:
+	return pit.level_y(0) + lift.at * pit.spacing()
+
+
+## Where on every level the loads wait for the lifts, and riders get on: the landing by the wells.
+func drop_x() -> float:
+	return pit.shaft_left() + pit.mountain.cell * 0.5
+
+
+## True when a lift stops at this level (the ground counts once a lift stands).
+func reaches(level: int) -> bool:
+	return all.any(func(lift: Lift) -> bool: return lift.reaches(level))
+
+
+## True while the builders have work on the lifts: one to put up, or a stop for a new level.
+func needs_builders() -> bool:
+	if all.size() < most():
+		return true
+	return all.any(
+		func(lift: Lift) -> bool: return lift.build != Pit.Build.UP or lift.stops < pit.levels()
+	)
+
+
+## Leaves `things` at the lift stop of `level`, for a lift to carry up.
+func drop(level: int, things: Array) -> void:
+	piles.get_or_add(level, []).append_array(things)
+
+
+## How many things wait at the lift stop of `level`.
+func waiting_at(level: int) -> int:
+	return piles.get(level, []).size()
+
+
+## Everything the lifts tipped out at the top since the last call, [thing, the spot of the lift]
+## each; the caller lays it down.
+func take_unloaded() -> Array:
+	var unloaded: Array = _unloaded
+	_unloaded = []
+	return unloaded
+
+
+## `who` waits on level `from` for a lift to level `to`; the first lift that stops there with room
+## takes it along (then `lift_of` is that lift).
+func call_lift(who: int, from: int, to: int) -> void:
+	if lift_of(who) == null and not _arrived.has(who):
+		_calls[who] = Vector2i(from, to)
+
+
+## The lift `who` rides, or null.
+func lift_of(who: int) -> Lift:
+	for lift: Lift in all:
+		if lift.riders.has(who):
+			return lift
+	return null
+
+
+## The level `who` stepped off a lift on, once (then it is forgotten), or -1.
+func got_off(who: int) -> int:
+	var level: int = _arrived.get(who, -1)
+	_arrived.erase(who)
+	return level
+
+
+## The builders put up the lifts the tree allows once there is a shaft, and a stop on each for every
+## new level; the lifts run their trips.
+func tick(delta: float) -> void:
+	if pit.levels() > 1 or pit.digging() >= 0.0:
+		while all.size() < most():
+			var added: Lift = Lift.new()
+			added.spot = all.size()
+			all.append(added)
+	var work: float = delta / pit.gear.tree.factor(&"build")
+	for lift: Lift in all:
+		if lift.build != Pit.Build.UP:
+			lift.share = minf(1.0, lift.share + work / pit.rules.lift_build_seconds)
+			if lift.share >= 1.0:
+				lift.build = Pit.Build.UP
+				lift.stops = pit.levels()
+			continue
+		if lift.stops < pit.levels():
+			lift.stop_share += work / pit.rules.stop_build_seconds
+			if lift.stop_share >= 1.0:
+				lift.stops += 1
+				lift.stop_share = 0.0
+		_run(lift, delta)
+
+
+## The lifts and the piles at their stops: "lifts" holds [spot, build, share, stops, stop_share, at,
+## target, wait, load] each, "piles" [level, things] each, every thing as `id_of(thing)` gives it.
+## Who rides is not saved: a loaded bear calls a lift again from the level it got on at.
+func to_save(id_of: Callable) -> Dictionary:
+	var saved_lifts: Array = []
+	for lift: Lift in all:
+		saved_lifts.append(
+			[
+				lift.spot,
+				lift.build,
+				lift.share,
+				lift.stops,
+				lift.stop_share,
+				lift.at,
+				lift.target,
+				lift.wait,
+				_ids_of(lift.load, id_of)
+			]
+		)
+	var saved_piles: Array = []
+	for level: int in piles:
+		saved_piles.append([level, _ids_of(piles[level], id_of)])
+	return {"lifts": saved_lifts, "piles": saved_piles}
+
+
+## Takes over what `to_save` saved; `thing_of(id)` makes a thing again (null: it is skipped).
+## Broken entries are skipped.
+func load_save(data: Dictionary, thing_of: Callable) -> void:
+	all.clear()
+	piles.clear()
+	var taken: Dictionary[int, bool] = {}
+	for entry: Variant in data.get("lifts", []):
+		var values: Array = entry if entry is Array else []
+		if values.size() != 9 or not values[8] is PackedInt32Array:
+			continue
+		var lift: Lift = Lift.new()
+		lift.spot = int(values[0])
+		if lift.spot < 0 or lift.spot >= pit.rules.lift_spots or taken.has(lift.spot):
+			continue
+		taken[lift.spot] = true
+		lift.build = Pit.Build.UP if int(values[1]) == Pit.Build.UP else Pit.Build.PUTTING_UP
+		lift.share = clampf(float(values[2]), 0.0, 1.0)
+		lift.stops = clampi(int(values[3]), 0, pit.levels())
+		lift.stop_share = clampf(float(values[4]), 0.0, 1.0)
+		var deepest: int = maxi(lift.stops - 1, 0)
+		lift.at = clampf(float(values[5]), 0.0, float(deepest))
+		lift.target = clampi(int(values[6]), 0, deepest)
+		lift.wait = maxf(float(values[7]), 0.0)
+		lift.load = _things_of(values[8], thing_of)
+		all.append(lift)
+	for entry: Variant in data.get("piles", []):
+		var values: Array = entry if entry is Array else []
+		if values.size() == 2 and values[1] is PackedInt32Array and int(values[0]) > 0:
+			drop(int(values[0]), _things_of(values[1], thing_of))
+
+
+## One lift for `delta` seconds: it goes to its stop, stands there loading and unloading, then
+## picks where to go next.
+func _run(lift: Lift, delta: float) -> void:
+	if lift.at != float(lift.target):
+		lift.at = move_toward(lift.at, float(lift.target), speed() * delta / pit.spacing())
+		if lift.at == float(lift.target):
+			_swap(lift)
+			lift.wait = pit.rules.lift_stop_seconds
+		return
+	lift.wait = maxf(0.0, lift.wait - delta)
+	if lift.wait > 0.0:
+		return
+	var next: int = _next_stop(lift)
+	if next != lift.target:
+		lift.target = next
+	elif _swap(lift):
+		lift.wait = pit.rules.lift_stop_seconds
+
+
+## Where a lift standing at its stop goes next: riders to where they go; a load up to the top
+## (after taking more here while there is room); else to a rider waiting, or to the biggest pile no
+## other lift is going for. Its own stop when there is nothing to do.
+func _next_stop(lift: Lift) -> int:
+	if not lift.riders.is_empty():
+		return lift.riders.values()[0]
+	var here: int = lift.target
+	if not lift.load.is_empty():
+		var room: bool = lift.load.size() < load_limit()
+		return here if room and here > 0 and waiting_at(here) > 0 else 0
+	for call: Vector2i in _calls.values():
+		if lift.reaches(call.x) and lift.reaches(call.y):
+			return call.x
+	var best: int = here
+	var most_waiting: int = waiting_at(here) if here > 0 else 0
+	for level: int in range(1, lift.stops):
+		if waiting_at(level) > most_waiting and not _bound_for(level, lift):
+			best = level
+			most_waiting = waiting_at(level)
+	return best
+
+
+## True when a lift other than `lift` goes to or stands at `level`.
+func _bound_for(level: int, lift: Lift) -> bool:
+	return all.any(func(other: Lift) -> bool: return other != lift and other.target == level)
+
+
+## At its stop: at the top it tips out its load; riders for here step off; riders waiting here get
+## on while there is room; it takes what waits here while there is room. True when anything moved.
+func _swap(lift: Lift) -> bool:
+	var level: int = lift.target
+	var moved: bool = false
+	if level == 0 and not lift.load.is_empty():
+		for thing: Variant in lift.load:
+			_unloaded.append([thing, lift.spot])
+		lift.load.clear()
+		moved = true
+	for who: int in lift.riders.keys():
+		if lift.riders[who] == level:
+			lift.riders.erase(who)
+			_arrived[who] = level
+			moved = true
+	for who: int in _calls.keys():
+		var call: Vector2i = _calls[who]
+		var full: bool = lift.riders.size() >= pit.rules.lift_riders
+		if call.x != level or not lift.reaches(call.y) or full:
+			continue
+		_calls.erase(who)
+		lift.riders[who] = call.y
+		moved = true
+	var room: int = load_limit() - lift.load.size()
+	if level > 0 and room > 0 and waiting_at(level) > 0:
+		var pile: Array = piles[level]
+		lift.load.append_array(pile.slice(0, room))
+		piles[level] = pile.slice(room)
+		moved = true
+	return moved
+
+
+static func _ids_of(things: Array, id_of: Callable) -> PackedInt32Array:
+	var ids: PackedInt32Array = []
+	for thing: Variant in things:
+		ids.append(id_of.call(thing))
+	return ids
+
+
+static func _things_of(ids: PackedInt32Array, thing_of: Callable) -> Array:
+	var things: Array = []
+	for id: int in ids:
+		var thing: Variant = thing_of.call(id)
+		if thing != null:
+			things.append(thing)
+	return things

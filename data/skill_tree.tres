@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TreeRules" load_steps=49 format=3]
+[gd_resource type="Resource" script_class="TreeRules" load_steps=52 format=3]
 
 [ext_resource type="Script" path="res://src/tree/tree_rules.gd" id="1"]
 [ext_resource type="Script" path="res://src/tree/skill_node.gd" id="2"]
@@ -590,8 +590,47 @@ effect = &"climb"
 values = Array[float]([1.4, 1.9])
 hint = "Raccoons climb the ladders much faster, loads and all."
 
+[sub_resource type="Resource" id="lift"]
+script = ExtResource("2")
+id = &"lift"
+title = "The lift"
+branch = &"haul"
+era = 2
+spot = Vector2(770, 480)
+needs = Array[StringName]([&"ladders"])
+prices = Array[int]([1500, 12000])
+effect = &"lifts"
+values = Array[float]([1.0, 2.0])
+hint = "The builders hang a lift in the shaft, with a stop at every level: haulers below drop their loads on it, bears ride it. Again: a second lift."
+
+[sub_resource type="Resource" id="fast_lift"]
+script = ExtResource("2")
+id = &"fast_lift"
+title = "Fast winch"
+branch = &"haul"
+era = 2
+spot = Vector2(990, 550)
+needs = Array[StringName]([&"lift"])
+prices = Array[int]([2000, 9000])
+effect = &"lift_speed"
+values = Array[float]([1.6, 2.4])
+hint = "A bigger crank on the winch: the lifts go up and down much faster."
+
+[sub_resource type="Resource" id="big_platform"]
+script = ExtResource("2")
+id = &"big_platform"
+title = "Bigger platform"
+branch = &"haul"
+era = 2
+spot = Vector2(770, 660)
+needs = Array[StringName]([&"lift"])
+prices = Array[int]([1800, 8000])
+effect = &"lift_load"
+values = Array[float]([8.0, 20.0])
+hint = "A wider platform with railings: every lift carries 8 more things per trip."
+
 [resource]
 script = ExtResource("1")
-nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist"), SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6"), SubResource("ladders"), SubResource("quick_climb")])
+nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist"), SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6"), SubResource("ladders"), SubResource("quick_climb"), SubResource("lift"), SubResource("fast_lift"), SubResource("big_platform")])
 mega_hit_times = 4
 shockwave_most = 30

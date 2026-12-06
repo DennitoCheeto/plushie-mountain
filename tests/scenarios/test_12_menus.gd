@@ -243,6 +243,9 @@ func _seen() -> Dictionary:
 		"levels": _main.pit.levels() + _main.upgrades.tree.bonus_coming(&"levels"),
 		"ladders": _main.pit.most_ladders(),
 		"climb": _main.pit.climb_speed(),
+		"lifts": _main.lifts.most(),
+		"lift load": _main.lifts.load_limit(),
+		"lift speed": _main.lifts.speed(),
 	}
 
 

@@ -44,6 +44,8 @@ static var _square: ImageTexture
 ## The quarry's levels and the ladders in the shaft (spec 06 §4); set by `Main`. Without it every
 ## worker stays on the ground.
 static var pit: Pit
+## The lifts in the shaft (spec 06 §5); set by `Main`. Bears ride them, haulers below load them.
+static var lifts: Lifts
 
 ## The colour of its job (its hit sparks).
 var tint: Color
