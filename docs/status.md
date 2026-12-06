@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-06 (spec 05 playtest)_
+_Last updated: 2026-12-06 (spec 06 drafted)_
 
 ## Where we are
 
@@ -52,12 +52,11 @@ _Last updated: 2026-12-06 (spec 05 playtest)_
 
 ## Next step
 
-1. **Draft spec 06** (PO decided 2026-12-06): the world becomes **a huge mountain plus a pit below the
-   ground**; the crew builds **lifts, ladders and conveyor belts** on its own where it needs to go deeper,
-   higher or further, so walks stay short and the yard feels alive (first step toward the big machine).
-   Also in spec 06: **never stuck** (clear hints: what to hire, where), **tree icons and milestone nodes**,
-   **balance** (rising crew cost, hauling not the only bottleneck), **fist hits an area** growing with
-   upgrades, **smoother walk**, **base grows upward**. Offer the PO choices where the spec has options.
+1. **Spec 06 "The pit, lifts and belts" is DRAFTED** ([06-the-pit.md](specs/06-the-pit.md), PR open):
+   a huge mountain on a pit of junk; builders put up ladders, lifts and belts on their own; never stuck
+   (hints, "Next" line); tree icons and milestone nodes; balance (hire costs, no single bottleneck); the
+   fist hits an area; 8-picture walk; the base grows upward. **Waiting for the PO** to answer its three
+   choices (§3: world size, when the pit opens, hint style) and merge it. Then issues "Pit N" (§15 order).
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
