@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-06 (#91 conveyor belts)_
+_Last updated: 2026-12-06 (#92 never stuck)_
 
 ## Where we are
 
@@ -74,8 +74,12 @@ _Last updated: 2026-12-06 (#91 conveyor belts)_
      lay a belt from left of the lift wells to the press; the lift and the ground haulers leave loads
      at its start; "3/s" sign, a growing pile when full. In era 3 belts run from near each level's face
      to the lift stop, lengthened as the face moves, taken down when unused.
-   - **Next: #92** never stuck (idle workers move on, hints, the "Next" line).
-     `main.gd` is at 994 of 1000 lines: move something out first.
+   - **#92 built** ([guide.md](notes/guide.md)): a smasher or bear with nothing to hit moves at once
+     to a level with work; hints when the crew is blocked (heavy things, crowded faces, haulers behind,
+     a full belt) with an arrow at the menu and the card or node blinking inside; the "Next" line
+     under the counter (next big step, price, wait; click opens the tree there). Save code moved out
+     of `main.gd` into `GameSave` (918 lines now).
+   - **Next: #93** the fist hits an area.
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

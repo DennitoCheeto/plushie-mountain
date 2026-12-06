@@ -36,6 +36,57 @@ static func spread(
 	send_to_levels(haulers, Pit.share(haul, haulers.size()), pit.rules.spread_moves)
 
 
+## Every smasher or bear that found nothing to hit for `seconds` goes at once to the level with the
+## most work for it per worker already there (spec 06 §7: nobody stands idle while there is
+## something to do). Bears only go to levels a lift reaches (and the ground). One with nowhere
+## better to go keeps waiting, and keeps counting: the guide shows a hint. Gives how many moved.
+static func move_idle(
+	pit: Pit,
+	grid: MountainGrid,
+	workers: Array[Smasher],
+	reach_rows: int,
+	seconds: float,
+	lifts: Lifts = null
+) -> int:
+	var levels: int = pit.levels()
+	var there: PackedInt32Array = []
+	there.resize(levels)
+	there.fill(0)
+	for worker: Smasher in workers:
+		there[mini(worker.goal, levels - 1)] += 1
+	# What each level holds for weak and for strong hands, worked out once.
+	var work: Dictionary[bool, PackedFloat32Array] = {}
+	var moved: int = 0
+	for worker: Smasher in workers:
+		if worker.idle_for < seconds or worker.level != worker.goal or worker.is_climbing():
+			continue
+		var strong: bool = worker.is_strong()
+		if not work.has(strong):
+			var each: PackedFloat32Array = []
+			for level: int in levels:
+				each.append(pit.work_at(grid, level, reach_rows, strong))
+			work[strong] = each
+		var best: int = -1
+		var best_share: float = 0.0
+		for level: int in levels:
+			if level == worker.level or work[strong][level] <= 0.0:
+				continue
+			if worker is BigGremlin and level > 0 and (lifts == null or not lifts.reaches(level)):
+				continue
+			var share: float = work[strong][level] / (there[level] + 1)
+			if share > best_share:
+				best_share = share
+				best = level
+		if best < 0:
+			continue
+		there[mini(worker.goal, levels - 1)] -= 1
+		there[best] += 1
+		worker.goal = best
+		worker.idle_for = 0.0
+		moved += 1
+	return moved
+
+
 ## Bears go where the most heavy work is, but only to levels a lift stops at (and the ground).
 static func _spread_bears(
 	pit: Pit, grid: MountainGrid, bigs: Array[BigGremlin], reach_rows: int, lifts: Lifts

@@ -79,7 +79,7 @@
 - Art: `lift` (the pallet platform, floor row 26) and `liftframe` in `tools/art/pit.js`. Clip:
   `tools/clip.gd ... with=big_mallet,level_1,level_2,workshop,ladders,lift smashers=8 haulers=10
   bears=2 home=-900 follow=shaft look=500,1150 crop=1920x1080 zoom=3` (a lift in `with` stands at once).
-- `main.gd` is near the 1000-line lint limit (994 after #91): move something out before adding to it.
+- `main.gd` must stay under the 1000-line lint limit (918 after #92 moved the save code into `GameSave`).
 
 # Conveyor belts (#91, spec 06 §5)
 

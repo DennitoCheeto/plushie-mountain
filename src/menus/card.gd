@@ -10,6 +10,10 @@ signal chosen
 ## The level button was pressed.
 signal upgraded
 
+## A blinking card lights up this bright, every other `BLINK_MS` milliseconds.
+const BLINK: Color = Color(1.5, 1.4, 0.8)
+const BLINK_MS: int = 250
+
 var picture: Picture
 var name_label: Label
 var line_label: Label
@@ -17,6 +21,8 @@ var count_label: Label
 var buy_button: Button
 var upgrade_button: Button
 var wait_label: Label
+## A hint points at this card: it blinks.
+var blinking: bool = false
 
 
 func _init(kind: StringName, title: String, line: String) -> void:
@@ -93,3 +99,9 @@ func _can_pay(button: Button, can_pay: bool) -> void:
 	var look: StringName = &"go" if can_pay else &"button"
 	if MenuStyle.look_of(button) != look:
 		MenuStyle.tint(button, look)
+
+
+## Blinks (a hint points at it, spec 06 §7) until `blinking` is false again.
+func _process(_delta: float) -> void:
+	var lit: bool = blinking and int(Time.get_ticks_msec() / BLINK_MS) % 2 == 0
+	modulate = BLINK if lit else Color.WHITE

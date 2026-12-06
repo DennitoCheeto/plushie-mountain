@@ -1,0 +1,93 @@
+class_name GameSave
+extends RefCounted
+## What `Main` writes into a save and what it lays down again from one: the mountain, what lies
+## around and what is carried, the diamonds, what was bought, where each gremlin is, the view.
+## See docs/notes/saving.md.
+
+
+## Everything that a fresh start would not bring back: the mountain, what lies around, the
+## diamonds and the percentage, what was bought, where each gremlin is and what it carries, and
+## the view.
+static func data_of(main: Main) -> Dictionary:
+	var smasher_spots: PackedVector2Array = []
+	for each: Smasher in main.smashers:
+		smasher_spots.append(Vector2(each.position.x, each.spread))
+	var big_spots: PackedVector2Array = []
+	for each: BigGremlin in main.bigs:
+		big_spots.append(Vector2(each.position.x, each.spread))
+	var golem_spots: PackedVector2Array = []
+	for each: Golem in main.golems:
+		golem_spots.append(Vector2(each.position.x, each.spread))
+	var hauler_spots: PackedFloat32Array = []
+	var loads: Array = []
+	for each: Hauler in main.haulers:
+		hauler_spots.append(each.position.x)
+		loads.append(each.load_ids())
+	var saved: Dictionary = {
+		"mountain": main.mountain.grid.to_save(),
+		"loose": main.debris.to_save(),
+		"stock": main.stock.to_save(),
+		"upgrades": main.upgrades.to_save(),
+		"smashers": smasher_spots,
+		"bigs": big_spots,
+		"golems": golem_spots,
+		"haulers": hauler_spots,
+		"loads": loads,
+		"smasher_levels": Foreman.levels_of(main.smashers),
+		"hauler_levels": Foreman.levels_of(main.haulers),
+		"big_levels": Foreman.levels_of(main.bigs),
+		"ladders": main.pit.to_save(),
+		"lifts": main.lifts.to_save(id_of),
+		"belts": main.belts.to_save(id_of),
+		"view": {"centre": main.camera.position, "zoom": main.camera.zoom.x},
+		"finds": main.finds.to_save(),
+	}
+	# The vehicles: "trucks", "truck_loads", "diggers", "digger_loads", "catapults".
+	saved.merge(main.fleet.to_save())
+	return saved
+
+
+## Lays down again what lay around and puts back on the haulers, vehicles, lifts and belts what
+## they carried.
+static func load_loose(main: Main, saved: Dictionary) -> void:
+	var thing_of: Callable = GameSave.loose_thing.bind(main)
+	var loose: Dictionary = saved.get("loose", {})
+	var ids: PackedInt32Array = loose.get("ids", PackedInt32Array())
+	var spots: PackedVector2Array = loose.get("spots", PackedVector2Array())
+	var turns: PackedFloat32Array = loose.get("turns", PackedFloat32Array())
+	for i: int in mini(ids.size(), mini(spots.size(), turns.size())):
+		var node: Variant = loose_thing(ids[i], main)
+		if node != null:
+			(node as Node2D).position = spots[i]
+			(node as Node2D).rotation = turns[i]
+			main.debris.lay(node)
+	var loads: Array = saved.get("loads", [])
+	for i: int in mini(loads.size(), main.haulers.size()):
+		var load_ids: PackedInt32Array = loads[i]
+		for id: int in load_ids:
+			var node: Variant = loose_thing(id, main)
+			if node != null:
+				main.haulers[i].carry_again(node)
+	var is_one: Callable = GameSave.is_thing.bind(main)
+	main.fleet.load_loads(saved, main.mountain.drawing_of, main.finds.track, is_one)
+	main.lifts.load_save(saved.get("lifts", {}), thing_of)
+	main.belts.load_save(saved.get("belts", {}), thing_of)
+	main.finds.forget_lost()
+
+
+## The drawing of a saved loose thing, known to the finds; null when the id is no thing.
+static func loose_thing(id: int, main: Main) -> Variant:
+	if not is_thing(id, main):
+		return null
+	var node: MeshInstance2D = main.mountain.drawing_of(id)
+	main.finds.track(node)
+	return node
+
+
+## The id of a thing's drawing (`Mountain.THING`), for saving it.
+static func id_of(node: Node) -> int:
+	return node.get_meta(Mountain.THING, -1)
+
+
+static func is_thing(id: int, main: Main) -> bool:
+	return id >= 0 and id < main.mountain.grid.cells()

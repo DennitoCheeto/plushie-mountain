@@ -17,6 +17,8 @@ const CLICK_SLOP: float = 6.0
 const PIXEL: float = PixelArt.UI_SCALE
 ## Breaths a second of the ring round a node that can be bought.
 const BREATHS: float = 3.0
+## Blinks a second of the ring round the node a hint points at.
+const BLINKS: float = 4.0
 ## The pink bar in a node while it is built, from the node's middle.
 const BUILD_BAR: Rect2 = Rect2(-27, 21, 54, 9)
 ## Room left of a price for its diamond.
@@ -28,6 +30,8 @@ var income: Income
 ## Where the camp (the map's (0, 0)) is, seen from the middle of this control.
 var offset: Vector2 = Vector2.ZERO
 var hovered: StringName = &""
+## The node a hint or the "Next" line points at (spec 06 §7): a gold ring blinks round it.
+var blinking: StringName = &""
 
 var _font: Font = PixelFont.font()
 var _dragging: bool = false
@@ -146,6 +150,8 @@ func _draw_node(id: StringName) -> void:
 	# A ring that breathes: this can be bought right now.
 	if can_pay:
 		_node_picture(at, PixelArt.NODE_BREATHE + int(_time * BREATHS) % 2, colour)
+	if id == blinking and int(_time * BLINKS) % 2 == 0:
+		_node_picture(at, PixelArt.NODE_HOVER, MenuStyle.GOLD)
 	if id == hovered:
 		_node_picture(at, PixelArt.NODE_HOVER, MenuStyle.INK)
 	# A pink bar in it fills up while the builders put it up.

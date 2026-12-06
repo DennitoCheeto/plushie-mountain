@@ -59,6 +59,9 @@ const BONUSES: Array[StringName] = [
 @export var values: Array[float] = []
 ## One line on what it does, for the player.
 @export var hint: String = ""
+## A big step (spec 06 §7, §8): what it opens, in a few words ("opens bears, the lift and belts").
+## Empty for an ordinary node. The "Next" line picks from the big steps.
+@export var opens: String = ""
 ## A building: builder gremlins put up each level in this many seconds, and it only works once it
 ## stands. 0: it works the moment it is bought.
 @export var build_seconds: float = 0.0
