@@ -87,11 +87,11 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	lift.at = 0.5
 	lift.target = 1
 	var on_lift: Array = []
-	for i: int in 5:
-		var cell: Vector2i = Smasher.cell_in_row(first.mountain.grid, 0)
-		var thing: MeshInstance2D = first.mountain.copy_of(cell)
+	# From the top of columns far out, where there is always something to take.
+	for column: int in range(950, 955):
+		var cell: Vector2i = Vector2i(column, first.mountain.grid.height(column) - 1)
+		on_lift.append(first.mountain.copy_of(cell))
 		assert_true(first.mountain.remove(cell, true))
-		on_lift.append(thing)
 	lift.load = on_lift.slice(0, 2)
 	first.lifts.drop(1, on_lift.slice(2))
 	first.bigs[0].put_on(1)
