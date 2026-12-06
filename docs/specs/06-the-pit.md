@@ -1,6 +1,6 @@
 # 06 — The pit, lifts and belts
 
-Status: **DRAFT**, choices made (product owner, 2026-12-06: 1A, 2A, 3A); waiting for the merge.
+Status: **APPROVED** (product owner, 2026-12-06; choices 1A, 2A, 3A).
 Milestone: **M3**, the step before the machine age. Based on vision revision 5. Builds on
 [spec 05](05-pixel-look.md): everything it built stays.
 
