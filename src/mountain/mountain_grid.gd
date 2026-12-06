@@ -25,6 +25,9 @@ var changes: int = 0
 var total: int = 0
 ## The lowest row each column changed from in the last wave of sliding (`settle_step`).
 var slid_from: Dictionary[int, int] = {}
+## How deep the shaft is dug (spec 06 §4): the rows from this one up to the ground are open air in the
+## shaft's columns, the last `shaft_columns` of the hard ground in front of the pit. 0: no shaft.
+var shaft_bottom: int = 0
 
 ## Ids from the bottom up, one list per column, starting at column -rules.apron.
 var _stacks: Array[PackedInt32Array] = []
@@ -120,9 +123,20 @@ func is_solid(at: Vector2i) -> bool:
 
 
 ## True for air. The ground (and the pit's walls and bottom) and what lies past the last column are
-## not open.
+## not open; the shaft dug into the ground is.
 func is_open(at: Vector2i) -> bool:
+	if in_shaft(at):
+		return true
 	return at.y >= floor_row(at.x) and at.x < rules.columns and not is_solid(at)
+
+
+## True for a cell of the shaft that is dug out: under the ground, in front of the pit.
+func in_shaft(at: Vector2i) -> bool:
+	return at.y < 0 and at.y >= shaft_bottom and _is_shaft_column(at.x)
+
+
+func _is_shaft_column(column: int) -> bool:
+	return column < 0 and column >= -mini(rules.shaft_columns, rules.apron)
 
 
 ## How many things lie between the thing at `at` and open air, the shortest way (diagonal steps
@@ -135,6 +149,12 @@ func depth(at: Vector2i, most: int) -> int:
 		if column >= rules.columns:
 			continue
 		var steps: int = maxi(absi(side), height(column) - at.y)
+		if _is_shaft_column(column) and shaft_bottom < 0:
+			# The shaft is open from its bottom up to the ground, beside the pit.
+			var rows: int = (
+				maxi(shaft_bottom - at.y, at.y + 1) if at.y >= 0 or at.y < shaft_bottom else 0
+			)
+			steps = mini(steps, maxi(absi(side), rows))
 		nearest = mini(nearest, steps - 1)
 	return maxi(nearest, 0)
 
@@ -215,7 +235,7 @@ func settle_step() -> PackedInt32Array:
 		var excess: int = height(column) - height(to) - rules.max_step
 		slid_from[to] = mini(slid_from.get(to, height(to)), height(to))
 		var from_stack: PackedInt32Array = _stacks[column + rules.apron]
-		for i: int in ceili(excess / 2.0):
+		for i: int in mini(ceili(excess / 2.0), from_stack.size()):
 			var last: int = from_stack.size() - 1
 			_stacks[to + rules.apron].append(from_stack[last])
 			from_stack.remove_at(last)
@@ -380,6 +400,9 @@ func _ramp(salt: int) -> PackedInt32Array:
 
 ## The neighbour that this column's top thing slides to, or the column itself.
 func _slide_target(column: int) -> int:
+	# Only what lies on a column slides: the hard ground in front of the pit never does.
+	if _stacks[column + rules.apron].is_empty():
+		return column
 	for to: int in [column - 1, column + 1]:
 		if to < -rules.apron or to >= rules.columns:
 			continue

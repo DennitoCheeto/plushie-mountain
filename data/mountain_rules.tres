@@ -8,6 +8,7 @@ columns = 1800
 rows = 600
 pit_rows = 600
 apron = 3
+shaft_columns = 3
 cell = 40.0
 face_x = 480.0
 ground_y = 1000.0

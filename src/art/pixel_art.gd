@@ -368,7 +368,23 @@ const NODE_FAR: int = 2
 const NODE_BREATHE: int = 3
 const NODE_HOVER: int = 5
 
+## The quarry in the pit (spec 06 §4, §5), drawn by `tools/art/pit.js`: a ladder rung, a plank of a
+## level's walkway and a post under it are tiles that repeat (the ladder and post downwards, the
+## planks sideways); the headframe over the shaft stands on the middle of its bottom row.
+const LADDER: String = "res://src/art/ladder.png"
+const LADDER_TILE: Vector2i = Vector2i(8, 10)
+const PLANKS: String = "res://src/art/planks.png"
+const PLANKS_TILE: Vector2i = Vector2i(10, 4)
+const POST: String = "res://src/art/post.png"
+const POST_TILE: Vector2i = Vector2i(4, 10)
+const HEADFRAME: String = "res://src/art/headframe.png"
+const HEADFRAME_CELL: Vector2i = Vector2i(36, 40)
+
 const SHEETS: PackedStringArray = [
+	LADDER,
+	PLANKS,
+	POST,
+	HEADFRAME,
 	RACCOONS,
 	BEAR,
 	GOLEM,

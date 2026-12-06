@@ -11,6 +11,7 @@ const SHOP: ShopRules = preload("res://data/shop_rules.tres")
 const TREE: TreeRules = preload("res://data/skill_tree.tres")
 const CAMP: CampRules = preload("res://data/camp_rules.tres")
 const FINDS: FindRules = preload("res://data/finds.tres")
+const PIT: PitRules = preload("res://data/pit_rules.tres")
 ## Where the first two gremlins start, and how far below the ground line they walk.
 const SMASHER_AT: float = 300.0
 const HAULER_AT: float = 220.0
@@ -42,6 +43,8 @@ const CLOCK_CONFETTI: int = 5
 const ERA_NOTE: String = "The %s is built! Era %d: every branch of the skill tree grows."
 const ERA_NOTE_AT: Vector2 = Vector2(420, 200)
 const ERA_NOTE_SECONDS: float = 6.0
+## Shown when the shaft reaches a new level of the pit.
+const LEVEL_NOTE: String = "Level %d is open! The crew spreads out over the quarry."
 ## Shown when a find turns up, and when one comes home.
 const FIND_NOTE: String = "Something sparkles in the mountain! Click it to send it home."
 const HOME_NOTE: String = "%s is home: a new statue! %s"
@@ -98,6 +101,9 @@ var shrine: Shrine
 var finds: Finds
 var debris: Debris
 var bonks: Bonks
+## The quarry's levels and the ladders in the shaft (spec 06 §4), and what draws them.
+var pit: Pit
+var shaft: Shaft
 ## Everything that shakes on a hit (all but the interface).
 var world: Node2D = Node2D.new()
 ## Looks at the world; zoom and position say what part of it the player sees.
@@ -131,6 +137,8 @@ var _ui: CanvasLayer = CanvasLayer.new()
 var _note_left: float = 0.0
 var _menu_refresh_left: float = 0.0
 var _shake: float = 0.0
+## Seconds until the crew is spread over the levels again.
+var _spread_left: float = 0.0
 ## The right mouse button is held: moving the mouse drags the view.
 var _dragging: bool = false
 var _pan_left: bool = false
@@ -168,8 +176,15 @@ func _ready() -> void:
 	mountain = Mountain.new(RULES)
 	if saved.has("mountain") and not mountain.grid.load_save(saved["mountain"]):
 		push_warning("The saved mountain does not fit this one; it starts untouched.")
+	pit = Pit.new(PIT, RULES, upgrades)
+	pit.load_save(saved.get("ladders", []))
+	Gremlin.pit = pit
+	_spread_left = PIT.spread_seconds
+	mountain.grid.shaft_bottom = pit.shaft_bottom()
 	mountain.view = view_rect()
 	world.add_child(mountain)
+	shaft = Shaft.new(pit, mountain.grid)
+	world.add_child(shaft)
 	camp = Camp.new()
 	camp.position = Vector2(crew.home_x, RULES.ground_y)
 	camp.road = RULES.face_x - crew.home_x
@@ -180,9 +195,10 @@ func _ready() -> void:
 	for kind: StringName in upgrades.statues.order:
 		shrine.raise(kind, upgrades.statues.level(kind), true)
 	upgrades.tree.finished.connect(_on_built)
-	for behind: CanvasItem in [backdrop, mountain, camp, shrine]:
+	for behind: CanvasItem in [backdrop, mountain, shaft, camp, shrine]:
 		behind.z_index = BEHIND_DOTS_Z
 	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
+	debris.pit = pit
 	world.add_child(debris)
 	finds = Finds.new(FINDS, mountain, debris, upgrades)
 	finds.home_of = shrine.world_spot
@@ -271,6 +287,12 @@ func _process(delta: float) -> void:
 	income.tick(delta)
 	upgrades.tree.tick(delta)
 	camp.sync(upgrades.tree)
+	pit.tick(delta)
+	mountain.grid.shaft_bottom = pit.shaft_bottom()
+	_spread_left -= delta
+	if _spread_left <= 0.0:
+		_spread_left = PIT.spread_seconds
+		spread_crew()
 	_send_builders()
 	_menu_refresh_left -= delta
 	if _menu_refresh_left <= 0.0:
@@ -521,6 +543,9 @@ func save_data() -> Dictionary:
 		"golems": golem_spots,
 		"haulers": hauler_spots,
 		"loads": loads,
+		"smasher_levels": Foreman.levels_of(smashers),
+		"hauler_levels": Foreman.levels_of(haulers),
+		"ladders": pit.to_save(),
 		"view": {"centre": camera.position, "zoom": camera.zoom.x},
 		"finds": finds.to_save(),
 	}
@@ -713,6 +738,9 @@ func _add_crew(saved: Dictionary) -> void:
 	for i: int in 1 + upgrades.level(Upgrades.Item.HAULER):
 		var x: float = HAULER_AT if i == 0 else door
 		_add_hauler(hauler_spots[i] if i < hauler_spots.size() else x)
+	var deepest: int = pit.levels() - 1
+	Foreman.put_on_levels(smashers, saved.get("smasher_levels", PackedInt32Array()), deepest)
+	Foreman.put_on_levels(haulers, saved.get("hauler_levels", PackedInt32Array()), deepest)
 	var big_spots: PackedVector2Array = saved.get("bigs", PackedVector2Array())
 	for i: int in upgrades.level(Upgrades.Item.BIG):
 		var spot: Vector2 = Vector2(door, randf_range(0.0, SMASHER_SPREAD))
@@ -728,6 +756,11 @@ func _add_crew(saved: Dictionary) -> void:
 	fleet.load_save(saved, crew.home_x + Camp.FACTORY_X)
 	smasher = smashers[0]
 	hauler = haulers[0]
+
+
+## Spreads the smashers and haulers over the open levels of the pit a little more (`Foreman`).
+func spread_crew() -> void:
+	Foreman.spread(pit, mountain.grid, debris, smashers, haulers, crew.reach_rows)
 
 
 ## Lays down again what lay around and puts back on the haulers what they carried.
@@ -837,7 +870,8 @@ func everyone() -> Array[Gremlin]:
 
 
 func _place(gremlin: Gremlin, x: float) -> void:
-	gremlin.floor_y = RULES.ground_y + GREMLIN_DEPTH - Lanes.rise(Lanes.of(gremlin))
+	gremlin.walk_depth = GREMLIN_DEPTH - Lanes.rise(Lanes.of(gremlin))
+	gremlin.floor_y = RULES.ground_y + gremlin.walk_depth
 	gremlin.position = Vector2(x, gremlin.floor_y)
 	world.add_child(gremlin)
 	# In front of the mountain, in its lane, behind the hands and the sparks.
@@ -852,6 +886,7 @@ func _follow_view() -> void:
 	var zoom: float = camera.zoom.x
 	var near: bool = pixels.is_near(zoom)
 	mountain.set_view(view_rect(), near)
+	shaft.view = view_rect()
 	hands.zoom = zoom
 	finds.zoom = zoom
 	Gremlin.dot_size = Gremlin.DOT_PIXELS / zoom
@@ -875,20 +910,25 @@ func _show_base() -> void:
 		_add_builder()
 
 
-## The builders hammer at what is being built, spread over each building; with nothing to build
-## they live their little lives.
+## The builders hammer at what is being built, spread over each building and the shaft (dug deeper,
+## a ladder put up or taken down); with nothing to build they live their little lives.
 func _send_builders() -> void:
-	var sites: Array[BuildSite] = camp.sites_being_built()
+	# Each site: x where it starts and how wide it is, in the world.
+	var sites: Array[Vector2] = []
+	for site: BuildSite in camp.sites_being_built():
+		var box: Rect2 = site.box()
+		var left: float = camp.position.x + site.position.x + box.position.x * site.scale.x
+		sites.append(Vector2(left, box.size.x * site.scale.x))
+	if pit.needs_builders():
+		sites.append(Vector2(pit.shaft_left(), pit.shaft_right() - pit.shaft_left()))
 	for i: int in builders.size():
 		if sites.is_empty():
 			builders[i].site_x = NAN
 			continue
-		var site: BuildSite = sites[i % sites.size()]
+		var site: Vector2 = sites[i % sites.size()]
 		var per_site: int = ceili(float(builders.size()) / sites.size())
-		var box: Rect2 = site.box()
 		var share: float = (floorf(float(i) / sites.size()) + 0.5) / per_site
-		var left: float = camp.position.x + site.position.x + box.position.x * site.scale.x
-		builders[i].site_x = left + box.size.x * site.scale.x * share
+		builders[i].site_x = site.x + site.y * share
 
 
 ## A level of a building stands now. A new era is a big moment: the whole crew cheers and every
@@ -900,6 +940,11 @@ func _on_built(id: StringName) -> void:
 		var era: int = upgrades.tree.era()
 		_show_note(ERA_NOTE % [SkillTree.ERA_NAMES[era], era], ERA_NOTE_AT, ERA_NOTE_SECONDS)
 		sounds.cheer(Sounds.DONE)
+	elif each.effect == &"levels":
+		mountain.grid.shaft_bottom = pit.shaft_bottom()
+		_show_note(LEVEL_NOTE % (pit.levels() - 1), ERA_NOTE_AT, ERA_NOTE_SECONDS)
+		sounds.cheer(Sounds.DONE)
+		_spread_left = 0.0
 	else:
 		sounds.bump(ThingKind.Stuff.WOOD, 1.0)
 	_show_counts()
@@ -917,6 +962,7 @@ func _add_builder() -> Builder:
 	builder.fire_x = crew.home_x + Camp.FIRE_X
 	builder.woodpile_x = crew.home_x + Camp.WOODPILE_X
 	builder.stroll = Vector2(Camp.STROLL_WEST, Camp.WOODPILE_X + 200.0)
+	builder.walk_depth = GREMLIN_DEPTH
 	builder.floor_y = RULES.ground_y + GREMLIN_DEPTH
 	builder.position = Vector2(crew.home_x + Camp.DOOR_X, builder.floor_y)
 	builder.hammered.connect(_on_hammered)

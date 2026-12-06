@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-06 (#88 big world)_
+_Last updated: 2026-12-06 (#89 shaft, levels and ladders)_
 
 ## Where we are
 
@@ -60,8 +60,12 @@ _Last updated: 2026-12-06 (#88 big world)_
      (mountain 600 tall, pit 600 deep, 1800 wide), honest counter, small fast saves, far view on the
      graphics card (`tools/far_check.gd`), 92-202 fps at every stop ([speed.md](notes/speed.md)).
      Spec 04/05 saves start the new mountain (the rest stays) until #98.
-   - **Next: #89** the shaft, levels and ladders (PO idea: the crew works several levels at once, like a
-     quarry; each level bought in the tree, crew spread by the game: choices 4A, 5A).
+   - **#89 built** ([pit.md](notes/pit.md)): the shaft in the hard ground at the foot, Level 1-6 in the
+     Dig branch (builders dig the shaft down to each), plank walkways per level, ladders (2 climbers
+     each; builders put up more when raccoons wait, take unused ones down; More ladders, Quick
+     climbing in Haul), the crew spread by work every 4 s (`Foreman`), haulers climb with their loads.
+     Climbing shows the walk pictures until #96. Bears and golems stay on the ground until the lift.
+   - **Next: #90** the lift in the shaft, a stop per level (carries loads and bears up).
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

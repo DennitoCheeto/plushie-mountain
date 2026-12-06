@@ -1,0 +1,65 @@
+class_name Foreman
+extends RefCounted
+## Decides who works on which level of the quarry (spec 06 §4, choice 5A: the game spreads the
+## crew): smashers where the most can be taken, haulers after what lies there and where the
+## smashers go. A few move at a time, each down the shaft or up it. Also keeps who stood where
+## across saving.
+
+
+## Spreads the smashers and haulers over the open levels of `pit` a little more.
+static func spread(
+	pit: Pit,
+	grid: MountainGrid,
+	debris: Debris,
+	smashers: Array[Smasher],
+	haulers: Array[Hauler],
+	reach_rows: int
+) -> void:
+	if smashers.is_empty():
+		return
+	var levels: int = pit.levels()
+	var strong: bool = smashers[0].is_strong()
+	var work: PackedFloat32Array = []
+	for level: int in levels:
+		work.append(pit.work_at(grid, level, reach_rows, strong))
+	var wanted: PackedInt32Array = Pit.share(work, smashers.size())
+	send_to_levels(smashers, wanted, pit.rules.spread_moves)
+	var haul: PackedFloat32Array = []
+	for level: int in levels:
+		haul.append(debris.lying_on(level) + pit.rules.haul_per_smasher * wanted[level])
+	send_to_levels(haulers, Pit.share(haul, haulers.size()), pit.rules.spread_moves)
+
+
+## Sends up to `most` workers to other levels so that as many work on each as `wanted` says. The
+## last hired go first (the first smasher and hauler stay where they are as long as they can).
+static func send_to_levels(workers: Array, wanted: PackedInt32Array, most: int) -> void:
+	var now: PackedInt32Array = []
+	now.resize(wanted.size())
+	now.fill(0)
+	for worker: Gremlin in workers:
+		worker.goal = mini(worker.goal, wanted.size() - 1)
+		now[worker.goal] += 1
+	for move: Vector2i in Pit.moves(now, wanted, most):
+		for i: int in range(workers.size() - 1, -1, -1):
+			var worker: Gremlin = workers[i]
+			if worker.goal == move.x:
+				worker.goal = move.y
+				break
+
+
+## Where each worker stands and where it is going: [level, goal] each, for a save.
+static func levels_of(workers: Array) -> PackedInt32Array:
+	var levels: PackedInt32Array = []
+	for worker: Gremlin in workers:
+		levels.append_array([worker.level, worker.goal])
+	return levels
+
+
+## Puts each worker back on the level it stood on, sent where it was going (`levels_of`), on no
+## level deeper than `deepest`. A raccoon that was climbing starts its climb again from the level
+## it left.
+static func put_on_levels(workers: Array, levels: PackedInt32Array, deepest: int) -> void:
+	for i: int in mini(workers.size(), floori(levels.size() / 2.0)):
+		var worker: Gremlin = workers[i]
+		worker.put_on(clampi(levels[2 * i], 0, deepest))
+		worker.goal = clampi(levels[2 * i + 1], 0, deepest)

@@ -19,9 +19,19 @@ const FACTORS: Array[StringName] = [
 	&"build",
 	&"find_time",
 	&"stomp",
+	&"climb",
 ]
 const BONUSES: Array[StringName] = [
-	&"none", &"room", &"hit_things", &"mega", &"carry", &"fist", &"era", &"big_hit"
+	&"none",
+	&"room",
+	&"hit_things",
+	&"mega",
+	&"carry",
+	&"fist",
+	&"era",
+	&"big_hit",
+	&"levels",
+	&"ladders"
 ]
 
 @export var id: StringName

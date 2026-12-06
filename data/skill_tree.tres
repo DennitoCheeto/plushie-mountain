@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TreeRules" load_steps=41 format=3]
+[gd_resource type="Resource" script_class="TreeRules" load_steps=49 format=3]
 
 [ext_resource type="Script" path="res://src/tree/tree_rules.gd" id="1"]
 [ext_resource type="Script" path="res://src/tree/skill_node.gd" id="2"]
@@ -484,8 +484,114 @@ effect = &"fist"
 values = Array[float]([110.0, 240.0])
 hint = "Your punch makes the mountain quake: a huge circle comes loose."
 
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("2")
+id = &"level_1"
+title = "Level 1"
+branch = &"smash"
+spot = Vector2(330, 30)
+needs = Array[StringName]([&"big_mallet"])
+prices = Array[int]([60])
+effect = &"levels"
+values = Array[float]([1.0])
+hint = "The crew sinks a shaft at the foot of the mountain and digs a first level into the pit below, with a ladder down."
+build_seconds = 20.0
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("2")
+id = &"level_2"
+title = "Level 2"
+branch = &"smash"
+spot = Vector2(550, 40)
+needs = Array[StringName]([&"level_1"])
+prices = Array[int]([400])
+effect = &"levels"
+values = Array[float]([1.0])
+hint = "The shaft goes deeper: a second level of the quarry, more faces to dig at once."
+build_seconds = 30.0
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("2")
+id = &"level_3"
+title = "Level 3"
+branch = &"smash"
+era = 2
+spot = Vector2(770, 60)
+needs = Array[StringName]([&"level_2"])
+prices = Array[int]([1600])
+effect = &"levels"
+values = Array[float]([1.0])
+hint = "A third level, deep in the pit: the quarry steps down further."
+build_seconds = 40.0
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("2")
+id = &"level_4"
+title = "Level 4"
+branch = &"smash"
+era = 2
+spot = Vector2(990, 80)
+needs = Array[StringName]([&"level_3"])
+prices = Array[int]([5000])
+effect = &"levels"
+values = Array[float]([1.0])
+hint = "A fourth level: the shaft is a tower of ladders now."
+build_seconds = 50.0
+
+[sub_resource type="Resource" id="level_5"]
+script = ExtResource("2")
+id = &"level_5"
+title = "Level 5"
+branch = &"smash"
+era = 3
+spot = Vector2(1210, 100)
+needs = Array[StringName]([&"level_4"])
+prices = Array[int]([20000])
+effect = &"levels"
+values = Array[float]([1.0])
+hint = "A fifth level, where the junk lies darkest."
+build_seconds = 60.0
+
+[sub_resource type="Resource" id="level_6"]
+script = ExtResource("2")
+id = &"level_6"
+title = "Level 6"
+branch = &"smash"
+era = 3
+spot = Vector2(1430, 120)
+needs = Array[StringName]([&"level_5"])
+prices = Array[int]([50000])
+effect = &"levels"
+values = Array[float]([1.0])
+hint = "A sixth level: half the crew works below the ground."
+build_seconds = 70.0
+
+[sub_resource type="Resource" id="ladders"]
+script = ExtResource("2")
+id = &"ladders"
+title = "More ladders"
+branch = &"haul"
+spot = Vector2(330, 260)
+needs = Array[StringName]([&"level_1"])
+prices = Array[int]([90, 900])
+effect = &"ladders"
+values = Array[float]([1.0, 2.0])
+hint = "The builders may put up another ladder in the shaft when raccoons have to wait for one."
+
+[sub_resource type="Resource" id="quick_climb"]
+script = ExtResource("2")
+id = &"quick_climb"
+title = "Quick climbing"
+branch = &"haul"
+spot = Vector2(550, 400)
+needs = Array[StringName]([&"ladders"])
+prices = Array[int]([150, 1100])
+effect = &"climb"
+values = Array[float]([1.4, 1.9])
+hint = "Raccoons climb the ladders much faster, loads and all."
+
 [resource]
 script = ExtResource("1")
-nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist")])
+nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist"), SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6"), SubResource("ladders"), SubResource("quick_climb")])
 mega_hit_times = 4
 shockwave_most = 30

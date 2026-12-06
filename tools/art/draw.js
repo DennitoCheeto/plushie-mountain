@@ -20,7 +20,7 @@ const { png } = require('./pixels');
 const SHEETS = {
   ...require('./crew').sheets, ...require('./big').sheets, ...require('./vehicles').sheets, ...require('./base').sheets,
   ...require('./things').sheets,
-  ...require('./scenery').sheets, ...require('./ui').sheets,
+  ...require('./scenery').sheets, ...require('./ui').sheets, ...require('./pit').sheets,
 };
 
 const handEdited = fs.existsSync(HAND_EDITED)

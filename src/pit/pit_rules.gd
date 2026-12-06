@@ -1,0 +1,28 @@
+class_name PitRules
+extends Resource
+## Balance numbers of the quarry in the pit (spec 06 §4, §5): its levels, the ladders in the shaft
+## and how the crew spreads over the levels (data/pit_rules.tres).
+
+@export_group("Levels")
+## A new level lies this many rows below the one before (level 0 is the ground).
+@export var level_rows: int = 12
+
+@export_group("Ladders")
+## Raccoons climb this fast, in pixels per second, before the tree makes them quicker.
+@export var climb_speed: float = 110.0
+## This many raccoons fit on one ladder at once; the others wait at the shaft.
+@export var ladder_climbers: int = 2
+## The shaft has room for this many ladders side by side.
+@export var ladder_spots: int = 3
+## The builders put up a ladder in this many seconds, and take one down in half the time.
+@export var ladder_build_seconds: float = 12.0
+## A ladder nobody climbed for this long is taken down again (never the first one).
+@export var ladder_idle_seconds: float = 45.0
+
+@export_group("Spreading the crew")
+## Every this many seconds the crew is spread over the levels again, moving at most
+## `spread_moves` smashers and as many haulers.
+@export var spread_seconds: float = 4.0
+@export var spread_moves: int = 2
+## A level's haulers follow what lies there, plus this many for each smasher that works there.
+@export var haul_per_smasher: float = 2.0

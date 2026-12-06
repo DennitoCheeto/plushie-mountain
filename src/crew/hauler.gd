@@ -1,7 +1,8 @@
 class_name Hauler
 extends Gremlin
 ## A raccoon in an orange vest: fetches what lies around and carries it home, in its paws or, once
-## carts are bought, in a wooden handcart it pushes. A bonk makes it drop everything.
+## carts are bought, in a wooden handcart it pushes. A bonk makes it drop everything. Sent to a level
+## of the pit, it fetches only what lies on that level and climbs the shaft's ladder with its load.
 
 ## These things (the ids of their kinds) arrived at the base.
 signal delivered(kinds: Array[StringName])
@@ -112,14 +113,20 @@ func _act(delta: float) -> void:
 		return
 	var waiting: MeshInstance2D = null
 	if carried() < capacity():
-		waiting = debris.claim(get_instance_id())
+		waiting = debris.claim(get_instance_id(), goal)
 	if waiting != null:
-		_fetch(waiting.position.x, delta)
+		state = State.FETCH
+		if _travel(goal, delta):
+			_fetch(waiting.position.x, delta)
 	elif carried() > 0:
-		_go_home(delta)
+		state = State.HOME
+		# Up the shaft first: home is on the ground.
+		if _travel(0, delta):
+			_go_home(delta)
 	else:
 		state = State.IDLE
-		_step_towards(wait_x, rules.walk_speed * gear.walk_factor(), delta)
+		if _travel(goal, delta):
+			_step_towards(_wait_spot(), _travel_speed(), delta)
 	_load.position.y = -hop
 	# Held in front of it, bobbing with its steps, or in the cart in front of it.
 	_load.scale.x = _facing
@@ -128,19 +135,29 @@ func _act(delta: float) -> void:
 		_load.position.y -= PixelArt.ART
 
 
+## Where it waits on its level when nothing lies there: at the foot of the mountain on the ground,
+## by the shaft down in the pit.
+func _wait_spot() -> float:
+	if pit == null or level == 0:
+		return wait_x
+	return pit.shaft_right() + WAIT_AT * 0.5
+
+
+func _travel_speed() -> float:
+	return rules.walk_speed * gear.walk_factor()
+
+
 func _fetch(at: float, delta: float) -> void:
-	state = State.FETCH
 	if not _step_towards(at, rules.walk_speed * gear.walk_factor(), delta):
 		return
 	var room: int = capacity() - carried()
-	for node: MeshInstance2D in debris.take(position.x, rules.pickup_reach, room):
+	for node: MeshInstance2D in debris.take(position.x, rules.pickup_reach, room, level):
 		_carry(node)
 	if carried() >= capacity():
 		debris.release(get_instance_id())
 
 
 func _go_home(delta: float) -> void:
-	state = State.HOME
 	if not _step_towards(rules.home_x, rules.walk_speed * gear.walk_factor(), delta):
 		return
 	var kinds: Array[StringName] = []

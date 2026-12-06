@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PitRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/pit/pit_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+level_rows = 12
+climb_speed = 110.0
+ladder_climbers = 2
+ladder_spots = 3
+ladder_build_seconds = 12.0
+ladder_idle_seconds = 45.0
+spread_seconds = 4.0
+spread_moves = 2
+haul_per_smasher = 2.0

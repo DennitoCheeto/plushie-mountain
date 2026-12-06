@@ -41,7 +41,9 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 		assert_true(first.buy_node(id))
 	# A big gremlin and a golem: their eras stand (as if built long ago).
 	var levels: Dictionary = first.upgrades.tree.to_save()
-	first.upgrades.tree.load_save(levels.merged({"workshop": 1, "factory": 1}))
+	# Level 1 of the pit is dug, level 2 is being dug (spec 06, #89).
+	levels.merge({"workshop": 1, "factory": 1, "big_mallet": 1, "level_1": 1})
+	first.upgrades.tree.load_save(levels)
 	first._show_base()
 	assert_true(first.buy(Upgrades.Item.BIG))
 	assert_true(first.buy(Upgrades.Item.GOLEM))
@@ -62,6 +64,18 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	# A truck has something in its bed.
 	var oldest: MeshInstance2D = first.debris.oldest_lying()
 	first.trucks[1].fill(first.debris.take(oldest.position.x, 1.0, 1))
+	# A smasher works on level 1, a hauler is on its way down there, and a second ladder goes up.
+	first.smashers[2].put_on(1)
+	first.haulers[1].goal = 1
+	assert_true(first.buy_node(&"level_2"))
+	assert_true(first.buy_node(&"ladders"))
+	first.pit.enter(1)
+	first.pit.enter(2)
+	first.pit.enter(3)
+	first.pit.tick(3.0)
+	first.pit.leave(1)
+	first.pit.leave(2)
+	assert_eq(first.pit.ladders.size(), 2)
 	# A tent half put up must come back half put up.
 	assert_true(first.buy_node(&"tents"))
 	first.upgrades.tree.tick(4.0)
@@ -139,6 +153,19 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	for i: int in spots.size():
 		var gremlin: Gremlin = _crew(second)[i]
 		assert_eq(gremlin.position.x, spots[i])
+	assert_eq(second.pit.levels(), 2, "level 1 is still open")
+	assert_eq(second.mountain.grid.shaft_bottom, second.pit.level_row(1), "the shaft is still dug")
+	assert_almost_eq(
+		second.pit.digging(), first.pit.digging(), 0.0001, "level 2 is still being dug"
+	)
+	assert_eq(second.pit.ladders.size(), 2, "the second ladder is still going up")
+	for i: int in first.smashers.size():
+		assert_eq(second.smashers[i].level, first.smashers[i].level)
+		assert_eq(second.smashers[i].goal, first.smashers[i].goal)
+		assert_eq(second.smashers[i].floor_y, second.smashers[i].floor_of(second.smashers[i].level))
+	for i: int in first.haulers.size():
+		assert_eq(second.haulers[i].level, first.haulers[i].level)
+		assert_eq(second.haulers[i].goal, first.haulers[i].goal)
 	assert_eq(second.upgrades.statues.level(&"duck"), 1, "the statue still helps")
 	assert_eq(second.shrine.level_of(&"duck"), 1, "and stands")
 	assert_eq(second.finds.left, 77.0)
