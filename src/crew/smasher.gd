@@ -37,6 +37,8 @@ var state: State = State.WALK
 var target: Vector2i = Mountain.NONE
 ## How much further back than `stand_off` it waits, so that a big crew does not stand in one spot.
 var spread: float = 0.0
+## Seconds it has stood at its spot finding nothing to hit (spec 06 §7: then it moves on).
+var idle_for: float = 0.0
 
 var _clock: float = 0.0
 var _from: Vector2
@@ -157,14 +159,30 @@ func _check_gear() -> void:
 func _walk(delta: float) -> void:
 	# Sent to another level: first along this one to the shaft and up or down a ladder.
 	if not _travel(goal, delta):
+		idle_for = 0.0
 		return
 	position.y = move_toward(position.y, floor_y, 600.0 * delta)
 	if not _step_towards(stand_x(), rules.walk_speed * _walk_factor(), delta):
+		idle_for = 0.0
 		return
-	target = cell_in_row(mountain.grid, floor_row() + randi() % rules.reach_rows, is_strong())
+	target = _find_target()
 	if target == Mountain.NONE:
+		# Nothing to hit here: the guide sends it where there is something (`Foreman.move_idle`).
+		idle_for += delta
 		return
+	idle_for = 0.0
 	_enter(State.WINDUP)
+
+
+## Something to hit in a row it reaches: a random one first, then the others from there up.
+func _find_target() -> Vector2i:
+	var first: int = randi() % rules.reach_rows
+	for i: int in rules.reach_rows:
+		var row: int = floor_row() + (first + i) % rules.reach_rows
+		var cell: Vector2i = cell_in_row(mountain.grid, row, is_strong())
+		if cell != Mountain.NONE:
+			return cell
+	return Mountain.NONE
 
 
 func _leap() -> void:

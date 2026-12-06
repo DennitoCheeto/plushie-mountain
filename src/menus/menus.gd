@@ -72,6 +72,9 @@ var crew_cards: Dictionary[StringName, Card] = {}
 var vehicle_cards: Dictionary[StringName, Card] = {}
 var tree_map: TreeMap
 var tree_info: Label
+## What a hint points at (`point_at`).
+var pointed_page: Page = Page.NONE
+var pointed: StringName = &""
 
 
 func _init(new_gear: Upgrades, new_income: Income, new_stock: Stock) -> void:
@@ -103,6 +106,10 @@ func open(which: Page) -> void:
 		pages[each].visible = each == page
 	if page != Page.NONE:
 		title_label.text = TITLES[page]
+	# The tree opens at the node a hint points at; what the "Next" line pointed at stops blinking.
+	tree_map.blinking = pointed if pointed_page == Page.TREE else &""
+	if page == Page.TREE and pointed_page == Page.TREE:
+		tree_map.look_at_node(pointed)
 	refresh()
 
 
@@ -376,3 +383,30 @@ func _show_tree_info(id: StringName) -> void:
 		elif not tree.can_buy(id, stock.diamonds):
 			text += "  ·  " + _wait(price)
 	tree_info.text = text
+
+
+## A hint points at this card (`CREW_ITEMS` key) or tree node in the menu `which` (spec 06 §7): it
+## blinks there, and opening the tree looks at that node. `Page.NONE` points at nothing.
+func point_at(which: Page, key: StringName = &"") -> void:
+	if which == pointed_page and key == pointed:
+		return
+	pointed_page = which
+	pointed = key if which != Page.NONE else &""
+	_show_pointed()
+	if which == Page.TREE and page == Page.TREE:
+		tree_map.look_at_node(pointed)
+
+
+## Opens the skill tree looking at this node, which blinks (the "Next" line was clicked).
+func show_node(id: StringName) -> void:
+	open(Page.TREE)
+	tree_map.look_at_node(id)
+	tree_map.blinking = id
+
+
+## The card or node a hint points at blinks; the others do not.
+func _show_pointed() -> void:
+	for kind: StringName in crew_cards:
+		crew_cards[kind].blinking = pointed_page == Page.CREW and pointed == kind
+	if pointed_page == Page.TREE:
+		tree_map.blinking = pointed

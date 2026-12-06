@@ -178,6 +178,7 @@ prices = Array[int]([600])
 effect = &"era"
 values = Array[float]([1.0])
 hint = "Era 2: the builders put up a rusty garage. Every branch of the tree grows a new tier."
+opens = "opens bears, carts, the lift and belts"
 build_seconds = 30.0
 
 [sub_resource type="Resource" id="bunk_huts"]
@@ -363,6 +364,7 @@ prices = Array[int]([24000])
 effect = &"era"
 values = Array[float]([1.0])
 hint = "Era 3: the builders put up a crooked junk factory with a chimney. It builds junk golems, and every branch of the tree grows a new tier."
+opens = "opens golems, trucks, diggers and the catapult"
 build_seconds = 40.0
 
 [sub_resource type="Resource" id="flats"]
@@ -405,6 +407,7 @@ prices = Array[int]([24000])
 effect = &"tool"
 values = Array[float]([0.65])
 hint = "Smashers and bears work with drills from the factory: much faster hits, and smashers break heavy things too."
+opens = "smashers break heavy things"
 
 [sub_resource type="Resource" id="jackhammers"]
 script = ExtResource("2")
@@ -495,6 +498,7 @@ prices = Array[int]([60])
 effect = &"levels"
 values = Array[float]([1.0])
 hint = "The crew sinks a shaft at the foot of the mountain and digs a first level into the pit below, with a ladder down."
+opens = "opens level 1 of the pit"
 build_seconds = 20.0
 
 [sub_resource type="Resource" id="level_2"]
@@ -508,6 +512,7 @@ prices = Array[int]([400])
 effect = &"levels"
 values = Array[float]([1.0])
 hint = "The shaft goes deeper: a second level of the quarry, more faces to dig at once."
+opens = "opens level 2 of the pit"
 build_seconds = 30.0
 
 [sub_resource type="Resource" id="level_3"]
@@ -522,6 +527,7 @@ prices = Array[int]([1600])
 effect = &"levels"
 values = Array[float]([1.0])
 hint = "A third level, deep in the pit: the quarry steps down further."
+opens = "opens level 3 of the pit"
 build_seconds = 40.0
 
 [sub_resource type="Resource" id="level_4"]
@@ -536,6 +542,7 @@ prices = Array[int]([5000])
 effect = &"levels"
 values = Array[float]([1.0])
 hint = "A fourth level: the shaft is a tower of ladders now."
+opens = "opens level 4 of the pit"
 build_seconds = 50.0
 
 [sub_resource type="Resource" id="level_5"]
@@ -550,6 +557,7 @@ prices = Array[int]([20000])
 effect = &"levels"
 values = Array[float]([1.0])
 hint = "A fifth level, where the junk lies darkest."
+opens = "opens level 5 of the pit"
 build_seconds = 60.0
 
 [sub_resource type="Resource" id="level_6"]
@@ -564,6 +572,7 @@ prices = Array[int]([50000])
 effect = &"levels"
 values = Array[float]([1.0])
 hint = "A sixth level: half the crew works below the ground."
+opens = "opens level 6 of the pit"
 build_seconds = 70.0
 
 [sub_resource type="Resource" id="ladders"]
@@ -602,6 +611,7 @@ prices = Array[int]([1500, 12000])
 effect = &"lifts"
 values = Array[float]([1.0, 2.0])
 hint = "The builders hang a lift in the shaft, with a stop at every level: haulers below drop their loads on it, bears ride it. Again: a second lift."
+opens = "carries loads and bears up the shaft"
 
 [sub_resource type="Resource" id="fast_lift"]
 script = ExtResource("2")
@@ -641,6 +651,7 @@ prices = Array[int]([3000, 20000])
 effect = &"belts"
 values = Array[float]([1.0, 2.0])
 hint = "The builders lay a belt from the top of the shaft to the press: what comes up and what the haulers leave at its end rides home on its own. Again: a second belt."
+opens = "carries things from the shaft to the press"
 
 [sub_resource type="Resource" id="fast_belt"]
 script = ExtResource("2")
@@ -667,6 +678,7 @@ prices = Array[int]([30000])
 effect = &"level_belts"
 values = Array[float]([1.0])
 hint = "Belts on every level, from the work face to the shaft. The builders lengthen them as the face moves on and take down the ones nobody uses."
+opens = "belts along every level of the pit"
 
 [sub_resource type="Resource" id="long_belts"]
 script = ExtResource("2")
