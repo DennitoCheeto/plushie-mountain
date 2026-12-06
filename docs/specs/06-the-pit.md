@@ -1,6 +1,6 @@
 # 06 — The pit, lifts and belts
 
-Status: **DRAFT**, waiting for the product owner. Three choices are open (§3).
+Status: **DRAFT**, choices made (product owner, 2026-12-06: 1A, 2A, 3A); waiting for the merge.
 Milestone: **M3**, the step before the machine age. Based on vision revision 5. Builds on
 [spec 05](05-pixel-look.md): everything it built stays.
 
@@ -54,7 +54,7 @@ the first step toward the big machine of hours 2-3.
 
 ## 3. Choices for the product owner
 
-Please pick one in each. My recommendation is marked ⭐.
+**Decided (product owner, 2026-12-06): 1A, 2A, 3A**, the recommended ones (⭐). The other options stay here for the record.
 
 ### Choice 1: how big is the world, and what does the counter count?
 
@@ -129,7 +129,7 @@ drawn from junk (spec 05 style) and are animated.
 
 | Time | What should be happening |
 |---|---|
-| 5 min | the first ladder (if the pit is open from the start) |
+| 5 min | the first ladder into the pit |
 | 15-20 min | the Garage, the first lift and the first belt |
 | 45 min | belts reach close to the dig; walks are short; digging and the belt are the limits now |
 | 90 min | several belts and lifts, a crew of about 200; zoomed out, a clear dent in the mountain and pit |
@@ -145,7 +145,7 @@ drawn from junk (spec 05 style) and are animated.
 
   The hint points with an arrow at the right button, and the card or node it means blinks when the menu opens.
   Each hint goes away once it's fixed, and doesn't nag: it comes back only if the problem comes back.
-- **The "Next" line** (choice 3): under the counter, for example *"Next: Garage, 1,200 ◆ (in 40 s): opens
+- **The "Next" line** (always visible): under the counter, for example *"Next: Garage, 1,200 ◆ (in 40 s): opens
   bears, lifts and belts"*. Clicking it opens the tree at that node.
 
 ## 8. The tree: icons and milestone nodes
@@ -199,7 +199,7 @@ speed check of spec 04 is run first, with the big world (§15, step 1).
 ## 13. Acceptance criteria
 
 - [ ] The world is a big mountain on top of a pit of junk; the counter counts against what is really in it
-      (choice 1), and 100% means both are empty
+      (about 2 million things, in the data), and 100% means both are empty
 - [ ] Digging at the foot goes down into the pit, and the mountain slides into the hole
 - [ ] Builders put up ladders where the crew needs them, and raccoons climb them into the pit and up the mountain
 - [ ] Lifts carry loads and bears up out of the pit; belts carry things from a drop box near the dig to the press
@@ -207,7 +207,7 @@ speed check of spec 04 is run first, with the big world (§15, step 1).
 - [ ] Ladders, lifts and belts are unlocked and upgraded in the tree; every upgrade can be seen
 - [ ] No worker stands idle while there is something it could do; heavy things don't stop the smashers
 - [ ] When the crew is blocked, a hint names the fix and points to where to buy it; the "Next" line shows the
-      next big step (choice 3)
+      next big step at all times
 - [ ] Every tree node has an icon; eras, new kinds, vehicles, ladders, lifts and belts are bigger milestone
       nodes that show what they open
 - [ ] A click anywhere takes what can be taken inside the fist's circle; upgrades make the circle bigger
@@ -257,6 +257,8 @@ worker kinds, new finds, recorded sounds (#26) and music, a day and night cycle,
 - Also in this spec: never stuck, tree icons and milestone nodes, balance (rising crew cost, hauling not the
   only bottleneck), the fist hits an area, a smoother walk, a base that grows upward.
 - Zoom steps are fine as they are.
+- **Choices (§3): 1A** about 2 million real things, the counter counts what is really there; **2A** the pit
+  is open from the start, ladders in era 1; **3A** a "Next" line always visible plus hints when the crew is blocked.
 
 ## 18. Playtest questions
 

@@ -55,8 +55,8 @@ _Last updated: 2026-12-06 (spec 06 drafted)_
 1. **Spec 06 "The pit, lifts and belts" is DRAFTED** ([06-the-pit.md](specs/06-the-pit.md), PR open):
    a huge mountain on a pit of junk; builders put up ladders, lifts and belts on their own; never stuck
    (hints, "Next" line); tree icons and milestone nodes; balance (hire costs, no single bottleneck); the
-   fist hits an area; 8-picture walk; the base grows upward. **Waiting for the PO** to answer its three
-   choices (§3: world size, when the pit opens, hint style) and merge it. Then issues "Pit N" (§15 order).
+   fist hits an area; 8-picture walk; the base grows upward. PO chose 1A, 2A, 3A (the recommended ones); **waiting for the PO to merge it**.
+   Then issues "Pit N" (§15 order).
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
