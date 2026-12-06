@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TreeRules" load_steps=52 format=3]
+[gd_resource type="Resource" script_class="TreeRules" load_steps=56 format=3]
 
 [ext_resource type="Script" path="res://src/tree/tree_rules.gd" id="1"]
 [ext_resource type="Script" path="res://src/tree/skill_node.gd" id="2"]
@@ -629,8 +629,60 @@ effect = &"lift_load"
 values = Array[float]([8.0, 20.0])
 hint = "A wider platform with railings: every lift carries 8 more things per trip."
 
+[sub_resource type="Resource" id="belt"]
+script = ExtResource("2")
+id = &"belt"
+title = "Conveyor belt"
+branch = &"haul"
+era = 2
+spot = Vector2(990, 740)
+needs = Array[StringName]([&"lift"])
+prices = Array[int]([3000, 20000])
+effect = &"belts"
+values = Array[float]([1.0, 2.0])
+hint = "The builders lay a belt from the top of the shaft to the press: what comes up and what the haulers leave at its end rides home on its own. Again: a second belt."
+
+[sub_resource type="Resource" id="fast_belt"]
+script = ExtResource("2")
+id = &"fast_belt"
+title = "Faster belts"
+branch = &"haul"
+era = 2
+spot = Vector2(1210, 820)
+needs = Array[StringName]([&"belt"])
+prices = Array[int]([2500, 12000])
+effect = &"belt_speed"
+values = Array[float]([1.5, 2.25])
+hint = "Greased rollers: every belt runs faster and carries more things a second."
+
+[sub_resource type="Resource" id="level_belts"]
+script = ExtResource("2")
+id = &"level_belts"
+title = "Belts along the levels"
+branch = &"haul"
+era = 3
+spot = Vector2(1210, 640)
+needs = Array[StringName]([&"belt"])
+prices = Array[int]([30000])
+effect = &"level_belts"
+values = Array[float]([1.0])
+hint = "Belts on every level, from the work face to the shaft. The builders lengthen them as the face moves on and take down the ones nobody uses."
+
+[sub_resource type="Resource" id="long_belts"]
+script = ExtResource("2")
+id = &"long_belts"
+title = "Longer belts"
+branch = &"haul"
+era = 3
+spot = Vector2(1430, 720)
+needs = Array[StringName]([&"level_belts"])
+prices = Array[int]([20000, 60000])
+effect = &"belt_reach"
+values = Array[float]([1200.0, 3000.0])
+hint = "The belts along the levels can follow the face much further from the shaft."
+
 [resource]
 script = ExtResource("1")
-nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist"), SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6"), SubResource("ladders"), SubResource("quick_climb"), SubResource("lift"), SubResource("fast_lift"), SubResource("big_platform")])
+nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist"), SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6"), SubResource("ladders"), SubResource("quick_climb"), SubResource("lift"), SubResource("fast_lift"), SubResource("big_platform"), SubResource("belt"), SubResource("fast_belt"), SubResource("level_belts"), SubResource("long_belts")])
 mega_hit_times = 4
 shockwave_most = 30

@@ -125,4 +125,50 @@ function liftframe() {
   return cv;
 }
 
-module.exports = { sheets: { ladder, planks, post, headframe, lift, liftframe } };
+// The conveyor belt's band: dark rubber with a lit top and a ridge every 4 pixels, so that it can be
+// seen moving. Repeats sideways (`Conveyors` slides it along as the belt runs). 8 wide, 4 tall.
+function belt() {
+  const cv = new Canvas(8, 4);
+  sprite(cv, [
+    'kkkkkkkk',
+    'BBBDBBBD',
+    'AAAkAAAk',
+    'kkkkkkkk',
+  ], 0, 0);
+  return cv;
+}
+
+// The belt's frame under the band: a wooden rail with the hubs of the rollers in it. Repeats
+// sideways, standing still. 8 wide, 4 tall.
+function beltframe() {
+  const cv = new Canvas(8, 4);
+  sprite(cv, [
+    'tttttttt',
+    'rrCrrrrr',
+    'qqqqqqqq',
+    'kkkkkkkk',
+  ], 0, 0);
+  cv.set(2, 2, P.metal[1]);
+  return cv;
+}
+
+// A drum at each end of a belt: a metal wheel with spokes and a hub, as tall as band and frame. Two
+// pictures, turned by an eighth, so that it spins while the belt runs. 8 wide, 8 tall each.
+function beltdrum() {
+  const cv = new Canvas(16, 8);
+  for (const [frame, cross] of [[0, true], [1, false]]) {
+    const cx = frame * 8 + 3.5;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const dx = x - 3.5, dy = y - 3.5, r = Math.hypot(dx, dy);
+      if (r > 4.0) continue;
+      let c = r > 3.0 ? P.k : r > 2.0 ? (dy < 0 ? P.metal[3] : P.metal[2]) : P.metal[1];
+      const spoke = cross ? Math.abs(dx) < 0.6 || Math.abs(dy) < 0.6 : Math.abs(Math.abs(dx) - Math.abs(dy)) < 0.6;
+      if (r <= 3.0 && r > 1.0 && spoke) c = P.k;
+      if (r <= 1.0) c = P.k;
+      cv.set(cx - 3.5 + x, y, c);
+    }
+  }
+  return cv;
+}
+
+module.exports = { sheets: { ladder, planks, post, headframe, lift, liftframe, belt, beltframe, beltdrum } };

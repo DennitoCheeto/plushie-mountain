@@ -105,6 +105,9 @@ var bonks: Bonks
 var pit: Pit
 var lifts: Lifts
 var shaft: Shaft
+## The conveyor belts home and along the levels (spec 06 §5), and what draws them.
+var belts: Belts
+var conveyors: Conveyors
 ## Everything that shakes on a hit (all but the interface).
 var world: Node2D = Node2D.new()
 ## Looks at the world; zoom and position say what part of it the player sees.
@@ -188,6 +191,12 @@ func _ready() -> void:
 	world.add_child(mountain)
 	shaft = Shaft.new(pit, lifts, mountain.grid)
 	world.add_child(shaft)
+	belts = Belts.new(pit, lifts, mountain.grid, crew.home_x + Camp.PRESS_X)
+	Gremlin.belts = belts
+	shaft.belts = belts
+	conveyors = Conveyors.new(belts)
+	conveyors.delivered.connect(_on_delivered)
+	world.add_child(conveyors)
 	camp = Camp.new()
 	camp.position = Vector2(crew.home_x, RULES.ground_y)
 	camp.road = RULES.face_x - crew.home_x
@@ -198,7 +207,7 @@ func _ready() -> void:
 	for kind: StringName in upgrades.statues.order:
 		shrine.raise(kind, upgrades.statues.level(kind), true)
 	upgrades.tree.finished.connect(_on_built)
-	for behind: CanvasItem in [backdrop, mountain, shaft, camp, shrine]:
+	for behind: CanvasItem in [backdrop, mountain, shaft, conveyors, camp, shrine]:
 		behind.z_index = BEHIND_DOTS_Z
 	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
 	debris.pit = pit
@@ -259,14 +268,7 @@ func _ready() -> void:
 	settings = SettingsCorner.new()
 	settings.start_over.connect(start_over)
 	hud.add_child(settings)
-	# Pinned to the bottom right corner; it grows up and to the left when it opens.
-	settings.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	settings.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	settings.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	settings.offset_left = -30.0
-	settings.offset_right = -30.0
-	settings.offset_top = -24.0
-	settings.offset_bottom = -24.0
+	settings.pin_bottom_right(30.0)
 	_load_loose(saved)
 	var view: Dictionary = saved.get("view", {})
 	zoom_to(pixels.nearest(view.get("zoom", bounds.closest)))
@@ -293,6 +295,7 @@ func _process(delta: float) -> void:
 	camp.sync(upgrades.tree)
 	pit.tick(delta)
 	lifts.tick(delta)
+	belts.tick(delta)
 	mountain.grid.shaft_bottom = pit.shaft_bottom()
 	_spread_left -= delta
 	if _spread_left <= 0.0:
@@ -343,7 +346,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F3:
 			fps_label.visible = not fps_label.visible
 		KEY_F11:
-			_toggle_fullscreen()
+			SettingsCorner.toggle_fullscreen()
 		_:
 			if Menus.KEYS.has(key.keycode):
 				menus.toggle(Menus.KEYS[key.keycode])
@@ -552,7 +555,8 @@ func save_data() -> Dictionary:
 		"hauler_levels": Foreman.levels_of(haulers),
 		"big_levels": Foreman.levels_of(bigs),
 		"ladders": pit.to_save(),
-		"lifts": lifts.to_save(func(node: Node) -> int: return node.get_meta(Mountain.THING, -1)),
+		"lifts": lifts.to_save(_id_of),
+		"belts": belts.to_save(_id_of),
 		"view": {"centre": camera.position, "zoom": camera.zoom.x},
 		"finds": finds.to_save(),
 	}
@@ -792,6 +796,7 @@ func _load_loose(saved: Dictionary) -> void:
 				haulers[i].carry_again(node)
 	fleet.load_loads(saved, mountain.drawing_of, finds.track, _is_thing)
 	lifts.load_save(saved.get("lifts", {}), _loose_thing)
+	belts.load_save(saved.get("belts", {}), _loose_thing)
 	finds.forget_lost()
 
 
@@ -802,6 +807,11 @@ func _loose_thing(id: int) -> Variant:
 	var node: MeshInstance2D = mountain.drawing_of(id)
 	finds.track(node)
 	return node
+
+
+## The id of a thing's drawing (`Mountain.THING`), for saving it.
+static func _id_of(node: Node) -> int:
+	return node.get_meta(Mountain.THING, -1)
 
 
 func _is_thing(id: int) -> bool:
@@ -903,6 +913,7 @@ func _follow_view() -> void:
 	var near: bool = pixels.is_near(zoom)
 	mountain.set_view(view_rect(), near)
 	shaft.view = view_rect()
+	conveyors.view = view_rect()
 	hands.zoom = zoom
 	finds.zoom = zoom
 	Gremlin.dot_size = Gremlin.DOT_PIXELS / zoom
@@ -926,28 +937,18 @@ func _show_base() -> void:
 		_add_builder()
 
 
-## The builders hammer at what is being built, spread over each building and the shaft (dug deeper,
-## a ladder put up or taken down, a lift or a lift stop put up); with nothing to build they live
-## their little lives.
+## The builders hammer at what is being built, spread over each building, the shaft (dug deeper,
+## a ladder put up or taken down, a lift or a lift stop put up) and the belts; with nothing to
+## build they live their little lives.
 func _send_builders() -> void:
 	# Each site: x where it starts and how wide it is, in the world.
-	var sites: Array[Vector2] = []
-	for site: BuildSite in camp.sites_being_built():
-		var box: Rect2 = site.box()
-		var left: float = camp.position.x + site.position.x + box.position.x * site.scale.x
-		sites.append(Vector2(left, box.size.x * site.scale.x))
+	var sites: Array[Vector2] = camp.build_spans()
 	if pit.needs_builders() or lifts.needs_builders():
 		# The shaft and the lift wells beside it.
 		var left: float = lifts.left(lifts.all.size() - 1)
 		sites.append(Vector2(left, pit.shaft_right() - left))
-	for i: int in builders.size():
-		if sites.is_empty():
-			builders[i].site_x = NAN
-			continue
-		var site: Vector2 = sites[i % sites.size()]
-		var per_site: int = ceili(float(builders.size()) / sites.size())
-		var share: float = (floorf(float(i) / sites.size()) + 0.5) / per_site
-		builders[i].site_x = site.x + site.y * share
+	sites.append_array(belts.sites())
+	Builder.share_out(builders, sites)
 
 
 ## A level of a building stands now. A new era is a big moment: the whole crew cheers and every
@@ -991,10 +992,3 @@ func _add_builder() -> Builder:
 	lanes.put(builder, Lanes.Lane.MIDDLE)
 	builders.append(builder)
 	return builder
-
-
-func _toggle_fullscreen() -> void:
-	var full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(
-		DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN
-	)

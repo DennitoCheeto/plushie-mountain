@@ -66,6 +66,12 @@ func count() -> int:
 	return ids.size()
 
 
+## Empties every slot (for a batch that is filled again each frame).
+func clear() -> void:
+	ids.clear()
+	multimesh.visible_instance_count = 0
+
+
 ## More slots. Changing the count clears all poses, so they are put back afterwards.
 func _grow() -> void:
 	var poses: PackedFloat32Array = multimesh.buffer

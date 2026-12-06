@@ -97,6 +97,11 @@ func shaft_y() -> float:
 	return level_y(levels() - 1) + maxf(digging(), 0.0) * spacing()
 
 
+## The world x of a level's work face: the first thing still lying on its floor row.
+func face_x(grid: MountainGrid, level: int) -> float:
+	return mountain.face_x + grid.face(level_row(level)) * mountain.cell
+
+
 ## How far the shaft is dug towards the next level (0..1), or -1 when nobody digs.
 func digging() -> float:
 	for id: StringName in gear.tree.ids():

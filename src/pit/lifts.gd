@@ -155,12 +155,12 @@ func to_save(id_of: Callable) -> Dictionary:
 				lift.at,
 				lift.target,
 				lift.wait,
-				_ids_of(lift.load, id_of)
+				ids_of(lift.load, id_of)
 			]
 		)
 	var saved_piles: Array = []
 	for level: int in piles:
-		saved_piles.append([level, _ids_of(piles[level], id_of)])
+		saved_piles.append([level, ids_of(piles[level], id_of)])
 	return {"lifts": saved_lifts, "piles": saved_piles}
 
 
@@ -187,12 +187,12 @@ func load_save(data: Dictionary, thing_of: Callable) -> void:
 		lift.at = clampf(float(values[5]), 0.0, float(deepest))
 		lift.target = clampi(int(values[6]), 0, deepest)
 		lift.wait = maxf(float(values[7]), 0.0)
-		lift.load = _things_of(values[8], thing_of)
+		lift.load = things_of(values[8], thing_of)
 		all.append(lift)
 	for entry: Variant in data.get("piles", []):
 		var values: Array = entry if entry is Array else []
 		if values.size() == 2 and values[1] is PackedInt32Array and int(values[0]) > 0:
-			drop(int(values[0]), _things_of(values[1], thing_of))
+			drop(int(values[0]), things_of(values[1], thing_of))
 
 
 ## One lift for `delta` seconds: it goes to its stop, stands there loading and unloading, then
@@ -273,14 +273,16 @@ func _swap(lift: Lift) -> bool:
 	return moved
 
 
-static func _ids_of(things: Array, id_of: Callable) -> PackedInt32Array:
+## The ids of `things` as `id_of(thing)` gives them (for saving; `Belts` too).
+static func ids_of(things: Array, id_of: Callable) -> PackedInt32Array:
 	var ids: PackedInt32Array = []
 	for thing: Variant in things:
 		ids.append(id_of.call(thing))
 	return ids
 
 
-static func _things_of(ids: PackedInt32Array, thing_of: Callable) -> Array:
+## The things `thing_of(id)` makes again from saved ids, skipping the ones it cannot (null).
+static func things_of(ids: PackedInt32Array, thing_of: Callable) -> Array:
 	var things: Array = []
 	for id: int in ids:
 		var thing: Variant = thing_of.call(id)

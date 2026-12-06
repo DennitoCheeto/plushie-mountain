@@ -33,6 +33,8 @@ const LOAD_STEP: Vector2 = Vector2(16.0, -12.0)
 var pit: Pit
 var lifts: Lifts
 var grid: MountainGrid
+## What the lifts bring up rides home on a home belt once one runs (spec 06 §5).
+var belts: Belts
 ## Where what the lifts bring up is tipped out; nothing is tipped out without it.
 var debris: Debris
 ## The part of the world in view: only that much is drawn.
@@ -81,10 +83,16 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
-## What the lifts brought up is tipped out onto the ground left of their wells, for the haulers up
-## there to take home. It never lands on anyone's head.
+## What the lifts brought up goes on the home belt; without one it is tipped out onto the ground
+## left of their wells, for the haulers up there to take home. It never lands on anyone's head.
 func _tip_out() -> void:
 	if debris == null:
+		return
+	if belts != null and belts.home_running():
+		var things: Array = []
+		for each: Array in lifts.take_unloaded():
+			things.append(each[0])
+		belts.drop_home(things)
 		return
 	for each: Array in lifts.take_unloaded():
 		var node: MeshInstance2D = each[0]

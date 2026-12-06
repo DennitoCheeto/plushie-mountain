@@ -3,7 +3,8 @@ extends Gremlin
 ## A raccoon in an orange vest: fetches what lies around and carries it home, in its paws or, once
 ## carts are bought, in a wooden handcart it pushes. A bonk makes it drop everything. Sent to a level
 ## of the pit, it fetches only what lies on that level and climbs the shaft's ladder with its load,
-## or, once a lift stops at its level, leaves the load at the lift stop.
+## or, once a lift stops at its level, leaves the load at the lift stop. Once a belt runs on its
+## level, it leaves the load at the belt's end instead whenever that is nearer.
 
 ## These things (the ids of their kinds) arrived at the base.
 signal delivered(kinds: Array[StringName])
@@ -121,13 +122,15 @@ func _act(delta: float) -> void:
 			_fetch(waiting.position.x, delta)
 	elif carried() > 0:
 		state = State.HOME
+		if belts != null:
+			belts.note(goal)
 		# Below the ground with a lift there: the load goes on the lift. Else up the shaft first:
-		# home is on the ground.
+		# home is on the ground. A belt end nearer than either takes it.
 		if goal > 0 and lifts != null and lifts.reaches(goal):
 			if _travel(goal, delta):
-				_drop_at_lift(delta)
+				_leave_load(lifts.drop_x(), delta)
 		elif _travel(0, delta):
-			_go_home(delta)
+			_leave_load(rules.home_x, delta)
 	else:
 		state = State.IDLE
 		if _travel(goal, delta):
@@ -174,17 +177,28 @@ func _go_home(delta: float) -> void:
 	delivered.emit(kinds)
 
 
-## Walks to its level's lift stop and leaves its load there for the lift to carry up.
-func _drop_at_lift(delta: float) -> void:
-	if not _step_towards(lifts.drop_x(), _travel_speed(), delta):
-		return
+## Takes its load to the end of the nearest belt on its level if that is nearer than `other_x`
+## (home on the ground, the lift stop below); else home or to the lift stop.
+func _leave_load(other_x: float, delta: float) -> void:
+	var belt: Belt = belts.nearest(level, position.x) if belts != null else null
+	if belt != null and absf(belt.right - position.x) < absf(other_x - position.x):
+		if _step_towards(belt.right, _travel_speed(), delta):
+			belts.put(belt, _hand_over())
+	elif level == 0:
+		_go_home(delta)
+	elif _step_towards(lifts.drop_x(), _travel_speed(), delta):
+		lifts.drop(level, _hand_over())
+
+
+## Lets go of everything it carries (to leave it at a lift stop or a belt) and tips it out.
+func _hand_over() -> Array:
 	var things: Array = []
 	for node: MeshInstance2D in _carried:
 		_load.remove_child(node)
 		things.append(node)
 	_carried.clear()
-	lifts.drop(level, things)
 	_drop_left = DROP_SECONDS
+	return things
 
 
 func _carry(node: MeshInstance2D) -> void:

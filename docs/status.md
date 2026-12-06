@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-06 (#90 the lift)_
+_Last updated: 2026-12-06 (#91 conveyor belts)_
 
 ## Where we are
 
@@ -69,8 +69,13 @@ _Last updated: 2026-12-06 (#90 the lift)_
      a second one), Fast winch, Bigger platform. Builders hang it in a well left of the ladders with a
      stop per level; haulers below drop loads at the stop, it carries 8 per trip up and tips them out
      for the ground haulers; bears ride it to their level. "3/8" sign on the platform.
-   - **Next: #91** conveyor belts (from the top of the shaft home, then along the levels).
-     `main.gd` is at the 1000-line lint limit: move something out first.
+   - **#91 built** ([pit.md](notes/pit.md) "Conveyor belts"): "Conveyor belt" (era 2; again for a
+     second), Faster belts, Belts along the levels and Longer belts (era 3) in the Haul branch. Builders
+     lay a belt from left of the lift wells to the press; the lift and the ground haulers leave loads
+     at its start; "3/s" sign, a growing pile when full. In era 3 belts run from near each level's face
+     to the lift stop, lengthened as the face moves, taken down when unused.
+   - **Next: #92** never stuck (idle workers move on, hints, the "Next" line).
+     `main.gd` is at 994 of 1000 lines: move something out first.
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
