@@ -81,14 +81,3 @@ func test_one_hint_at_a_time_the_most_important_first() -> void:
 	assert_eq(hints.tick(GUIDE.hint_seconds, both), Hints.Problem.HEAVY)
 	var hauling: Array[Hints.Problem] = [Hints.Problem.HAULING]
 	assert_eq(hints.tick(0.5, hauling), Hints.Problem.HAULING, "the next one, once that is fixed")
-
-
-func test_every_hint_and_the_line_use_letters_the_font_has() -> void:
-	for text: String in [
-		Guide.HEAVY_TEXT,
-		Guide.HEAVY_LOCKED_TEXT,
-		Guide.CROWDED_TEXT,
-		Guide.HAULING_TEXT,
-		Guide.BELT_TEXT
-	]:
-		assert_true(PixelFont.can_write(text), text)

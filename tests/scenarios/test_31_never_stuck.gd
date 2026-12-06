@@ -174,6 +174,17 @@ func test_the_next_line_shows_the_next_big_step_and_opens_the_tree_there() -> vo
 	assert_eq(_main.menus.tree_map.spot_of(&"level_1"), middle, "at that node")
 
 
+func test_every_hint_and_the_line_use_letters_the_font_has() -> void:
+	for text: String in [
+		Guide.HEAVY_TEXT,
+		Guide.HEAVY_LOCKED_TEXT,
+		Guide.CROWDED_TEXT,
+		Guide.HAULING_TEXT,
+		Guide.BELT_TEXT
+	]:
+		assert_true(PixelFont.can_write(text), text)
+
+
 ## Level 1 is open, with its shaft.
 func _open_level_1() -> void:
 	var levels: Dictionary = _tree.to_save()
