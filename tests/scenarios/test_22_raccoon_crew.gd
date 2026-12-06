@@ -189,8 +189,6 @@ func test_far_away_every_raccoon_is_one_dot_in_its_kinds_colour() -> void:
 	raccoons.append_array(_main.builders)
 	var colours: Dictionary[Color, bool] = {}
 	for each: Gremlin in raccoons:
-		if not each.is_pixel():
-			continue
 		assert_true(each.shows_as_dot())
 		var kind: int = each._pixel_kind()
 		assert_eq(each.dot_colour(), Color(PixelArt.KIND_COLOURS[kind]), "kind %d" % kind)

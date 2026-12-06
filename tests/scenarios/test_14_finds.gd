@@ -45,8 +45,6 @@ func test_a_find_turns_up_in_the_mountain_and_sparkles() -> void:
 	assert_eq(ThingLook.kind_of(grid, out.id).id, out.kind, "it is drawn as the find")
 	assert_true(grid.is_reachable(out.cell), "on the slope, where it can be seen")
 	assert_gte(out.cell.y, Main.CREW.reach_rows, "above where the smashers hit")
-	assert_true(out.light.visible)
-	assert_eq(out.light.position, finds.position_of(out), "its light shines on it")
 	assert_eq(chimes[0], 1, "a chime")
 	assert_true(_main.note_label.visible)
 	assert_eq(_main.note_label.text, Main.FIND_NOTE)

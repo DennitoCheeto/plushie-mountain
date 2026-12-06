@@ -21,9 +21,16 @@ func before_each() -> void:
 func test_a_thing_falling_in_the_mountain_bonks_and_the_gremlin_gets_up_again() -> void:
 	_stand_under_the_first_column()
 	var start: Vector2 = _smasher.position
+	# It stands still under the thing until it is hit, and the thing falls slowly (a copy of the
+	# rules): one long frame could carry it past the head in one step, too fast to be seen.
+	_smasher.process_mode = Node.PROCESS_MODE_DISABLED
+	_grid.rules = _grid.rules.duplicate()
+	_grid.rules.gravity = 300.0
 	_main.mountain.remove(Vector2i(0, 0))
-	assert_true(await wait_until(_smasher.is_bonked, 1.0), "not bonked")
-	assert_eq(_smasher.mood, Gremlin.Mood.DIZZY)
+	assert_true(await wait_until(_smasher.is_bonked, 2.0), "not bonked")
+	_smasher.process_mode = Node.PROCESS_MODE_INHERIT
+	var shown: Callable = func() -> bool: return _smasher.anim() == PixelArt.Anim.BONK
+	assert_true(await wait_until(shown, 0.2), "it shows that it is bonked")
 	var dazed: Callable = func() -> bool: return _smasher.bonk_state == Gremlin.Bonk.DAZED
 	assert_true(await wait_until(dazed, 3.0), "never landed")
 	assert_lt(_smasher.position.x, start.x - 50.0, "it should have flown off")

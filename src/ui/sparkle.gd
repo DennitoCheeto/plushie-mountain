@@ -1,10 +1,13 @@
 class_name Sparkle
 extends Node2D
-## Short-lived sparkles: confetti for a find, or a soft twinkle as a hint.
+## Short-lived sparkles: confetti for a find, or a twinkle as a hint. Both in pixel art: the
+## confetti is squares of palette colours on the art grid that vanish one by one, not fade.
 
 const COLORS: Array[Color] = [
-	Color("#ffd23f"), Color("#ff6b8a"), Color("#5ad1ff"), Color("#8dffb0"), Color.WHITE
+	Color("#fee761"), Color("#f6757a"), Color("#2ce8f5"), Color("#63c74d"), Color("#ffffff")
 ]
+## Confetti squares are this many art pixels across.
+const CONFETTI_PIXELS: int = 2
 ## A twinkle runs through these pictures of the sparkle sheet.
 const TWINKLE: PackedInt32Array = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 3, 0]
 
@@ -60,7 +63,8 @@ func _draw() -> void:
 		draw_frame(self, Vector2.ZERO, frame, PixelArt.ART)
 		return
 	for i: int in _bits.size():
+		# Each square is gone at its own time, the last ones at the end.
+		if share > 0.5 + 0.5 * float(i) / _bits.size():
+			continue
 		var at: Vector2 = _bits[i] * _age + Vector2(0.0, 260.0 * _age * _age)
-		var color: Color = COLORS[i % COLORS.size()]
-		color.a = 1.0 - share
-		draw_rect(Rect2(at - Vector2(5, 5), Vector2(10, 10)), color)
+		PixelDots.dot(self, at, COLORS[i % COLORS.size()], PixelArt.ART, CONFETTI_PIXELS)

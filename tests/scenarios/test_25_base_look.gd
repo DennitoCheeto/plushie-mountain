@@ -144,6 +144,9 @@ func test_every_standing_building_plays_its_whole_animation() -> void:
 
 
 func test_the_crusher_squashes_only_when_a_load_arrives() -> void:
+	# No hauler brings a load meanwhile: only the test presses.
+	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
+	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.camp.press_level = 1
 	var idle: Dictionary[int, bool] = await _press_pictures(0.5)
 	assert_eq(idle.keys(), [PixelArt.PRESS_FRAMES], "the car crusher waits, ram up")
@@ -151,6 +154,9 @@ func test_the_crusher_squashes_only_when_a_load_arrives() -> void:
 	var pressing: Dictionary[int, bool] = await _press_pictures(Camp.PRESS_SECONDS)
 	for frame: int in range(1, PixelArt.PRESS_FRAMES):
 		assert_true(pressing.has(PixelArt.PRESS_FRAMES + frame), "squash step %d" % frame)
+	# The test and the camp count time a frame apart: wait for the camp's own end of the pressing.
+	var done: Callable = func() -> bool: return not _main.camp.is_pressing()
+	assert_true(await wait_until(done, 0.5), "it never stopped")
 	var after: Dictionary[int, bool] = await _press_pictures(0.3)
 	assert_eq(after.keys(), [PixelArt.PRESS_FRAMES], "and stops again")
 	_main.camp.press_level = 0

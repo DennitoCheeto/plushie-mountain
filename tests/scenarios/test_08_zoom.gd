@@ -21,16 +21,16 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 
 
-func test_up_close_things_are_drawn_one_by_one_and_gremlins_in_full() -> void:
+func test_up_close_things_are_drawn_one_by_one_and_raccoons_in_full() -> void:
 	assert_true(_mountain.detailed)
 	assert_false(_mountain.far.visible)
 	assert_true(_mountain.is_drawn(_grid.id_at(_face(0))))
 	assert_eq(Gremlin.look, Gremlin.Look.NEAR)
-	assert_true(_main.hauler.shows_face())
+	assert_true(_main.hauler.shows_picture())
 	assert_false(_main.hauler.shows_as_dot())
 
 
-func test_zoomed_far_out_the_mountain_is_one_picture_and_the_crew_glowing_dots() -> void:
+func test_zoomed_far_out_the_mountain_is_one_picture_and_the_crew_dots() -> void:
 	_main.zoom_to(0.1)
 	await wait_process_frames(2)
 	assert_false(_mountain.detailed)
@@ -41,7 +41,7 @@ func test_zoomed_far_out_the_mountain_is_one_picture_and_the_crew_glowing_dots()
 	assert_true(_close(_mountain.far.colour_at(face), colour), "the picture shows the face")
 	# The smasher stands still in these tests, so the hauler shows the look.
 	assert_true(_main.hauler.shows_as_dot())
-	assert_false(_main.hauler.shows_face())
+	assert_false(_main.hauler.shows_picture())
 
 
 func test_the_whole_mountain_fits_on_screen_zoomed_far_out() -> void:
@@ -60,8 +60,8 @@ func test_down_to_the_last_pixel_stop_things_and_raccoons_are_drawn_in_full() ->
 	await wait_process_frames(2)
 	assert_true(_mountain.detailed)
 	assert_true(_mountain.is_drawn(_grid.id_at(_face(0))))
-	assert_eq(Gremlin.look, Gremlin.Look.MIDDLE, "blobs leave out face and tool")
-	assert_true(_main.hauler.shows_face(), "a raccoon's face is part of its picture")
+	assert_eq(Gremlin.look, Gremlin.Look.NEAR)
+	assert_true(_main.hauler.shows_picture())
 	assert_false(_main.hauler.shows_as_dot())
 	_main.zoom_to(_main.pixels.zoom_of(1) * 0.9)
 	await wait_process_frames(2)
@@ -78,7 +78,7 @@ func test_zooming_back_in_draws_the_things_again() -> void:
 	assert_true(_mountain.detailed)
 	assert_false(_mountain.far.visible)
 	assert_true(_mountain.is_drawn(_grid.id_at(_face(0))))
-	assert_true(_main.hauler.shows_face())
+	assert_true(_main.hauler.shows_picture())
 
 
 func test_moving_the_view_draws_what_came_in_and_drops_what_left() -> void:

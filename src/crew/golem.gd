@@ -47,7 +47,7 @@ func _init(new_mountain: Mountain, new_rules: CrewRules, new_gear: Upgrades) -> 
 	super(GREEN, new_gear)
 	mountain = new_mountain
 	rules = new_rules
-	has_face = false
+	wears_helmet = false
 	size = rules.golem_scale
 
 
@@ -125,8 +125,6 @@ func _stomp_cycle() -> void:
 	_clock = 0.0
 	hop = 0.0
 	_since_slam = 0.0
-	kick(-12.0)
-	flash = 0.5
 	var centre: Vector2 = stomp_centre()
 	stomped.emit(centre, radius())
 	mountain.loosen(centre, radius(), most(), knocked.emit, true)

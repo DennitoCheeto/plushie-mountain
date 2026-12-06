@@ -311,7 +311,6 @@ func test_a_full_crew_has_to_wait_for_more_tents() -> void:
 	assert_true(_card(&"smasher").buy_button.disabled)
 	assert_string_contains(_card(&"hauler").buy_button.text, "full")
 	assert_string_contains(_main.menus.crew_label.text, "%d / %d" % [room, room])
-	assert_lt(_main.smasher.brightness, 1.0, "a big crew is dimmed so it does not burn to white")
 	var start: int = _grid.removed_count
 	# The hires walk out of the tent to the mountain first.
 	var busy: Callable = func() -> bool: return _grid.removed_count > start + 20

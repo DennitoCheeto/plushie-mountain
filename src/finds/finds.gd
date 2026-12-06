@@ -1,7 +1,7 @@
 class_name Finds
 extends Node2D
 ## The finds out in the world. Now and then one ordinary thing on the mountain's slope turns into
-## a find: it sparkles and glows, so it is easy to spot even zoomed far out. Click it and it flies
+## a find: it twinkles, bigger the further out the view is, so it is easy to spot. Click it and it flies
 ## home to its pedestal. Unclicked, it is dug out sooner or later and a hauler carries it home like
 ## any other thing (`arrived`). Either way it becomes a statue (`Shrine`, `Statues`).
 
@@ -12,7 +12,10 @@ signal sent_home(kind: StringName, at: Vector2)
 ## A clicked find reached its pedestal.
 signal landed(kind: StringName)
 
-const GLOW: Color = Color("#ffe27a")
+## The colour of the burst where a find lands.
+const GOLD: Color = Color("#fee761")
+## A flying find turns a quarter turn this often a second, and is drawn twice as big from halfway.
+const FLY_TURNS: float = 4.5
 ## A click this close to a find (in the world at zoom 1, at least `CLICK_SCREEN` on the screen)
 ## sends it home.
 const CLICK_REACH: float = 70.0
@@ -35,7 +38,6 @@ class Out:
 	var cell: Vector2i = NOWHERE
 	## Its loose drawing, once it came out of the mountain (lying, flying or carried).
 	var node: MeshInstance2D
-	var light: Sprite2D
 
 
 class Flight:
@@ -44,7 +46,6 @@ class Flight:
 	var from: Vector2
 	var to: Vector2
 	var age: float = 0.0
-	var light: Sprite2D
 
 
 var rules: FindRules
@@ -93,8 +94,6 @@ func _process(delta: float) -> void:
 		if is_nan(at.x):
 			_forget(out)
 			continue
-		out.light.position = at
-		out.light.scale = Vector2.ONE * grow * (1.0 + 0.15 * sin(_time * 5.0)) * 320.0 / Glow.SIZE
 		if twinkle:
 			_add_twinkle(at + Vector2(randf_range(-30, 30), randf_range(-30, 30)) * grow, grow)
 	for flight: Flight in _flights.duplicate():
@@ -226,12 +225,10 @@ func send_home(out: Out) -> bool:
 	flight.node = flyer
 	flight.from = from
 	flight.to = home_of.call(out.kind)
-	flight.light = Glow.light(Color(GLOW, 0.8), Vector2(260, 260))
 	# Bright, not in the night look of the mountain.
 	flyer.material = null
 	flyer.visible = true
 	flyer.position = from
-	add_child(flight.light)
 	add_child(flyer)
 	_flights.append(flight)
 	sent_home.emit(out.kind, from)
@@ -264,8 +261,6 @@ func _add_out(id: int, kind: StringName) -> Out:
 	var out: Out = Out.new()
 	out.id = id
 	out.kind = kind
-	out.light = Glow.light(Color(GLOW, 0.75), Vector2(320, 320))
-	add_child(out.light)
 	_out.append(out)
 	return out
 
@@ -273,7 +268,6 @@ func _add_out(id: int, kind: StringName) -> Out:
 func _forget(out: Out) -> void:
 	_out.erase(out)
 	mountain.grid.finds.erase(out.id)
-	out.light.queue_free()
 
 
 func _fly(flight: Flight, delta: float, twinkle: bool) -> void:
@@ -282,22 +276,20 @@ func _fly(flight: Flight, delta: float, twinkle: bool) -> void:
 	var at: Vector2 = flight.from.lerp(flight.to, smoothstep(0.0, 1.0, share))
 	at.y -= sin(share * PI) * FLY_HEIGHT
 	flight.node.position = at
-	flight.node.rotation += delta * 7.0
-	flight.node.scale = Vector2.ONE * (1.0 + share)
-	flight.light.position = at
+	flight.node.rotation = floorf(flight.age * FLY_TURNS) * PI / 2.0
+	flight.node.scale = Vector2.ONE * (2.0 if share >= 0.5 else 1.0)
 	if twinkle:
 		_add_twinkle(at, _grow())
 	if share < 1.0:
 		return
 	_flights.erase(flight)
 	flight.node.queue_free()
-	flight.light.queue_free()
 	landed.emit(flight.kind)
 
 
-## Far out, the sparkle is drawn bigger, so that it stays easy to see.
+## Far out, the sparkle is drawn bigger (by whole times), so that it stays easy to see.
 func _grow() -> float:
-	return clampf(0.6 / zoom, 1.0, 10.0)
+	return roundf(clampf(0.6 / zoom, 1.0, 10.0))
 
 
 func _add_twinkle(at: Vector2, grow: float) -> void:
