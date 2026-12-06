@@ -25,8 +25,9 @@ const PAST_HEAVY: int = 8
 const STRIKE_FROM: float = 0.8
 const HIT_UNTIL: float = 0.5
 
-## The column of the foot of each mountain (`stand_x`), by grid and strength, with the grid's
-## `changes` it was worked out at (x: changes, y: column). Every walking smasher asks every frame.
+## The column of the foot of each mountain (`stand_x`), by grid, strength and level, with the
+## grid's `changes` it was worked out at (x: changes, y: column). Every walking smasher asks every
+## frame.
 static var _feet: Dictionary[int, Vector2i] = {}
 
 var mountain: Mountain
@@ -65,17 +66,25 @@ static func cell_in_row(grid: MountainGrid, row: int, strong: bool = false) -> V
 	return Mountain.NONE
 
 
-## Where it stands between two hits: just in front of the foot of the mountain.
+## Where it stands between two hits: just in front of the foot of the mountain, or of its level's
+## face in the pit (but not past the shaft's far wall).
 func stand_x() -> float:
 	var grid: MountainGrid = mountain.grid
-	var key: int = grid.get_instance_id() * 2 + int(is_strong())
+	var key: int = (grid.get_instance_id() * 2 + int(is_strong())) * 64 + level
 	if _feet.get(key, Vector2i(-1, 0)).x != grid.changes:
 		# Heavy things it cannot break may lie at the foot: it stands at the first thing it can take.
-		var front: Vector2i = cell_in_row(grid, 0, is_strong())
-		_feet[key] = Vector2i(grid.changes, grid.face(0) if front == Mountain.NONE else front.x)
+		var front: Vector2i = cell_in_row(grid, floor_row(), is_strong())
+		var face: int = grid.face(floor_row()) if front == Mountain.NONE else front.x
+		_feet[key] = Vector2i(grid.changes, face)
 	var column: int = _feet[key].y
 	var foot: float = grid.rules.face_x + column * grid.rules.cell
-	return foot - rules.stand_off - spread - _stand_back()
+	var x: float = foot - rules.stand_off - spread - _stand_back()
+	return x if pit == null else maxf(x, pit.left_edge(level) + spread * 0.25)
+
+
+## The row of the floor of the level it stands on: it aims at the rows from there up.
+func floor_row() -> int:
+	return 0 if pit == null else pit.level_row(level)
 
 
 ## True when it can break heavy things: with the drill.
@@ -146,10 +155,13 @@ func _check_gear() -> void:
 
 
 func _walk(delta: float) -> void:
+	# Sent to another level: first along this one to the shaft and up or down a ladder.
+	if not _travel(goal, delta):
+		return
 	position.y = move_toward(position.y, floor_y, 600.0 * delta)
 	if not _step_towards(stand_x(), rules.walk_speed * _walk_factor(), delta):
 		return
-	target = cell_in_row(mountain.grid, randi() % rules.reach_rows, is_strong())
+	target = cell_in_row(mountain.grid, floor_row() + randi() % rules.reach_rows, is_strong())
 	if target == Mountain.NONE:
 		return
 	_enter(State.WINDUP)
@@ -169,7 +181,7 @@ func _strike() -> void:
 	var mega: bool = _mega
 	var rows: int = mountain.grid.rules.rows
 	for i: int in planned.x:
-		var row: int = clampi(target.y + i % planned.y, 0, rows - 1)
+		var row: int = clampi(target.y + i % planned.y, floor_row(), rows - 1)
 		var cell: Vector2i = cell_in_row(mountain.grid, row, is_strong())
 		if cell == Mountain.NONE:
 			continue
@@ -204,6 +216,10 @@ func _pace() -> float:
 ## It walks this many times as fast as a gremlin.
 func _walk_factor() -> float:
 	return 1.0
+
+
+func _travel_speed() -> float:
+	return rules.walk_speed * _walk_factor()
 
 
 ## Where it is, seen from the cell it hits, when the tool lands.

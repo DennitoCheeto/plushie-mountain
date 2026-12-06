@@ -22,7 +22,11 @@ func test_what_lay_above_falls_into_the_gap() -> void:
 	var above: int = _grid.id_at(Vector2i(0, 1))
 	var start: float = _mountain.drawn_pose(above).origin.y
 	assert_true(_mountain.remove(Vector2i(0, 0)))
-	await wait_process_frames(2)
+	# Two frames at 60 fps, stepped by hand: a slow real frame would let it land at once.
+	_mountain.set_process(false)
+	for i: int in 2:
+		_mountain._process(1.0 / 60.0)
+	_mountain.set_process(true)
 	# On its way: lower than before, not there yet.
 	assert_false(_mountain.is_resting(above))
 	assert_gt(_mountain.drawn_pose(above).origin.y, start)

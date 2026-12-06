@@ -52,3 +52,8 @@ extends Resource
 @export_group("Drawing")
 ## Typical size of a drawn thing in pixels; above `cell` so that things overlap.
 @export var thing_size: float = 52.0
+
+@export_group("Shaft")
+## The shaft (spec 06 §4) is dug into this many of the apron's columns, next to the pit: the
+## hard ground there never slides. None by default.
+@export var shaft_columns: int = 0

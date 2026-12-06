@@ -12,7 +12,8 @@ extends SceneTree
 ## `golems` and `trucks` (walking up to the mountain from a little way off), `diggers`,
 ## `catapults`, `cart` (the haulers' cart level), `pile` (things knocked loose at the foot first),
 ## `home` (where home is: a short road keeps the trucks' trips in view) and `follow` (smasher,
-## hauler, truck, digger, catapult or home: the camera follows it, `look` world units off).
+## hauler, truck, digger, catapult, home or shaft: the camera follows it, `look` world units off).
+## The pit: `with=level_1,level_2` opens levels; the crew spreads over them on its own.
 ## The base: `base=1` (every building stands, a car crusher that presses now and then, string
 ## lights, three finds in the museum), `build=<node>` (that building goes up from bare
 ## scaffolding, `buildspeed` times as fast), `with` (more tree nodes bought, e.g. with=workshop),
@@ -269,6 +270,8 @@ func _followed() -> Node2D:
 			return _main.catapults[0]
 		"home":
 			return _main.camp
+		"shaft":
+			return _main.shaft
 	return _main.smasher
 
 

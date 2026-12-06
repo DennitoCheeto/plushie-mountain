@@ -1,6 +1,8 @@
 class_name Debris
 extends Node2D
 ## Things knocked loose: they fly towards home, bounce and stay lying until a hauler takes them.
+## Down in the pit (spec 06 §4) they land on the floor of the level below them, and only that
+## level's haulers take them.
 
 const GRAVITY: float = 1700.0
 ## A thing that would bounce slower than this stays down.
@@ -12,6 +14,8 @@ const LYING: StringName = &"lying"
 const CLAIMED: StringName = &"claimed_by"
 ## Set on every loose drawing to the id of its kind of thing, so that the press knows what it is worth.
 const KIND: StringName = &"kind"
+## Set on a lying drawing to the level of the pit it lies on (0: the ground).
+const LEVEL: StringName = &"level"
 ## The ground is split into spots this wide; only the oldest few things in each spot are drawn, the
 ## rest lie hidden underneath. A big pile then costs no more to draw than a small one.
 const SPOT: float = 24.0
@@ -31,6 +35,9 @@ class Bit:
 	var speed: Vector2
 	var spin: float
 	var floor_y: float
+	## The level it lands on, and how far left it can fly there.
+	var level: int = 0
+	var left: float
 	## It has touched the ground, so it is no longer falling from above.
 	var landed: bool = false
 
@@ -38,6 +45,8 @@ class Bit:
 var ground_y: float
 ## Nothing flies or lies further left than this.
 var left_edge: float
+## The quarry's levels; without it everything lands on the ground.
+var pit: Pit
 
 var _flying: Array[Bit] = []
 ## In the order they came to rest.
@@ -46,6 +55,8 @@ var _lying: Array[MeshInstance2D] = []
 var _claims: Dictionary[int, Variant] = {}
 ## What lies in each spot, oldest first.
 var _spots: Dictionary[int, Array] = {}
+## How many things lie on each level.
+var _on_level: Dictionary[int, int] = {}
 ## Loose things are drawn in batches, one per shape (the nodes stay hidden); the slot of each shown
 ## thing, by its node id. One draw call per thing made big piles and a big crew slow.
 var _pile: Node2D = Node2D.new()
@@ -70,9 +81,11 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	bit.id = node.get_instance_id()
 	bit.speed = Vector2(randf_range(-520.0, -110.0), randf_range(-620.0, -150.0))
 	bit.spin = randf_range(-9.0, 9.0)
-	bit.floor_y = ground_y + randf_range(0.0, 30.0)
+	bit.level = 0 if pit == null else pit.level_under(bit.position.y)
+	bit.left = _left_of(bit.level)
+	bit.floor_y = _floor_of(bit.level) + randf_range(0.0, 30.0)
 	if not is_nan(land_x):
-		land_x = maxf(land_x, left_edge + SPOT)
+		land_x = maxf(land_x, bit.left + SPOT)
 		var drop: float = maxf(0.0, bit.floor_y - bit.position.y)
 		var rise: float = bit.speed.y
 		var flight: float = (-rise + sqrt(rise * rise + 2.0 * GRAVITY * drop)) / GRAVITY
@@ -128,14 +141,24 @@ func oldest_lying() -> MeshInstance2D:
 	return null if _lying.is_empty() else _lying[0]
 
 
-## Hands over up to `most` things lying within `reach` of `x`, oldest first. They are the caller's
-## to show from now on.
-func take(x: float, reach: float, most: int) -> Array[MeshInstance2D]:
+## How many things lie on this level of the pit (0: the ground).
+func lying_on(level: int) -> int:
+	return _on_level.get(level, 0)
+
+
+## The level a lying thing lies on.
+static func level_of(node: MeshInstance2D) -> int:
+	return node.get_meta(LEVEL, 0)
+
+
+## Hands over up to `most` things lying on `level` within `reach` of `x`, oldest first. They are
+## the caller's to show from now on.
+func take(x: float, reach: float, most: int, level: int = 0) -> Array[MeshInstance2D]:
 	var taken: Array[MeshInstance2D] = []
 	for node: MeshInstance2D in _lying:
 		if taken.size() >= most:
 			break
-		if absf(node.position.x - x) <= reach:
+		if absf(node.position.x - x) <= reach and level_of(node) == level:
 			taken.append(node)
 	for node: MeshInstance2D in taken:
 		_lying.erase(node)
@@ -146,17 +169,20 @@ func take(x: float, reach: float, most: int) -> Array[MeshInstance2D]:
 	return taken
 
 
-## The thing hauler `who` goes to fetch: the one it already claimed while that still lies here, else
-## the one lying longest that no other hauler has claimed (now claimed for `who`); or null.
-func claim(who: int) -> MeshInstance2D:
+## The thing hauler `who` goes to fetch on `level`: the one it already claimed while that still lies
+## there, else the one lying longest there that no other hauler has claimed (now claimed for
+## `who`); or null.
+func claim(who: int, level: int = 0) -> MeshInstance2D:
 	var mine: Variant = _claims.get(who)
 	if is_instance_valid(mine) and (mine as Node).has_meta(LYING):
 		var node: MeshInstance2D = mine
-		if node.get_meta(CLAIMED, 0) == who:
+		if node.get_meta(CLAIMED, 0) == who and level_of(node) == level:
 			return node
 	release(who)
+	if lying_on(level) == 0:
+		return null
 	for node: MeshInstance2D in _lying:
-		if not node.has_meta(CLAIMED):
+		if not node.has_meta(CLAIMED) and level_of(node) == level:
 			node.set_meta(CLAIMED, who)
 			_claims[who] = node
 			return node
@@ -245,8 +271,8 @@ func _move(bit: Bit, delta: float) -> bool:
 		# It touches the ground where its way crossed it, not where a long frame overshot to.
 		var share: float = clampf((bit.floor_y - before.y) / (bit.position.y - before.y), 0.0, 1.0)
 		bit.position.x = lerpf(before.x, bit.position.x, share)
-	if bit.position.x < left_edge:
-		bit.position.x = left_edge
+	if bit.position.x < bit.left:
+		bit.position.x = bit.left
 		bit.speed.x = absf(bit.speed.x) * 0.5
 	if not down:
 		return true
@@ -262,6 +288,9 @@ func _move(bit: Bit, delta: float) -> bool:
 
 func _lie(node: MeshInstance2D) -> void:
 	node.set_meta(LYING, true)
+	var level: int = 0 if pit == null else pit.level_at(node.position.y)
+	node.set_meta(LEVEL, level)
+	_on_level[level] = lying_on(level) + 1
 	_lying.append(node)
 	var here: Array = _spots.get_or_add(_spot_of(node), [])
 	here.append(node)
@@ -273,6 +302,7 @@ func _lie(node: MeshInstance2D) -> void:
 
 ## The thing is picked up: it shows again, and the next hidden one in its spot comes to the top.
 func _leave_spot(node: MeshInstance2D) -> void:
+	_on_level[level_of(node)] = lying_on(level_of(node)) - 1
 	_unshow(node)
 	node.visible = true
 	var here: Array = _spots.get(_spot_of(node), [])
@@ -322,5 +352,16 @@ func _unshow(node: MeshInstance2D) -> void:
 	_slots.erase(id)
 
 
+## A spot on the ground of one level: the same x on two levels are two spots.
 func _spot_of(node: MeshInstance2D) -> int:
-	return floori(node.position.x / SPOT)
+	return floori(node.position.x / SPOT) * 128 + level_of(node)
+
+
+## Where things land on a level: the ground, or the level's planks in the pit.
+func _floor_of(level: int) -> float:
+	return ground_y if pit == null else ground_y + pit.level_y(level) - pit.level_y(0)
+
+
+## Nothing on this level flies or lies further left than this.
+func _left_of(level: int) -> float:
+	return left_edge if pit == null else maxf(left_edge, pit.left_edge(level))

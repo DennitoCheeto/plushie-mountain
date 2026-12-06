@@ -41,6 +41,9 @@ static var look: Look = Look.NEAR
 ## How wide a raccoon's dot is far away, in world units; set from the zoom.
 static var dot_size: float = 30.0
 static var _square: ImageTexture
+## The quarry's levels and the ladders in the shaft (spec 06 §4); set by `Main`. Without it every
+## worker stays on the ground.
+static var pit: Pit
 
 ## The colour of its job (its hit sparks).
 var tint: Color
@@ -57,6 +60,12 @@ var hop: float = 0.0
 var bonk_state: Bonk = Bonk.NONE
 ## How far the body is turned, in radians (shown by quarter turns).
 var tumble: float = 0.0
+## The level of the pit it stands on (0: the ground), and the one its job is on: it walks to the
+## shaft and climbs a ladder to get there (`_travel`).
+var level: int = 0
+var goal: int = 0
+## How far below a level's floor line it walks (its lane).
+var walk_depth: float = 0.0
 
 var _thrown: Vector2
 var _spin: float = 0.0
@@ -81,6 +90,8 @@ var _facing: float = 1.0
 ## Seconds left of the squashed landing and of getting up after a bonk.
 var _landed_left: float = 0.0
 var _up_left: float = 0.0
+## The x of the ladder it is on (or walking to), NAN when it is on none.
+var _ladder_x: float = NAN
 
 
 func _init(new_tint: Color, new_gear: Upgrades) -> void:
@@ -197,7 +208,59 @@ func is_bonked() -> bool:
 
 
 func can_be_bonked() -> bool:
-	return bonk_state == Bonk.NONE and _grace_left <= 0.0
+	return bonk_state == Bonk.NONE and _grace_left <= 0.0 and not is_climbing()
+
+
+## True from getting onto a ladder in the shaft until stepping off it.
+func is_climbing() -> bool:
+	return not is_nan(_ladder_x)
+
+
+## Where it walks on a level: the level's floor line, less its lane.
+func floor_of(on: int) -> float:
+	var line: float = floor_y - walk_depth if pit == null else pit.level_y(on)
+	return line + walk_depth
+
+
+## Stands it on a level at once (loading a game), its job there too.
+func put_on(on: int) -> void:
+	level = on
+	goal = on
+	floor_y = floor_of(on)
+	position.y = floor_y
+
+
+## Goes to level `to`: along its level to the shaft, onto a ladder (waiting while every ladder is
+## full), up or down it, and off again. True once it stands on that level.
+func _travel(to: int, delta: float) -> bool:
+	if pit == null or (level == to and not is_climbing()):
+		return true
+	if not is_climbing():
+		if not _step_towards((pit.shaft_left() + pit.shaft_right()) / 2.0, _travel_speed(), delta):
+			return false
+		_ladder_x = pit.enter(get_instance_id())
+		return false
+	if not _step_towards(_ladder_x, _travel_speed(), delta):
+		return false
+	# Climbing: it keeps its walk's pictures until it has its own (spec 06 §10).
+	var goal_y: float = floor_of(to)
+	hop = 0.0
+	_walked = true
+	_steps += delta * 11.0
+	position.y = move_toward(position.y, goal_y, pit.climb_speed() * delta)
+	floor_y = position.y
+	if absf(position.y - goal_y) > 0.5:
+		return false
+	pit.leave(get_instance_id())
+	_ladder_x = NAN
+	level = to
+	floor_y = goal_y
+	return true
+
+
+## How fast it walks to the shaft.
+func _travel_speed() -> float:
+	return 200.0 * gear.walk_factor()
 
 
 ## Something landed on its head: it flies, bounces, lies seeing stars for `daze_seconds` and gets up.
@@ -307,7 +370,9 @@ func _cheer(delta: float) -> void:
 func _fly(delta: float) -> void:
 	_thrown.y += FALL * delta
 	position += _thrown * delta
-	position.x = maxf(position.x, LEFT_EDGE)
+	position.x = maxf(
+		position.x, LEFT_EDGE if pit == null else maxf(LEFT_EDGE, pit.left_edge(level))
+	)
 	tumble += _spin * delta
 	if position.y < floor_y or _thrown.y <= 0.0:
 		return

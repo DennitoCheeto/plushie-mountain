@@ -240,6 +240,9 @@ func _seen() -> Dictionary:
 		"finds": _main.finds.seconds_between(),
 		"big hit": _main.upgrades.big_things(Main.CREW.big_things_per_hit),
 		"stomp": _main.upgrades.stomp_factor(),
+		"levels": _main.pit.levels() + _main.upgrades.tree.bonus_coming(&"levels"),
+		"ladders": _main.pit.most_ladders(),
+		"climb": _main.pit.climb_speed(),
 	}
 
 
