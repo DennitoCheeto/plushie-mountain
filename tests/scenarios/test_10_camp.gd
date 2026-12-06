@@ -81,7 +81,7 @@ func test_the_percentage_counts_only_arrivals_and_only_goes_up() -> void:
 			_main.buy(Upgrades.Item.HAULER)
 	assert_eq(wrong, 0)
 	assert_gt(last, 0)
-	var expected: String = Percent.text(_main.stock.arrived, Main.RULES.total_things)
+	var expected: String = Percent.text(_main.stock.arrived, _main.mountain.grid.total)
 	assert_eq(_main.percent_label.text, "Mountain removed: " + expected)
 
 

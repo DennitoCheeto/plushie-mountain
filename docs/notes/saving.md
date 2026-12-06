@@ -4,7 +4,7 @@
   `version`. It is written to `save.dat.new` first and then renamed, so a crash while writing keeps the old
   save. A missing file, another file, a broken one or another version all mean a fresh start (with a warning).
 - `Main.save_data()` gathers everything; each part has its own `to_save()` / `load_save()`:
-  `MountainGrid` (column heights + all ids in one packed list, removed count, columns still sliding),
+  `MountainGrid` (per column how many first things are untouched + the ids above them, removed count, columns still sliding),
   `Stock`, `Upgrades` (levels **by name** and the skill tree by node id, so new items and nodes keep old saves working; clamped on load; saves from before the tree are converted),
   `Debris` (loose thing ids and spots; things in the air are saved where they will land), the gremlins'
   x positions (and each smasher's spread), what each hauler carries, and the view.
@@ -12,7 +12,7 @@
 - The grid is loaded **before** the mountain enters the tree: the drawings and the far picture are then
   built from it as usual. Hires are made from the upgrade levels; saved spots are used where present.
 - When: every `Main.AUTOSAVE_SECONDS` (30), on the window's close request, and on Esc. A full save of the
-  400 x 120 mountain takes about 2 ms (184 KB), so autosaving does not stutter.
+  2-million-thing world takes about 0.5 ms (15 KB after 3,000 digs; #88), so autosaving does not stutter.
 - **Only the real game uses the player's file:** `Main.save_path` is set in `_enter_tree` only when Main is the
   tree's `current_scene` (true for the started game and after `reload_current_scene`, false under GUT).
   Tests set their own path; `test_11_saving` compares `save_data()` before closing and after starting.

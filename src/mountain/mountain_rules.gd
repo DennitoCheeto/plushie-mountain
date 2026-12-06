@@ -3,11 +3,12 @@ extends Resource
 ## Balance and layout numbers of the mountain (data/mountain_rules.tres).
 
 @export_group("Size")
-## Things in the whole mountain of the final game: the percentage counts against this.
-@export var total_things: int = 50_000_000
-## The part of the mountain that exists in this version, in cells.
+## The mountain, in cells: how wide, and how tall it may stand. Every thing in it is real, and the
+## counter counts against all of them (spec 06 §3, choice 1A).
 @export var columns: int = 400
 @export var rows: int = 120
+## How deep the pit of junk under the mountain goes, in cells (spec 06 §4). None by default.
+@export var pit_rows: int = 0
 ## Empty columns of ground in front, where things can tumble to.
 @export var apron: int = 3
 ## Width and height of one cell in pixels.
@@ -33,6 +34,8 @@ extends Resource
 ## How many things in a thousand are heavy (a suitcase, an armchair). None by default; the game's
 ## number is in the data file.
 @export var heavy_per_mille: int = 0
+## At the bottom of the pit this many more in a thousand are heavy; halfway down, half as many.
+@export var pit_heavy_per_mille: int = 0
 ## Columns in front of this one hold no heavy things, so the first digging is never blocked.
 @export var heavy_first_column: int = 0
 ## A heavy thing is drawn this much bigger than junk.

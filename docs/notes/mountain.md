@@ -19,10 +19,32 @@
   (clicks), `Main.to_screen` (labels). `ViewBounds` keeps it between zoom 1 and the whole world (`Main.world_rect`:
   base, road, mountain) and inside that world; a view taller than the world rests on the ground. Wheel zooms around
   the pointer, right drag and A/D or the arrow keys move it (#45). Zoomed out
-  below 0.3, `FarMountain` draws the whole mountain as one picture instead ([speed.md](speed.md)).
+  below 0.3, `FarMountain` draws the whole mountain and pit as one picture instead (see below).
 - **Measured** on the product owner's PC (RTX 4080 SUPER, 1920x1080, vsync off): 360-410 fps average with
   slides running, worst frame 11 ms. Synthetic: 1500 things all moving, 217 fps. A weaker PC was not measured.
 - Pull time, slide limits, gravity and sizes are in `data/mountain_rules.tres`.
+
+## The pit and the big world (#88, spec 06 step 1)
+
+- Sizes in `mountain_rules.tres`: 1800 columns, 600 rows, `pit_rows` 600: **2,023,170 things**, all real.
+  The counter is `stock.arrived / grid.total` (the untouched count); `total_things` is gone.
+- Rows below 0 are the pit, under every mountain column (not under the apron). A column's stack starts at
+  `floor_row(column)` (-pit_rows, or 0 in front); `height(column)` is the first row above its top, so it
+  can be negative. Ids: `(row + pit_rows) * columns + column`; `cells()` is how many there can be.
+- The mountain rises from the foot and falls away at the back (`_profile`, two noise ramps).
+- Heavy things: `heavy_per_mille(row)` adds `pit_heavy_per_mille` x depth / pit_rows in the pit.
+  `ThingLook.pit_steps`: one step darker under the ground, `PIT_STEPS` (2) from halfway down.
+- `noise` is `MountainGrid.noise_of`: plain 32-bit products and shifts, so `far.gdshader` gets the very same
+  numbers. **Change both together.** This changed every thing's look and where the heavy things are.
+- Saving: `_kept` counts per column how many bottom things were never disturbed (removing or sliding at
+  index i lowers it to i); only the ids above are saved. Saves from before the pit are refused (#98 converts).
+- Near view: drawings exist only in the view's columns **and rows** (`_bottom` to `_top`). `_sync` undraws
+  what fell below the view: removals scan at most `_dropped` rows below, slides from `grid.slid_from`.
+- Far view: `FarMountain` keeps the ids (one pixel row per column), `far.gdshader` works out kind, picture,
+  patch and pit shade from the id like `ThingLook.far_slot` / `far_steps` with `far_table` (colours) and
+  `patch_image`. Clock and finds are flagged in the last byte. Unit tests keep `far_slot` equal to the real
+  look; **`tools/far_check.gd` (run with a window) checks the real GPU** against `ThingLook.far_colour`:
+  0 wrong of ~37,000 (a wrong salt gives ~13,000).
 
 ## Heavy things (#30)
 

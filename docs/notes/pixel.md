@@ -79,7 +79,7 @@
   1-2 pixels, a heavy thing shakes sideways (`JUMP`, `SHAKE`, 0.05 s a step). Falling things and flying debris
   are drawn at whole quarter turns and whole pixels (`Mountain._on_pixels`), landed debris lies at a quarter
   turn. `shown_pose(id)` is where a thing really shows. A find twinkles in pixels (`Sparkle.draw_frame`).
-- The far picture's colour of a thing is its main colour, darkened by its patch (`FAR_STEPS`), over
+- The far picture's colour of a thing is its main colour, darkened by its patch (`FAR_STEPS`) and the pit, over
   `ShadowWall.BEHIND` by how much of its cell the picture covers.
 
 ## Vehicles (#74, spec 05 §5, §7)

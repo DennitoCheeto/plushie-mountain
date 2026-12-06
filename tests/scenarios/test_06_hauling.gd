@@ -34,7 +34,7 @@ func test_the_first_diamonds_arrive_without_touching_anything() -> void:
 	var paid: Callable = func() -> bool: return _main.stock.diamonds > 0
 	assert_true(await wait_until(paid, 10.0), "nothing came home")
 	assert_eq(_main.diamonds_label.text, Short.number(_main.stock.diamonds))
-	var expected: String = Percent.text(_main.stock.arrived, Main.RULES.total_things)
+	var expected: String = Percent.text(_main.stock.arrived, _main.mountain.grid.total)
 	assert_eq(_main.percent_label.text, "Mountain removed: " + expected)
 
 

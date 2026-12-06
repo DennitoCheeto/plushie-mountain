@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1")
-total_things = 50000000
-columns = 400
-rows = 120
+columns = 1800
+rows = 600
+pit_rows = 600
 apron = 3
 cell = 40.0
 face_x = 480.0
@@ -17,6 +17,7 @@ critical_percent = 60
 slide_seconds = 0.07
 gravity = 2600.0
 heavy_per_mille = 12
+pit_heavy_per_mille = 12
 heavy_first_column = 4
 heavy_growth = 1.7
 clock_column = 6
