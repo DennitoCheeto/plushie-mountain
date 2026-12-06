@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-06 (Pixel 8, #77)_
+_Last updated: 2026-12-06 (spec 05 playtest)_
 
 ## Where we are
 
@@ -38,11 +38,26 @@ _Last updated: 2026-12-06 (Pixel 8, #77)_
   pixels; a held thing shakes by whole pixels. A real spec 04 save (`tests/data/spec04_save.dat`) loads
   and plays on (`test_11`). Steadied `test_05` and `test_25`. **Spec 05 is fully built.**
 
+## Spec 05 playtest (PO, 2026-12-06): accepted
+
+- Looks like a real game and is fun. Zoom steps fine for now. Menus fit. Smooth with 2 bears, 3 smashers,
+  13 haulers. Best node: worker speed (first big pump). Some waiting, acceptable. Got as far as the truck.
+- **The mountain runs out.** The grid holds ~48k things (400 x 120) but the counter counts against 50 million
+  (`total_things`): almost gone at 0.0176%. Walks to the face grow longer and longer; hauling is the bottleneck.
+- Crew is too cheap late (new ones ~10 diamonds at 170/s).
+- Stuck at heavy things: workers idle, unclear how to get a bear or the drill.
+- Tree needs icons and visual clarity; big unlocks (e.g. Garage) as larger milestone nodes.
+- The fist is hard to aim even when upgraded: needs pixel-perfect hits.
+- Raccoon walk could be better; the base should grow upward too, not only wider.
+
 ## Next step
 
-1. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
-   long road, best tree node, builders and worship, big gremlin and golem strength, heavy things, the clock,
-   trucks, diggers and catapult as big moments, era 3 length (~63 min), smooth with a huge crew?
+1. **Draft spec 06** (PO decided 2026-12-06): the world becomes **a huge mountain plus a pit below the
+   ground**; the crew builds **lifts, ladders and conveyor belts** on its own where it needs to go deeper,
+   higher or further, so walks stay short and the yard feels alive (first step toward the big machine).
+   Also in spec 06: **never stuck** (clear hints: what to hire, where), **tree icons and milestone nodes**,
+   **balance** (rising crew cost, hauling not the only bottleneck), **fist hits an area** growing with
+   upgrades, **smoother walk**, **base grows upward**. Offer the PO choices where the spec has options.
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
@@ -56,7 +71,6 @@ pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 
 - Assumed, not explicitly confirmed: side view. (Buttons as money: replaced by diamonds, 2026-11-30.)
 - Tool levels: the little mallet is level 0, so the three bought levels are big mallet, pickaxe, drill.
-- With many smashers, things pile up faster than haulers carry them: balance for the playtest.
 - One hit makes a small slide; the catapult (#29) is what should make big ones.
 - The game's name is undecided.
 - Pixel art: bought helmets no longer show on the crew (only the smasher's own); carried and lying things
