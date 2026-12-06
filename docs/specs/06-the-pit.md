@@ -1,6 +1,7 @@
 # 06 — The pit, lifts and belts
 
-Status: **APPROVED** (product owner, 2026-12-06; choices 1A, 2A, 3A).
+Status: **APPROVED** (product owner, 2026-12-06; choices 1A, 2A, 3A, 4A, 5A; the shaft and levels added
+the same day).
 Milestone: **M3**, the step before the machine age. Based on vision revision 5. Builds on
 [spec 05](05-pixel-look.md): everything it built stays.
 
@@ -21,32 +22,36 @@ these problems:
 - **The raccoon walk** could be better, and **the base** should grow upward, not only wider.
 
 The answer to the first two is the big idea of this spec: the world becomes **a huge mountain on top of a deep
-pit of junk**, and the crew **builds ladders, lifts and conveyor belts on its own** wherever it needs to go
-deeper, higher or further. Walks stay short, and the yard fills with machinery that is fun to watch. This is
-the first step toward the big machine of hours 2-3.
+pit of junk**. The crew sinks **a shaft** at the foot and works the pit **on several levels at once**, like a
+quarry: some raccoons at ground level, some below. The crew **builds ladders, lifts and conveyor belts on its
+own** to connect the levels: a hauler only walks along its own level to the shaft, a lift carries the load up,
+a belt carries it home. Walks stay short, and the deeper you get, the bigger the machinery grows. This is the
+first step toward the big machine of hours 2-3.
 
 ## 2. What the player experiences
 
 ```
-   base                         road                         mountain
-  ______                                                        /\
- |fridge|  den  press<===========belt==========[drop]          /  \
- |tower |  __    __                              |   ladder   /    \
-=|______|=|__|==|__|=============================|===#======/      \======= ground
-                                                 |   #  ...junk...  junk
-                                            lift |   #   the pit    junk
-                                                 |___#____ ... ______junk
+   base                     road                     shaft         mountain
+  ______                                               |              /\
+ |fridge|  den  press<=========belt home=============[top]           /  \
+=|______|=|__|==|__|===================================#==\ level 0  /    \==== ground
+                                                       #   \______/  junk
+                                                  lift #===  level 1 \___  junk
+                                                       #===       level 2 \___ junk
+                                                       #___________ level 3 ___\ junk
 ```
 
 1. The game starts as today: two raccoons at the foot of the mountain, the den and the press far away.
 2. The junk doesn't stop at the ground. **Under the mountain lies a pit of junk** as deep as the mountain is
-   tall. When the crew digs at the foot, it goes down as well as in, and the mountain above **slides into the
-   hole**: bigger, louder avalanches than ever.
-3. When a raccoon needs to get somewhere it can't step to, **the builders come and put up a ladder**. Raccoons
-   climb ladders into the pit and up the mountain.
-4. Later the builders put up **lifts**: a platform on a rope that carries loads (and bears) up out of the pit.
-   And **conveyor belts**: haulers drop their load at the near end of the belt, and it rattles home to the press
-   on its own. As the dig moves on, the builders move and lengthen the belts after it.
+   tall. The crew **sinks a shaft** at the foot, and the builders put a ladder in it.
+3. From the shaft the crew digs sideways at several depths: **levels**, open steps like in a quarry (loose junk
+   can't hold a roof, so there are no covered tunnels). Each level has its own work face. **Raccoons work on
+   all levels at once**: some at ground level, some below. The mountain above keeps **sliding into the
+   quarry**: bigger, louder avalanches than ever.
+4. A hauler walks only **along its own level to the shaft**. At first it climbs the ladder with its load; later
+   the builders put up a **lift** in the shaft that carries loads (and bears) up, and a **conveyor belt** from
+   the top of the shaft to the press. As levels are added, the shaft gets a lift stop per level and the
+   machinery grows.
 5. The base doesn't only spread sideways any more: it **grows upward** (§10).
 6. A **"Next" line** under the counter always says what the next big step is and how far away it is. When
    something blocks the crew, a hint says what fixes it and where to get it (§7).
@@ -54,7 +59,8 @@ the first step toward the big machine of hours 2-3.
 
 ## 3. Choices for the product owner
 
-**Decided (product owner, 2026-12-06): 1A, 2A, 3A**, the recommended ones (⭐). The other options stay here for the record.
+**Decided (product owner, 2026-12-06): 1A, 2A, 3A, 4A, 5A**, the recommended ones (⭐). The other options stay
+here for the record. Choices 4 and 5 came with the shaft and levels, added after the first approval.
 
 ### Choice 1: how big is the world, and what does the counter count?
 
@@ -82,6 +88,20 @@ The exact number lives in the data, so it can be tuned again when the machine ag
 | **A** ⭐ Both | A "Next" line always visible under the counter, **and** a hint with an arrow when the crew is blocked. |
 | **B** Only when stuck | No line; hints appear only when the crew is blocked or idle. Cleaner screen, less guidance. |
 
+### Choice 4: how does a new level open?
+
+| | What it means |
+|---|---|
+| **A** ⭐ Bought in the tree | Each new level is a big milestone node ("Level 2"): buying it feels like an upgrade. |
+| **B** On its own | The crew opens the next level when the shaft is deep enough. |
+
+### Choice 5: who decides which raccoon works on which level?
+
+| | What it means |
+|---|---|
+| **A** ⭐ The game | The crew spreads out on its own, with more raccoons on the levels where the most can be taken. |
+| **B** The player | You move raccoons between levels in the Crew menu. |
+
 ## 4. The pit and the bigger mountain
 
 - The mountain is **much taller and wider** than today, and below the ground lies the pit of junk, as deep as
@@ -94,6 +114,21 @@ The exact number lives in the data, so it can be tuned again when the machine ag
 - Far away the mountain and the pit are drawn in the far view as today, so the whole world still fits on one
   screen when zoomed all the way out.
 
+### The shaft and the levels
+
+- **The shaft** goes straight down at the foot of the mountain, against the hard ground in front of the pit
+  (which never slides). The crew digs it down; the builders put a ladder in it as it goes.
+- **Levels** branch off the shaft at fixed depths (the spacing lives in the data). Level 0 is the ground,
+  where the crew starts. Each new level is **bought in the tree** as a milestone node (choice 4A); the shaft
+  is then dug down to it and the crew starts a work face there.
+- A level is an **open step** of the quarry: the crew digs sideways from the shaft into the pit, and the level
+  above it slides and is dug back too, so the quarry stays stepped. Deeper levels reach further in as the
+  quarry widens.
+- **The crew spreads over the levels on its own** (choice 5A): more smashers where the most can be taken,
+  haulers to where loose things lie. Each level has its own drop point at the shaft.
+- The mountain above keeps sliding down into the quarry: the upper levels get fresh junk all the time.
+- Zoomed out, you watch the quarry go down step by step and the shaft's machinery grow.
+
 ## 5. Ladders, lifts and belts
 
 The player **unlocks and upgrades** them in the tree. **Where** they go, the crew decides on its own: the
@@ -102,12 +137,15 @@ drawn from junk (spec 05 style) and are animated.
 
 | | What it does | Who uses it | Era | Tree upgrades (examples) |
 |---|---|---|---|---|
-| **Ladder** | lets raccoons climb more than one step: into the pit, out of it, up the mountain | raccoons | 1 | more ladders at once, climb faster |
-| **Lift** | a platform on a rope at the edge of the pit; carries loads and workers up | haulers drop loads on it; bears ride it | 2 | more lifts, faster, bigger platform |
-| **Conveyor belt** | from a drop box near the dig to the press; carries things home on its own | haulers drop loads at its end | 2 | longer belt, faster belt, a second belt, belt follows the dig to the face (era 3) |
+| **Ladder** | lets raccoons climb more than one step: down the shaft, between levels, up the mountain | raccoons | 1 | more ladders at once, climb faster |
+| **Lift** | a platform on a rope in the shaft, with a stop at every level; carries loads and workers up | haulers drop loads on it; bears ride it | 2 | a second lift, faster, bigger platform |
+| **Conveyor belt** | from the top of the shaft to the press; carries things home on its own. Later also along a level, from its work face to the shaft | haulers drop loads at its end | 2 | longer belt, faster belt, a second belt, belts along the levels that follow the face (era 3) |
 
-- **Short walks:** with a belt, a hauler only walks from the dig to the drop box, not all the way home. With a
-  lift, things from the pit go up on the platform instead of being carried up ladders.
+- **Short walks:** a hauler only walks along its own level to the shaft, never all the way home. Without a
+  lift it climbs the ladder with its load; with a lift it drops the load on the platform. The belt takes it
+  from the top of the shaft home.
+- **The machine grows with the quarry:** every new level adds a lift stop and a drop point; belts along the
+  levels come in era 3. Deep down, the shaft is a tower of ladders, lift stops and belts.
 - **Building them is part of the show:** builders run out with planks, put up the ladder or the belt piece by
   piece, and the belt starts rattling. The builders' existing rules apply (they are never hired, never bonked).
 - **Each has a limit you can see:** a belt carries so many things per second, a lift so many per trip. If a belt
@@ -129,10 +167,10 @@ drawn from junk (spec 05 style) and are animated.
 
 | Time | What should be happening |
 |---|---|
-| 5 min | the first ladder into the pit |
-| 15-20 min | the Garage, the first lift and the first belt |
-| 45 min | belts reach close to the dig; walks are short; digging and the belt are the limits now |
-| 90 min | several belts and lifts, a crew of about 200; zoomed out, a clear dent in the mountain and pit |
+| 5 min | the shaft starts, the first ladder in it; Level 1 is the first thing to save up for |
+| 15-20 min | Level 1 worked; the Garage, the lift in the shaft and the belt home |
+| 45 min | three or four levels at once; walks are short; digging, the lift and the belt are the limits now |
+| 90 min | many levels, belts along them, a crew of about 200; zoomed out, a deep stepped quarry and a dent in the mountain |
 
 ## 7. Never stuck
 
@@ -141,6 +179,7 @@ drawn from junk (spec 05 style) and are animated.
 - **A hint when something blocks the crew**, for example:
   - heavy things block the dig: *"Too heavy! A Bear breaks these. Crew menu → Bear (opens with the Garage)."*
   - things pile up at the dig: *"Your haulers can't keep up. Hire haulers or build a belt."*
+  - the work faces are crowded: *"Too many raccoons, too little room. Open Level 2 in the tree (Dig)."*
   - the belt is full: *"The belt is full. Make it faster in the tree (Haul)."*
 
   The hint points with an arrow at the right button, and the card or node it means blinks when the menu opens.
@@ -151,8 +190,8 @@ drawn from junk (spec 05 style) and are animated.
 ## 8. The tree: icons and milestone nodes
 
 - **Every node gets a pixel icon** that shows what it gives: the tool, the raccoon kind, the building, the belt.
-- **Big unlocks are milestone nodes**: the eras (Garage, Factory), new kinds (Bear, Golem), vehicles, and
-  ladders, lifts and belts. They are **twice as big**, have a gold frame and show a picture of what they open.
+- **Big unlocks are milestone nodes**: the eras (Garage, Factory), new kinds (Bear, Golem), vehicles,
+  ladders, lifts and belts, and every new level ("Level 2"). They are **twice as big**, have a gold frame and show a picture of what they open.
   Hovering one lists everything it opens.
 - A node you can buy right now gently pulses. Locked silhouettes still show which era opens them.
 - The layout and behaviour of the tree stay as they are.
@@ -184,8 +223,8 @@ drawn from junk (spec 05 style) and are animated.
 
 ## 11. Saving
 
-- Saved: the whole mountain and pit, every ladder, lift and belt (and things on a belt), plus everything saved
-  today.
+- Saved: the whole mountain and pit, the shaft and the levels, every ladder, lift and belt (and things on a
+  belt or a lift), plus everything saved today.
 - **A spec 05 save loads:** the crew, tree, base, vehicles, statues and diamonds stay. The mountain becomes the
   new big mountain with its pit, and what was already removed still counts on the counter.
 - Save, reload and compare tests as always.
@@ -200,10 +239,14 @@ speed check of spec 04 is run first, with the big world (§15, step 1).
 
 - [ ] The world is a big mountain on top of a pit of junk; the counter counts against what is really in it
       (about 2 million things, in the data), and 100% means both are empty
-- [ ] Digging at the foot goes down into the pit, and the mountain slides into the hole
-- [ ] Builders put up ladders where the crew needs them, and raccoons climb them into the pit and up the mountain
-- [ ] Lifts carry loads and bears up out of the pit; belts carry things from a drop box near the dig to the press
-- [ ] The builders move and lengthen belts as the dig moves on, and take down ones nobody uses
+- [ ] The crew sinks a shaft at the foot with a ladder in it; the mountain slides into the quarry
+- [ ] Each new level is bought in the tree; the crew then digs it out as an open step from the shaft
+- [ ] Raccoons work on several levels at once, spread by the game, more where the most can be taken
+- [ ] A hauler walks only along its own level to the shaft, never all the way home from below
+- [ ] Builders put up ladders where the crew needs them, and raccoons climb them between levels and up the mountain
+- [ ] A lift in the shaft stops at every level and carries loads and bears up; a belt carries things from the
+      top of the shaft to the press; in era 3 belts run along the levels
+- [ ] The builders lengthen belts as the faces move on, and take down ones nobody uses
 - [ ] Ladders, lifts and belts are unlocked and upgraded in the tree; every upgrade can be seen
 - [ ] No worker stands idle while there is something it could do; heavy things don't stop the smashers
 - [ ] When the crew is blocked, a hint names the fix and points to where to buy it; the "Next" line shows the
@@ -232,10 +275,11 @@ The product owner playtests only at the end of the spec. PRs with something new 
 
 1. **The big world and speed check:** the bigger mountain and the pit in the grid, the honest counter, saving
    the big world, the far view, 60 fps. If it is out of reach, we say so before building more.
-2. **Digging the pit and ladders:** the crew digs down, the mountain slides in, builders put up ladders,
-   raccoons climb.
-3. **Lifts.**
-4. **Conveyor belts**, the drop box, and belts following the dig.
+2. **The shaft, levels and ladders:** the crew sinks the shaft, Level 1 in the tree, digging levels as open
+   steps, the crew spread over the levels, the mountain slides in, builders put up ladders, raccoons climb
+   (haulers climb with their loads).
+3. **Lifts** in the shaft, a stop per level.
+4. **Conveyor belts:** from the shaft home, then along the levels following the faces.
 5. **Never stuck:** idle workers move on, the hints, the "Next" line.
 6. **The fist hits an area.**
 7. **Tree icons and milestone nodes.**
@@ -259,11 +303,16 @@ worker kinds, new finds, recorded sounds (#26) and music, a day and night cycle,
 - Zoom steps are fine as they are.
 - **Choices (§3): 1A** about 2 million real things, the counter counts what is really there; **2A** the pit
   is open from the start, ladders in era 1; **3A** a "Next" line always visible plus hints when the crew is blocked.
+- **The shaft and levels** (PO idea, 2026-12-06): the crew works on different levels, some underground and some
+  at ground level, and the machinery grows the further you get, so the haulers' walks stay short. Levels
+  are open steps (loose junk holds no roof). **4A** each level is bought in the tree; **5A** the game spreads
+  the crew over the levels.
 
 ## 18. Playtest questions
 
 1. Does the mountain feel endless now? Does the counter move in a way that feels right?
 2. Is it fun to watch the crew build ladders, lifts and belts? Do you understand what each one does?
+   Does working on several levels feel good, and does the machinery feel like it grows?
 3. Were you ever stuck, or unsure what to do next? Did the hints help or annoy?
 4. Which limit did you hit most: digging, hauling, the belt, the press? Did it change over time?
 5. Does the fist feel strong and easy to aim now?
