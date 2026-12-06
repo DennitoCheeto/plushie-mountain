@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-06 (spec 06 drafted)_
+_Last updated: 2026-12-06 (#88 big world)_
 
 ## Where we are
 
@@ -52,11 +52,16 @@ _Last updated: 2026-12-06 (spec 06 drafted)_
 
 ## Next step
 
-1. **Spec 06 "The pit, lifts and belts" is DRAFTED** ([06-the-pit.md](specs/06-the-pit.md), PR open):
-   a huge mountain on a pit of junk; builders put up ladders, lifts and belts on their own; never stuck
-   (hints, "Next" line); tree icons and milestone nodes; balance (hire costs, no single bottleneck); the
-   fist hits an area; 8-picture walk; the base grows upward. PO chose 1A, 2A, 3A (the recommended ones); **waiting for the PO to merge it**.
-   Then issues "Pit N" (§15 order).
+1. **Spec 06 "The pit, lifts and belts" is APPROVED** (PO, 2026-12-06; choices 1A, 2A, 3A,
+   4A, 5A; [06-the-pit.md](specs/06-the-pit.md), PO merged #87). Issues "Pit N" in the
+   order of §15: #88 big world and speed, #89 shaft, levels and ladders, #90 lift, #91 belts,
+   #92 never stuck, #93 fist area, #94 tree icons, #95 balance, #96 walk, #97 base upward, #98 old saves.
+   - **#88 built** ([mountain.md](notes/mountain.md) "The pit and the big world"): 2,023,170 real things
+     (mountain 600 tall, pit 600 deep, 1800 wide), honest counter, small fast saves, far view on the
+     graphics card (`tools/far_check.gd`), 92-202 fps at every stop ([speed.md](notes/speed.md)).
+     Spec 04/05 saves start the new mountain (the rest stays) until #98.
+   - **Next: #89** the shaft, levels and ladders (PO idea: the crew works several levels at once, like a
+     quarry; each level bought in the tree, crew spread by the game: choices 4A, 5A).
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

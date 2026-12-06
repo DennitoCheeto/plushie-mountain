@@ -75,7 +75,9 @@ func test_a_buried_thing_stays_and_says_why() -> void:
 func test_the_percentage_matches_what_was_removed() -> void:
 	assert_eq(_main.percent_label.text, "Mountain removed: 0.000000%")
 	for i: int in 3:
-		var at: Vector2i = _face(ROW + i * 3)
+		# Click where nothing is sliding any more.
+		assert_true(await wait_until(_grid.is_settled, 5.0), "the mountain never settled")
+		var at: Vector2i = _light_face(ROW + i * 3)
 		_press(at)
 		await wait_physics_frames(_pull_frames())
 		_release(at)
@@ -84,12 +86,13 @@ func test_the_percentage_matches_what_was_removed() -> void:
 	var removed: int = _grid.removed_count
 	var all_home: Callable = func() -> bool: return _main.stock.arrived == removed
 	assert_true(await wait_until(all_home, 20.0), "not everything came home")
-	var share: String = Percent.text(removed, Main.RULES.total_things)
+	var share: String = Percent.text(removed, _main.mountain.grid.total)
 	assert_eq(_main.percent_label.text, "Mountain removed: " + share)
 
 
 func test_the_mountain_runs_off_the_screen_and_only_the_visible_part_is_drawn() -> void:
-	var far_corner: Vector2i = Vector2i(_grid.rules.columns - 1, _grid.rules.rows - 1)
+	var middle: int = _grid.rules.columns >> 1
+	var far_corner: Vector2i = Vector2i(middle, _grid.height(middle) - 1)
 	assert_true(_grid.is_solid(far_corner))
 	assert_false(Rect2(Vector2.ZERO, Main.SCREEN).has_point(_grid.centre(far_corner)))
 	assert_false(_main.mountain.is_drawn(_grid.id_at(far_corner)))
@@ -118,3 +121,10 @@ func _button(at: Vector2i, pressed: bool) -> void:
 	event.position = _grid.centre(at)
 	event.pressed = pressed
 	_main._unhandled_input(event)
+
+
+## The front thing of the first row from `row` up that is not heavy (a hand cannot take those).
+func _light_face(row: int) -> Vector2i:
+	while _grid.is_heavy(_grid.id_at(_face(row))):
+		row += 1
+	return _face(row)

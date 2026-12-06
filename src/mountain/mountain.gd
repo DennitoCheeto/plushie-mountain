@@ -10,6 +10,8 @@ const NONE: Vector2i = Vector2i(-99999, -99999)
 const LAYERS: int = 4
 ## Cells around the view that are drawn too.
 const MARGIN: int = 2
+## Lower than any row: from the bottom of a column.
+const FLOOR: int = -(1 << 30)
 ## How far a thing turns while it tumbles sideways.
 const TUMBLE: float = 2.4
 ## A pose that draws nothing, for the thing in the player's hand.
@@ -70,6 +72,11 @@ var _heights: Dictionary[int, int] = {}
 ## that changed. A mega hit takes dozens of things from a few columns at once; lining each column
 ## up once per frame instead of once per thing kept such frames from stuttering.
 var _dirty: Dictionary[int, int] = {}
+## How many things each of those columns lost: so far at most can a drawing have dropped.
+var _dropped: Dictionary[int, int] = {}
+## The rows from this one up are drawn in the columns in view (the pit goes far below the view).
+## Drawings are kept only inside the view's columns and rows: whatever drops out is undrawn.
+var _bottom: int = 0
 
 
 func _init(rules: MountainRules) -> void:
@@ -176,6 +183,7 @@ func remove(at: Vector2i, even_buried: bool = false) -> bool:
 	if _dirty.is_empty():
 		_flush.call_deferred()
 	_dirty[at.x] = mini(_dirty.get(at.x, at.y), at.y)
+	_dropped[at.x] = _dropped.get(at.x, 0) + 1
 	_wall.queue_redraw()
 	return true
 
@@ -342,7 +350,7 @@ func _slide(delta: float) -> void:
 	_wait = 0.0
 	var changed: PackedInt32Array = grid.settle_step()
 	for column: int in changed:
-		_sync(column, true)
+		_sync(column, true, grid.slid_from.get(column, grid.floor_row(column)))
 	if not changed.is_empty():
 		_wall.queue_redraw()
 
@@ -426,7 +434,8 @@ func _relook() -> void:
 			var known: int = _heights.get(column + side, grid.height(column + side))
 			lowest = mini(lowest, mini(known, grid.height(column + side)))
 		var top: int = mini(grid.height(column), grid.cell_at(view.position).y + MARGIN + 1)
-		for row: int in range(maxi(0, lowest - reach - 1), top):
+		var from_row: int = maxi(maxi(_bottom, grid.floor_row(column)), lowest - reach - 1)
+		for row: int in range(from_row, top):
 			var id: int = grid.id_at(Vector2i(column, row))
 			var drawn: Drawn = _drawn.get(id)
 			if drawn != null:
@@ -447,29 +456,44 @@ func _flush() -> void:
 	if _dirty.is_empty():
 		return
 	var columns: Dictionary[int, int] = _dirty
+	var dropped: Dictionary[int, int] = _dropped
 	_dirty = {}
+	_dropped = {}
 	for column: int in columns:
-		_sync(column, true, columns[column])
+		_sync(column, true, columns[column], dropped[column])
 
 
 ## Brings the drawings of one column in line with the grid, from `from_row` up (what lies below did
-## not change). With `falling`, they move there.
-func _sync(column: int, falling: bool, from_row: int = 0) -> void:
+## not change). With `falling`, they move there. `dropped` says how many things the column lost
+## (-1: none lost, things only slid in or came into view).
+func _sync(column: int, falling: bool, from_row: int = FLOOR, dropped: int = -1) -> void:
 	far.mark(column)
 	_reshade[column] = true
+	var lowest: int = maxi(from_row, grid.floor_row(column))
+	var in_view: bool = column >= _wall.first_column and column <= _wall.last_column
+	if not in_view:
+		# Nothing is drawn out of view but what just slid in from a column in view; losing things
+		# brings nothing in.
+		if dropped < 0:
+			for row: int in range(lowest, grid.height(column)):
+				_undraw(grid.id_at(Vector2i(column, row)))
+		return
+	if dropped >= 0:
+		# Drawings were all in view; they dropped at most this far.
+		lowest = maxi(lowest, _bottom - dropped)
 	# Things only ever move down, so what lies above the view needs no drawing yet.
 	var top: int = mini(grid.height(column), grid.cell_at(view.position).y + MARGIN + 1)
-	var in_view: bool = column >= _wall.first_column and column <= _wall.last_column
-	for row: int in range(from_row, top):
+	for row: int in range(lowest, top):
 		var at: Vector2i = Vector2i(column, row)
 		var id: int = grid.id_at(at)
+		if row < _bottom:
+			_undraw(id)
+			continue
 		var drawn: Drawn = _drawn.get(id)
 		if drawn != null and drawn.cell == at:
 			continue
 		var goal: Transform2D = ThingLook.pose(grid, id, at)
 		if drawn == null:
-			if not in_view:
-				continue
 			# A thing that comes into view drops in from just above.
 			var above: Vector2 = Vector2(0, -grid.rules.cell) if falling else Vector2.ZERO
 			drawn = _draw_thing(id, Transform2D(goal.get_rotation(), goal.origin + above))
@@ -534,25 +558,37 @@ func _fill_view() -> void:
 	var old_first: int = _wall.first_column
 	var old_last: int = _wall.last_column
 	var old_top: int = _top
+	var old_bottom: int = _bottom
 	_wall.first_column = maxi(grid.cell_at(view.position).x - MARGIN, -grid.rules.apron)
 	_wall.last_column = mini(grid.cell_at(view.end).x + MARGIN, grid.rules.columns - 1)
 	_top = grid.cell_at(view.position).y + MARGIN + 1
+	_bottom = grid.cell_at(view.end).y - MARGIN
+	_wall.bottom_row = _bottom
 	if not detailed:
 		# An empty range: no column is drawn thing by thing.
 		_wall.last_column = _wall.first_column - 1
 	for column: int in range(old_first, old_last + 1):
 		if column < _wall.first_column or column > _wall.last_column:
-			_undraw_rows(column, 0)
-		elif _top < old_top:
-			_undraw_rows(column, _top)
+			_undraw_rows(column, old_bottom, old_top)
+			continue
+		if _top < old_top:
+			_undraw_rows(column, _top, old_top)
+		if _bottom > old_bottom:
+			_undraw_rows(column, old_bottom, _bottom)
 	for column: int in range(_wall.first_column, _wall.last_column + 1):
 		var was_in: bool = column >= old_first and column <= old_last
-		if not was_in or _top > old_top:
-			_sync(column, false)
+		if not was_in:
+			_sync(column, false, _bottom)
+		elif _bottom < old_bottom:
+			_sync(column, false, _bottom)
+		elif _top > old_top:
+			_sync(column, false, old_top)
 	_wall.queue_redraw()
 
 
-## Drops the drawings of this column from `from_row` up.
-func _undraw_rows(column: int, from_row: int) -> void:
-	for row: int in range(from_row, grid.height(column)):
+## Drops the drawings of this column in the rows from `from_row` up to `to_row`.
+func _undraw_rows(column: int, from_row: int, to_row: int) -> void:
+	for row: int in range(
+		maxi(from_row, grid.floor_row(column)), mini(to_row, grid.height(column))
+	):
 		_undraw(grid.id_at(Vector2i(column, row)))

@@ -425,7 +425,8 @@ func world_rect() -> Rect2:
 	var left: float = crew.home_x + Camp.WEST_X - WORLD_MARGIN
 	var right: float = RULES.face_x + RULES.columns * RULES.cell + WORLD_MARGIN
 	var top: float = RULES.ground_y - RULES.rows * RULES.cell - WORLD_MARGIN
-	return Rect2(left, top, right - left, RULES.ground_y + BELOW_GROUND - top)
+	var bottom: float = RULES.ground_y + RULES.pit_rows * RULES.cell + BELOW_GROUND
+	return Rect2(left, top, right - left, bottom - top)
 
 
 ## The part of the world on screen (without the screen shake).
@@ -755,7 +756,7 @@ func _load_loose(saved: Dictionary) -> void:
 
 
 func _is_thing(id: int) -> bool:
-	return id >= 0 and id < RULES.columns * RULES.rows
+	return id >= 0 and id < mountain.grid.cells()
 
 
 func _add_smasher(x: float) -> Smasher:
@@ -858,7 +859,7 @@ func _follow_view() -> void:
 
 
 func _show_counts() -> void:
-	var share: String = Percent.text(stock.arrived, RULES.total_things)
+	var share: String = Percent.text(stock.arrived, mountain.grid.total)
 	percent_label.text = "Mountain removed: " + share
 	hud.show_counts(stock.diamonds, income.rate(), upgrades.statues.count(), FINDS.order.size())
 	menus.refresh()

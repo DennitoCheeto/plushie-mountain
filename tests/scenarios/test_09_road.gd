@@ -61,9 +61,7 @@ func test_zoomed_all_the_way_out_the_base_and_the_whole_mountain_fit() -> void:
 	var left: float = Main.CREW.home_x + Camp.TENT_X - 150.0
 	var home: Rect2 = Rect2(left, Main.RULES.ground_y - 260.0, -Camp.TENT_X + 300.0, 260.0)
 	assert_true(view.encloses(home), "the whole camp is on screen")
-	var mountain: Rect2 = Rect2(
-		_mountain.far.position, Vector2(_mountain.far.image.get_size()) * Main.RULES.cell
-	)
+	var mountain: Rect2 = _mountain.far.area()
 	assert_true(view.encloses(mountain), "the whole mountain is on screen")
 	await wait_process_frames(2)
 	assert_true(_mountain.far.visible, "drawn as one picture")

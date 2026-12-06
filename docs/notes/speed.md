@@ -77,6 +77,19 @@ At the 1-pixel stop `main` (#76) measured the same that day (72-75 fps, slowest 
 clean-up costs nothing. The average stays above 60 everywhere; the slowest frames (scripts, in big
 avalanches with ~1,400 things in the air and ~14,000 mountain sprites in view) dip below it.
 
+### The big world (#88, spec 06 step 1, 2026-12-06, end-of-spec crew, 20 s each, 1920x1080)
+
+About 2 million things (1800 columns, 600 rows, a pit 600 deep). Average fps, slowest 1 % of frames,
+scripts per frame:
+
+| 4 px (1) | 3 px (0.75) | 2 px (0.5) | 1 px (0.25) | far 0.15 | far 0.054 | whole world (0.02) |
+|---|---|---|---|---|---|---|
+| 136, 18 ms, 6.2 ms | 128, 21 ms, 6.6 ms | 122, 33 ms, 6.7 ms | 92, 34 ms, 9.0 ms | 202, 11 ms | 157-165, 16-33 ms | 175, 17 ms |
+
+Faster than the end of spec 05 at every stop: only what is in view is drawn, also below it (`Mountain._bottom`).
+One run each at 0.5 and 0.054 had a single frame of 0.2-0.5 s that did not come back on a second run.
+Building the world takes ~25 ms, the far picture ~0.3 s once at start (mostly `ThingLook.patch_image`).
+
 ### Notes on the spec 04 numbers above
 
 Before #65 the end-of-spec crew was under 60: the cost grew with what era-3 smashers knock loose (about
@@ -119,9 +132,11 @@ the slowest frames come in big avalanches (3,000 things in the air at once).
 | Zoom | Mountain | Workers and vehicles |
 |------|----------|----------------------|
 | down to the 1-pixel stop (0.25 on 1080) | thing by thing | in full |
-| further out | `FarMountain`: one pixel per cell, a shader draws lumps | square dots, blocks |
+| further out | `FarMountain`: a shader draws each cell as a lump from its id | square dots, blocks |
 
-- `FarMountain` is painted the first time it is shown (about a tenth of a second), then only changed columns.
+- `FarMountain` is built at start and keeps one row of pixels per column (its ids, bottom up); a changed
+  column is copied over while shown, sent to the graphics card at most every 0.1 s. `far.gdshader` colours
+  each cell from its id ([mountain.md](mountain.md) "The pit and the big world").
 - Zoomed out, the mountain has no single things, so things falling inside it cannot bonk anyone.
 
 ## Left for later

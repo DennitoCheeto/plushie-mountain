@@ -14,6 +14,8 @@ const FIND_GROWTH: float = 1.3
 const DEPTH_STEPS: PackedInt32Array = [0, 1, 1, 2]
 ## About one thing in this many below the edge is one step darker still, so the inside is not flat.
 const DARKER_ONE_IN: int = 4
+## At the bottom half of the pit things are this many steps darker; just under the ground one.
+const PIT_STEPS: int = 2
 ## Numbers to tell the pictures apart (cache keys): the things sheet, the heavy things, the clock.
 const HEAVY_KEY: int = 1000
 const CLOCK_KEY: int = 2000
@@ -44,8 +46,8 @@ static var _clock_index: int = 0
 static var _find_index: Dictionary[StringName, int] = {}
 static var _shapes: Dictionary[int, ThingMesh] = {}
 static var _pictures: Dictionary[int, Pixels] = {}
-static var _patches: FastNoiseLite
-static var _far_colours: Dictionary[Vector2i, Color] = {}
+static var _patch_image: Image
+static var _far_table: Image
 
 
 static func kind_of(grid: MountainGrid, id: int) -> ThingKind:
@@ -94,26 +96,111 @@ static func look(grid: MountainGrid, id: int, at: Vector2i) -> Color:
 	var steps: int = DEPTH_STEPS[depth]
 	if depth > 0 and grid.noise(grid.origin(id), 12) % DARKER_ONE_IN == 0:
 		steps += 1
+	steps += pit_steps(grid, at.y)
 	if grid.is_heavy(id):
 		steps = mini(steps, 1)
 	return Color(mini(steps, PixelArt.SHADE_STEPS - 1) / 4.0, top, left, 0.0)
 
 
-## The one colour the thing is drawn with from far away: its main colour, darkened by the patch it
-## lies in, over the dark behind the mountain by how much of its cell the picture covers.
-static func far_colour(grid: MountainGrid, id: int) -> Color:
-	var key: int = _key(grid, id)
-	var steps: int = FAR_STEPS[_tint_of(grid, grid.origin(id))]
+## How many steps darker the pit makes a thing lying in this row: one just under the ground, up to
+## `PIT_STEPS` from halfway down (spec 06 §4: the deeper, the darker).
+static func pit_steps(grid: MountainGrid, row: int) -> int:
+	if row >= 0 or grid.rules.pit_rows == 0:
+		return 0
+	@warning_ignore("integer_division")
+	return mini(1 + (-row - 1) * PIT_STEPS / grid.rules.pit_rows, PIT_STEPS)
+
+
+## The one colour the thing is drawn with from far away while it lies in `row`: its main colour,
+## darkened by the patch it first lay in and by the pit, over the dark behind the mountain by how
+## much of its cell the picture covers. `far.gdshader` works out the same from `far_table`.
+static func far_colour(grid: MountainGrid, id: int, row: int) -> Color:
+	var colours: Image = far_table(grid)
+	return colours.get_pixel(slot_of_key(_key(grid, id)), far_steps(grid, id, row))
+
+
+## How many steps darker the thing is drawn from far away while it lies in `row`.
+static func far_steps(grid: MountainGrid, id: int, row: int) -> int:
 	if grid.finds.has(id):
-		steps = 0
-	var at: Vector2i = Vector2i(key, steps)
-	if not _far_colours.has(at):
-		var picture: Pixels = _picture(grid, id)
-		var main: Color = PixelArt.shade(PixelArt.main_colour(picture.sheet, picture.cell), steps)
-		var cell_pixels: float = pow(grid.rules.cell / PixelArt.ART, 2.0)
+		return 0
+	var steps: int = FAR_STEPS[_tint_of(grid, grid.origin(id))] + pit_steps(grid, row)
+	return mini(steps, PixelArt.SHADE_STEPS - 1)
+
+
+## Every far colour: one column per picture (`slot_of_key`), one row per step darker.
+static func far_table(grid: MountainGrid) -> Image:
+	if _far_table != null:
+		return _far_table
+	_ensure_kinds()
+	var slots: int = PixelArt.THING_PICTURES.size() + _heavy_count + 1
+	_far_table = Image.create_empty(slots, PixelArt.SHADE_STEPS, false, Image.FORMAT_RGBA8)
+	var cell_pixels: float = pow(grid.rules.cell / PixelArt.ART, 2.0)
+	for slot: int in slots:
+		var picture: Pixels = _picture_of_slot(grid, slot)
+		var main: Color = PixelArt.main_colour(picture.sheet, picture.cell)
 		var share: float = minf(1.0, PixelArt.coverage(picture.sheet, picture.cell) / cell_pixels)
-		_far_colours[at] = ShadowWall.BEHIND.lerp(main, share)
-	return _far_colours[at]
+		for steps: int in PixelArt.SHADE_STEPS:
+			var colour: Color = ShadowWall.BEHIND.lerp(PixelArt.shade(main, steps), share)
+			_far_table.set_pixel(slot, steps, colour)
+	return _far_table
+
+
+## The column of `far_table` the thing is coloured from far away by.
+static func slot_of(grid: MountainGrid, id: int) -> int:
+	return slot_of_key(_key(grid, id))
+
+
+## The column of `far_table` for a picture key (`_key`): the things' pictures (finds among them),
+## then the heavy things, then the clock.
+static func slot_of_key(key: int) -> int:
+	_ensure_kinds()
+	var things: int = PixelArt.THING_PICTURES.size()
+	if key == CLOCK_KEY:
+		return things + _heavy_count
+	if key >= HEAVY_KEY:
+		return things + key - HEAVY_KEY - _junk_count
+	return key
+
+
+## The column of `far_table` for the thing, worked out the way `far.gdshader` does: only from where
+## the thing first lay, and whether it is the clock or a find. The tests keep it equal to the real
+## look's `slot_of_key`.
+static func far_slot(grid: MountainGrid, id: int) -> int:
+	_ensure_kinds()
+	var things: int = PixelArt.THING_PICTURES.size()
+	if grid.finds.has(id):
+		return PixelArt.THING_PICTURES.find("find_" + grid.finds[id])
+	if grid.is_clock(id):
+		return things + _heavy_count
+	var from: Vector2i = grid.origin(id)
+	var heavy: bool = (
+		from.x >= grid.rules.heavy_first_column
+		and grid.noise(from, 9) % 1000 < grid.heavy_per_mille(from.y)
+	)
+	if heavy:
+		return things + grid.noise(from, 10) % _heavy_count
+	return junk_slots()[(grid.noise(from, 2) % _junk_count) * 2 + grid.noise(from, 11) % 2]
+
+
+## For each kind of junk its two pictures' columns of `far_table`, one after the other.
+static func junk_slots() -> PackedInt32Array:
+	var slots: PackedInt32Array = []
+	for kind: ThingKind in ThingBook.junk():
+		for picture: String in PixelArt.JUNK_PICTURES[kind.id]:
+			slots.append(PixelArt.THING_PICTURES.find(picture))
+	return slots
+
+
+## The patches of light and dark across the far mountain, one pixel per cell where things first
+## lay (the pit's bottom row at the top): `far.gdshader` reads the same picture.
+static func patch_image(grid: MountainGrid) -> Image:
+	var size: Vector2i = Vector2i(grid.rules.columns, grid.rules.rows + grid.rules.pit_rows)
+	if _patch_image == null or _patch_image.get_size() != size:
+		var patches: FastNoiseLite = FastNoiseLite.new()
+		patches.frequency = PATCH_FREQUENCY
+		patches.seed = grid.rules.mountain_seed
+		_patch_image = patches.get_image(size.x, size.y, false, false, false)
+	return _patch_image
 
 
 ## The name of the picture the thing is drawn as: one of two for each kind of junk, its own for a
@@ -141,8 +228,12 @@ static func _key(grid: MountainGrid, id: int) -> int:
 
 ## Where on which sheet the thing's picture is.
 static func _picture(grid: MountainGrid, id: int) -> Pixels:
-	var key: int = _key(grid, id)
+	return _picture_of_key(grid, _key(grid, id))
+
+
+static func _picture_of_key(grid: MountainGrid, key: int) -> Pixels:
 	if not _pictures.has(key):
+		_ensure_kinds()
 		var half_cell: float = grid.rules.cell / 2.0
 		if key == CLOCK_KEY:
 			var size: Vector2i = PixelArt.image(PixelArt.CLOCK).get_size()
@@ -150,7 +241,7 @@ static func _picture(grid: MountainGrid, id: int) -> Pixels:
 			_pictures[key] = Pixels.new(PixelArt.CLOCK, Rect2i(Vector2i.ZERO, size), lift)
 		elif key >= HEAVY_KEY:
 			var lift: float = PixelArt.HEAVY_CELL * PixelArt.ART / 2.0 - half_cell
-			var cell: Rect2i = PixelArt.heavy_cell(picture_name(grid, id))
+			var cell: Rect2i = PixelArt.heavy_cell(_kinds[key - HEAVY_KEY].id)
 			_pictures[key] = Pixels.new(PixelArt.HEAVY, cell, lift)
 		else:
 			var cell: Rect2i = PixelArt.thing_cell(PixelArt.THING_PICTURES[key])
@@ -158,17 +249,31 @@ static func _picture(grid: MountainGrid, id: int) -> Pixels:
 	return _pictures[key]
 
 
+static func _picture_of_slot(grid: MountainGrid, slot: int) -> Pixels:
+	var things: int = PixelArt.THING_PICTURES.size()
+	if slot < things:
+		return _picture_of_key(grid, slot)
+	if slot < things + _heavy_count:
+		return _picture_of_key(grid, HEAVY_KEY + _junk_count + slot - things)
+	return _picture_of_key(grid, CLOCK_KEY)
+
+
+static func _ensure_kinds() -> void:
+	if not _kinds.is_empty():
+		return
+	_kinds = ThingBook.junk()
+	_junk_count = _kinds.size()
+	_kinds.append_array(ThingBook.heavy())
+	_heavy_count = _kinds.size() - _junk_count
+	_clock_index = _kinds.size()
+	_kinds.append(ThingBook.grandfather_clock())
+	for kind: ThingKind in FindBook.all():
+		_find_index[kind.id] = _kinds.size()
+		_kinds.append(kind)
+
+
 static func _kind_index(grid: MountainGrid, id: int) -> int:
-	if _kinds.is_empty():
-		_kinds = ThingBook.junk()
-		_junk_count = _kinds.size()
-		_kinds.append_array(ThingBook.heavy())
-		_heavy_count = _kinds.size() - _junk_count
-		_clock_index = _kinds.size()
-		_kinds.append(ThingBook.grandfather_clock())
-		for kind: ThingKind in FindBook.all():
-			_find_index[kind.id] = _kinds.size()
-			_kinds.append(kind)
+	_ensure_kinds()
 	if grid.finds.has(id):
 		return _find_index[grid.finds[id]]
 	if grid.is_clock(id):
@@ -180,10 +285,7 @@ static func _kind_index(grid: MountainGrid, id: int) -> int:
 
 ## Mostly the patch the thing first lay in, with a little chance on top.
 static func _tint_of(grid: MountainGrid, from: Vector2i) -> int:
-	if _patches == null:
-		_patches = FastNoiseLite.new()
-		_patches.frequency = PATCH_FREQUENCY
-		_patches.seed = grid.rules.mountain_seed
-	var patch: float = _patches.get_noise_2d(from.x, from.y) * 1.6 + 0.5
+	var shade: float = patch_image(grid).get_pixel(from.x, from.y + grid.rules.pit_rows).r
+	var patch: float = (shade * 2.0 - 1.0) * 1.6 + 0.5
 	var chance: float = (grid.noise(from, 6) % 100) / 100.0 - 0.5
 	return clampi(int((patch + chance * 0.35) * FAR_STEPS.size()), 0, FAR_STEPS.size() - 1)

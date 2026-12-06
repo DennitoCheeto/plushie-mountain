@@ -9,8 +9,8 @@ extends Node2D
 
 const SCREEN: Vector2 = Vector2(1920, 1080)
 ## How far the ground reaches to both sides and downwards, in world units.
-const GROUND_REACH: float = 60000.0
-const GROUND_DEPTH: float = 8000.0
+const GROUND_REACH: float = 150000.0
+const GROUND_DEPTH: float = 60000.0
 ## The ground line, where the dirt starts and the sky's horizon sits: this far above `ground_y`.
 const GROUND_LINE_ABOVE: float = 16.0
 ## The road's top lies this far below the ground line.

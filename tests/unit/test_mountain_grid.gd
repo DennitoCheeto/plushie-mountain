@@ -141,7 +141,7 @@ func test_a_saved_grid_comes_back_exactly_even_while_sliding() -> void:
 
 func test_a_saved_grid_of_another_size_is_refused() -> void:
 	var saved: Dictionary = _grid.to_save()
-	saved["heights"] = (saved["heights"] as PackedInt32Array).slice(1)
+	saved["kept"] = (saved["kept"] as PackedInt32Array).slice(1)
 	var other: MountainGrid = _mountain(100)
 	var before: Dictionary = other.to_save()
 	assert_false(other.load_save(saved))
@@ -183,13 +183,30 @@ func test_about_one_thing_in_a_hundred_is_heavy_and_none_right_at_the_front() ->
 	var rules: MountainRules = RULES
 	var grid: MountainGrid = MountainGrid.new(rules)
 	var heavy: int = 0
-	for column: int in rules.columns:
+	var things: int = 0
+	for column: int in 200:
 		for row: int in grid.height(column):
+			things += 1
 			if grid.is_heavy(grid.id_at(Vector2i(column, row))):
 				heavy += 1
 				assert_true(column >= rules.heavy_first_column, "no heavy thing in front")
-	var expected: float = grid.count() * rules.heavy_per_mille / 1000.0
+	var expected: float = things * rules.heavy_per_mille / 1000.0
 	assert_between(float(heavy), expected * 0.8, expected * 1.2)
+
+
+func test_the_deep_pit_holds_more_heavy_things() -> void:
+	var rules: MountainRules = RULES
+	var grid: MountainGrid = MountainGrid.new(rules)
+	var deep: int = 0
+	var things: int = 0
+	for column: int in range(10, 210):
+		for row: int in range(-rules.pit_rows, -(rules.pit_rows >> 1)):
+			things += 1
+			deep += int(grid.is_heavy(grid.id_at(Vector2i(column, row))))
+	var per_mille: float = 1000.0 * deep / things
+	var expected: float = rules.heavy_per_mille + rules.pit_heavy_per_mille * 0.75
+	assert_gt(rules.pit_heavy_per_mille, 0)
+	assert_between(per_mille, expected * 0.85, expected * 1.15)
 
 
 func test_a_heavy_thing_stays_heavy_where_it_falls_and_after_loading() -> void:

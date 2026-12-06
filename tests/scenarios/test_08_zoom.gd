@@ -37,19 +37,15 @@ func test_zoomed_far_out_the_mountain_is_one_picture_and_the_crew_dots() -> void
 	assert_true(_mountain.far.visible)
 	assert_eq(_mountain.drawn_count(), 0, "no thing is drawn one by one")
 	var face: Vector2i = _face(0)
-	var colour: Color = ThingLook.far_colour(_grid, _grid.id_at(face))
-	assert_true(_close(_mountain.far.colour_at(face), colour), "the picture shows the face")
+	assert_eq(_mountain.far.id_at(face), _grid.id_at(face), "the picture shows the face")
 	# The smasher stands still in these tests, so the hauler shows the look.
 	assert_true(_main.hauler.shows_as_dot())
 	assert_false(_main.hauler.shows_picture())
 
 
-func test_the_whole_mountain_fits_on_screen_zoomed_far_out() -> void:
-	_main.zoom_to(0.08)
-	var rules: MountainRules = _grid.rules
-	var mountain: Rect2 = Rect2(
-		_mountain.far.position, Vector2(_mountain.far.image.get_size()) * rules.cell
-	)
+func test_the_whole_mountain_and_pit_fit_on_screen_zoomed_all_the_way_out() -> void:
+	_main.zoom_to(_main.pixels.farthest)
+	var mountain: Rect2 = _mountain.far.area()
 	_main.look_at_point(mountain.get_center())
 	assert_true(_main.view_rect().encloses(mountain))
 
@@ -124,14 +120,3 @@ func _button(screen: Vector2, pressed: bool) -> void:
 	event.position = screen
 	event.pressed = pressed
 	_main._unhandled_input(event)
-
-
-## The picture keeps 8 bits per channel, so colours match to within one step.
-func _close(a: Color, b: Color) -> bool:
-	var step: float = 1.0 / 255.0
-	return (
-		absf(a.r - b.r) <= step
-		and absf(a.g - b.g) <= step
-		and absf(a.b - b.b) <= step
-		and absf(a.a - b.a) <= step
-	)
