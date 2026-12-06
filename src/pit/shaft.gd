@@ -3,7 +3,10 @@ extends Node2D
 ## Draws the quarry's machinery (spec 06 §4, §5): the shaft dug into the hard ground in front of the
 ## pit, its headframe, the ladders in it (growing rung by rung while the builders put one up), a
 ## plank landing at every level and the walkway out to that level's face, on posts down to the junk.
-## Raccoons walk on the planks. Everything in art pixels from `tools/art/pit.js`.
+## Raccoons walk on the planks. Left of the ladders hang the lifts, each in its own well under its
+## frame, with a ledge at every stop, its rope, its platform and a sign of how full it is. The things
+## waiting at the lift stops and riding the platforms are its children. Everything in art pixels
+## from `tools/art/pit.js`.
 
 ## The walkway's planks start this far below a level's floor line (the crew walks a little below
 ## it, `Main.GREMLIN_DEPTH`).
@@ -15,15 +18,30 @@ const POST_EVERY: int = 3
 const HOLE: Color = Color("#262b44")
 ## The ladders reach this far above the ground, to step off at the top.
 const LADDER_ABOVE: float = 24.0
+## The rope and the sign's letters.
+const ROPE: Color = Color("#181425")
+const SIGN: Color = Color("#fee761")
+## How many things of a pile at a lift stop are drawn (the rest lie under them; a sign counts them),
+## and how they are heaped: so many side by side, each this far apart.
+const PILE_SHOWN: int = 12
+const PILE_ROW: int = 4
+const PILE_STEP: Vector2 = Vector2(14.0, -12.0)
+## Things on a platform lie in rows of this many, this far apart.
+const LOAD_ROW: int = 8
+const LOAD_STEP: Vector2 = Vector2(16.0, -12.0)
 
 var pit: Pit
+var lifts: Lifts
 var grid: MountainGrid
+## Where what the lifts bring up is tipped out; nothing is tipped out without it.
+var debris: Debris
 ## The part of the world in view: only that much is drawn.
 var view: Rect2 = Rect2(0, 0, 1920, 1080)
 
 
-func _init(new_pit: Pit, new_grid: MountainGrid) -> void:
+func _init(new_pit: Pit, new_lifts: Lifts, new_grid: MountainGrid) -> void:
 	pit = new_pit
+	lifts = new_lifts
 	grid = new_grid
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -58,7 +76,79 @@ func ladder_lengths() -> PackedFloat32Array:
 
 
 func _process(_delta: float) -> void:
+	_tip_out()
+	_place_things()
 	queue_redraw()
+
+
+## What the lifts brought up is tipped out onto the ground left of their wells, for the haulers up
+## there to take home. It never lands on anyone's head.
+func _tip_out() -> void:
+	if debris == null:
+		return
+	for each: Array in lifts.take_unloaded():
+		var node: MeshInstance2D = each[0]
+		if node.get_parent() != null:
+			node.get_parent().remove_child(node)
+		node.position = Vector2(lifts.middle(each[1]), pit.level_y(0) - 20.0)
+		node.set_meta(Bonks.SPENT, true)
+		debris.throw(node, lifts.left(each[1]) - randf_range(20.0, 140.0))
+
+
+## How deep a lift's well shows, in world y: down to its deepest stop, and further while the builders
+## put up the next one; while they put up the lift, as far as they got.
+func lift_bottom(lift: Lift) -> float:
+	var top: float = pit.level_y(0)
+	if lift.build != Pit.Build.UP:
+		return top + (pit.shaft_y() - top) * lift.share
+	return pit.level_y(maxi(lift.stops - 1, 0)) + lift.stop_share * pit.spacing()
+
+
+## Where the thing at `index` of the pile at a level's lift stop lies.
+func pile_spot(level: int, index: int) -> Vector2:
+	var at: Vector2 = Vector2(lifts.drop_x() - 6.0, pit.level_y(level) + PLANK_BELOW - 8.0)
+	return at + Vector2(index % PILE_ROW, floori(float(index) / PILE_ROW)) * PILE_STEP
+
+
+## Where the thing at `index` of a lift's load lies on its platform.
+func load_spot(lift: Lift, index: int) -> Vector2:
+	var at: Vector2 = Vector2(lifts.left(lift.spot) + 24.0, lifts.floor_y(lift) + PLANK_BELOW - 8.0)
+	return at + Vector2(index % LOAD_ROW, floori(float(index) / LOAD_ROW)) * LOAD_STEP
+
+
+## The text of a lift's sign: what it carries and how much fits (spec 06 §5: the limit you can see).
+func lift_sign(lift: Lift) -> String:
+	return "%d/%d" % [lift.load.size(), lifts.load_limit()]
+
+
+## Keeps the things at the lift stops and on the platforms where they lie; only the top of a pile is
+## drawn.
+func _place_things() -> void:
+	for level: int in lifts.piles:
+		var pile: Array = lifts.piles[level]
+		for i: int in pile.size():
+			var node: Node2D = pile[i]
+			_hold(node)
+			if i < PILE_SHOWN:
+				node.visible = true
+				node.position = pile_spot(level, i)
+	for lift: Lift in lifts.all:
+		for i: int in lift.load.size():
+			var node: Node2D = lift.load[i]
+			_hold(node)
+			node.visible = true
+			node.position = load_spot(lift, i)
+
+
+## Takes a thing over from whoever drew it (a hauler's paws, a pile).
+func _hold(node: Node2D) -> void:
+	if node.get_parent() == self:
+		return
+	if node.get_parent() != null:
+		node.get_parent().remove_child(node)
+	node.scale = Vector2.ONE * Debris.LYING_SCALE
+	node.visible = false
+	add_child(node)
 
 
 func _draw() -> void:
@@ -85,10 +175,67 @@ func _draw() -> void:
 			x, top - LADDER_ABOVE, PixelArt.LADDER_TILE.x * PixelArt.ART, lengths[i]
 		)
 		_tile(rung, area)
+	for lift: Lift in lifts.all:
+		_draw_lift(lift)
 	var frame: Texture2D = PixelArt.texture(PixelArt.HEADFRAME)
 	var size: Vector2 = Vector2(PixelArt.HEADFRAME_CELL) * PixelArt.ART
 	var corner: Vector2 = Vector2(left + width / 2.0 - size.x / 2.0, top + PLANK_BELOW - size.y)
 	draw_texture(frame, _snap(corner) / PixelArt.ART)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_signs()
+
+
+## A lift: its well, a ledge at every stop, the deck over the well at the top, the frame, the rope
+## and the platform (once it stands).
+func _draw_lift(lift: Lift) -> void:
+	var top: float = pit.level_y(0)
+	var left: float = lifts.left(lift.spot)
+	var width: float = pit.rules.lift_width
+	var depth: float = lift_bottom(lift) - top + 16.0
+	_rect_at(Rect2(left, top - 16.0, width, depth + 16.0), HOLE)
+	var post: Texture2D = PixelArt.texture(PixelArt.POST)
+	var post_width: float = PixelArt.POST_TILE.x * PixelArt.ART
+	_tile(post, Rect2(left, top - 16.0, post_width, depth + 16.0))
+	var planks: Texture2D = PixelArt.texture(PixelArt.PLANKS)
+	var plank: Vector2 = Vector2(PixelArt.PLANKS_TILE) * PixelArt.ART
+	for level: int in range(1, lift.stops):
+		var y: float = pit.level_y(level) + PLANK_BELOW
+		_tile(planks, Rect2(left, y, plank.x, plank.y))
+		_tile(planks, Rect2(left + width - plank.x, y, plank.x, plank.y))
+	_tile(planks, Rect2(left, top + PLANK_BELOW, width, plank.y))
+	if lift.share < 0.5:
+		return
+	var frame_size: Vector2 = Vector2(PixelArt.LIFT_FRAME_CELL) * PixelArt.ART
+	var middle: float = lifts.middle(lift.spot)
+	var frame_at: Vector2 = Vector2(middle - frame_size.x / 2.0, top + PLANK_BELOW - frame_size.y)
+	draw_texture(PixelArt.texture(PixelArt.LIFT_FRAME), _snap(frame_at) / PixelArt.ART)
+	if lift.build != Pit.Build.UP:
+		return
+	var platform: Vector2 = Vector2(
+		left, lifts.floor_y(lift) + PLANK_BELOW - PixelArt.LIFT_FLOOR * PixelArt.ART
+	)
+	# The rope runs from the pulley (the middle of the frame's wheel) down to the hook.
+	var pulley: float = frame_at.y + 6.0 * PixelArt.ART
+	_rect_at(Rect2(middle, pulley, PixelArt.ART, platform.y - pulley), ROPE)
+	draw_texture(PixelArt.texture(PixelArt.LIFT), _snap(platform) / PixelArt.ART)
+
+
+## The signs in pixel letters: how full each platform is, and how many things wait at a stop under
+## the ones drawn.
+func _draw_signs() -> void:
+	var font: Font = PixelFont.font()
+	var size: int = PixelFont.size(int(PixelArt.ART))
+	for lift: Lift in lifts.all:
+		if lift.build != Pit.Build.UP:
+			continue
+		var top: float = lifts.floor_y(lift) + PLANK_BELOW - PixelArt.LIFT_FLOOR * PixelArt.ART
+		var at: Vector2 = Vector2(lifts.left(lift.spot) + 2.0 * PixelArt.ART, top - PixelArt.ART)
+		draw_string(font, _snap(at), lift_sign(lift), HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN)
+	for level: int in lifts.piles:
+		var hidden: int = lifts.waiting_at(level) - PILE_SHOWN
+		if hidden > 0:
+			var at: Vector2 = pile_spot(level, PILE_SHOWN) + Vector2(0.0, -8.0)
+			draw_string(font, _snap(at), "+%d" % hidden, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN)
 
 
 ## The planks of a level from the shaft's far wall to its face, and posts down to the junk where

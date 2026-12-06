@@ -19,6 +19,23 @@ extends Resource
 ## A ladder nobody climbed for this long is taken down again (never the first one).
 @export var ladder_idle_seconds: float = 45.0
 
+@export_group("Lifts")
+## Each lift hangs in its own well this wide, left of the ladders (the first right next to them).
+@export var lift_width: float = 160.0
+## Room for this many lifts side by side.
+@export var lift_spots: int = 2
+## A platform carries this many things per trip before the tree makes it bigger.
+@export var lift_load: int = 8
+## This many riders (bears) fit on a platform at once.
+@export var lift_riders: int = 1
+## A lift goes up and down this fast, in pixels per second, before the tree makes it faster.
+@export var lift_speed: float = 180.0
+## It stands this long at every stop, loading and unloading.
+@export var lift_stop_seconds: float = 0.8
+## The builders put up a lift in this many seconds, and a new stop on it in this many.
+@export var lift_build_seconds: float = 25.0
+@export var stop_build_seconds: float = 8.0
+
 @export_group("Spreading the crew")
 ## Every this many seconds the crew is spread over the levels again, moving at most
 ## `spread_moves` smashers and as many haulers.

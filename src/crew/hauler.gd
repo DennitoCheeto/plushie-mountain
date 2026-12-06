@@ -2,7 +2,8 @@ class_name Hauler
 extends Gremlin
 ## A raccoon in an orange vest: fetches what lies around and carries it home, in its paws or, once
 ## carts are bought, in a wooden handcart it pushes. A bonk makes it drop everything. Sent to a level
-## of the pit, it fetches only what lies on that level and climbs the shaft's ladder with its load.
+## of the pit, it fetches only what lies on that level and climbs the shaft's ladder with its load,
+## or, once a lift stops at its level, leaves the load at the lift stop.
 
 ## These things (the ids of their kinds) arrived at the base.
 signal delivered(kinds: Array[StringName])
@@ -120,8 +121,12 @@ func _act(delta: float) -> void:
 			_fetch(waiting.position.x, delta)
 	elif carried() > 0:
 		state = State.HOME
-		# Up the shaft first: home is on the ground.
-		if _travel(0, delta):
+		# Below the ground with a lift there: the load goes on the lift. Else up the shaft first:
+		# home is on the ground.
+		if goal > 0 and lifts != null and lifts.reaches(goal):
+			if _travel(goal, delta):
+				_drop_at_lift(delta)
+		elif _travel(0, delta):
 			_go_home(delta)
 	else:
 		state = State.IDLE
@@ -167,6 +172,19 @@ func _go_home(delta: float) -> void:
 	_carried.clear()
 	_drop_left = DROP_SECONDS
 	delivered.emit(kinds)
+
+
+## Walks to its level's lift stop and leaves its load there for the lift to carry up.
+func _drop_at_lift(delta: float) -> void:
+	if not _step_towards(lifts.drop_x(), _travel_speed(), delta):
+		return
+	var things: Array = []
+	for node: MeshInstance2D in _carried:
+		_load.remove_child(node)
+		things.append(node)
+	_carried.clear()
+	lifts.drop(level, things)
+	_drop_left = DROP_SECONDS
 
 
 func _carry(node: MeshInstance2D) -> void:

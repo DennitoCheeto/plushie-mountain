@@ -1,5 +1,5 @@
 // The quarry in the pit (spec 06 §4, §5): the ladder, the plank walkways of the levels, the posts
-// under them and the headframe over the shaft. Ladder, planks and post are tiles that repeat
+// under them, the headframe over the shaft, and the lift: its platform and the frame over its well. Ladder, planks and post are tiles that repeat
 // (`Shaft` draws them as long as they need to be); the headframe stands on the middle of its
 // bottom row. Layouts are mirrored in src/art/pixel_art.gd.
 'use strict';
@@ -65,4 +65,64 @@ function headframe() {
   return cv;
 }
 
-module.exports = { sheets: { ladder, planks, post, headframe } };
+// The lift's platform: an old pallet with a metal edge, two pipe posts, a rail across, and a wooden
+// bar on top with the hook for the rope in the middle. 40 wide (the well), 30 tall; the pallet's top
+// is row 26.
+function lift() {
+  const cv = new Canvas(40, 30);
+  // The hook and the bar.
+  sprite(cv, ['.kk.', 'kBDk', '.kB.'], 18, 0);
+  sprite(cv, ['k'.repeat(40)], 0, 3);
+  sprite(cv, ['k' + 't'.repeat(38) + 'k'], 0, 4);
+  sprite(cv, ['k' + 'srrsrsrrsrrsrsrrsrrsrsrrsrrsrsrrsrrsrsrr'.slice(0, 38) + 'k'], 0, 5);
+  sprite(cv, ['k'.repeat(40)], 0, 6);
+  // The pipe posts down to the pallet, with a rail across them.
+  for (let y = 7; y < 26; y++) {
+    sprite(cv, ['kCBk'], 0, y);
+    sprite(cv, ['kCBk'], 36, y);
+  }
+  sprite(cv, ['k'.repeat(34)], 3, 15);
+  sprite(cv, ['C'.repeat(32)], 4, 16);
+  sprite(cv, ['k'.repeat(34)], 3, 17);
+  // The pallet: boards, the gaps between them, and a metal edge under it.
+  sprite(cv, ['k' + 'ttstttsttttsttstttsttttsttstttsttttsttt'.slice(0, 38) + 'k'], 0, 26);
+  sprite(cv, ['k' + 'rqrrrqrrrrqrrqrrrqrrrrqrrqrrrqrrrrqrrrrr'.slice(0, 38) + 'k'], 0, 27);
+  sprite(cv, ['kBCCBCCBCCBCCBCCBCCBCCBCCBCCBCCBCCBCCBCk'], 0, 28);
+  sprite(cv, ['k'.repeat(40)], 0, 29);
+  cv.set(4, 26, P.metal[3]);
+  cv.set(35, 26, P.metal[3]);
+  return cv;
+}
+
+// The frame over a lift well: two legs leaning in, a beam across, a pulley wheel on top and a crank
+// drum with rope wound on it on the left leg. 48 wide, 44 tall, standing on its bottom middle.
+function liftframe() {
+  const cv = new Canvas(48, 44);
+  const wood = [P.wood[2], P.wood[3]];
+  beam(cv, 3, 43, 17, 9, 2, wood);
+  beam(cv, 44, 43, 30, 9, 2, wood);
+  beam(cv, 9, 29, 38, 29, 1, [P.wood[1], P.wood[2]]);
+  beam(cv, 14, 10, 33, 10, 2, [P.metal[1], P.metal[2]]);
+  // The pulley: a rim, spokes and a hub.
+  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
+    const r = Math.hypot(x, y);
+    if (r > 5.4) continue;
+    if (r > 4.4) cv.set(24 + x, 6 + y, P.k);
+    else if (r > 3.2) cv.set(24 + x, 6 + y, y < 0 ? P.metal[3] : P.metal[2]);
+    else if (r > 2.4) cv.set(24 + x, 6 + y, P.k);
+    else if (x === 0 || y === 0) cv.set(24 + x, 6 + y, P.metal[2]);
+  }
+  cv.set(24, 6, P.k);
+  // The crank drum: a barrel with rope wound on, and its handle.
+  sprite(cv, [
+    '.kkkkkk.',
+    'kBsrsrBk',
+    'kCrsrsCk',
+    'kBsrsrBk',
+    '.kkkkkk.',
+  ], 2, 31);
+  sprite(cv, ['kk', 'kG', 'kk'], 10, 31);
+  return cv;
+}
+
+module.exports = { sheets: { ladder, planks, post, headframe, lift, liftframe } };

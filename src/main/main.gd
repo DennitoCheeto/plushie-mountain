@@ -103,6 +103,7 @@ var debris: Debris
 var bonks: Bonks
 ## The quarry's levels and the ladders in the shaft (spec 06 §4), and what draws them.
 var pit: Pit
+var lifts: Lifts
 var shaft: Shaft
 ## Everything that shakes on a hit (all but the interface).
 var world: Node2D = Node2D.new()
@@ -179,11 +180,13 @@ func _ready() -> void:
 	pit = Pit.new(PIT, RULES, upgrades)
 	pit.load_save(saved.get("ladders", []))
 	Gremlin.pit = pit
+	lifts = Lifts.new(pit)
+	Gremlin.lifts = lifts
 	_spread_left = PIT.spread_seconds
 	mountain.grid.shaft_bottom = pit.shaft_bottom()
 	mountain.view = view_rect()
 	world.add_child(mountain)
-	shaft = Shaft.new(pit, mountain.grid)
+	shaft = Shaft.new(pit, lifts, mountain.grid)
 	world.add_child(shaft)
 	camp = Camp.new()
 	camp.position = Vector2(crew.home_x, RULES.ground_y)
@@ -199,6 +202,7 @@ func _ready() -> void:
 		behind.z_index = BEHIND_DOTS_Z
 	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
 	debris.pit = pit
+	shaft.debris = debris
 	world.add_child(debris)
 	finds = Finds.new(FINDS, mountain, debris, upgrades)
 	finds.home_of = shrine.world_spot
@@ -288,6 +292,7 @@ func _process(delta: float) -> void:
 	upgrades.tree.tick(delta)
 	camp.sync(upgrades.tree)
 	pit.tick(delta)
+	lifts.tick(delta)
 	mountain.grid.shaft_bottom = pit.shaft_bottom()
 	_spread_left -= delta
 	if _spread_left <= 0.0:
@@ -545,7 +550,9 @@ func save_data() -> Dictionary:
 		"loads": loads,
 		"smasher_levels": Foreman.levels_of(smashers),
 		"hauler_levels": Foreman.levels_of(haulers),
+		"big_levels": Foreman.levels_of(bigs),
 		"ladders": pit.to_save(),
+		"lifts": lifts.to_save(func(node: Node) -> int: return node.get_meta(Mountain.THING, -1)),
 		"view": {"centre": camera.position, "zoom": camera.zoom.x},
 		"finds": finds.to_save(),
 	}
@@ -747,6 +754,7 @@ func _add_crew(saved: Dictionary) -> void:
 		if i < big_spots.size():
 			spot = big_spots[i]
 		_add_big(spot.x).spread = spot.y
+	Foreman.put_on_levels(bigs, saved.get("big_levels", PackedInt32Array()), deepest)
 	var golem_spots: PackedVector2Array = saved.get("golems", PackedVector2Array())
 	for i: int in upgrades.level(Upgrades.Item.GOLEM):
 		var spot: Vector2 = Vector2(crew.home_x + Camp.FACTORY_X, randf_range(0.0, SMASHER_SPREAD))
@@ -758,9 +766,9 @@ func _add_crew(saved: Dictionary) -> void:
 	hauler = haulers[0]
 
 
-## Spreads the smashers and haulers over the open levels of the pit a little more (`Foreman`).
+## Spreads the smashers, haulers and bears over the open levels of the pit a little more (`Foreman`).
 func spread_crew() -> void:
-	Foreman.spread(pit, mountain.grid, debris, smashers, haulers, crew.reach_rows)
+	Foreman.spread(pit, mountain.grid, debris, smashers, haulers, crew.reach_rows, bigs, lifts)
 
 
 ## Lays down again what lay around and puts back on the haulers what they carried.
@@ -770,22 +778,30 @@ func _load_loose(saved: Dictionary) -> void:
 	var spots: PackedVector2Array = loose.get("spots", PackedVector2Array())
 	var turns: PackedFloat32Array = loose.get("turns", PackedFloat32Array())
 	for i: int in mini(ids.size(), mini(spots.size(), turns.size())):
-		if _is_thing(ids[i]):
-			var node: MeshInstance2D = mountain.drawing_of(ids[i])
-			node.position = spots[i]
-			node.rotation = turns[i]
+		var node: Variant = _loose_thing(ids[i])
+		if node != null:
+			(node as Node2D).position = spots[i]
+			(node as Node2D).rotation = turns[i]
 			debris.lay(node)
-			finds.track(node)
 	var loads: Array = saved.get("loads", [])
 	for i: int in mini(loads.size(), haulers.size()):
 		var load_ids: PackedInt32Array = loads[i]
 		for id: int in load_ids:
-			if _is_thing(id):
-				var node: MeshInstance2D = mountain.drawing_of(id)
+			var node: Variant = _loose_thing(id)
+			if node != null:
 				haulers[i].carry_again(node)
-				finds.track(node)
 	fleet.load_loads(saved, mountain.drawing_of, finds.track, _is_thing)
+	lifts.load_save(saved.get("lifts", {}), _loose_thing)
 	finds.forget_lost()
+
+
+## The drawing of a saved loose thing, known to the finds; null when the id is no thing.
+func _loose_thing(id: int) -> Variant:
+	if not _is_thing(id):
+		return null
+	var node: MeshInstance2D = mountain.drawing_of(id)
+	finds.track(node)
+	return node
 
 
 func _is_thing(id: int) -> bool:
@@ -911,7 +927,8 @@ func _show_base() -> void:
 
 
 ## The builders hammer at what is being built, spread over each building and the shaft (dug deeper,
-## a ladder put up or taken down); with nothing to build they live their little lives.
+## a ladder put up or taken down, a lift or a lift stop put up); with nothing to build they live
+## their little lives.
 func _send_builders() -> void:
 	# Each site: x where it starts and how wide it is, in the world.
 	var sites: Array[Vector2] = []
@@ -919,8 +936,10 @@ func _send_builders() -> void:
 		var box: Rect2 = site.box()
 		var left: float = camp.position.x + site.position.x + box.position.x * site.scale.x
 		sites.append(Vector2(left, box.size.x * site.scale.x))
-	if pit.needs_builders():
-		sites.append(Vector2(pit.shaft_left(), pit.shaft_right() - pit.shaft_left()))
+	if pit.needs_builders() or lifts.needs_builders():
+		# The shaft and the lift wells beside it.
+		var left: float = lifts.left(lifts.all.size() - 1)
+		sites.append(Vector2(left, pit.shaft_right() - left))
 	for i: int in builders.size():
 		if sites.is_empty():
 			builders[i].site_x = NAN

@@ -4,7 +4,8 @@ extends RefCounted
 ## and the ladders in it. Level 0 is the ground; each level bought in the tree lies `level_rows`
 ## deeper and opens once the builders have dug the shaft down to it. The builders put up another
 ## ladder when raccoons have to wait for one, up to as many as the tree allows, and take down one
-## nobody climbs any more (never the first). No drawing here (`Shaft` draws it).
+## nobody climbs any more (never the first). The lifts beside the ladders are `Lifts`. No drawing
+## here (`Shaft` draws it).
 
 ## A ladder is standing, being put up, or being taken down.
 enum Build { UP, PUTTING_UP, TAKING_DOWN }
