@@ -216,4 +216,3 @@ func _begin(next: Life) -> void:
 
 func _got_up() -> void:
 	_life_left = 0.0
-

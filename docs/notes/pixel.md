@@ -34,7 +34,7 @@
 - **One art pixel is `PixelArt.ART` = 4 world units.** At zoom 1 on a 1920x1080 window that is 4x4 screen pixels.
 - Every worker is a `Sprite2D` (nearest filter, scale `ART`, `Gremlin.picture_of`) in `Gremlin._rig`. A job
   says which sheet (`_sheet()`, a `PixelArt.Sheet`: raccoons, bear or golem; it knows its cell, foot, rows
-  and far dot) and which kind on it (`_pixel_kind()`; a smasher adds its tool level; -1 would be a blob).
+  and far dot) and which kind on it (`_pixel_kind()`; a smasher adds its tool level).
   An animation the sheet has no row for shows it standing. `_show_frame` picks the picture each frame, first match wins: a bonk (flying, `LANDED_SECONDS`
   squashed after each touchdown, stars, `GETTING_UP_SECONDS`), a cheer, the job's `_job_frame()` (smasher:
   wind up / hit / rest by its state; hauler: drop at the press (`DROP_SECONDS`, it stands still), push with a
@@ -42,7 +42,7 @@
   then walking (walk, or carry when `_carrying()`), else idle with a blink. Pictures that just take turns
   run at `ANIM_FPS` (`_beat`).
 - **A raccoon stays square:** never scaled (its squash and stretch are in the frames), tumbles only by
-  quarter turns, hops half as high as a blob. `flip_h` mirrors inside the cell, so `offset.x` moves to
+  quarter turns, hops `Gremlin.HOP` high. `flip_h` mirrors inside the cell, so `offset.x` moves to
   keep the feet in place. A hauler holds its load in front (`LOAD_AHEAD`), up one pixel on the walk's
   bobbing frames. Bought helmets do not show on raccoons (the smasher always wears its own).
 - **Far away** a raccoon is a square dot (`PixelArt.KIND_COLOURS`) of `DOT_PIXELS` screen pixels;
@@ -152,7 +152,11 @@
   (tests, saves); a loaded save rests on the nearest stop. A window resize picks new stops.
 - Pixel art is drawn down to the last pixel stop (`PixelZoom.is_near`); further out the far view.
 - Not done: a window that is not 16:9 still gets black bars (`aspect = keep`), not background.
-- Still glowing (for #77): the find's soft light, the teal light at the face, hit flashes.
+- Nothing glows any more (#77, `test_27`): chips, dust rings, confetti and the fist's ring are square
+  palette pixels on the art grid (`PixelDots`; a ring thins out by leaving pixels away, never fades).
+  A held thing shakes sideways by whole art pixels (`Hands._shake`); a flying find turns by quarter turns.
+- `ThingKind.parts` (the old polygons of `ThingBook` and `FindBook`) are no longer drawn: they are only the
+  outline `Mountain.pick` uses to tell which thing the mouse points at.
 
 ## The screen and the menus (#76, spec 05 §9)
 

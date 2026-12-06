@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-05 (Pixel 7, #76)_
+_Last updated: 2026-12-06 (Pixel 8, #77)_
 
 ## Where we are
 
@@ -33,21 +33,23 @@ _Last updated: 2026-12-05 (Pixel 7, #76)_
   New names: Bear, More dens, Trash-can bunks, Car crusher, Garage (era 2), String lights, Fridge
   tower, Boiler furnace, The fair, Junk truck. No "gremlin" on screen (`test_26`); ids are unchanged.
 
+- **#77 Pixel 8 built** ([pixel.md](notes/pixel.md)): nothing glows any more (`test_27`). The blob,
+  lights, felt and glow code are gone; hit chips, dust rings, confetti and the fist's ring are palette
+  pixels; a held thing shakes by whole pixels. A real spec 04 save (`tests/data/spec04_save.dat`) loads
+  and plays on (`test_11`). Steadied `test_05` and `test_25`. **Spec 05 is fully built.**
+
 ## Next step
 
-1. **#77 clean-up** (old shape drawing, the find's glow, builders' pink hit glow, speed check). Its PR
-   shows a clip (`tools/clip.gd`). Also fix a flaky test: `test_25` crusher "and stops again" can see the
-   last pressing frame (the test and `Camp` count time one frame apart; failed once on CI in #76).
-2. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
+1. **PO playtest at the end of spec 05** (its §17 questions). Still open from spec 04 (§18): income on the
    long road, best tree node, builders and worship, big gremlin and golem strength, heavy things, the clock,
    trucks, diggers and catapult as big moments, era 3 length (~63 min), smooth with a huge crew?
-3. #26 recorded sounds.
+2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
 (B) bomb gremlins, (C) magnet balloon, (D) conveyor belt home, (E) wrecking ball made of a gremlin, (F) moon
 pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 
-- Unused: `TreasureBook` (plushie lines, could go). Only builders worship: haulers and smashers never idle.
+- Only builders worship: haulers and smashers never idle.
   New things that must survive closing: see [saving.md](notes/saving.md).
 
 ## Open points
@@ -58,7 +60,7 @@ pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 - One hit makes a small slide; the catapult (#29) is what should make big ones.
 - The game's name is undecided.
 - Pixel art: bought helmets no longer show on the crew (only the smasher's own); carried and lying things
-  are still shrunk (0.62 / 0.7), so their pixels are smaller than the raccoons'. Both for #77 or later.
+  are still shrunk (0.62 / 0.7), so their pixels are smaller than the raccoons'. Both left after #77.
 - Pixel art: a window that is not 16:9 still shows black bars, not background (spec 05 §3); mountain things
   lie upright now (no tilt), which #71 may revisit.
 - The squash merges up to #57 show the account's main email as author (GitHub used it). New merges keep
