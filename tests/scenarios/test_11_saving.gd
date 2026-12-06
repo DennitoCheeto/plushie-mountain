@@ -103,10 +103,11 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	# Home is right of the shaft in this test: the belt is simply laid 400 long.
 	belt.left = belt.right - 400.0
 	var for_belt: Array = []
-	for i: int in 6:
-		var cell: Vector2i = Smasher.cell_in_row(first.mountain.grid, 0)
-		for_belt.append(first.mountain.copy_of(cell))
-		assert_true(first.mountain.remove(cell, true))
+	# From the top of columns far out, where there is always something to take.
+	for column: int in range(900, 906):
+		var top_cell: Vector2i = Vector2i(column, first.mountain.grid.height(column) - 1)
+		for_belt.append(first.mountain.copy_of(top_cell))
+		assert_true(first.mountain.remove(top_cell, true))
 	first.belts.drop_home(for_belt)
 	for i: int in 3:
 		first.belts.tick(0.5)
