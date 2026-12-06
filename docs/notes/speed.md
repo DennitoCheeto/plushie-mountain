@@ -65,6 +65,18 @@ The same PC ran slower that day, so `main` was measured again next to the branch
 Shading in the shader instead of a mesh per shade cut the draw calls about four times. Working out the
 looks after changes (`Mountain._relook`) costs about 1 ms of scripts at the 1-pixel stop.
 
+### End of spec 05 (#77, 2026-12-06, end-of-spec crew, 20 s each, 1920x1080)
+
+Everything in pixel art, no glow left. Average fps, slowest 1 % of frames, scripts per frame:
+
+| 4 px (zoom 1) | 3 px (0.75) | 2 px (0.5) | 1 px (0.25) | far (0.15) |
+|---|---|---|---|---|
+| 114, 19 ms, 7.2 ms | 102, 25 ms, 8.1 ms | 98, 28 ms, 8.4 ms | 74-76, 35-41 ms, 10.8 ms | 129, 28 ms, 6.7 ms |
+
+At the 1-pixel stop `main` (#76) measured the same that day (72-75 fps, slowest 1 %: 39-44 ms): the
+clean-up costs nothing. The average stays above 60 everywhere; the slowest frames (scripts, in big
+avalanches with ~1,400 things in the air and ~14,000 mountain sprites in view) dip below it.
+
 ### Notes on the spec 04 numbers above
 
 Before #65 the end-of-spec crew was under 60: the cost grew with what era-3 smashers knock loose (about
