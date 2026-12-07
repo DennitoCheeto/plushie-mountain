@@ -236,3 +236,41 @@ func test_what_the_tree_works_out_follows_every_change() -> void:
 	assert_eq(loaded.bonus(&"room"), 0.0, "loaded as still being put up")
 	loaded.set_level(&"quick_feet", 0)
 	assert_eq(loaded.factor(&"walk"), 1.0, "a level set directly")
+
+
+## Spec 06 §8: every node has a picture; big steps have a picture of what they open.
+func test_every_node_has_an_icon_and_every_big_step_a_picture_of_what_it_opens() -> void:
+	for node: SkillNode in TREE.nodes:
+		var names: PackedStringArray = (
+			PixelArt.MILESTONE_NAMES if node.is_milestone() else PixelArt.TREE_ICON_NAMES
+		)
+		assert_has(names, String(node.icon), node.id + " has a picture")
+
+
+## Spec 06 §8: eras, new levels, ladders, lifts and belts are milestone nodes (bears, golems and
+## vehicles come with the eras); the small steps on the way are not.
+func test_eras_levels_ladders_lifts_and_belts_are_milestones() -> void:
+	var big: Array[StringName] = [&"era", &"levels", &"ladders", &"lifts", &"belts", &"level_belts"]
+	for node: SkillNode in TREE.nodes:
+		if node.effect in big:
+			assert_true(node.is_milestone(), node.id + " is a milestone")
+	for id: StringName in [&"workshop", &"factory", &"level_1", &"ladders", &"lift", &"belt"]:
+		assert_true(_tree.node(id).is_milestone(), id)
+	for id: StringName in [&"big_mallet", &"quick_feet", &"fast_lift", &"fast_belt", &"tents"]:
+		assert_false(_tree.node(id).is_milestone(), id)
+
+
+func test_a_node_opens_its_neighbours_and_an_era_every_node_of_the_next_era() -> void:
+	var after_level_1: Array[StringName] = _tree.opened_by(&"level_1")
+	assert_has(after_level_1, &"level_2")
+	assert_has(after_level_1, &"ladders")
+	assert_does_not_have(after_level_1, &"level_3")
+	var after_garage: Array[StringName] = _tree.opened_by(&"workshop")
+	for node: SkillNode in TREE.nodes:
+		if node.era == 2:
+			assert_has(after_garage, node.id, "the garage opens " + node.id)
+		elif not &"workshop" in node.needs:
+			assert_does_not_have(after_garage, node.id)
+	assert_eq(
+		_tree.opened_by(&"long_belts"), [] as Array[StringName], "the last node opens nothing"
+	)

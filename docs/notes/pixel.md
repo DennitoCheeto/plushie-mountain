@@ -184,6 +184,24 @@
 - **"+120"** (`Camp.gains`): loads pressed within `GAIN_MERGE` add to the newest number; drawn on
   `Camp._bits` in the pixel font at one font pixel per art pixel, with the press diamond.
 
+## The tree's icons and milestone nodes (#94, spec 06 §8)
+
+- `tools/art/tree.js` draws `tree_icons.png` (16 px, one per `TREE_ICON_NAMES`), `milestones.png` (50 px,
+  cut round, one per `MILESTONE_NAMES`) and `big_nodes.png` (72 px: the six node pictures of `nodes.png` at
+  radius 26, then the gold frame, which is drawn untinted). Icons and pictures have a second row: the same
+  as one flat dark colour, the silhouette of a far node. All three are blown up `UI_SCALE` times.
+- Icons are 14 x 14 strings of palette codes (ragged rows are padded, then centred and outlined); the ring,
+  rings and Ferris wheel are drawn in code. Milestone pictures reuse the game's sprites (the bear's and
+  golem's idle frames, the drill smasher, ladder, planks, posts, lift, belt and drum tiles).
+- A node names its picture in the data (`SkillNode.icon`). A node with `opens` is a milestone
+  (`is_milestone`): it is also a big step for the "Next" line. `test_skill_tree` checks every icon exists.
+- `TreeMap.look_of(id)` says how a node looks (big, icon, silhouette, pulsing, the "era N" or wait line);
+  `_draw_node` draws exactly that and `test_33` reads it. A milestone's picture is dimmed until bought.
+  The level is a badge on the bottom right; the hover list (`opens_list`: the `opens` words, then
+  `SkillTree.opened_by`) is drawn on the map beside the node, so the map never changes size.
+- The spots in `skill_tree.tres` were spread 1.6 times for the bigger nodes (same shape). A throwaway
+  overlap check (circles plus name and price boxes) found 0 overlaps after that.
+
 ## Clips for pull requests (spec 05 §7)
 
 ```
@@ -203,7 +221,8 @@ The #75 clips: `base=1 follow=home zoom=2 look=-1420,-160 pan=250 seconds=10 cro
 `build=factory with=workshop buildspeed=6 follow=home look=-1440,-180 seconds=10 crop=960x540`,
 `base=1 follow=home look=-200,-100 seconds=4 crop=960x540` (and `look=2280,-110` for the museum).
 The screen and menus: `mode=screen follow=home look=-200,-150 money=600 seconds=10` (loads arrive, then
-Crew, Tree and Vehicles open in turn), `gif.js ... 2 5`.
+Crew, Tree and Vehicles open in turn), `gif.js ... 2 5`. The tree: `mode=tree node=press hover=workshop
+money=650 with=tents,press,big_mallet,level_1,level_2,quick_feet,ladders seconds=5` (#94).
 To look at a sheet without the game, write a throwaway node script that scales it up 4x with `png()`.
 
 GIFs go on the orphan branch `clips` (`clips/<issue>/…`), not on `main`; the PR links them with

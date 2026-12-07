@@ -367,6 +367,65 @@ const NODE_OPEN: int = 1
 const NODE_FAR: int = 2
 const NODE_BREATHE: int = 3
 const NODE_HOVER: int = 5
+## The tree's pictures (spec 06 §8), drawn by `tools/art/tree.js`, blown up `UI_SCALE` times. A
+## `TREE_ICON` square icon per name in `TREE_ICON_NAMES`; row 1 holds the same as silhouettes.
+const TREE_ICONS: String = "res://src/art/tree_icons.png"
+const TREE_ICON: int = 16
+const TREE_ICON_NAMES: PackedStringArray = [
+	"campfire",
+	"den",
+	"bunks",
+	"fridge",
+	"crusher",
+	"table",
+	"boiler",
+	"hammer",
+	"mallet",
+	"pickaxe",
+	"hits",
+	"chunks",
+	"jackhammer",
+	"mega",
+	"boot",
+	"bulbs",
+	"road",
+	"basket",
+	"grabber",
+	"rack",
+	"helmet",
+	"lamp_helmet",
+	"plaster",
+	"paw",
+	"stomp",
+	"speech",
+	"poster",
+	"wheel",
+	"fist",
+	"big_fist",
+	"quake_fist",
+	"hand",
+	"ring",
+	"rings",
+	"eye",
+	"climb",
+	"winch",
+	"pallet",
+	"fast_belt",
+	"long_belt",
+]
+## A big step's picture of what it opens, `MILESTONE` square and cut round; row 1 the silhouettes.
+const MILESTONES: String = "res://src/art/milestones.png"
+const MILESTONE: int = 50
+const MILESTONE_NAMES: PackedStringArray = [
+	"bear", "golem", "drill", "level", "ladders", "lift", "belt", "level_belts"
+]
+## A big step's node, `BIG_NODE` square, centred, the pictures of `NODES` at `BIG_RADIUS`, then
+## its gold frame (`BIG_FRAME`, `BIG_FRAME_WIDTH` wide, keeps its colours).
+const BIG_NODES: String = "res://src/art/big_nodes.png"
+const BIG_NODE: int = 72
+const BIG_RADIUS: int = 26
+const BIG_FRAME_WIDTH: int = 3
+const BIG_FRAME: int = 6
 
 ## The quarry in the pit (spec 06 §4, §5), drawn by `tools/art/pit.js`: a ladder rung, a plank of a
 ## level's walkway and a post under it are tiles that repeat (the ladder and post downwards, the
@@ -438,6 +497,9 @@ const SHEETS: PackedStringArray = [
 	UI_FRAMES,
 	ICONS,
 	NODES,
+	TREE_ICONS,
+	MILESTONES,
+	BIG_NODES,
 ]
 
 ## The raccoons, the bear and the golem, each laid out as a `Sheet`.

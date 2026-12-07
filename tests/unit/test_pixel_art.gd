@@ -510,3 +510,36 @@ func test_frames_icons_and_tree_nodes_have_the_layout_the_game_expects() -> void
 	for i: int in PixelArt.FRAME_NAMES.size():
 		var corner: Color = PixelArt.image(PixelArt.UI_FRAMES).get_pixel(i * frame + frame - 18, 0)
 		assert_eq(corner.to_html(false), "181425", "%s has a dark edge" % PixelArt.FRAME_NAMES[i])
+
+
+## Spec 06 §8: an icon per tree node and a picture per milestone, each with its silhouette below;
+## the big node's pictures and its gold frame.
+func test_tree_icons_milestones_and_big_nodes_have_the_layout_the_game_expects() -> void:
+	for sheet: Array in [
+		[PixelArt.TREE_ICONS, PixelArt.TREE_ICON, PixelArt.TREE_ICON_NAMES],
+		[PixelArt.MILESTONES, PixelArt.MILESTONE, PixelArt.MILESTONE_NAMES],
+	]:
+		var image: Image = PixelArt.image(sheet[0])
+		var cell: int = sheet[1] * PixelArt.UI_SCALE
+		var names: PackedStringArray = sheet[2]
+		assert_eq(image.get_size(), Vector2i(cell * names.size(), cell * 2), sheet[0])
+		for i: int in names.size():
+			var lit: Image = image.get_region(Rect2i(i * cell, 0, cell, cell))
+			var dark: Image = image.get_region(Rect2i(i * cell, cell, cell, cell))
+			assert_gt(lit.get_used_rect().size.x * 2, cell, names[i] + " fills its cell")
+			assert_eq(dark.get_used_rect(), lit.get_used_rect(), names[i] + ": same outline")
+			var colours: Dictionary[String, bool] = {}
+			for y: int in range(0, cell, PixelArt.UI_SCALE):
+				for x: int in range(0, cell, PixelArt.UI_SCALE):
+					if dark.get_pixel(x, y).a > 0.0:
+						colours[dark.get_pixel(x, y).to_html(false)] = true
+			assert_eq(colours.size(), 1, names[i] + ": the silhouette is one flat colour")
+	var big: int = PixelArt.BIG_NODE * PixelArt.UI_SCALE
+	var nodes: Image = PixelArt.image(PixelArt.BIG_NODES)
+	assert_eq(nodes.get_size(), Vector2i(big * (PixelArt.BIG_FRAME + 1), big))
+	# Twice the small node, and the gold frame round it is gold.
+	assert_gte(PixelArt.BIG_RADIUS + PixelArt.BIG_FRAME_WIDTH, PixelArt.NODE_RADIUS * 2)
+	var middle: int = big / 2
+	var band: int = (PixelArt.BIG_RADIUS + 1) * PixelArt.UI_SCALE
+	var gold: Color = nodes.get_pixel(PixelArt.BIG_FRAME * big + middle + 30, middle - band)
+	assert_eq(gold.to_html(false), "feae34", "the frame is gold")

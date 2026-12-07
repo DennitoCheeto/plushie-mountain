@@ -21,7 +21,7 @@
   menu buttons) draws a bobbing pixel arrow up at the menu's button, hidden while that menu is open;
   clicking the box opens the menu.
 - **The "Next" line** (`NextLine` under the counter, `NextStep`, pure logic): big steps are tree nodes
-  with `SkillNode.opens` (eras, levels, the lift, belts, level belts, the drill; #94 can draw them
+  with `SkillNode.opens` (eras, levels, More ladders, the lift, belts, level belts, the drill; #94 draws them
   bigger). The cheapest big step this era allows, not bought and not being built, is the goal; the line
   names it, or the open node on its way (`toward`: "on the way to Level 1"). With none left, the cheapest
   node. Price, wait (`Income.wait_text`) and what it opens. Clicking it: `Menus.show_node`.

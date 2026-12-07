@@ -1,9 +1,11 @@
 class_name TreeMap
 extends Control
 ## The skill tree as a map you drag around: the camp in the middle, five branches going out. Bought
-## nodes are filled with their branch's colour and show their level; the next ones show their name
-## and price; further ones are dithered rings with their price. Clicking a node buys its next level.
-## Everything is drawn on the pixel grid (`PIXEL`), from `nodes.png` and the pixel font.
+## nodes are filled with their branch's colour; the next ones show their name and price; further ones
+## are dithered rings with their price. Each shows its icon (a silhouette while it is far), and its
+## level in a badge. Big steps are milestone nodes (spec 06 §8): twice as big, a gold frame, a picture
+## of what they open, and hovering one lists everything it opens. Clicking a node buys its next level.
+## Everything is drawn on the pixel grid (`PIXEL`), from the tree's sheets and the pixel font.
 
 ## The player clicked this node.
 signal chosen(id: StringName)
@@ -11,6 +13,8 @@ signal chosen(id: StringName)
 signal hovered_changed(id: StringName)
 
 const RADIUS: float = PixelArt.NODE_RADIUS * PixelArt.UI_SCALE
+## A milestone node's radius, its gold frame included.
+const BIG_RADIUS: float = (PixelArt.BIG_RADIUS + PixelArt.BIG_FRAME_WIDTH) * PixelArt.UI_SCALE
 ## A drag shorter than this still counts as a click.
 const CLICK_SLOP: float = 6.0
 ## One art pixel of the map, in screen pixels.
@@ -19,8 +23,13 @@ const PIXEL: float = PixelArt.UI_SCALE
 const BREATHS: float = 3.0
 ## Blinks a second of the ring round the node a hint points at.
 const BLINKS: float = 4.0
-## The pink bar in a node while it is built, from the node's middle.
-const BUILD_BAR: Rect2 = Rect2(-27, 21, 54, 9)
+## The pink bar in a node while it is built, from the node's middle; a milestone's is twice as big.
+const BUILD_BAR: Rect2 = Rect2(-24, 27, 48, 6)
+## The list of what a milestone opens: its width, and its distance from the node.
+const LIST_WIDTH: float = 420.0
+const LIST_GAP: float = 18.0
+## A milestone's picture until it is bought: dimmer, so that a bought one stands out.
+const NOT_YET: Color = Color(0.6, 0.6, 0.6)
 ## Room left of a price for its diamond.
 const GEM_ROOM: float = 26.0
 
@@ -75,10 +84,15 @@ func spot_of(id: StringName) -> Vector2:
 	return size / 2.0 + offset + gear.tree.node(id).spot
 
 
+## How far a node reaches from its middle, in this control.
+func radius_of(id: StringName) -> float:
+	return BIG_RADIUS if gear.tree.node(id).is_milestone() else RADIUS
+
+
 ## The node at this point of the control, or &"".
 func node_at(point: Vector2) -> StringName:
 	for id: StringName in gear.tree.ids():
-		if point.distance_to(spot_of(id)) <= RADIUS + 6.0:
+		if point.distance_to(spot_of(id)) <= radius_of(id) + 6.0:
 			return id
 	return &""
 
@@ -131,70 +145,188 @@ func _draw() -> void:
 			_pixel_line(spot_of(need), spot_of(id), line, 2 if bright else 1)
 	for id: StringName in tree.ids():
 		_draw_node(id)
+	if listed() != &"":
+		_draw_opens_list(listed())
+
+
+## How a node looks right now (spec 06 §8). `_draw_node` draws this; tests read it.
+class NodeLook:
+	extends RefCounted
+	## A milestone: twice as big, a gold frame and a picture of what it opens.
+	var big: bool = false
+	## Its icon's sheet and place in it (-1: none).
+	var sheet: String = ""
+	var icon: int = -1
+	## Still far: the icon is a flat silhouette.
+	var silhouette: bool = false
+	## It can be bought right now: a ring round it breathes.
+	var pulsing: bool = false
+	## Under its price: the era that opens it, or how long until it can be paid ("" for nothing).
+	var under: String = ""
+
+
+func look_of(id: StringName) -> NodeLook:
+	var tree: SkillTree = gear.tree
+	var each: SkillNode = tree.node(id)
+	var look: NodeLook = NodeLook.new()
+	look.big = each.is_milestone()
+	look.sheet = PixelArt.MILESTONES if look.big else PixelArt.TREE_ICONS
+	var names: PackedStringArray = (
+		PixelArt.MILESTONE_NAMES if look.big else PixelArt.TREE_ICON_NAMES
+	)
+	look.icon = names.find(String(each.icon))
+	look.silhouette = tree.seen(id) == SkillTree.Seen.SILHOUETTE
+	look.pulsing = tree.can_buy(id, money)
+	var price: int = tree.price(id)
+	if price >= 0 and each.era > tree.era():
+		look.under = "era %d" % each.era
+	elif price >= 0 and not look.pulsing and not look.silhouette:
+		look.under = income.wait_text(price - money)
+	return look
 
 
 func _draw_node(id: StringName) -> void:
 	var tree: SkillTree = gear.tree
 	var each: SkillNode = tree.node(id)
+	var look: NodeLook = look_of(id)
 	var at: Vector2 = _snap(spot_of(id))
 	var colour: Color = _colour(id)
 	var seen: SkillTree.Seen = tree.seen(id)
-	var can_pay: bool = tree.can_buy(id, money)
+	var big: bool = look.big
 	match seen:
 		SkillTree.Seen.BOUGHT:
-			_node_picture(at, PixelArt.NODE_BOUGHT, colour)
+			_node_picture(at, PixelArt.NODE_BOUGHT, colour, big)
 		SkillTree.Seen.OPEN:
-			_node_picture(at, PixelArt.NODE_OPEN, colour)
+			_node_picture(at, PixelArt.NODE_OPEN, colour, big)
 		_:
-			_node_picture(at, PixelArt.NODE_FAR, colour.darkened(0.35))
+			_node_picture(at, PixelArt.NODE_FAR, colour.darkened(0.35), big)
+	_icon(at, look, seen == SkillTree.Seen.BOUGHT)
+	if big:
+		var dim: Color = Color.WHITE.darkened(0.5) if look.silhouette else Color.WHITE
+		_node_picture(at, PixelArt.BIG_FRAME, dim, true)
 	# A ring that breathes: this can be bought right now.
-	if can_pay:
-		_node_picture(at, PixelArt.NODE_BREATHE + int(_time * BREATHS) % 2, colour)
+	if look.pulsing:
+		_node_picture(at, PixelArt.NODE_BREATHE + int(_time * BREATHS) % 2, colour, big)
 	if id == blinking and int(_time * BLINKS) % 2 == 0:
-		_node_picture(at, PixelArt.NODE_HOVER, MenuStyle.GOLD)
+		_node_picture(at, PixelArt.NODE_HOVER, MenuStyle.GOLD, big)
 	if id == hovered:
-		_node_picture(at, PixelArt.NODE_HOVER, MenuStyle.INK)
+		_node_picture(at, PixelArt.NODE_HOVER, MenuStyle.INK, big)
+	var radius: float = radius_of(id)
 	# A pink bar in it fills up while the builders put it up.
 	var going: Array[float] = tree.progress(id)
 	if not going.is_empty():
-		var bar: Rect2 = Rect2(at + BUILD_BAR.position, BUILD_BAR.size)
+		var times: float = 2.0 if big else 1.0
+		var bar: Rect2 = Rect2(at + BUILD_BAR.position * times, BUILD_BAR.size * times)
 		draw_rect(bar.grow(PIXEL), MenuStyle.DARK)
 		var filled: float = snappedf(bar.size.x * maxf(going[0], 0.05), PIXEL)
 		draw_rect(Rect2(bar.position, Vector2(filled, bar.size.y)), Builder.PINK)
-	var far: bool = seen == SkillTree.Seen.SILHOUETTE
-	# The level inside the circle.
-	var inside: String = "" if each.levels() == 0 else "%d/%d" % [tree.level(id), each.levels()]
-	_text(inside, at + Vector2(0, 8), MenuStyle.INK)
+	# The level in a badge on the bottom right of the ring.
+	if each.levels() > 0:
+		var level: String = "%d/%d" % [tree.level(id), each.levels()]
+		_badge(level, at + Vector2.ONE * radius * 0.72, colour)
 	# The name above, the price below. The camp has no price, and its name goes below, out of the
 	# way of the branch going up.
-	var name_y: float = RADIUS + 28.0 if each.levels() == 0 else -RADIUS - 12.0
-	_text(each.title, at + Vector2(0, name_y), MenuStyle.GREY if far else MenuStyle.INK)
+	var name_y: float = radius + 28.0 if each.levels() == 0 else -radius - 12.0
+	_text(each.title, at + Vector2(0, name_y), MenuStyle.GREY if look.silhouette else MenuStyle.INK)
 	var price: int = tree.price(id)
 	if price < 0:
 		if each.levels() > 0:
-			_text("all bought", at + Vector2(0, RADIUS + 26.0), colour)
+			_text("all bought", at + Vector2(0, radius + 26.0), colour)
 		return
 	var price_text: String = Short.number(price)
-	var price_colour: Color = MenuStyle.DIAMOND if can_pay else MenuStyle.GREY
+	var price_colour: Color = MenuStyle.DIAMOND if look.pulsing else MenuStyle.GREY
 	var width: float = _width(price_text)
-	var price_at: Vector2 = at + Vector2(GEM_ROOM / 2.0, RADIUS + 26.0)
+	var price_at: Vector2 = at + Vector2(GEM_ROOM / 2.0, radius + 26.0)
 	_text(price_text, price_at, price_colour)
 	_gem(price_at + Vector2(-width / 2.0 - GEM_ROOM, -PixelFont.HEIGHT))
-	if each.era > tree.era():
-		_text("era %d" % each.era, at + Vector2(0, RADIUS + 50.0), MenuStyle.GREY)
-	elif not can_pay and not far:
-		_text(income.wait_text(price - money), at + Vector2(0, RADIUS + 50.0), MenuStyle.GREY)
+	_text(look.under, at + Vector2(0, radius + 50.0), MenuStyle.GREY)
+
+
+## The node's icon in its middle, or a milestone's picture; a flat silhouette while it is far.
+## A milestone's picture is dimmed (`NOT_YET`) until it is bought.
+func _icon(at: Vector2, look: NodeLook, bought: bool) -> void:
+	if look.icon < 0:
+		return
+	var cell: int = PixelArt.MILESTONE if look.big else PixelArt.TREE_ICON
+	var side: float = cell * PixelArt.UI_SCALE
+	var dim: bool = look.big and not bought and not look.silhouette
+	draw_texture_rect_region(
+		PixelArt.texture(look.sheet),
+		Rect2(at - Vector2.ONE * side / 2.0, Vector2.ONE * side),
+		Rect2(look.icon * side, side if look.silhouette else 0.0, side, side),
+		NOT_YET if dim else Color.WHITE
+	)
+
+
+## A small dark badge with `text` in it, centred on `at`, edged in `colour`.
+func _badge(text: String, at: Vector2, colour: Color) -> void:
+	var box: Vector2 = Vector2(_width(text) + 4.0 * PIXEL, PixelFont.HEIGHT * 2.0)
+	var rect: Rect2 = Rect2(_snap(at - box / 2.0), box)
+	draw_rect(rect.grow(PIXEL), colour)
+	draw_rect(rect, MenuStyle.DARK)
+	_text(text, rect.position + Vector2(box.x / 2.0, PixelArt.FONT_ASCENT * 2.0), MenuStyle.INK)
+
+
+## The milestone whose list of what it opens shows (the one under the mouse), or &"".
+func listed() -> StringName:
+	var each: SkillNode = gear.tree.node(hovered)
+	return hovered if each != null and each.is_milestone() else &""
+
+
+## What a milestone opens: its own words ("Opens bears, carts, the lift and belts"), then the
+## nodes of the tree that open with it.
+func opens_list(id: StringName) -> PackedStringArray:
+	var tree: SkillTree = gear.tree
+	var opens: String = tree.node(id).opens
+	var lines: PackedStringArray = [opens.left(1).to_upper() + opens.substr(1)]
+	var names: PackedStringArray = []
+	for other: StringName in tree.opened_by(id):
+		names.append(tree.node(other).title)
+	if not names.is_empty():
+		lines.append("In the tree: " + ", ".join(names))
+	return lines
+
+
+## The list beside the milestone, on the side where it fits.
+func _draw_opens_list(id: StringName) -> void:
+	var text: String = "\n".join(opens_list(id))
+	var room: Vector2 = MenuStyle.ROOM
+	var high: float = (
+		_font
+		. get_multiline_string_size(
+			text, HORIZONTAL_ALIGNMENT_LEFT, LIST_WIDTH, MenuStyle.TEXT_SIZE
+		)
+		. y
+	)
+	var box: Vector2 = Vector2(LIST_WIDTH, high) + room * 2.0
+	var at: Vector2 = spot_of(id)
+	var left: float = at.x + radius_of(id) + LIST_GAP
+	if left + box.x > size.x:
+		left = at.x - radius_of(id) - LIST_GAP - box.x
+	var top: float = clampf(at.y - box.y / 2.0, 0.0, maxf(size.y - box.y, 0.0))
+	var rect: Rect2 = Rect2(_snap(Vector2(left, top)), box)
+	draw_style_box(MenuStyle.frame(&"panel"), rect)
+	draw_multiline_string(
+		_font,
+		(rect.position + room + Vector2(0, PixelArt.FONT_ASCENT * 2.0)).round(),
+		text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		LIST_WIDTH,
+		MenuStyle.TEXT_SIZE,
+		-1,
+		MenuStyle.INK
+	)
 
 
 func _colour(id: StringName) -> Color:
 	return MenuStyle.BRANCH_COLOURS.get(gear.tree.node(id).branch, Color.WHITE)
 
 
-## A picture of `nodes.png` centred on `at`, its white in `colour`.
-func _node_picture(at: Vector2, picture: int, colour: Color) -> void:
-	var side: float = PixelArt.NODE * PixelArt.UI_SCALE
+## A picture of `nodes.png` (or `big_nodes.png`) centred on `at`, its white in `colour`.
+func _node_picture(at: Vector2, picture: int, colour: Color, big: bool = false) -> void:
+	var side: float = (PixelArt.BIG_NODE if big else PixelArt.NODE) * PixelArt.UI_SCALE
 	draw_texture_rect_region(
-		PixelArt.texture(PixelArt.NODES),
+		PixelArt.texture(PixelArt.BIG_NODES if big else PixelArt.NODES),
 		Rect2(at - Vector2.ONE * side / 2.0, Vector2.ONE * side),
 		Rect2(picture * side, 0, side, side),
 		colour
