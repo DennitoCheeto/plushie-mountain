@@ -66,7 +66,8 @@ func test_a_hauler_walks_with_a_load_in_the_carry_pictures_facing_its_way() -> v
 		var before: float = hauler.position.x
 		hauler._process(1.0 / 60.0)
 		var moved: float = hauler.position.x - before
-		if absf(moved) < 0.01 or hauler.is_bonked():
+		# Its first steps show it pushing off (test_34).
+		if absf(moved) < 0.01 or hauler.is_bonked() or hauler.anim() == PixelArt.Anim.START:
 			continue
 		assert_eq(hauler._sprite.flip_h, moved < 0.0, "it faces the way it walks")
 		if hauler.carried() > 0:

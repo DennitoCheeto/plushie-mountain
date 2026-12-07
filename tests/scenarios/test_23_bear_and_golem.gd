@@ -44,7 +44,7 @@ func test_the_bear_walks_heavily_and_smashes_with_both_paws_in_its_pictures() ->
 	var rested: Callable = func() -> bool: return hits[0] > 0 and work.has(PixelArt.WORK_REST)
 	assert_true(await wait_until(rested, 20.0), "it smashed and rested; saw %s" % [work])
 	get_tree().process_frame.disconnect(watch)
-	assert_eq(walk.size(), PixelArt.FRAMES[PixelArt.Anim.WALK], "every step of the heavy walk")
+	assert_eq(walk.size(), PixelArt.BIG_FRAMES[PixelArt.Anim.WALK], "every step of the heavy walk")
 	assert_gt(shakes.size(), 2, "its feet came down")
 	assert_true(shakes.all(func(shake: float) -> bool: return shake > 0.0), "the ground shook")
 	var wound_up: int = work.find(PixelArt.WORK_WIND_UP)
@@ -82,7 +82,7 @@ func test_the_golem_stomps_with_a_leg_up_a_slam_and_a_dust_ring() -> void:
 	var stood: Callable = func() -> bool: return after.has(PixelArt.WORK_WIND_UP)
 	assert_true(await wait_until(stood, 15.0), "it stomped and lifted its leg again; %s" % [after])
 	get_tree().process_frame.disconnect(watch)
-	assert_eq(walk.size(), PixelArt.FRAMES[PixelArt.Anim.WALK], "every step of its walk")
+	assert_eq(walk.size(), PixelArt.BIG_FRAMES[PixelArt.Anim.WALK], "every step of its walk")
 	assert_false(mirrored[0], "never mirrored")
 	assert_eq(before_stomp[0], PixelArt.WORK_WIND_UP, "one leg up before the stomp")
 	assert_eq(
@@ -174,7 +174,5 @@ func test_far_away_the_bear_and_the_golem_are_bigger_dots_in_their_colours() -> 
 ## What `gremlin` shows right now: x its `PixelArt.Anim`, y the frame of that animation.
 func _shown(gremlin: Gremlin) -> Vector2i:
 	var sheet: PixelArt.Sheet = gremlin._sheet()
-	var row: int = gremlin.frame() / PixelArt.RACCOON_COLUMNS
-	return Vector2i(
-		sheet.anims[row % sheet.anims.size()], gremlin.frame() % PixelArt.RACCOON_COLUMNS
-	)
+	var row: int = gremlin.frame() / sheet.columns
+	return Vector2i(sheet.anims[row % sheet.anims.size()], gremlin.frame() % sheet.columns)

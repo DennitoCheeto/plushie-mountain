@@ -12,13 +12,14 @@
 - A sheet touched up by hand in Pixelorama goes into `tools/art/hand-edited.txt`; the tool then leaves it alone.
 - Layouts (cell sizes, rows, columns, frame counts) live twice: in the tool and in `PixelArt`
   (`src/art/pixel_art.gd`). `test_pixel_art` checks they agree and that every pixel is a palette colour.
-- Sheets so far: `raccoons.png` (56x32 cells, wide for the drill; a row per `PixelArt.Anim` for each
-  `PixelArt.Kind`, the smasher once per tool; the feet at `RACCOON_FOOT`; `crew.js` throws if a frame sticks
+- Sheets so far: `raccoons.png` (56x32 cells, wide for the drill, 8 to a row; a row per `PixelArt.Anim`
+  for each `PixelArt.Kind`, the smasher once per tool; the feet at `RACCOON_FOOT`; `crew.js` throws if a frame sticks
   out of its cell), `things.png` (one row of 16x16 cells, named in `PixelArt.THING_PICTURES`: 30
   junk pictures, then the 14 finds as `find_<id>`), `heavy.png` (24x24, standing on the cell bottom),
   `clock.png` (16x40), `sparkle.png` (four 7x7 frames), `shades.png`, `pile.png`, `sky.png`, `stars.png`,
   `ground.png`, `road.png`, `bear.png` (72x80), `golem.png` (80x100; a last row with the four smoke
-  frames and the shut eyes). `big.js` throws unless a frame's lowest row is the foot row.
+  frames and the shut eyes). Bear and golem have 5 cells to a row and their own frame counts
+  (`BIG_FRAMES`, `big.js`'s `ANIMS`): each `Sheet` knows its `frames` and `columns`. `big.js` throws unless a frame's lowest row is the foot row.
 - `vehicles.js` draws the vehicles in parts (see "Vehicles" below): `cart`, `puff`, `truck`,
   `truck_bed`, `digger`, `digger_arm`, `bucket`, `catapult`, `catapult_arm`. Parts that turn are drawn
   once and turned by `rotPaste` (`pixels.js`): RotSprite-like, the picture is blown up 8 times with
@@ -42,9 +43,27 @@
   then walking (walk, or carry when `_carrying()`), else idle with a blink. Pictures that just take turns
   run at `ANIM_FPS` (`_beat`).
 - **A raccoon stays square:** never scaled (its squash and stretch are in the frames), tumbles only by
-  quarter turns, hops `Gremlin.HOP` high. `flip_h` mirrors inside the cell, so `offset.x` moves to
+  quarter turns, never hops while walking (the bob is in the pictures; see "The walk"). `flip_h` mirrors inside the cell, so `offset.x` moves to
   keep the feet in place. A hauler holds its load in front (`LOAD_AHEAD`), up one pixel on the walk's
   bobbing frames. Bought helmets do not show on raccoons (the smasher always wears its own).
+- **The walk** (#96, spec 06 §10): 8 pictures a stride (`crew.js` `foot()`): a foot on the ground
+  moves back 2 art pixels a picture, so a stride is `Gremlin.STRIDE` = 64 world units and the pictures
+  follow the way walked (`_stride_on`, `walk_step`), not the time: no sliding at any speed. Up to
+  `MAX_STRIDES` (3.5) a second it walks; faster (walk upgrades) the stride grows and it **bounds**:
+  each step's four pictures play over the same 32 units on the ground, then the last one stays while
+  it leaps (`hop`, `LEAP_RISE`, at most `LEAP`). Bear and golem never leap (`_can_leap`) and have
+  their own `_stride`. A foot comes down (`_footfall`) each half stride.
+  Body bob (`BOB`), tail swing (`TAIL`) and arm swing are in the pictures; carry and push use the
+  same feet. The load bobs on pictures 1, 2, 5, 6; the cart's wheels turn every 2 pictures.
+- **Start, stop, turn** (raccoons with free paws; a hauler without a cart, its pictures have the paws in
+  front, `_eases`): START shows for the first `START_WAY` walked, STOP for `STOP_SECONDS` after it
+  stops, TURN when `_step_towards` changes its facing: it stands `TURN_SECONDS` looking at the
+  player (a tool rests beside it), then walks. A hauler's load sits before its belly meanwhile.
+- **New moves:** CLIMB (from behind, paws above beside the head, by `_climb_way` / `CLIMB_CYCLE`:
+  once per two rungs; a load rides on its back), SET (a hauler leaving its load at a belt or a lift
+  stop, `_setting`; DROP stays for the press), RIDE (the bear holding the lift's rail, a bump every
+  `RIDE_BUMP`; raccoons have the row too, for the base's lift in #97). `_show_frame` order:
+  bonk, cheer, job, ride, climb, turn, start, walk/carry, stop, idle.
 - **Far away** a raccoon is a square dot (`PixelArt.KIND_COLOURS`) of `DOT_PIXELS` screen pixels;
   `Main` sets `Gremlin.dot_size` from the zoom. The bear and golem dots are `BIG_DOT` times as big.
 - **Bear** (`BigGremlin`): front view; WORK is the two-handed smash (paws clasped over the head, slammed

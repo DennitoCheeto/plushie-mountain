@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-07 (#95 balance)_
+_Last updated: 2026-12-07 (#96 walk)_
 
 ## Where we are
 
@@ -64,7 +64,7 @@ _Last updated: 2026-12-07 (#95 balance)_
      Dig branch (builders dig the shaft down to each), plank walkways per level, ladders (2 climbers
      each; builders put up more when raccoons wait, take unused ones down; More ladders, Quick
      climbing in Haul), the crew spread by work every 4 s (`Foreman`), haulers climb with their loads.
-     Climbing shows the walk pictures until #96. Bears and golems stay on the ground until the lift.
+     Bears and golems stay on the ground until the lift.
    - **#90 built** ([pit.md](notes/pit.md) "The lift"): "The lift" in the Haul branch (era 2; again for
      a second one), Fast winch, Bigger platform. Builders hang it in a well left of the ladders with a
      stop per level; haulers below drop loads at the stop, it carries 8 per trip up and tips them out
@@ -92,7 +92,11 @@ _Last updated: 2026-12-07 (#95 balance)_
      hires 25-52 s of income (hires ×1.5 in era 2, ×2.5 in era 3), the §6 ramp. The first lift was
      weaker than the ladders: now 40 a trip at 400 px/s, belts 12/s, a third Fast winch, Faster belts
      and Bigger platform level. Digging is never the limit (10-40× what is carried): a PO question.
-   - **Next: #96** smoother walk.
+   - **#96 built** ([pixel.md](notes/pixel.md) "The walk"): an 8-picture walk (bob, tail and arm
+     swing) that follows the way walked, so feet never slide; fast raccoons bound between steps.
+     Push-off, braking and turn-round pictures; climbing from behind hand over hand; the bear holds
+     the lift's rail; a hauler sets its load down at a belt or lift stop. Raccoons stand 0.1 s to turn.
+   - **Next: #97** the base grows upward.
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

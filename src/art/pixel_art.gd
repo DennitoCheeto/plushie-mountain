@@ -15,11 +15,35 @@ enum Kind {
 	BUILDER,
 	DAREDEVIL,
 }
-## WALK: feet apart, together, apart, together. WORK: wind up, hit, hit (other sparks), rest.
-## IDLE: eyes open, blink. CARRY: walking, paws in front (a load, a plank). PUSH: walking behind a
-## cart. DROP: lifting the load, tipping it in. BONK: see `BONK_FLYING` and on. CHEER: paws up,
-## higher. SIT: sitting, blinking. WAVE, BOW, DANCE, FLY (arms out): two pictures that take turns.
-enum Anim { WALK, WORK, IDLE, CARRY, PUSH, DROP, BONK, CHEER, SIT, WAVE, BOW, DANCE, FLY }
+## WALK: a stride of 8 pictures (spec 06 §10): each foot comes down in front, moves back along the
+## ground two art pixels a picture (`Gremlin.STRIDE`), lifts and swings forwards. WORK: wind up,
+## hit, hit (other sparks), rest. IDLE: eyes open, blink. CARRY: walking, paws in front (a load, a
+## plank). PUSH: walking behind a cart. DROP: lifting the load, tipping it in. BONK: see
+## `BONK_FLYING` and on. CHEER: paws up, higher. SIT: sitting, blinking. WAVE, BOW, DANCE, FLY (arms
+## out): two pictures that take turns. TURN: looking at the player, turning round. START: pushing
+## off. STOP: braking. CLIMB: on a ladder from behind, hand over hand. SET: putting a load down at
+## a belt or a lift stop. RIDE: on a lift, holding the rail (the bear; raccoons have it too).
+enum Anim {
+	WALK,
+	WORK,
+	IDLE,
+	CARRY,
+	PUSH,
+	DROP,
+	BONK,
+	CHEER,
+	SIT,
+	WAVE,
+	BOW,
+	DANCE,
+	FLY,
+	TURN,
+	START,
+	STOP,
+	CLIMB,
+	SET,
+	RIDE,
+}
 ## In a thing's mesh (`mesh_of`), UV.y says which pixels the low sun can light: none, the top
 ## edge, or the left edge (every other pixel of each, like a dither).
 enum Edge { NONE, TOP, LEFT }
@@ -65,10 +89,13 @@ const RACCOONS: String = "res://src/art/raccoons.png"
 ## One cell per frame; the feet stand at `RACCOON_FOOT` in every cell (wide enough for the drill).
 const RACCOON_CELL: Vector2i = Vector2i(56, 32)
 const RACCOON_FOOT: Vector2i = Vector2i(16, 29)
-const RACCOON_COLUMNS: int = 5
+const RACCOON_COLUMNS: int = 8
 ## Each kind has a row per animation, in the order of `Anim`.
-## How many frames each animation has.
-const FRAMES: PackedInt32Array = [4, 4, 2, 4, 4, 2, 5, 2, 2, 2, 2, 2, 2]
+## How many frames each animation of a raccoon has.
+const FRAMES: PackedInt32Array = [8, 4, 2, 8, 8, 2, 5, 2, 2, 2, 2, 2, 2, 1, 1, 1, 4, 2, 2]
+## The bear's and the golem's: a heavy walk of four steps (0: they have no such row).
+const BIG_FRAMES: PackedInt32Array = [4, 4, 2, 0, 0, 0, 5, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]
+const BIG_COLUMNS: int = 5
 ## The frames of the hit (two, sparks taking turns) and the rest after it, in `Anim.WORK`.
 const WORK_WIND_UP: int = 0
 const WORK_HIT: int = 1
@@ -88,7 +115,9 @@ const KIND_COLOURS: PackedStringArray = [
 const BEAR: String = "res://src/art/bear.png"
 const BEAR_CELL: Vector2i = Vector2i(72, 80)
 const BEAR_FOOT: Vector2i = Vector2i(34, 77)
-const BEAR_ANIMS: PackedInt32Array = [Anim.WALK, Anim.WORK, Anim.IDLE, Anim.BONK, Anim.CHEER]
+const BEAR_ANIMS: PackedInt32Array = [
+	Anim.WALK, Anim.WORK, Anim.IDLE, Anim.BONK, Anim.CHEER, Anim.RIDE
+]
 ## The junk golem. Its WORK is the stomp (one leg up, slam with a small dust ring, the ring
 ## spreads, standing). A last row holds what is laid over every frame: the chimney smoke
 ## (`GOLEM_SMOKE_FRAMES` from the left), then the shut eyes (`GOLEM_SHUT_EYES`).
@@ -504,14 +533,33 @@ const SHEETS: PackedStringArray = [
 
 ## The raccoons, the bear and the golem, each laid out as a `Sheet`.
 static var raccoon_sheet: Sheet = Sheet.new(
-	RACCOONS, RACCOON_CELL, RACCOON_FOOT, _every_anim(), Kind.size(), KIND_COLOURS, 1.0, true
+	RACCOONS,
+	RACCOON_CELL,
+	RACCOON_FOOT,
+	_every_anim(),
+	Kind.size(),
+	KIND_COLOURS,
+	1.0,
+	true,
+	FRAMES,
+	RACCOON_COLUMNS
 )
 static var bear_sheet: Sheet = Sheet.new(
-	BEAR, BEAR_CELL, BEAR_FOOT, BEAR_ANIMS, 1, [BEAR_COLOUR], BIG_DOT, true
+	BEAR, BEAR_CELL, BEAR_FOOT, BEAR_ANIMS, 1, [BEAR_COLOUR], BIG_DOT, true, BIG_FRAMES, BIG_COLUMNS
 )
 ## The golem looks at the player whichever way it walks: it is never mirrored.
 static var golem_sheet: Sheet = Sheet.new(
-	GOLEM, GOLEM_CELL, GOLEM_FOOT, GOLEM_ANIMS, 1, [GOLEM_COLOUR], BIG_DOT, false, 1
+	GOLEM,
+	GOLEM_CELL,
+	GOLEM_FOOT,
+	GOLEM_ANIMS,
+	1,
+	[GOLEM_COLOUR],
+	BIG_DOT,
+	false,
+	BIG_FRAMES,
+	BIG_COLUMNS,
+	1
 )
 static var _images: Dictionary[String, Image] = {}
 static var _textures: Dictionary[String, Texture2D] = {}
@@ -702,7 +750,7 @@ static func _edge(picture: Image, cell: Rect2i, x: int, y: int) -> Edge:
 	return Edge.NONE
 
 
-## How a sheet of animated pictures is laid out: one cell per frame, `RACCOON_COLUMNS` to a row; for
+## How a sheet of animated pictures is laid out: one cell per frame, `columns` to a row; for
 ## each kind a row per animation of `anims` (frames from the left), then `extra_rows` of pictures
 ## laid over the others. The feet stand at `foot` in every cell.
 class Sheet:
@@ -720,6 +768,9 @@ class Sheet:
 	var dot_scale: float
 	## True when a picture is mirrored to face the way it walks.
 	var flips: bool
+	## How many frames each animation has (indexed by `Anim`), and cells to a row.
+	var frames: PackedInt32Array
+	var columns: int
 
 	func _init(
 		new_path: String,
@@ -730,6 +781,8 @@ class Sheet:
 		new_colours: PackedStringArray,
 		new_dot_scale: float,
 		new_flips: bool,
+		new_frames: PackedInt32Array,
+		new_columns: int,
 		new_extra_rows: int = 0
 	) -> void:
 		path = new_path
@@ -740,6 +793,8 @@ class Sheet:
 		colours = new_colours
 		dot_scale = new_dot_scale
 		flips = new_flips
+		frames = new_frames
+		columns = new_columns
 		extra_rows = new_extra_rows
 
 	func rows() -> int:
@@ -753,8 +808,12 @@ class Sheet:
 	func frame(kind: int, anim: Anim, step: int) -> int:
 		assert(has(anim), "%s has no animation %d" % [path, anim])
 		var row: int = kind * anims.size() + anims.find(anim)
-		return row * RACCOON_COLUMNS + posmod(step, FRAMES[anim])
+		return row * columns + posmod(step, frames[anim])
+
+	## How many frames `anim` has.
+	func count(anim: Anim) -> int:
+		return frames[anim]
 
 	## The frame number of the `index`th picture of the extra rows.
 	func extra(index: int) -> int:
-		return kinds * anims.size() * RACCOON_COLUMNS + index
+		return kinds * anims.size() * columns + index
