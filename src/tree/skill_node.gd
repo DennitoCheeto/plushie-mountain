@@ -62,6 +62,9 @@ const BONUSES: Array[StringName] = [
 ## A big step (spec 06 §7, §8): what it opens, in a few words ("opens bears, the lift and belts").
 ## Empty for an ordinary node. The "Next" line picks from the big steps.
 @export var opens: String = ""
+## Its picture in the tree (spec 06 §8): a name of `PixelArt.TREE_ICON_NAMES`, or for a big step a
+## name of `PixelArt.MILESTONE_NAMES` (what it opens).
+@export var icon: StringName = &""
 ## A building: builder gremlins put up each level in this many seconds, and it only works once it
 ## stands. 0: it works the moment it is bought.
 @export var build_seconds: float = 0.0
@@ -69,6 +72,11 @@ const BONUSES: Array[StringName] = [
 
 func levels() -> int:
 	return prices.size()
+
+
+## A big step: drawn as a big milestone node with a gold frame (spec 06 §8).
+func is_milestone() -> bool:
+	return not opens.is_empty()
 
 
 func is_building() -> bool:

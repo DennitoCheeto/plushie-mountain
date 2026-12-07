@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-07 (#93 fist hits an area)_
+_Last updated: 2026-12-07 (#94 tree icons and milestone nodes)_
 
 ## Where we are
 
@@ -83,7 +83,11 @@ _Last updated: 2026-12-07 (#93 fist hits an area)_
      thing nearest the pointer shakes, then the punch takes what hands can take in the circle,
      nearest first. Bare hands have a small circle (40 px, 3 things); Strong fist grows it and takes
      12, Shockwave 30. A quick click still lands; heavy things shake and stay; empty air puffs.
-   - **Next: #94** tree icons and milestone nodes.
+   - **#94 built** ([pixel.md](notes/pixel.md) "The tree's icons and milestone nodes"): a pixel icon
+     on every node, level in a badge; eras, levels, More ladders, the lift and belts (and Drills) are
+     twice-as-big gold-framed nodes with a picture of what they open (garage: bear, factory: golem)
+     and a hover list of everything they open. The map is spread 1.6x so nothing overlaps.
+   - **Next: #95** balance.
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

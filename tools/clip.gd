@@ -7,6 +7,8 @@ extends SceneTree
 ##   zoom  the whole screen while the wheel zooms out stop by stop and back in
 ##   screen  the whole screen while loads arrive at the press (the money counts up, "+N" floats
 ##           up), then the Crew, Tree and Vehicles menus open in turn; `money` to start with
+##   tree  the skill tree open at the node `node`, the mouse on the node `hover` (or none);
+##         `with` the nodes bought, `money` what there is to spend
 ## Options: `seconds` (how long), `smashers`, `haulers`, `tool` (the smashers' tool level, 0-3),
 ## `events=1` (a hauler is bonked a quarter of the way in, everyone cheers at 60 %), `bears`,
 ## `golems` and `trucks` (walking up to the mountain from a little way off), `diggers`,
@@ -76,6 +78,9 @@ var _frame: int = 0
 var _saved: int = 0
 var _notches: Array[bool] = [true, true, true, true, false, false, false, false]
 var _money: int = 0
+## In tree mode: the node the map looks at and the node under the mouse.
+var _node: StringName = &"camp"
+var _hover: StringName = &""
 
 
 func _initialize() -> void:
@@ -118,6 +123,10 @@ func _initialize() -> void:
 				_follow = pair[1]
 			"money":
 				_money = pair[1].to_int()
+			"node":
+				_node = StringName(pair[1])
+			"hover":
+				_hover = StringName(pair[1])
 			"look":
 				var by: PackedStringArray = pair[1].split(",")
 				_look = Vector2(by[0].to_float(), by[1].to_float())
@@ -214,6 +223,9 @@ func _setup() -> void:
 		catapult.position.x = catapult.stand_x() - 150.0
 		catapult.rider.position.x = catapult.position.x
 	_main.stock.diamonds += _money
+	if _mode == "tree":
+		_main.menus.open(Menus.Page.TREE)
+		_main.menus.tree_map.look_at_node(_node)
 	process_frame.connect(_on_frame)
 
 
@@ -240,6 +252,14 @@ func _on_frame() -> void:
 			_main.step_zoom(_notches.pop_front(), _main.to_screen(_main.smasher.position))
 	if _mode == "screen":
 		_screen_events(recording)
+	if _mode == "tree":
+		if recording == 0:
+			_main.stock.diamonds = _money
+			_main.menus.refresh()
+		# The mouse moves onto the node half way through.
+		if _hover != &"" and recording >= roundi(_seconds * FPS * 0.5):
+			_main.menus.tree_map.hovered = _hover
+			_main.menus._show_tree_info(_hover)
 	var picture: Image = root.get_texture().get_image()
 	if _mode == "crew":
 		var middle: Vector2 = _screen_point(_followed().position + _look)

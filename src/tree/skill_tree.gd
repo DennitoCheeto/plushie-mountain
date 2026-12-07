@@ -228,6 +228,21 @@ func next_ids() -> Array[StringName]:
 	return next
 
 
+## The nodes buying `id` opens (spec 06 §8, a big step's hover list): those that need it, and for an
+## era's building every node of the era it starts. In the tree's order.
+func opened_by(id: StringName) -> Array[StringName]:
+	var each: SkillNode = node(id)
+	var opened: Array[StringName] = []
+	if each == null:
+		return opened
+	for other: StringName in ids():
+		var them: SkillNode = node(other)
+		var next_era: bool = each.effect == &"era" and them.era == each.era + 1
+		if other != id and (id in them.needs or next_era):
+			opened.append(other)
+	return opened
+
+
 ## Levels by node id (buildings still being put up included; see `jobs_to_save`).
 func to_save() -> Dictionary:
 	var saved: Dictionary = {}
