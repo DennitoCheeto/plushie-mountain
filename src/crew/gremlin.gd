@@ -24,15 +24,30 @@ const DOT_Z: int = -1
 ## A cheer: how high and how fast it jumps for joy.
 const CHEER_JUMP: float = 34.0
 const CHEER_SPEED: float = 9.0
-## How many frames of the walk play per stride (`_steps` grows by TAU per stride).
-const WALK_FRAMES_PER_STRIDE: float = 4.0
+## The walk (spec 06 §10). A raccoon's stride (each foot steps once) is this long: as far as a foot
+## on the ground moves back in the walk's 8 pictures (2 art pixels each), so its feet never slide.
+## The walk plays as fast as it goes, up to `MAX_STRIDES` a second; faster than that it bounds: a
+## foot is on the ground for the same short way, then it leaps to the next footfall.
+const STRIDE: float = 8.0 * 2.0 * PixelArt.ART
+const MAX_STRIDES: float = 3.5
+## A leap rises this much for each world unit it is long, and at most `LEAP`.
+const LEAP_RISE: float = 0.2
+const LEAP: float = 28.0
+## How far it goes on its first steps showing the push-off picture, and how long it shows its
+## braking picture after stopping and its turning picture (it stands while it turns round).
+const START_WAY: float = 2.0 * 2.0 * PixelArt.ART
+const STOP_SECONDS: float = 0.1
+const TURN_SECONDS: float = 0.1
+## Climbing, its four pictures play once for every two rungs of the ladder.
+const CLIMB_CYCLE: float = 2.0 * PixelArt.LADDER_TILE.y * PixelArt.ART
+## On a lift it bumps now and then (`Anim.RIDE`'s second picture), every this many seconds.
+const RIDE_BUMP: float = 1.6
+const RIDE_BUMP_SECONDS: float = 0.15
 ## Pictures per second of the animations that just take turns (stars, waving, dancing, flying).
 const ANIM_FPS: float = 8.0
 ## How long a raccoon shows its squashed landing, and its getting up after a bonk, in seconds.
 const LANDED_SECONDS: float = 0.15
 const GETTING_UP_SECONDS: float = 0.3
-## How high a walking raccoon hops.
-const HOP: float = 8.0
 ## How big a raccoon's dot is far away, in screen pixels of a 1920x1080 view.
 const DOT_PIXELS: float = 4.0
 
@@ -77,7 +92,18 @@ var _daze_left: float = 0.0
 var _grace_seconds: float = 0.0
 var _grace_left: float = 0.0
 var _time: float = 0.0
-var _steps: float = 0.0
+## Strides walked (the walk's pictures follow it), and how long its stride is now (longer when it
+## bounds).
+var _strides: float = 0.0
+var _reach: float = STRIDE
+## How much further it shows its push-off, and how long its braking or turning picture.
+var _start_left: float = 0.0
+var _stop_left: float = 0.0
+var _turn_left: float = 0.0
+## True while it walked last frame, and while it climbs a ladder this frame; how far it climbed.
+var _was_walking: bool = false
+var _climbed: bool = false
+var _climb_way: float = 0.0
 var _blink: float = 1.0
 var _rig: Node2D
 var _dot: Sprite2D
@@ -125,7 +151,7 @@ static func picture_of(sheet: PixelArt.Sheet) -> Sprite2D:
 	var picture: Sprite2D = Sprite2D.new()
 	picture.texture = PixelArt.texture(sheet.path)
 	picture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	picture.hframes = PixelArt.RACCOON_COLUMNS
+	picture.hframes = sheet.columns
 	picture.vframes = sheet.rows()
 	picture.centered = false
 	picture.offset = -Vector2(sheet.foot)
@@ -138,6 +164,8 @@ func _process(delta: float) -> void:
 	_blink -= delta
 	_landed_left = maxf(0.0, _landed_left - delta)
 	_up_left = maxf(0.0, _up_left - delta)
+	_stop_left = maxf(0.0, _stop_left - delta)
+	_turn_left = maxf(0.0, _turn_left - delta)
 	if _blink < -randf_range(1.5, 5.0):
 		_blink = 0.12
 	match bonk_state:
@@ -246,12 +274,13 @@ func _travel(to: int, delta: float) -> bool:
 		return false
 	if not _step_towards(_ladder_x, _travel_speed(), delta):
 		return false
-	# Climbing: it keeps its walk's pictures until it has its own (spec 06 §10).
+	# Climbing, hand over hand (spec 06 §10).
 	var goal_y: float = floor_of(to)
 	hop = 0.0
-	_walked = true
-	_steps += delta * 11.0
+	_climbed = true
+	var before: float = position.y
 	position.y = move_toward(position.y, goal_y, pit.climb_speed() * delta)
+	_climb_way += absf(position.y - before)
 	floor_y = position.y
 	if absf(position.y - goal_y) > 0.5:
 		return false
@@ -297,9 +326,35 @@ func _sheet() -> PixelArt.Sheet:
 	return PixelArt.raccoon_sheet
 
 
-## How high it hops with each step, in world units.
+## How high it hops with each step, in world units (a raccoon's bob is in its pictures).
 func _walk_hop() -> float:
-	return HOP
+	return 0.0
+
+
+## How long its stride is: as far as a foot on the ground moves back in its walk's pictures.
+func _stride() -> float:
+	return STRIDE
+
+
+## False for a worker too heavy to bound: it only steps faster.
+func _can_leap() -> bool:
+	return true
+
+
+## True when it shows the start, stop and turn pictures: a raccoon with nothing in its paws that
+## would not fit them (a hauler overrides it).
+func _eases() -> bool:
+	return _sheet().has(PixelArt.Anim.TURN) and not _carrying()
+
+
+## True while it rides a lift.
+func is_riding() -> bool:
+	return false
+
+
+## True while it climbs a ladder (not only walks to it).
+func climbs_now() -> bool:
+	return is_climbing() and _climbed
 
 
 ## A foot came down while walking.
@@ -318,9 +373,24 @@ func _job_frame() -> Vector2i:
 	return Vector2i(-1, 0)
 
 
-## The walk's frame, from how far it has walked.
+## The walk's frame, from how far it has walked. Each half of the walk is one foot's step: its
+## pictures play while that foot is on the ground; bounding, the last one stays while it leaps.
 func walk_step() -> int:
-	return floori(_steps / TAU * WALK_FRAMES_PER_STRIDE)
+	var half_frames: int = _sheet().count(PixelArt.Anim.WALK) / 2
+	var halves: float = _strides * 2.0
+	var half: int = floori(halves)
+	var into: float = (halves - half) / _ground_share()
+	return half * half_frames + mini(floori(into * half_frames), half_frames - 1)
+
+
+## How much of each step a foot is on the ground: all of it walking, less bounding.
+func _ground_share() -> float:
+	return _stride() / _reach
+
+
+## How many strides it has walked.
+func strides() -> float:
+	return _strides
 
 
 ## Which of `count` pictures that take turns `fps` times a second shows now.
@@ -348,19 +418,44 @@ func _check_gear() -> void:
 	pass
 
 
-## Hops along the ground towards `x`. True once it is there.
+## Walks along the ground towards `x`, turning round first if it faces the other way. True once
+## it is there.
 func _step_towards(x: float, speed: float, delta: float) -> bool:
 	if absf(position.x - x) <= 2.0:
 		return true
-	_facing = signf(x - position.x)
 	_walked = true
+	var way: float = signf(x - position.x)
+	if way != _facing:
+		_facing = way
+		if _eases():
+			_turn_left = TURN_SECONDS
+	if _turn_left > 0.0:
+		hop = 0.0
+		return false
+	if not _was_walking and _eases():
+		_start_left = START_WAY
+	var before: float = position.x
 	position.x = move_toward(position.x, x, speed * delta)
-	var before: float = sin(_steps)
-	_steps += delta * 11.0
-	hop = absf(sin(_steps)) * _walk_hop()
-	if signf(before) != signf(sin(_steps)):
-		_footfall()
+	_stride_on(absf(position.x - before), speed)
 	return false
+
+
+## Its feet carry it `moved` further at `speed`: the walk's pictures move on, a foot comes down
+## each half stride, and bounding it leaps between footfalls.
+func _stride_on(moved: float, speed: float) -> void:
+	_start_left = maxf(0.0, _start_left - moved)
+	_reach = maxf(_stride(), speed / MAX_STRIDES) if _can_leap() else _stride()
+	var before: int = floori(_strides * 2.0)
+	_strides += moved / _reach
+	var halves: float = _strides * 2.0
+	if floori(halves) != before:
+		_footfall()
+	hop = absf(sin(_strides * TAU)) * _walk_hop()
+	var share: float = _ground_share()
+	var into: float = halves - floori(halves)
+	if into > share:
+		var rise: float = minf(LEAP, (1.0 - share) * _reach * 0.5 * LEAP_RISE)
+		hop += sin((into - share) / (1.0 - share) * PI) * rise
 
 
 func _cheer(delta: float) -> void:
@@ -410,6 +505,12 @@ func _animate() -> void:
 	var middle: Vector2 = Vector2(0, -HEAD_HEIGHT * 0.75 * size / scale.y)
 	_rig.rotation = turn
 	_rig.position = middle - middle.rotated(turn) + Vector2(0, -hop)
+	# It stopped: a moment braking.
+	if _walked:
+		_stop_left = 0.0
+	elif _was_walking and _eases():
+		_stop_left = STOP_SECONDS
+	_was_walking = _walked
 	if look != _drawn_look:
 		_drawn_look = look
 		_rig.visible = look == Look.NEAR
@@ -417,6 +518,7 @@ func _animate() -> void:
 	if look == Look.FAR:
 		_dot.scale = Vector2.ONE * dot_size * _sheet().dot_scale
 		_walked = false
+		_climbed = false
 		_check_gear()
 		return
 	_show_frame()
@@ -427,8 +529,9 @@ func _animate() -> void:
 
 
 ## Picks the picture from what it does: a bonk (flying, landing, stars, getting up), a cheer, what
-## its job shows (`_job_frame`), a walk (carrying or not), or standing and blinking. What its sheet
-## has no pictures for shows it standing.
+## its job shows (`_job_frame`), riding a lift, climbing, turning round, pushing off, a walk
+## (carrying or not), braking, or standing and blinking. What its sheet has no pictures for shows
+## it standing.
 func _show_frame() -> void:
 	var sheet: PixelArt.Sheet = _sheet()
 	var pick: Vector2i = _bonk_frame()
@@ -436,11 +539,22 @@ func _show_frame() -> void:
 		pick = Vector2i(PixelArt.Anim.CHEER, int(hop > CHEER_JUMP * 0.4))
 	if pick.x < 0:
 		pick = _job_frame()
+	if pick.x < 0 and is_riding():
+		pick = Vector2i(PixelArt.Anim.RIDE, int(fmod(_time, RIDE_BUMP) < RIDE_BUMP_SECONDS))
+	if pick.x < 0 and _climbed:
+		pick = Vector2i(PixelArt.Anim.CLIMB, floori(_climb_way / CLIMB_CYCLE * 4.0))
+	if pick.x < 0 and _turn_left > 0.0 and _eases():
+		pick = Vector2i(PixelArt.Anim.TURN, 0)
+	if pick.x < 0 and _walked and _start_left > 0.0:
+		pick = Vector2i(PixelArt.Anim.START, 0)
 	if pick.x < 0 and _walked:
 		pick = Vector2i(PixelArt.Anim.CARRY if _carrying() else PixelArt.Anim.WALK, walk_step())
+	if pick.x < 0 and _stop_left > 0.0:
+		pick = Vector2i(PixelArt.Anim.STOP, 0)
 	if pick.x < 0 or not sheet.has(pick.x as PixelArt.Anim):
 		pick = Vector2i(PixelArt.Anim.IDLE, int(_blink > 0.0))
 	_walked = false
+	_climbed = false
 	_anim = pick.x as PixelArt.Anim
 	_sprite.frame = sheet.frame(_pixel_kind(), _anim, pick.y)
 	# A flipped picture is mirrored inside its cell: the feet move with it.

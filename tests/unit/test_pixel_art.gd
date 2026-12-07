@@ -99,7 +99,7 @@ func _cell_of(frame: int) -> Rect2i:
 func test_frames_count_on_and_wrap_around_within_their_animation() -> void:
 	var walk: int = PixelArt.raccoon_frame(PixelArt.Kind.SMASHER, PixelArt.Anim.WALK, 0)
 	assert_eq(walk, (PixelArt.Kind.SMASHER * PixelArt.Anim.size()) * PixelArt.RACCOON_COLUMNS)
-	assert_eq(PixelArt.raccoon_frame(PixelArt.Kind.SMASHER, PixelArt.Anim.WALK, 5), walk + 1)
+	assert_eq(PixelArt.raccoon_frame(PixelArt.Kind.SMASHER, PixelArt.Anim.WALK, 9), walk + 1)
 	var idle: int = PixelArt.raccoon_frame(PixelArt.Kind.HAULER, PixelArt.Anim.IDLE, 0)
 	assert_eq(PixelArt.raccoon_frame(PixelArt.Kind.HAULER, PixelArt.Anim.IDLE, 2), idle)
 
@@ -107,14 +107,14 @@ func test_frames_count_on_and_wrap_around_within_their_animation() -> void:
 func test_the_bear_and_golem_sheets_have_every_frame_and_nothing_more() -> void:
 	for sheet: PixelArt.Sheet in [PixelArt.bear_sheet, PixelArt.golem_sheet]:
 		var picture: Image = PixelArt.image(sheet.path)
-		assert_eq(picture.get_width(), PixelArt.RACCOON_COLUMNS * sheet.cell.x, sheet.path)
+		assert_eq(picture.get_width(), sheet.columns * sheet.cell.x, sheet.path)
 		assert_eq(picture.get_height(), sheet.rows() * sheet.cell.y, sheet.path)
 		for row: int in sheet.anims.size():
 			var anim: int = sheet.anims[row]
-			for column: int in PixelArt.RACCOON_COLUMNS:
+			for column: int in sheet.columns:
 				var cell: Rect2i = Rect2i(Vector2i(column, row) * sheet.cell, sheet.cell)
 				var used: Rect2i = picture.get_region(cell).get_used_rect()
-				var wanted: bool = column < PixelArt.FRAMES[anim]
+				var wanted: bool = column < sheet.count(anim)
 				assert_eq(used.has_area(), wanted, "%s %d %d" % [sheet.path, anim, column])
 				if wanted:
 					assert_eq(used.end.y, sheet.foot.y + 1, "stands on its feet: %d" % column)
@@ -122,6 +122,7 @@ func test_the_bear_and_golem_sheets_have_every_frame_and_nothing_more() -> void:
 		assert_true(PixelArt.bear_sheet.has(anim))
 		assert_true(PixelArt.golem_sheet.has(anim))
 	assert_true(PixelArt.bear_sheet.has(PixelArt.Anim.BONK), "a bear can be bonked")
+	assert_true(PixelArt.bear_sheet.has(PixelArt.Anim.RIDE), "a bear rides lifts")
 	assert_false(PixelArt.golem_sheet.has(PixelArt.Anim.BONK), "a golem never is")
 
 
@@ -131,9 +132,7 @@ func test_the_golem_has_four_different_puffs_of_smoke_and_shut_eyes() -> void:
 	var seen: Dictionary[PackedByteArray, bool] = {}
 	for index: int in PixelArt.GOLEM_SMOKE_FRAMES + 1:
 		var frame: int = sheet.extra(index)
-		var at: Vector2i = Vector2i(
-			frame % PixelArt.RACCOON_COLUMNS, frame / PixelArt.RACCOON_COLUMNS
-		)
+		var at: Vector2i = Vector2i(frame % sheet.columns, frame / sheet.columns)
 		var cell: Image = picture.get_region(Rect2i(at * sheet.cell, sheet.cell))
 		assert_true(cell.get_used_rect().has_area(), "picture %d is drawn" % index)
 		seen[cell.get_data()] = true
@@ -143,7 +142,7 @@ func test_the_golem_has_four_different_puffs_of_smoke_and_shut_eyes() -> void:
 func test_the_bear_wears_purple_overalls() -> void:
 	var sheet: PixelArt.Sheet = PixelArt.bear_sheet
 	var frame: int = sheet.frame(0, PixelArt.Anim.IDLE, 0)
-	var at: Vector2i = Vector2i(frame % PixelArt.RACCOON_COLUMNS, frame / PixelArt.RACCOON_COLUMNS)
+	var at: Vector2i = Vector2i(frame % sheet.columns, frame / sheet.columns)
 	var picture: Image = PixelArt.image(sheet.path).get_region(Rect2i(at * sheet.cell, sheet.cell))
 	var purple: int = 0
 	for y: int in sheet.cell.y:

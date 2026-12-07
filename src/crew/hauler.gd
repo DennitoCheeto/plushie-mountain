@@ -40,6 +40,9 @@ var _carried: Array[MeshInstance2D] = []
 var _cart: Sprite2D
 var _drawn_cart: int = 0
 var _drop_left: float = 0.0
+## True while the load it lets go of goes onto a belt or a lift stop (it sets it down), not into
+## the press (it tips it in).
+var _setting: bool = false
 
 
 func _init(new_debris: Debris, new_rules: CrewRules, new_gear: Upgrades) -> void:
@@ -93,15 +96,21 @@ func _carrying() -> bool:
 	return carried() > 0
 
 
+## Its start, stop and turn pictures hold the paws in front, loaded or not; not with a cart.
+func _eases() -> bool:
+	return _drawn_cart <= 0
+
+
 ## True while it tips its load into the press.
 func is_dropping() -> bool:
 	return _drop_left > 0.0
 
 
-## Tipping its load into the press, and pushing its cart.
+## Tipping its load into the press or setting it down at a belt or lift stop, and pushing its cart.
 func _job_frame() -> Vector2i:
 	if is_dropping():
-		return Vector2i(PixelArt.Anim.DROP, int(_drop_left < DROP_SECONDS / 2.0))
+		var anim: PixelArt.Anim = PixelArt.Anim.SET if _setting else PixelArt.Anim.DROP
+		return Vector2i(anim, int(_drop_left < DROP_SECONDS / 2.0))
 	if _walked and _drawn_cart > 0:
 		return Vector2i(PixelArt.Anim.PUSH, walk_step())
 	return Vector2i(-1, 0)
@@ -136,10 +145,12 @@ func _act(delta: float) -> void:
 		if _travel(goal, delta):
 			_step_towards(_wait_spot(), _travel_speed(), delta)
 	_load.position.y = -hop
-	# Held in front of it, bobbing with its steps, or in the cart in front of it.
+	# Held in front of it, bobbing with its steps, or in the cart in front of it; on its back while
+	# it climbs, before its belly while it turns round.
 	_load.scale.x = _facing
-	_load.position.x = 0.0 if _drawn_cart > 0 else _facing * LOAD_AHEAD
-	if _walked and walk_step() % 2 == 1 and _drawn_cart <= 0:
+	var ahead: bool = _drawn_cart <= 0 and not climbs_now() and _turn_left <= 0.0
+	_load.position.x = _facing * LOAD_AHEAD if ahead else 0.0
+	if _walked and walk_step() % 4 in [1, 2] and _drawn_cart <= 0:
 		_load.position.y -= PixelArt.ART
 
 
@@ -174,6 +185,7 @@ func _go_home(delta: float) -> void:
 		node.queue_free()
 	_carried.clear()
 	_drop_left = DROP_SECONDS
+	_setting = false
 	delivered.emit(kinds)
 
 
@@ -198,6 +210,7 @@ func _hand_over() -> Array:
 		things.append(node)
 	_carried.clear()
 	_drop_left = DROP_SECONDS
+	_setting = true
 	return things
 
 
@@ -241,7 +254,7 @@ func _check_gear() -> void:
 ## the wheels turn with its steps.
 func _show_cart() -> void:
 	var level: int = mini(_drawn_cart, _cart.vframes) - 1
-	_cart.frame = level * _cart.hframes + walk_step() % 2
+	_cart.frame = level * _cart.hframes + walk_step() / 2 % 2
 	_cart.flip_h = _facing < 0.0
 	var foot: int = PixelArt.CART_FOOT.x
 	_cart.offset.x = -(PixelArt.CART_CELL.x - 1 - foot if _cart.flip_h else foot)

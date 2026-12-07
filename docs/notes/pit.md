@@ -19,8 +19,8 @@
   hole, the ladders and the headframe (`tools/art/pit.js`: `ladder`, `planks`, `post`, `headframe`).
 - **Climbing:** `Gremlin._travel(to)`: walk to the middle of the shaft, `Pit.enter` (a ladder with
   room, or NAN: wait), walk to the ladder, climb at `Pit.climb_speed()`, `Pit.leave`. While on a
-  ladder `floor_y` is its y, it cannot be bonked (`is_climbing`), and it shows its walk pictures
-  (its own climbing pictures come with #96). `level` is the level it stands on (the one it left
+  ladder `floor_y` is its y, it cannot be bonked (`is_climbing`), and it shows `Anim.CLIMB` (from
+  behind, hand over hand, by the way climbed; see pixel.md "The walk"). `level` is the level it stands on (the one it left
   while climbing), `goal` where its job is. A bonk below the ground never flies past the shaft wall.
 - **Smashers** aim at `floor_row()` + 0..`reach_rows`; `stand_x` uses that row's face (cached per
   grid, strength and level) and never goes past the shaft wall. Bears and golems stay on the ground

@@ -8,6 +8,8 @@ extends Smasher
 signal stepped(at: Vector2)
 
 const PURPLE: Color = Color("#b27cff")
+## Its heavy stride: one step of each foot.
+const BEAR_STRIDE: float = 72.0
 
 ## True from stepping onto a lift until stepping off it.
 var _riding: bool = false
@@ -88,6 +90,15 @@ func _sheet() -> PixelArt.Sheet:
 ## Heavy steps: the bob is in its pictures, it does not hop.
 func _walk_hop() -> float:
 	return 0.0
+
+
+func _stride() -> float:
+	return BEAR_STRIDE
+
+
+## Too heavy to bound.
+func _can_leap() -> bool:
+	return false
 
 
 func _footfall() -> void:

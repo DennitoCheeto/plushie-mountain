@@ -21,6 +21,8 @@ const LIFT: float = 12.0
 const KEEP_UP: float = 40.0
 ## How high it hops with each heavy step.
 const STEP_HOP: float = 4.0
+## Its stride: one step of each barrel leg.
+const GOLEM_STRIDE: float = 60.0
 ## Seconds after a slam: the slam with a small dust ring, then the ring spreading (even if it
 ## has to take a step meanwhile).
 const SLAM_SECONDS: float = 0.15
@@ -153,6 +155,14 @@ func _sheet() -> PixelArt.Sheet:
 
 func _walk_hop() -> float:
 	return STEP_HOP
+
+
+func _stride() -> float:
+	return GOLEM_STRIDE
+
+
+func _can_leap() -> bool:
+	return false
 
 
 func _footfall() -> void:
