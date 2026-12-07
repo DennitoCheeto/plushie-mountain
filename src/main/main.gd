@@ -62,6 +62,8 @@ const AUTOSAVE_SECONDS: float = 30.0
 const MENU_REFRESH_SECONDS: float = 0.5
 ## The ring of your shockwave, and how much a mega hit shakes.
 const SHOCKWAVE: Color = Color("#ffd23f")
+## How wide the puff of a click on empty air grows.
+const PUFF_SIZE: float = 18.0
 const MEGA_SHAKE: float = 8.0
 ## How much a big gremlin's hit or a golem's stomp shakes (less in a crowd of them).
 const BIG_SHAKE: float = 6.0
@@ -252,6 +254,7 @@ func _ready() -> void:
 	hands.buried.connect(_on_buried)
 	hands.too_heavy.connect(_on_too_heavy)
 	hands.punched.connect(_on_punched)
+	hands.puffed.connect(_on_puffed)
 	add_child(_ui)
 	hud = Hud.new(TITLE, HELP)
 	_ui.add_child(hud)
@@ -654,6 +657,11 @@ func _on_punched(at: Vector2, radius: float) -> void:
 	if upgrades.has_shockwave():
 		effects.impact(at, SHOCKWAVE, radius)
 		_shake = minf(MAX_SHAKE, _shake + 2.5)
+
+
+## A click on empty air: a small puff of dust and nothing else.
+func _on_puffed(at: Vector2) -> void:
+	effects.impact(at, Effects.DUST, PUFF_SIZE, 0.3)
 
 
 func _on_bonked(gremlin: Gremlin, at: Vector2) -> void:

@@ -218,14 +218,16 @@ func has_shockwave() -> bool:
 	return tree.levels_of(&"shockwave") > 0
 
 
-## How far around the pointer a punch reaches, in pixels; 0 before the first fist.
+## How far around the pointer a punch reaches, in pixels: bare hands already reach a little.
 func fist_radius() -> float:
-	return tree.bonus(&"fist") * tree.factor(&"shockwave")
+	return (rules.hand_radius + tree.bonus(&"fist")) * tree.factor(&"shockwave")
 
 
-## The most extra things one punch knocks loose.
+## The most things one punch takes.
 func fist_most() -> int:
-	return tree.rules.shockwave_most if has_shockwave() else rules.fist_most
+	if has_shockwave():
+		return tree.rules.shockwave_most
+	return rules.fist_most if tree.levels_of(&"fist") > 0 else rules.hand_most
 
 
 ## Things one hit of a big gremlin knocks loose.

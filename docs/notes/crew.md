@@ -52,9 +52,19 @@
 - Spending diamonds never touches `Stock.arrived`, so the percentage still only goes up.
 - Tools: level 0 is the little mallet, then big mallet, pickaxe, drill. The drill breaks heavy things
   ([mountain.md](mountain.md)).
-- The fist punches loose everything reachable within `fist_radius` of the popped thing, nearest first, at
-  most `fist_most`. The ring around the pointer shows that reach in world size, with a line that keeps its
-  width on screen (`Hands.zoom`); it works at any zoom, also on the far picture.
+- **The fist hits an area (#93, spec 06 §9).** `Mountain.aim(pointer, radius)` picks what shakes first:
+  the thing drawn under the pointer if reachable and lying still (heavy too), else the nearest light
+  one in the circle, else the nearest heavy one. After one pull (`pull_seconds`) the punch lands:
+  the shaking thing comes off (a heavy one stays and shakes on) and `Mountain.loosen(pointer, ...)`
+  takes the rest, nearest the pointer first, `fist_most` in all. A quick click still lands its punch
+  (a press while one is on its way only keeps the fist going); holding punches again and again.
+  Nothing reachable in the circle: `buried` when anything lies in it (`Mountain.has_any`), else
+  `puffed` (a small dust ring, `Main.PUFF_SIZE`). Held over nothing, the circle is looked through
+  again every `LOOK_AGAIN` s. Bare hands already have a circle: `hand_radius` / `hand_most` in
+  `shop_rules.tres`; Strong fist adds to the radius and lifts the most to `fist_most`, Shockwave to
+  `shockwave_most`. Trap: a thing that gets buried while it shakes must not be thrown, or it comes
+  home twice (`Hands._still_there`, and `_pop` checks `Mountain.remove`). The ring shows the circle in
+  world size; its line keeps its width on screen (`Hands.zoom`), so it works at any zoom.
 - Measured on the product owner's PC, windowed, 40 gremlins with every upgrade, ~17 s: 145 fps (the
   screen's limit), worst frame 6.9 ms. A pile of 2000 lying things: 133 fps.
 

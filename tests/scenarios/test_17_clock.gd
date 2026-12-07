@@ -43,7 +43,9 @@ func test_the_clock_is_too_heavy_for_hands() -> void:
 	var at: Vector2i = _clock_cell()
 	_button(at, true)
 	await wait_seconds(HOLD)
-	assert_eq(_grid.id_at(at), _grid.clock_id, "it does not budge")
+	# The punch takes what lies around it; the clock itself only shakes.
+	assert_ne(_clock_cell(), Finds.NOWHERE, "it stays in the mountain")
+	assert_eq(_main.hands.target_id, _grid.clock_id, "it is held and shakes")
 	assert_eq(_main.note_label.text, Main.TOO_HEAVY_NOTE)
 	_button(at, false)
 
