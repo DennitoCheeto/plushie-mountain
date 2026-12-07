@@ -53,7 +53,7 @@
   `heavy_first_column` on, in `mountain_rules.tres`), so nothing extra is saved. A find is never heavy.
   Drawn `heavy_growth` bigger, a little brighter, in the top layer.
 - `MountainGrid.can_take(at, strong)`: reachable, and not heavy unless `strong`. Hands are never strong:
-  the thing shakes in the hand (`Hands._stuck`) and `too_heavy` shows "Too heavy!". The fist skips them.
+  the thing shakes in the hand (`Hands._stuck`) and `too_heavy` shows "Too heavy!". The punch around it still takes the light things (#93).
 - `Smasher.is_strong()`: tool level >= `heavy_tool_level` (crew_rules, 3: the drill). Big gremlins are
   always strong, golems stomp them loose too. A weak smasher's `cell_in_row` passes heavy things by and
   takes the first thing behind them it can reach (at most `PAST_HEAVY` columns), and it stands at that

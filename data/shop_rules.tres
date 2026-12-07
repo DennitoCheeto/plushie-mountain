@@ -44,5 +44,7 @@ digger_most = 4
 digger_level_prices = Array[int]([50000, 120000])
 digger_level_names = Array[String](["Bigger bucket", "Huge bucket"])
 digger_buckets = Array[int]([8, 14, 22])
+hand_radius = 40.0
+hand_most = 3
 fist_most = 12
 builders = Array[int]([3, 5, 7])

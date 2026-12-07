@@ -1,6 +1,6 @@
 extends GutTest
-## Holding the mouse on a reachable thing removes it for good; buried ones stay and say why; the
-## percentage matches; the mountain is far bigger than the screen.
+## Holding the mouse on a reachable thing removes it for good; a quick click lands one punch;
+## buried ones stay and say why; the percentage matches; the mountain is far bigger than the screen.
 
 ## Longer than one pull.
 const HOLD: float = 0.6
@@ -32,10 +32,11 @@ func test_holding_on_a_thing_removes_it_for_good() -> void:
 	_press(at)
 	await wait_seconds(HOLD)
 	_release(at)
-	await wait_physics_frames(2)
+	# A punch on its way still lands, then the fist rests.
+	var resting: Callable = func() -> bool: return _main.hands.target == Mountain.NONE
+	assert_true(await wait_until(resting, 2.0), "the fist never rested")
 	assert_ne(_grid.id_at(at), id)
 	assert_false(_main.mountain.is_drawn(id))
-	assert_eq(_main.hands.target, Mountain.NONE)
 
 
 func test_a_thing_pops_loose_within_a_quarter_second() -> void:
@@ -47,18 +48,20 @@ func test_a_thing_pops_loose_within_a_quarter_second() -> void:
 	_release(at)
 
 
-func test_letting_go_early_keeps_the_thing() -> void:
+func test_a_quick_click_still_lands_its_punch_and_then_the_fist_rests() -> void:
 	var at: Vector2i = _face(ROW)
 	var id: int = _grid.id_at(at)
 	_press(at)
-	await wait_physics_frames(3)
-	assert_eq(_main.hands.target, at)
+	await wait_physics_frames(1)
+	assert_eq(_main.hands.target, at, "it shakes")
 	_release(at)
 	await wait_seconds(HOLD)
-	assert_eq(_grid.id_at(at), id)
-	assert_eq(_grid.removed_count, 0)
-	# It is drawn in the mountain again.
-	assert_true(_main.mountain.is_shown(id))
+	assert_ne(_grid.id_at(at), id, "the punch landed")
+	var removed: int = _grid.removed_count
+	assert_between(removed, 1, _main.upgrades.fist_most(), "one punch, no more")
+	assert_eq(_main.hands.target, Mountain.NONE)
+	await wait_seconds(HOLD)
+	assert_eq(_grid.removed_count, removed, "the fist rests")
 
 
 func test_a_buried_thing_stays_and_says_why() -> void:
@@ -81,6 +84,9 @@ func test_the_percentage_matches_what_was_removed() -> void:
 		_press(at)
 		await wait_physics_frames(_pull_frames())
 		_release(at)
+		# A punch on its way still lands.
+		var resting: Callable = func() -> bool: return _main.hands.target == Mountain.NONE
+		assert_true(await wait_until(resting, 2.0), "the fist never rested")
 		assert_gt(_grid.removed_count, i)
 	# It counts once the hauler has brought it all home.
 	var removed: int = _grid.removed_count

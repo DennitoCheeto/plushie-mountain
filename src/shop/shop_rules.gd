@@ -70,7 +70,11 @@ extends Resource
 @export var digger_buckets: Array[int] = [8, 14, 22]
 
 @export_group("Your fist")
-## The most extra things one punch knocks loose (the shockwave raises it).
+## The circle around the pointer before any fist is bought, in pixels; the fist nodes add to it.
+@export var hand_radius: float = 40.0
+## The most things one punch takes before any fist is bought.
+@export var hand_most: int = 3
+## The most things one punch takes once a fist is bought (the shockwave raises it).
 @export var fist_most: int = 12
 
 @export_group("Builders")

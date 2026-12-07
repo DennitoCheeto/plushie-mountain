@@ -33,9 +33,8 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 
 
-func test_a_heavy_thing_shakes_in_your_hand_and_says_it_is_too_heavy() -> void:
+func test_a_heavy_thing_shakes_in_your_hand_says_it_is_too_heavy_and_stays() -> void:
 	assert_false(_main.note_label.visible)
-	var removed: int = _grid.removed_count
 	_button(true)
 	await wait_seconds(HOLD)
 	assert_eq(_grid.id_at(_at), _id, "it does not budge")
@@ -43,9 +42,11 @@ func test_a_heavy_thing_shakes_in_your_hand_and_says_it_is_too_heavy() -> void:
 	assert_true(_main.note_label.visible)
 	assert_eq(_main.note_label.text, Main.TOO_HEAVY_NOTE)
 	_button(false)
+	var resting: Callable = func() -> bool: return _main.hands.target == Mountain.NONE
+	assert_true(await wait_until(resting, 2.0), "the fist never rested")
 	await wait_physics_frames(2)
 	assert_true(_main.mountain.is_shown(_id), "it lies where it was")
-	assert_eq(_grid.removed_count, removed)
+	assert_eq(_grid.id_at(_at), _id, "the punch took only what lay around it")
 
 
 func test_a_smasher_with_a_little_mallet_leaves_it_lying() -> void:

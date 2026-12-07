@@ -137,6 +137,37 @@ func pick(point: Vector2) -> Vector2i:
 	return here if grid.is_solid(here) else NONE
 
 
+## What a fist pointed at `point` shakes before its punch: the thing drawn under the pointer if it
+## can be reached and lies still (a heavy one only shakes), else the nearest such thing within
+## `radius` that hands can take, else the nearest heavy one. NONE when nothing in the circle can be
+## reached.
+func aim(point: Vector2, radius: float) -> Vector2i:
+	var under: Vector2i = pick(point)
+	if under != NONE and _can_grab(under):
+		return under
+	var heavy: Vector2i = NONE
+	for at: Vector2i in _cells_within(point, radius):
+		if not _can_grab(at):
+			continue
+		if not grid.is_heavy(grid.id_at(at)):
+			return at
+		if heavy == NONE:
+			heavy = at
+	return heavy
+
+
+## True when anything at all (buried too) lies within `radius` of `point`.
+func has_any(point: Vector2, radius: float) -> bool:
+	for at: Vector2i in _cells_within(point, radius):
+		if grid.is_solid(at):
+			return true
+	return grid.is_solid(grid.cell_at(point))
+
+
+func _can_grab(at: Vector2i) -> bool:
+	return grid.is_reachable(at) and is_resting(grid.id_at(at))
+
+
 ## Hides the thing while the hands hold it.
 func lift(id: int) -> void:
 	_flush()

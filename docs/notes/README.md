@@ -7,7 +7,7 @@ Traps already solved and how each system works. Read the file for an area before
 | [tooling.md](tooling.md) | writing or running tests, CI, git |
 | [mountain.md](mountain.md) | changing the mountain, removing, drawing or the camera |
 | [pit.md](pit.md) | the shaft, the levels of the quarry, ladders, climbing, spreading the crew over levels, lifts, belts |
-| [crew.md](crew.md) | changing gremlins, effects, the night look |
+| [crew.md](crew.md) | changing gremlins, effects, the night look, your fist |
 | [speed.md](speed.md) | anything that draws a lot, or the frame rate; how to run the speed check |
 | [saving.md](saving.md) | anything that must survive closing the game; start over |
 | [guide.md](guide.md) | idle workers moving on, the hints when the crew is blocked, the "Next" line |

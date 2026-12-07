@@ -22,7 +22,8 @@ func test_nothing_is_bought_at_the_start() -> void:
 	assert_eq(_gear.price(Upgrades.Item.SMASHER), _rules.smasher_price)
 	assert_eq(_gear.tool_level(), 0)
 	assert_eq(_gear.helmet_level(), 0)
-	assert_eq(_gear.fist_radius(), 0.0)
+	assert_eq(_gear.fist_radius(), _rules.hand_radius, "bare hands reach a little")
+	assert_eq(_gear.fist_most(), _rules.hand_most)
 
 
 func test_without_enough_diamonds_nothing_changes() -> void:

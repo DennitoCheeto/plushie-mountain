@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-06 (#92 never stuck)_
+_Last updated: 2026-12-07 (#93 fist hits an area)_
 
 ## Where we are
 
@@ -79,7 +79,11 @@ _Last updated: 2026-12-06 (#92 never stuck)_
      a full belt) with an arrow at the menu and the card or node blinking inside; the "Next" line
      under the counter (next big step, price, wait; click opens the tree there). Save code moved out
      of `main.gd` into `GameSave` (918 lines now).
-   - **Next: #93** the fist hits an area.
+   - **#93 built** ([crew.md](notes/crew.md) "The fist hits an area"): click or hold anywhere; the
+     thing nearest the pointer shakes, then the punch takes what hands can take in the circle,
+     nearest first. Bare hands have a small circle (40 px, 3 things); Strong fist grows it and takes
+     12, Shockwave 30. A quick click still lands; heavy things shake and stay; empty air puffs.
+   - **Next: #94** tree icons and milestone nodes.
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
