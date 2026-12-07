@@ -95,7 +95,6 @@ const RACCOON_COLUMNS: int = 8
 const FRAMES: PackedInt32Array = [8, 4, 2, 8, 8, 2, 5, 2, 2, 2, 2, 2, 2, 1, 1, 1, 4, 2, 2]
 ## The bear's and the golem's: a heavy walk of four steps (0: they have no such row).
 const BIG_FRAMES: PackedInt32Array = [4, 4, 2, 0, 0, 0, 5, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]
-const BIG_COLUMNS: int = 5
 ## The frames of the hit (two, sparks taking turns) and the rest after it, in `Anim.WORK`.
 const WORK_WIND_UP: int = 0
 const WORK_HIT: int = 1
@@ -541,25 +540,14 @@ static var raccoon_sheet: Sheet = Sheet.new(
 	KIND_COLOURS,
 	1.0,
 	true,
-	FRAMES,
-	RACCOON_COLUMNS
+	FRAMES
 )
 static var bear_sheet: Sheet = Sheet.new(
-	BEAR, BEAR_CELL, BEAR_FOOT, BEAR_ANIMS, 1, [BEAR_COLOUR], BIG_DOT, true, BIG_FRAMES, BIG_COLUMNS
+	BEAR, BEAR_CELL, BEAR_FOOT, BEAR_ANIMS, 1, [BEAR_COLOUR], BIG_DOT, true, BIG_FRAMES
 )
 ## The golem looks at the player whichever way it walks: it is never mirrored.
 static var golem_sheet: Sheet = Sheet.new(
-	GOLEM,
-	GOLEM_CELL,
-	GOLEM_FOOT,
-	GOLEM_ANIMS,
-	1,
-	[GOLEM_COLOUR],
-	BIG_DOT,
-	false,
-	BIG_FRAMES,
-	BIG_COLUMNS,
-	1
+	GOLEM, GOLEM_CELL, GOLEM_FOOT, GOLEM_ANIMS, 1, [GOLEM_COLOUR], BIG_DOT, false, BIG_FRAMES, 1
 )
 static var _images: Dictionary[String, Image] = {}
 static var _textures: Dictionary[String, Texture2D] = {}
@@ -768,7 +756,8 @@ class Sheet:
 	var dot_scale: float
 	## True when a picture is mirrored to face the way it walks.
 	var flips: bool
-	## How many frames each animation has (indexed by `Anim`), and cells to a row.
+	## How many frames each animation has (indexed by `Anim`), and cells to a row: as many as the
+	## longest animation of the table has (the bear and golem sheets share theirs).
 	var frames: PackedInt32Array
 	var columns: int
 
@@ -782,7 +771,6 @@ class Sheet:
 		new_dot_scale: float,
 		new_flips: bool,
 		new_frames: PackedInt32Array,
-		new_columns: int,
 		new_extra_rows: int = 0
 	) -> void:
 		path = new_path
@@ -794,7 +782,9 @@ class Sheet:
 		dot_scale = new_dot_scale
 		flips = new_flips
 		frames = new_frames
-		columns = new_columns
+		columns = 0
+		for count: int in new_frames:
+			columns = maxi(columns, count)
 		extra_rows = new_extra_rows
 
 	func rows() -> int:

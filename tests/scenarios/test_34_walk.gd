@@ -59,7 +59,9 @@ func test_the_walk_has_8_pictures_with_a_body_bob_and_a_swinging_tail() -> void:
 	var tails: Dictionary[PackedByteArray, bool] = {}
 	for step: int in 8:
 		var frame: int = PixelArt.raccoon_frame(PixelArt.Kind.HAULER, PixelArt.Anim.WALK, step)
-		var at: Vector2i = Vector2i(frame % PixelArt.RACCOON_COLUMNS, frame / PixelArt.RACCOON_COLUMNS)
+		var at: Vector2i = Vector2i(
+			frame % PixelArt.RACCOON_COLUMNS, frame / PixelArt.RACCOON_COLUMNS
+		)
 		var one: Image = picture.get_region(Rect2i(at * cell, cell))
 		pictures[one.get_data()] = true
 		tops[one.get_used_rect().position.y] = true
