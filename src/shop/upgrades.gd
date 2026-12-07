@@ -271,6 +271,7 @@ func _hire_price(item: Item) -> int:
 		Item.GOLEM: rules.golem_growth,
 	}
 	var bare: float = first[item] * pow(growth[item], level(item))
+	bare *= rules.hire_era_factor(tree.era())
 	return maxi(1, roundi(bare * tree.factor(&"hire_price")))
 
 

@@ -100,7 +100,7 @@ func test_a_full_belt_makes_a_growing_pile_and_its_sign_shows_how_much_it_carrie
 	await _belt_standing()
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
-	assert_eq(_main.conveyors.belt_sign(), "3/s")
+	assert_eq(_main.conveyors.belt_sign(), "12/s")
 	var things: Array = []
 	for i: int in Conveyors.PILE_SHOWN + 20:
 		things.append(_lay(Vector2(560.0, Main.RULES.ground_y)))
@@ -119,7 +119,7 @@ func test_a_full_belt_makes_a_growing_pile_and_its_sign_shows_how_much_it_carrie
 	var drawn: int = _main.conveyors.shown()
 	assert_eq(drawn, Conveyors.PILE_SHOWN + on_belts, "the top of it; a sign counts the rest")
 	# More comes than it carries: the pile grows.
-	await wait_seconds(1.0)
+	await wait_seconds(0.25)
 	var more: Array = []
 	for i: int in 10:
 		more.append(_lay(Vector2(560.0, Main.RULES.ground_y)))
@@ -128,7 +128,7 @@ func test_a_full_belt_makes_a_growing_pile_and_its_sign_shows_how_much_it_carrie
 	await wait_process_frames(1)
 	assert_gt(_main.belts.home_pile.size(), waiting, "it grows")
 	assert_true(_main.buy_node(&"fast_belt"))
-	assert_eq(_main.conveyors.belt_sign(), "4.5/s", "a faster belt carries more")
+	assert_eq(_main.conveyors.belt_sign(), "18/s", "a faster belt carries more")
 
 
 func test_in_era_three_a_hauler_below_leaves_its_load_at_the_belt_along_its_level() -> void:

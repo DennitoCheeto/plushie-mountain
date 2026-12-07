@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-07 (#94 tree icons and milestone nodes)_
+_Last updated: 2026-12-07 (#95 balance)_
 
 ## Where we are
 
@@ -87,7 +87,12 @@ _Last updated: 2026-12-07 (#94 tree icons and milestone nodes)_
      on every node, level in a badge; eras, levels, More ladders, the lift and belts (and Drills) are
      twice-as-big gold-framed nodes with a picture of what they open (garage: bear, factory: golem)
      and a hover list of everything they open. The map is spread 1.6x so nothing overlaps.
-   - **Next: #95** balance.
+   - **#95 built** ([pit.md](notes/pit.md) "Balance"): the balance model knows the quarry (dig, haul,
+     lift, belt; the faces move back) and checks: no single bottleneck over 10 min (longest 8.5), late
+     hires 25-52 s of income (hires ×1.5 in era 2, ×2.5 in era 3), the §6 ramp. The first lift was
+     weaker than the ladders: now 40 a trip at 400 px/s, belts 12/s, a third Fast winch, Faster belts
+     and Bigger platform level. Digging is never the limit (10-40× what is carried): a PO question.
+   - **Next: #96** smoother walk.
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

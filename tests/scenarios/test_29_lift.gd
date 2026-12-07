@@ -133,7 +133,7 @@ func test_the_platform_shows_what_it_carries_and_how_much_fits() -> void:
 	var lift: Lift = _main.lifts.all[0]
 	assert_eq(_main.shaft.lift_sign(lift), "0/%d" % Main.PIT.lift_load)
 	assert_true(_main.buy_node(&"big_platform"))
-	assert_eq(_main.shaft.lift_sign(lift), "0/%d" % (Main.PIT.lift_load + 8))
+	assert_eq(_main.shaft.lift_sign(lift), "0/%d" % (Main.PIT.lift_load + 30))
 	var speed: float = _main.lifts.speed()
 	assert_true(_main.buy_node(&"fast_lift"))
 	assert_gt(_main.lifts.speed(), speed, "a faster winch")

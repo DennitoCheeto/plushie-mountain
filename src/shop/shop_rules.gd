@@ -14,6 +14,9 @@ extends Resource
 @export var start_gremlins: int = 2
 @export var start_room: int = 6
 @export var max_gremlins: int = 200
+## Every hire costs this many times more in era 1, 2, 3, ... (the last one counts for any later
+## era): new raccoons ask for more as the yard grows (spec 06 §6).
+@export var hire_era_factors: Array[float] = [1.0]
 ## The big gremlin and the junk golem: the era that opens each (a dark silhouette until then), the
 ## first one's price and how much more each next one costs.
 @export var big_gremlin_era: int = 2
@@ -133,3 +136,10 @@ func catapult_at(level: int) -> Dictionary:
 		"things": catapult_things[mini(at, catapult_things.size() - 1)],
 		"reload": catapult_reload_seconds[mini(at, catapult_reload_seconds.size() - 1)],
 	}
+
+
+## How many times more a hire costs in this era.
+func hire_era_factor(era: int) -> float:
+	if hire_era_factors.is_empty():
+		return 1.0
+	return hire_era_factors[clampi(era - 1, 0, hire_era_factors.size() - 1)]

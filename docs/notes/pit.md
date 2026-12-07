@@ -115,3 +115,36 @@
   `tools/art/pit.js`; legs are the `post` tile. Clip: `tools/clip.gd ... with=big_mallet,level_1,workshop,
   ladders,lift,belt smashers=4 haulers=6 pile=60 home=-1500 follow=shaft look=-200,1100 crop=1920x1080
   zoom=4` (a belt in `with` stands at once).
+
+# Balance (#95, spec 06 §6)
+
+- **Stages:** `Balance` (src/shop/balance.gd) sends every thing through four stages (`Balance.Stage`):
+  DIG (`smash_rate`), HAUL (`haul_rate`: haulers' round trips per level, `trip_seconds(level)`, trucks take
+  the ground's share), LIFT (`lift_rate`: the lifts, or haulers climbing the ladders before there is one)
+  and BELT (`belt_rate`: the belts home, and in era 3 one along each level). Every level gives the same
+  share; `rates()` turns each stage into what it lets through for the whole quarry, `flow()` is the
+  slowest, and `income()` pays the press for that. It builds its own `Pit`, `Lifts` and `Belts` (no grid)
+  so it uses the game's own formulas (`Lifts.speed`, `Belts.per_second`, `Pit.most_ladders` ...).
+- **Faces move back:** `removed` counts what was carried; `face_back()` is how far the faces moved back
+  for it: the mountain keeps its slope (`max_step`, a mean of `max_step - 1 + critical_percent`), so the
+  ground gives up `hill * s²` things for `s` columns, and every open level below a full column more. The
+  walk grows unless a belt starts near the shaft.
+- **Smashers** count only as many as the faces have room for (`GuideRules.crowd_per_row` per row they
+  reach, per level): the "too little room" hint.
+- **The rule:** `single_bottleneck()` is the slowest stage, or -1 while the next one is within
+  `SHARED_MARGIN` (10%) of it (then fixing one only moves the limit). `play` records the stretches
+  (`bottlenecks`, from the first belt home on; before it hauling is the limit) and a `snapshot` every
+  minute (rates, limit, income, crew, levels, how far back, the walk). `test_balance` checks the longest
+  stretch, the late hires and the ramp of §6 with them.
+- **What #95 tuned** (the model first, then the data): the first lift was weaker than the ladders it
+  replaced (8 things a trip: 1/s against 25/s), so buying it cut the income from 48 to 8 a second. Now: a
+  platform of 40 (Bigger platform +30/+90/+210), 400 px/s (Fast winch ×2/×4/×6), 0.5 s a stop; belts 216
+  px/s with things 18 px apart (12/s; Faster belts ×1.5/×2.5/×4); the lift 600 and the belt 700 so they
+  come at 19-21 minutes; Level 1 costs 20 (bought at 6 minutes); Flats cheaper steps; hires ×1.5 in era 2
+  and ×2.5 in era 3 (`ShopRules.hire_era_factors`).
+- **Result** (cheapest-first player): Level 1 at 6 min, lift and belt at 19-21, four levels at 45, six
+  levels, belts along them and a crew of 186 at 90, everything bought at 115 min; longest wait 99 s;
+  longest single bottleneck 8.5 min; the last 20 hires cost 25-52 s of income.
+- **Digging is never the limit:** the crew knocks loose 10-40 times what can be carried (smashers never
+  wait; the rest lies in piles). Bears, golems, catapults and the dig upgrades raise digging only. Spec 06
+  §6 wants digging to be a limit too: that needs the PO (weaker digging, or digging that waits for piles).
