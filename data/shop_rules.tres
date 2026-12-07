@@ -7,6 +7,7 @@ script = ExtResource("1")
 smasher_price = 8
 hauler_price = 5
 hire_growth = 1.15
+hire_era_factors = Array[float]([1.0, 1.5, 2.5])
 start_gremlins = 2
 start_room = 6
 max_gremlins = 200

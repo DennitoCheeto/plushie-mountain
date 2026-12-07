@@ -61,7 +61,8 @@ func test_the_big_gremlin_waits_for_the_workshop() -> void:
 	var card: Card = _main.menus.crew_cards[&"big_gremlin"]
 	assert_true(card.picture.lit, "the workshop opens it")
 	assert_true(card.buy_button.visible)
-	assert_string_contains(card.buy_button.text, Short.number(Main.SHOP.big_gremlin_price))
+	var price: int = roundi(Main.SHOP.big_gremlin_price * Main.SHOP.hire_era_factor(2))
+	assert_string_contains(card.buy_button.text, Short.number(price), "hires cost more in era 2")
 	assert_false(_main.menus.crew_cards[&"golem"].picture.lit, "golems wait for the factory")
 
 

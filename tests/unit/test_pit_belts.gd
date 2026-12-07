@@ -89,7 +89,10 @@ func test_a_full_belt_carries_its_limit_and_the_rest_waits_in_a_growing_pile() -
 		last_waiting = _belts.home_pile.size()
 		most_waiting = maxi(most_waiting, last_waiting)
 	var trip: float = (_belts.home_x() - PRESS_X) / _belts.speed()
-	var most: float = (seconds - trip) * _belts.per_second()
+	# Things go on whole steps apart: the gap rounds up to a step's way.
+	var way: float = _belts.speed() * STEP
+	var spacing: float = ceilf(_rules.belt_gap / way - 0.001) * way
+	var most: float = (seconds - trip) * _belts.speed() / spacing
 	assert_between(float(arrived), most * 0.85, most + 1.0, "it carries its limit, never more")
 	assert_gt(last_waiting, 30, "a growing pile at its start")
 	assert_eq(last_waiting, most_waiting, "it only grows")

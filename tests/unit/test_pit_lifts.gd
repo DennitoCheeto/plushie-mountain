@@ -59,9 +59,10 @@ func test_a_new_level_gets_a_new_stop() -> void:
 
 func test_the_lift_fetches_a_pile_trip_by_trip_and_tips_it_out_at_the_top() -> void:
 	_standing_lift()
-	var things: Array = range(20)
+	var count: int = _lifts.load_limit() + 12
+	var things: Array = range(count)
 	_lifts.drop(2, things)
-	assert_eq(_lifts.waiting_at(2), 20)
+	assert_eq(_lifts.waiting_at(2), count)
 	var unloaded: Array = []
 	var most_on_board: int = 0
 	var lift: Lift = _lifts.all[0]
@@ -69,9 +70,9 @@ func test_the_lift_fetches_a_pile_trip_by_trip_and_tips_it_out_at_the_top() -> v
 		_lifts.tick(STEP)
 		most_on_board = maxi(most_on_board, lift.load.size())
 		unloaded.append_array(_lifts.take_unloaded())
-		if unloaded.size() == 20:
+		if unloaded.size() == count:
 			break
-	assert_eq(unloaded.size(), 20, "all of it came up")
+	assert_eq(unloaded.size(), count, "all of it came up")
 	assert_eq(most_on_board, _lifts.load_limit(), "a full platform per trip, never more")
 	assert_eq(_lifts.waiting_at(2), 0)
 	for i: int in unloaded.size():
@@ -98,8 +99,8 @@ func test_bigger_platform_and_faster_winch_come_from_the_tree() -> void:
 	var speed: float = _lifts.speed()
 	assert_eq(load, _rules.lift_load)
 	_set_tree({"level_1": 1, "level_2": 1, "lift": 1, "big_platform": 1, "fast_lift": 1})
-	assert_eq(_lifts.load_limit(), load + 8)
-	assert_almost_eq(_lifts.speed(), speed * 1.6, 0.01)
+	assert_eq(_lifts.load_limit(), load + 30)
+	assert_almost_eq(_lifts.speed(), speed * 2.0, 0.01)
 
 
 func test_a_second_lift_hangs_left_of_the_first_and_fetches_another_pile() -> void:

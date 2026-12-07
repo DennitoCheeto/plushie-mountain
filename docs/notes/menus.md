@@ -21,13 +21,15 @@
   button, and emits `chosen` for a click that did not drag. Esc closes a menu before it quits.
 - **"in 40 s":** `Income` counts diamonds per second over the last minute (`Main` feeds it in
   `_on_delivered` and ticks it in `_process`).
-- **Balance check:** `Balance` (src/shop) models the economy (haul rate, smash rate, worth, press) and plays a
-  player who always buys the cheapest next thing. `test_balance` fails if any wait is over 3
-  minutes, era 1 does not fit 8-20 minutes, era 2 (workshop to factory) 15-40, or era 3 (bought out,
-  crew of 200) 20-70; run it with `-glog=2` to see the whole timeline. `test_09_road` checks that the
-  model's round trip (58 s) matches a real hauler (56 s). Since #51 the model counts big gremlins and golems
-  too, and hires grow by 1.15 each (1.3 made 200 gremlins unreachable): the room (tents, huts, flats)
-  is what limits the crew. Hauling is the bottleneck, as spec 04 wants.
+- **Balance check:** `Balance` (src/shop) models the economy and plays a player who always buys the
+  cheapest next thing. Since #95 it knows the quarry (stages, bottlenecks, the faces moving back): see
+  [pit.md](pit.md) "Balance". `test_balance` fails if any wait is over 3 minutes, one stage is the single
+  bottleneck for over 10 minutes, one of the last 20 hires costs under 20 or over 60 s of income, the ramp
+  of spec 06 §6 is missed, era 1 does not fit 8-20 minutes, era 2 (workshop to factory) 15-40, or era 3
+  (bought out, crew of 200) 20-90; run it with `-glog=2` to see the whole timeline with the limit after
+  each purchase. `test_09_road` checks that the model's round trip (58 s) matches a real hauler (56 s).
+  Hires grow by 1.15 each (1.3 made 200 gremlins unreachable) and by `hire_era_factors` per era; the room
+  (tents, huts, flats) is what caps the crew.
 - **Visible changes:** mega hits (`Smasher.mega_hit`) take from three rows and shake the screen; the
   shockwave (`Hands.punched`) shows a ring; the camp draws a bigger press per level (`Camp.press_level`) and a
   small tent per More tents level (`Camp.tents`). `test_12_menus` buys every level of every node and checks
