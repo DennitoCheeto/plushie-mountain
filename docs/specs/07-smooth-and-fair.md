@@ -1,6 +1,6 @@
 # 07 — Smooth, fair work and a friendly guide
 
-Status: **DRAFT** (waiting for the product owner's approval and the choices in §3).
+Status: **APPROVED** (product owner, 2026-12-08; choices 1A, 2A, 3A, 4A).
 Milestone: **M3**, still before the machine age. Builds on [spec 06](06-the-pit.md) (accepted by the product
 owner, 2026-12-08): everything it built stays.
 
@@ -54,7 +54,8 @@ finds, mascot, calmer screen).
 
 ## 3. Choices for the product owner
 
-Recommended options are marked ⭐. Pick one letter per choice (or say "all recommended").
+**Decided (product owner, 2026-12-08): 1A, 2A, 3A, 4A**, the recommended ones (⭐). The other options stay
+here for the record.
 
 ### Choice 1: how do digging and carrying fit together?
 
@@ -240,7 +241,7 @@ ideas.
 
 - Spec 06 accepted.
 - The focus and order of spec 07 are left to Claude: speed first, then digging and hauling, then clarity.
-- Choices (§3): _waiting for the product owner._
+- **Choices (§3): 1A** full piles stop digging; **2A** the Foreman; **3A** send away and level pins; **4A** much less shake, plus a slider.
 
 ## 17. Playtest questions
 
