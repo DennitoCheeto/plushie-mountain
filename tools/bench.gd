@@ -5,10 +5,15 @@ extends SceneTree
 ## Add `trucks=8 diggers=4 catapults=3` for vehicles (trucks start along the road), `bigs=33 golems=21`
 ## for the big kinds (counted in `gremlins`). The crew the balance check ends with (spec 04):
 ##   gremlins=200 bigs=33 golems=21 trucks=8 diggers=4 catapults=3
+## Add `pit=1` for the quarry (spec 06): every level of the shaft open, and the builders put up the
+## ladders, lifts and belts at once; measuring starts when the lifts reach the bottom and a belt runs.
+## The end-of-spec-06 check: gremlins=200 bigs=33 golems=21 trucks=8 diggers=4 catapults=3 pit=1
 ## Prints the average frames per second, the worst frame, the slowest 1 % of frames, and per frame
 ## the time the game update (scripts) took and the time spent preparing and drawing the picture.
 
 const WARMUP_SECONDS: float = 3.0
+## How long the builders may take with the quarry before measuring starts anyway.
+const PIT_WARMUP_SECONDS: float = 30.0
 
 var _main: Main
 var _gremlins: int = 200
@@ -19,6 +24,8 @@ var _bigs: int = 0
 var _golems: int = 0
 var _zoom: float = 1.0
 var _seconds: float = 15.0
+var _pit: bool = false
+var _warm: float = WARMUP_SECONDS
 var _shot: String = ""
 var _hide: String = ""
 var _off: String = ""
@@ -56,6 +63,8 @@ func _initialize() -> void:
 				_zoom = pair[1].to_float()
 			"seconds":
 				_seconds = pair[1].to_float()
+			"pit":
+				_pit = pair[1] == "1"
 			"shot":
 				_shot = pair[1]
 			"invisible":
@@ -83,6 +92,8 @@ func _setup() -> void:
 		levels[String(id)] = tree.node(id).levels()
 	tree.load_save(levels)
 	_main._show_base()
+	if _pit:
+		_open_pit()
 	for item: Upgrades.Item in [Upgrades.Item.CART, Upgrades.Item.TRUCK_LEVEL]:
 		while _main.upgrades.buy(item, _main.stock):
 			pass
@@ -130,7 +141,9 @@ func _on_frame() -> void:
 	var frame: float = (now - _last) / 1000.0
 	_last = now
 	_elapsed = (now - _started) / 1_000_000.0
-	if _elapsed < WARMUP_SECONDS:
+	if _frames.is_empty() and _elapsed < PIT_WARMUP_SECONDS and _pit and not _quarry_runs():
+		_warm = _elapsed + WARMUP_SECONDS
+	if _elapsed < _warm:
 		return
 	# Keep a slide going: knock a column out of the face now and then.
 	if _frames.size() % 30 == 0:
@@ -147,8 +160,31 @@ func _on_frame() -> void:
 	_update_began = Time.get_ticks_usec()
 	if frame > 25.0:
 		print("SLOW frame %d: %.1f ms" % [_frames.size(), frame])
-	if _elapsed >= WARMUP_SECONDS + _seconds:
+	if _elapsed >= _warm + _seconds:
 		_report()
+
+
+## Every level of the shaft open as if dug long ago; the builders put up the ladders, lifts and
+## belts almost at once.
+func _open_pit() -> void:
+	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
+	var rules: PitRules = _main.pit.rules.duplicate()
+	rules.ladder_build_seconds = 0.2
+	rules.lift_build_seconds = 0.2
+	rules.stop_build_seconds = 0.2
+	rules.belt_lay_speed = 20000.0
+	_main.pit.rules = rules
+
+
+## True when every lift reaches the deepest level and a belt runs home.
+func _quarry_runs() -> bool:
+	var deepest: int = _main.pit.levels() - 1
+	if _main.lifts.all.size() < _main.lifts.most() or not _main.belts.home_running():
+		return false
+	for i: int in _main.lifts.all.size():
+		if not _main.lifts.all[i].reaches(deepest):
+			return false
+	return true
 
 
 ## The game update of this frame is done (all scripts ran); drawing comes next.
@@ -193,7 +229,12 @@ func _report() -> void:
 		(
 			"BENCH gremlins=%d zoom=%.2f frames=%d avg_fps=%.0f worst_ms=%.1f slowest_1pct_ms=%.1f update_ms=%.1f render_cpu_ms=%.1f gpu_ms=%.1f draws=%d objects=%d"
 			% [
-				_main.bonks.gremlins.size(),
+				(
+					_main.smashers.size()
+					+ _main.haulers.size()
+					+ _main.bigs.size()
+					+ _main.golems.size()
+				),
 				_zoom,
 				_frames.size(),
 				_frames.size() / (total / 1000.0),
@@ -221,6 +262,23 @@ func _report() -> void:
 			]
 		)
 	)
+	if _pit:
+		var on_belts: int = 0
+		for belt: Belt in _main.belts.all:
+			on_belts += belt.things.size()
+		print(
+			(
+				"PIT levels=%d lifts=%d belts=%d on_belts=%d quarry_runs=%s warmup_s=%.1f"
+				% [
+					_main.pit.levels(),
+					_main.lifts.all.size(),
+					_main.belts.all.size(),
+					on_belts,
+					_quarry_runs(),
+					_warm,
+				]
+			)
+		)
 	if _shot != "":
 		root.get_texture().get_image().save_png(_shot)
 	quit()

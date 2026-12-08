@@ -11,6 +11,8 @@ const SHORT_ROAD_HOME: float = 90.0
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
 ## Written by the spec 04 game (#77), see the test that loads it.
 const SPEC_04_SAVE: String = "res://tests/data/spec04_save.dat"
+## Written by the spec 05 game (#98), see the test that loads it.
+const SPEC_05_SAVE: String = "res://tests/data/spec05_save.dat"
 
 
 func before_each() -> void:
@@ -284,20 +286,11 @@ func test_start_over_asks_first_then_resets_everything() -> void:
 
 
 ## Spec 05 §12 (#77): a save written by the spec 04 game (before the pixel art; made with its code
-## at ca56e08) loads in the pixel game where it was, plays on, and saves and loads again. Since the
-## pit (spec 06, #88) its small mountain no longer fits: the big mountain starts untouched and the
-## rest stays. Keeping what was dug and the waiting find is #98.
+## at ca56e08) loads in the pixel game where it was, plays on, and saves and loads again. Spec 06
+## §11 (#98): its small mountain becomes the big one with the pit, dug as it was.
 func test_a_save_from_spec_04_loads_and_plays_on() -> void:
 	var old: Dictionary = SaveFile.read(SPEC_04_SAVE)
-	assert_false(old.is_empty(), "the spec 04 save can be read")
-	# A copy: the game writes to its save when it closes.
-	assert_true(SaveFile.write(PATH, old))
-	var first: Main = _start(false)
-	var now: Dictionary = first.save_data()
-	for key: String in old:
-		if key not in ["version", "mountain"]:
-			assert_eq_deep(now.get(key), old[key])
-	assert_eq(first.mountain.grid.count(), first.mountain.grid.total, "the big mountain")
+	var first: Main = await _old_save_loads(old)
 	assert_eq(first.stock.diamonds, old["stock"]["diamonds"])
 	assert_eq(first.smashers.size(), 3)
 	assert_eq(first.haulers.size(), 3)
@@ -314,11 +307,71 @@ func test_a_save_from_spec_04_loads_and_plays_on() -> void:
 	assert_eq(first.shrine.level_of(&"duck"), 1, "and stands")
 	assert_eq(first.debris.lying_count(), (old["loose"]["ids"] as Array).size())
 	assert_almost_eq(first.camera.zoom.x, 0.5, 0.0001, "the view rests on a pixel stop")
-	# It plays on.
+	await _plays_on_and_loads_again(first)
+
+
+## Spec 06 §11 (#98): a save written by the spec 05 game (the pixel game before the pit; made with
+## its code at 40766ee, played on from the spec 04 save with more crew and tree, 9,713 things dug)
+## loads into the big world: the crew, tree, base, vehicles, statues and diamonds stay, the mountain
+## becomes the big one with its pit, and what was removed still counts.
+func test_a_save_from_spec_05_loads_into_the_big_world_and_plays_on() -> void:
+	var old: Dictionary = SaveFile.read(SPEC_05_SAVE)
+	var first: Main = await _old_save_loads(old)
+	assert_eq(first.mountain.grid.removed_count, 9713)
+	assert_eq(first.smashers.size(), 7)
+	assert_eq(first.haulers.size(), 7)
+	assert_eq(first.upgrades.tree.level(&"lanterns"), 1, "the tree stays")
+	assert_eq(first.upgrades.tree.level(&"sorting_table"), 1)
+	assert_eq(first.upgrades.statues.level(&"duck"), 1)
+	assert_eq(first.trucks.size(), 1)
+	assert_eq(first.pit.shaft_bottom(), 0, "the pit is untouched: no shaft yet")
+	await _plays_on_and_loads_again(first)
+
+
+## Loads `old`, a save from before the pit, and checks what every such save keeps.
+func _old_save_loads(old: Dictionary) -> Main:
+	assert_false(old.is_empty(), "the old save can be read")
+	assert_true(OldSave.is_old(old))
+	# A copy: the game writes to its save when it closes.
+	assert_true(SaveFile.write(PATH, old))
+	var first: Main = _start(false)
+	var grid: MountainGrid = first.mountain.grid
+	var now: Dictionary = first.save_data()
+	var with_ids: Array[String] = ["loose", "loads", "truck_loads", "digger_loads"]
+	for key: String in old:
+		if key not in ["version", "mountain"] and key not in with_ids:
+			assert_eq_deep(now.get(key), old[key])
+	var removed: int = old["mountain"]["removed"]
+	assert_eq(grid.removed_count, removed, "what was removed still counts")
+	assert_eq(grid.count(), grid.total - removed, "the big mountain without what was dug")
+	# Plus the few things where the old front first stood a little taller than the big one.
+	var extra: int = grid.total - MountainGrid.new(Main.RULES).total
+	assert_between(extra, 1, 1000, "the counter counts against the big mountain")
+	var heights: PackedInt32Array = old["mountain"]["heights"]
+	for column: int in range(-Main.RULES.apron, 30):
+		assert_eq(grid.height(column), heights[column + Main.RULES.apron], "dug as it was")
+	for column: int in [0, 200, 1000]:
+		assert_eq(grid.id_at(Vector2i(column, grid.floor_row(column))), column, "the pit under it")
+	var share: String = Percent.text(old["stock"]["arrived"], grid.total)
+	assert_eq(first.percent_label.text, "Mountain removed: " + share)
+	var kinds: PackedStringArray = old["mountain"]["find_kinds"]
+	assert_eq(grid.finds.size(), kinds.size(), "the waiting find still waits")
+	for kind: String in kinds:
+		assert_has(grid.finds.values(), StringName(kind))
+	var loose: PackedInt32Array = old["loose"]["ids"]
+	assert_eq(first.debris.lying_count(), loose.size())
+	var carried: int = 0
+	for each: PackedInt32Array in old["loads"]:
+		carried += each.size()
+	assert_eq(_carrying(first), carried, "the haulers still carry their loads")
+	return first
+
+
+## The crew of a loaded game digs on, and what it then saves loads again just the same.
+func _plays_on_and_loads_again(first: Main) -> void:
 	var removed: int = first.mountain.grid.removed_count
 	var dug: Callable = func() -> bool: return first.mountain.grid.removed_count > removed
 	assert_true(await wait_until(dug, 10.0), "the crew never dug on")
-	# Saved by the pixel game, it loads again just the same.
 	var before: Dictionary = first.save_data()
 	first.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	remove_child(first)
