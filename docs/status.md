@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-08 (spec 06 playtest)_
+_Last updated: 2026-12-08 (spec 06 accepted, spec 07 drafted)_
 
 ## Where we are
 
@@ -32,7 +32,7 @@ _Last updated: 2026-12-08 (spec 06 playtest)_
 - Raised then and answered by spec 06: the mountain ran out, hauling was the bottleneck, crew too cheap
   late, stuck at heavy things, the tree needed icons, the fist was hard to aim, the walk, the base upward.
 
-## Spec 06 playtest (PO, 2026-12-08)
+## Spec 06 playtest (PO, 2026-12-08): accepted
 
 - **Loved:** "feels damn amazing and cool to play"; the mountain FEELS MASSIVE; the conveyor belt is
   AMAZING, two belts already great; statues in front of the museum (a bit busy there).
@@ -54,9 +54,11 @@ _Last updated: 2026-12-08 (spec 06 playtest)_
 
 ## Next step
 
-1. **PO: accept spec 06** (the playtest reads like yes) and **pick the focus of spec 07** from the
-   playtest above. Claude then writes spec 07 (speed first, then hauling/digging balance and clarity).
-2. Later: the "BIG massive machine" / rich raccoon city direction, and #26 recorded sounds.
+1. **PO: approve spec 07** ([07-smooth-and-fair.md](specs/07-smooth-and-fair.md), PR #111) and pick
+   choices 1-4 in its §3. Order: speed (measured with the PO's own late save), digging and carrying fit
+   together (pile limit, flow bar, big things break, golems, diggers, belts), pace, clarity (tree, finds,
+   Foreman mascot, less shake), the floor bug, crew control. Then Claude makes the issues.
+2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
 (B) bomb gremlins, (C) magnet balloon, (D) conveyor belt home, (E) wrecking ball made of a gremlin, (F) moon
