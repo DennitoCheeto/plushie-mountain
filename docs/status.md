@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-08 (#98 old saves and final speed check: spec 06 fully built)_
+_Last updated: 2026-12-08 (spec 06 playtest)_
 
 ## Where we are
 
@@ -32,12 +32,32 @@ _Last updated: 2026-12-08 (#98 old saves and final speed check: spec 06 fully bu
 - Raised then and answered by spec 06: the mountain ran out, hauling was the bottleneck, crew too cheap
   late, stuck at heavy things, the tree needed icons, the fist was hard to aim, the walk, the base upward.
 
+## Spec 06 playtest (PO, 2026-12-08)
+
+- **Loved:** "feels damn amazing and cool to play"; the mountain FEELS MASSIVE; the conveyor belt is
+  AMAZING, two belts already great; statues in front of the museum (a bit busy there).
+- **Speed (must fix first):** late game down to **10-12 fps**; lag when using the fist and when zooming.
+- **Hauling balance:** 1 smasher + 11 haulers and still "haulers can't keep up"; 32 haulers, 1 smasher,
+  3 bears and more haulers add nothing noticeable; the belt can't keep up with what is hauled.
+- **Digging:** the player's fist does most of the work, the crew too little: focus on the diggers.
+  Armchairs/big things are still super hard to break and block everything. Golems underwhelming (they
+  hop, nothing happens). The digger is useless without a free truck.
+- **Pace:** sometimes too fast (animations, movement); bought 5-10 tree nodes at once at times.
+- **Clarity:** zoom in the skill tree; a proper box for a node's text; a toast at the top when a find
+  comes home saying what it does, and a way to view the statues; belt sign hard to read (higher?);
+  too much screen shake; an onboarding raccoon mascot that explains the start and each new milestone.
+- **Bug:** underground, workers and bears walk on air (no floor drawn under them).
+- **Ideas:** belts earlier but slower; more belt upgrades, e.g. tunnels to the bottom levels; assign
+  workers to levels; fire/re-assign workers (crew space is limited); worker roles and upgrades; living
+  quarters in the base that grow richer as you play, a "plot": help the raccoons get rich and build an
+  insane city.
+
 ## Next step
 
-1. **Spec 06 milestone playtest by the PO.** Play from the project with local Godot. Things to try
-   (spec 06 §18): dig down the levels, the lift and belts, whether anything feels stuck, the fist, the tree,
-   the walk and the base. An old save should carry on with its dug front.
-2. Then: the next spec (the PO's "BIG massive machine" direction, see PO direction), and #26 recorded sounds.
+1. **PO: accept spec 06** (the playtest reads like yes) and **pick the focus of spec 07** from the
+   playtest above. Claude then writes spec 07 (speed first, then hauling/digging balance and clarity).
+2. Later: the "BIG massive machine" / rich raccoon city direction, and #26 recorded sounds.
+
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
 (B) bomb gremlins, (C) magnet balloon, (D) conveyor belt home, (E) wrecking ball made of a gremlin, (F) moon
 pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
