@@ -22,6 +22,7 @@
   Tests set their own path; `test_11_saving` compares `save_data()` before closing and after starting.
 - "Start over" (`SettingsCorner`, bottom right) asks first; yes erases the file, clears `save_path` (so the
   old game is never saved again) and reloads the scene.
+- Settings (#114): `"settings"` = `ScreenShake.to_save()` (the shake slider); missing in old saves = full.
 - Statues: `Upgrades.to_save()["statues"]`; the finds out in the world: the grid (`find_ids`) and
   `save_data()["finds"]` (how many turned up, seconds to the next) ([finds.md](finds.md)).
 - **Adding something that must be saved** (tree, base, vehicles): give it `to_save()` /

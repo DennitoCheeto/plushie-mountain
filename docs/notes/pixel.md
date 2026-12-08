@@ -75,7 +75,7 @@
   the leg up while `hop` lifts it. Its head never moves inside the frames, so the smoke (`_beat` at
   `SMOKE_FPS`) and the shut eyes (while `_blink`) are sprites laid over it (`_dress_picture`).
 - **Heavy steps:** `Gremlin._footfall` (each time a walking foot comes down); bears and golems emit
-  `stepped` and `Main` shakes the screen by `STEP_SHAKE` (less in a crowd).
+  `stepped` and `Main` shakes the screen by `ScreenShake.STEP` (less in a crowd).
 - **Lanes** (`Lanes`, spec 05 §3): three empty nodes in the world end the back, middle and front lanes;
   bears and golems go before the first (and stand `BACK_RISE` higher), raccoons before the second,
   vehicles before the third (`Fleet` gets `lanes.front_spot`). The hands, sparks and effects come after.

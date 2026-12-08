@@ -173,12 +173,15 @@ func test_a_mega_hit_brings_down_a_chunk_and_shakes_the_screen() -> void:
 	_main.smasher.knocked.connect(_on_knocked)
 	_main.smasher.hit.connect(_on_hit)
 	watch_signals(_main.smasher)
+	var shaken: Array[float] = []
+	_main.smasher.mega_hit.connect(func(_at: Vector2) -> void: shaken.append(_main.shake.amount))
 	var two_hits: Callable = func() -> bool: return _hit_times.size() >= 2
 	assert_true(await wait_until(two_hits, 6.0))
 	assert_signal_emitted(_main.smasher, "mega_hit")
 	var per_hit: int = _main.upgrades.things_per_hit(Main.CREW.things_per_hit)
 	assert_eq(_knocks_at_hit[1] - _knocks_at_hit[0], per_hit * sure.mega_hit_times)
-	assert_gt(_main._shake, Main.MEGA_SHAKE * 0.5, "the screen shakes")
+	assert_false(shaken.is_empty())
+	assert_gte(shaken[0], ScreenShake.MEGA_HIT, "the screen shakes a little")
 
 
 func test_carts_wait_for_the_workshop_but_still_work() -> void:

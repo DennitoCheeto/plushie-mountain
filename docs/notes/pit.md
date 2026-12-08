@@ -15,8 +15,9 @@
   far wall, for every level below the ground).
 - **Walking on a level:** a level is a flat floor like the ground: `Gremlin.floor_of(level)` =
   `level_y + walk_depth` (the lane). `Shaft` (src/pit) draws plank walkways from the shaft's far wall
-  to each level's face (`walkway`), posts down to the junk where there is air below, the timbered
-  hole, the ladders and the headframe (`tools/art/pit.js`: `ladder`, `planks`, `post`, `headframe`).
+  to each level's face (`walkway`), under them a floor of packed junk (`floor` tile, #114: nobody walks on
+  air; `floor_drawn(level)` says where it was drawn, `test_37` checks everyone below stands on it), posts
+  down to the junk where there is air below, the timbered hole, the ladders and the headframe (`tools/art/pit.js`: `ladder`, `planks`, `post`, `headframe`).
 - **Climbing:** `Gremlin._travel(to)`: walk to the middle of the shaft, `Pit.enter` (a ladder with
   room, or NAN: wait), walk to the ladder, climb at `Pit.climb_speed()`, `Pit.leave`. While on a
   ladder `floor_y` is its y, it cannot be bonked (`is_climbing`), and it shows `Anim.CLIMB` (from
@@ -92,7 +93,10 @@
 - **A belt** carries to the left: things go on at `right`, come off at `left`. `at` holds each thing's
   distance from the left end; `Belt.advance` moves them, lets the first off if it can unload, closes the
   rest up never nearer than `belt_gap`, and puts the next of its pile on once there is room. So a belt
-  carries at most `speed() / belt_gap` things a second (`per_second`, the "3/s" sign); the rest waits in
+  carries at most `speed() / belt_gap` things a second (`per_second`, the "3/s" sign: since #114 a wooden
+  board on a post `SIGN_RISE` art pixels above the start, one for the home belts and one per level belt
+  (`signed_belts`); its letters grow at farther stops so a font pixel is at least `SIGN_SCREEN_PIXELS`
+  screen pixels (`sign_scale`, `Main` sets `art_on_screen`), with a dark shadow; the rest waits in
   the pile at its start (drawn `PILE_SHOWN`, "+N" for the rest).
 - **Home belts** start at `home_x()` (left of both lift wells, with room for the pile) and end at
   `press_x` (`crew.home_x + Camp.PRESS_X`). The builders lay them towards the press at `belt_lay_speed`

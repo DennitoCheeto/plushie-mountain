@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-08 (spec 07 step 1, speed, #113)_
+_Last updated: 2026-12-08 (spec 07 step 2, quick fixes, #114)_
 
 ## Where we are
 
@@ -60,7 +60,10 @@ _Last updated: 2026-12-08 (spec 07 step 1, speed, #113)_
    things in one frame), see [speed.md](notes/speed.md). The fist at zoom 1 (56) and the 1-pixel stop (59)
    are still just under 60: step 4 (piles stop growing) and step 2 should close it, #124 measures again.
    The PO's save copy lies outside the repository (`Desktop/po-saves`), never committed.
-   **Next: #114** (floor underground, calmer shake + slider, belt sign), then #115 the flow bar.
+   **#114 quick fixes are done:** a packed-junk floor under every level ([pit.md](notes/pit.md)), the crew
+   barely shakes the screen and a shake slider in Settings (saved, [crew.md](notes/crew.md)), the belt sign
+   is a board high above the belt's start that stays readable at every near stop.
+   **Next: #115** the flow bar, then #116 piles and smashers.
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

@@ -2,7 +2,8 @@ class_name Conveyors
 extends Node2D
 ## Draws the conveyor belts (spec 06 §5): a rubber band sliding over a wooden frame on legs, a drum
 ## spinning at each end, the things riding on it and the pile waiting at its start, with a sign of
-## how many things a second it carries and how many more wait. The second home belt runs on longer
+## how many things a second it carries (a wooden board on a post high above its start, spec 07 §8)
+## and how many more wait. The second home belt runs on longer
 ## legs above the first. What reaches the press is tipped in once a second (`delivered`). The things
 ## on the belts wait outside the scene; they are drawn in batches. Everything in art pixels from
 ## `tools/art/pit.js`.
@@ -27,14 +28,25 @@ const PILE_ROW: int = 4
 const PILE_STEP: Vector2 = Vector2(14.0, -12.0)
 const PILE_FROM: float = 24.0
 const SIGN: Color = Color("#fee761")
-## The sign of what a belt carries stands this far back from its start.
-const SIGN_BACK: float = 120.0
+## The sign of what a belt carries: a board of wood with a darker edge on a post, its bottom this
+## many art pixels above the band, so that the pile and the raccoons never hide it. Its letters
+## have a dark shadow, so that the number reads bold, and at every near zoom stop each of their
+## pixels is at least `SIGN_SCREEN_PIXELS` screen pixels (bigger letters further out).
+const SIGN_RISE: float = 30.0
+const SIGN_SCREEN_PIXELS: float = 3.0
+const SIGN_BOARD: Color = Color("#b86f50")
+const SIGN_EDGE: Color = Color("#733e39")
+const SIGN_SHADOW: Color = Color("#181425")
+## Room around the letters on the board, in font pixels.
+const SIGN_ROOM: Vector2 = Vector2(3.0, 2.0)
 ## Set on a thing deep in a pile while it waits outside the scene (`_set_aside`).
 const ASIDE: StringName = &"set_aside"
 
 var belts: Belts
 ## The part of the world in view: only that much is drawn.
 var view: Rect2 = Rect2(0, 0, 1920, 1080)
+## How many view pixels an art pixel is wide at the zoom of now; `Main` keeps it up to date.
+var art_on_screen: float = PixelArt.ART
 
 ## How far the belts have run, in world pixels (slides the band, spins the drums).
 var _run: float = 0.0
@@ -90,6 +102,40 @@ func pile_spot(belt: Belt, index: int) -> Vector2:
 func belt_sign() -> String:
 	var rate: float = snappedf(belts.per_second(), 0.1)
 	return ("%d/s" % roundi(rate)) if rate == roundf(rate) else ("%.1f/s" % rate)
+
+
+## How many art pixels each pixel of the sign's letters is at the zoom of now: at least
+## `SIGN_SCREEN_PIXELS` view pixels.
+func sign_scale() -> int:
+	return maxi(1, ceili(SIGN_SCREEN_PIXELS / maxf(art_on_screen, 0.001) - 0.001))
+
+
+## Where the sign of `belt` stands (world): a board around the text, its middle above the belt's
+## start, its bottom `SIGN_RISE` art pixels above the band.
+func sign_rect(belt: Belt) -> Rect2:
+	var pixel: float = sign_scale() * PixelArt.ART
+	var font_size: int = PixelFont.size(sign_scale() * int(PixelArt.ART))
+	var text: Vector2 = PixelFont.font().get_string_size(
+		belt_sign(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size
+	)
+	var size: Vector2 = _snap(text + 2.0 * SIGN_ROOM * pixel)
+	var bottom: float = band_y(belt) - SIGN_RISE * PixelArt.ART
+	return Rect2(_snap(Vector2(belt.right - size.x / 2.0, bottom - size.y)), size)
+
+
+## The belts that show a sign: one for the home belts (the highest that runs, as they share their
+## pile), one per belt along a level.
+func signed_belts() -> Array[Belt]:
+	var by_key: Dictionary[int, Belt] = {}
+	for belt: Belt in belts.all:
+		if not belt.is_running():
+			continue
+		var key: int = -1 if belt.home else belt.level
+		if not by_key.has(key) or band_y(belt) < band_y(by_key[key]):
+			by_key[key] = belt
+	var result: Array[Belt] = []
+	result.assign(by_key.values())
+	return result
 
 
 ## How many things are drawn right now: on the belts and the top of each pile, in view.
@@ -222,27 +268,43 @@ func _draw_belt(belt: Belt) -> void:
 		draw_texture_rect_region(drum, Rect2(at / PixelArt.ART, cell), picture)
 
 
-## The signs in pixel letters: at each belt's start how many things a second it carries, and how many
-## things wait in its pile under the ones drawn.
+## The signs in pixel letters: above each belt's start how many things a second it carries, and how
+## many things wait in its pile under the ones drawn.
 func _draw_signs() -> void:
 	var font: Font = PixelFont.font()
-	var size: int = PixelFont.size(int(PixelArt.ART))
+	var pixel: float = sign_scale() * PixelArt.ART
+	var size: int = PixelFont.size(sign_scale() * int(PixelArt.ART))
+	for belt: Belt in signed_belts():
+		var board: Rect2 = sign_rect(belt)
+		var band: float = band_y(belt)
+		if not view.grow(200.0).intersects(board.merge(Rect2(belt.right, band, 1.0, 1.0))):
+			continue
+		var post_wide: float = PixelArt.POST_TILE.x * PixelArt.ART
+		var post: Rect2 = Rect2(
+			belt.right - post_wide / 2.0, board.end.y, post_wide, band - board.end.y
+		)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PixelArt.ART)
+		_tile(PixelArt.texture(PixelArt.POST), post)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_rect(board, SIGN_EDGE)
+		draw_rect(board.grow(-PixelArt.ART), SIGN_BOARD)
+		var at: Vector2 = board.position + SIGN_ROOM * pixel + Vector2(0.0, font.get_ascent(size))
+		var text: String = belt_sign()
+		var shadow: Vector2 = _snap(at + Vector2.ONE * pixel)
+		draw_string(font, shadow, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN_SHADOW)
+		draw_string(font, _snap(at), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN)
+	var small: int = PixelFont.size(int(PixelArt.ART))
 	var piles_done: Dictionary[int, bool] = {}
 	for belt: Belt in belts.all:
-		if (
-			not belt.is_running()
-			or not view.grow(200.0).has_point(Vector2(belt.right, band_y(belt)))
-		):
-			continue
-		var at: Vector2 = Vector2(belt.right - SIGN_BACK, band_y(belt) - 3.0 * PixelArt.ART)
-		draw_string(font, _snap(at), belt_sign(), HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN)
 		var key: int = -1 if belt.home else belt.level
 		var hidden: int = belts.pile_of(belt).size() - PILE_SHOWN
-		if hidden > 0 and not piles_done.has(key):
-			piles_done[key] = true
-			var spot: Vector2 = pile_spot(belt, PILE_SHOWN) + Vector2(0.0, -8.0)
+		if not belt.is_running() or hidden <= 0 or piles_done.has(key):
+			continue
+		piles_done[key] = true
+		var spot: Vector2 = pile_spot(belt, PILE_SHOWN) + Vector2(0.0, -8.0)
+		if view.grow(200.0).has_point(spot):
 			draw_string(
-				font, _snap(spot), "+%d" % hidden, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN
+				font, _snap(spot), "+%d" % hidden, HORIZONTAL_ALIGNMENT_LEFT, -1, small, SIGN
 			)
 
 

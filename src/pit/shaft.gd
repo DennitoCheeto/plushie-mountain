@@ -2,11 +2,11 @@ class_name Shaft
 extends Node2D
 ## Draws the quarry's machinery (spec 06 §4, §5): the shaft dug into the hard ground in front of the
 ## pit, its headframe, the ladders in it (growing rung by rung while the builders put one up), a
-## plank landing at every level and the walkway out to that level's face, on posts down to the junk.
-## Raccoons walk on the planks. Left of the ladders hang the lifts, each in its own well under its
-## frame, with a ledge at every stop, its rope, its platform and a sign of how full it is. The things
-## waiting at the lift stops and riding the platforms are its children. Everything in art pixels
-## from `tools/art/pit.js`.
+## plank landing at every level and the walkway out to that level's face, on a floor of packed junk
+## (spec 07 §8) and posts down to the junk below. Raccoons walk on the planks. Left of the ladders
+## hang the lifts, each in its own well under its frame, with a ledge at every stop, its rope, its
+## platform and a sign of how full it is. The things waiting at the lift stops and riding the
+## platforms are its children. Everything in art pixels from `tools/art/pit.js`.
 
 ## The walkway's planks start this far below a level's floor line (the crew walks a little below
 ## it, `Main.GREMLIN_DEPTH`).
@@ -39,6 +39,8 @@ var belts: Belts
 var debris: Debris
 ## The part of the world in view: only that much is drawn.
 var view: Rect2 = Rect2(0, 0, 1920, 1080)
+## Per level, from where to where (world x) its floor was drawn last time; for the tests.
+var _floors: Dictionary[int, Vector2] = {}
 
 
 func _init(new_pit: Pit, new_lifts: Lifts, new_grid: MountainGrid) -> void:
@@ -160,6 +162,7 @@ func _hold(node: Node2D) -> void:
 
 
 func _draw() -> void:
+	_floors.clear()
 	if not is_dug():
 		return
 	# In art pixels, so that the tiles' pixels line up with everything else.
@@ -246,8 +249,14 @@ func _draw_signs() -> void:
 			draw_string(font, _snap(at), "+%d" % hidden, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN)
 
 
-## The planks of a level from the shaft's far wall to its face, and posts down to the junk where
-## there is air below them.
+## From where to where (world x) the floor of `level` was drawn last time, or an empty span when
+## it was not drawn (out of view, or no shaft yet).
+func floor_drawn(level: int) -> Vector2:
+	return _floors.get(level, Vector2.ZERO)
+
+
+## The planks of a level from the shaft's far wall to its face, the packed junk under them, and
+## posts down to the junk where there is air below.
 func _draw_walkway(level: int) -> void:
 	var span: Vector2 = walkway(level)
 	var y: float = pit.level_y(level) + PLANK_BELOW
@@ -257,8 +266,13 @@ func _draw_walkway(level: int) -> void:
 		return
 	var planks: Texture2D = PixelArt.texture(PixelArt.PLANKS)
 	_tile(planks, Rect2(from, y, to - from, PixelArt.PLANKS_TILE.y * PixelArt.ART))
+	var packed: float = y + PixelArt.PLANKS_TILE.y * PixelArt.ART
+	var floor_tile: Texture2D = PixelArt.texture(PixelArt.FLOOR)
+	_tile(floor_tile, Rect2(from, packed, to - from, PixelArt.FLOOR_TILE.y * PixelArt.ART))
+	_floors[level] = Vector2(from, to)
 	var post: Texture2D = PixelArt.texture(PixelArt.POST)
-	var below: float = y + PixelArt.PLANKS_TILE.y * PixelArt.ART
+	# The floor's ragged bottom row hangs down; the posts start just above it.
+	var below: float = packed + (PixelArt.FLOOR_TILE.y - 1) * PixelArt.ART
 	var first: int = maxi(0, floori((from - grid.rules.face_x) / grid.rules.cell))
 	var last: int = floori((to - grid.rules.face_x) / grid.rules.cell)
 	for column: int in range(first - first % POST_EVERY, last):

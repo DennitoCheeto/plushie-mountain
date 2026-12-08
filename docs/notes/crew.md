@@ -11,7 +11,13 @@
 - Knocked-loose things go to `Debris`: they fly, bounce and stay lying until a hauler takes them.
 - `Backdrop` is the sky; `Effects` the hit chips and dust rings, square palette pixels (`PixelDots`).
 - Screen shake moves `Main.world`; the interface stays still.
-- Each hit shakes the screen by `3.5 / sqrt(smashers)`, so twenty smashers don't shake it non-stop.
+- **Screen shake (#114, spec 07 choice 4A):** `ScreenShake` (src/look/screen_shake.gd) holds every kick size.
+  The crew barely shakes it (`CREW_HIT`, `MEGA_HIT`, `BEAR_HIT`, `STEP`, `BONK`, less in a big crew:
+  `kick_crowd` divides by the square root); your fist (`FIST`, `SHOCKWAVE`), a golem's stomp (`STOMP`), a
+  heavy thing breaking (`HEAVY`), a big slide in view (`SLIDE`, once per slide: `Mountain.slid` fires when a
+  wave moves `BIG_SLIDE_COLUMNS` columns, then not again until the mountain settled), the clock and a
+  daredevil's blast (`full`) do. The settings' slider sets `strength` (0-1, steps of a quarter), saved as
+  `"settings"`. `test_38` checks crew vs fist and golem, the slider and its saving.
 - Measured on the product owner's PC with one smasher and the mouse held: 313 fps, worst frame 6 ms.
 
 ## Bonks
@@ -96,7 +102,7 @@
   `Main.everyone()` is every hired gremlin, golems included (for cheers).
 - New golems come out of the factory door (`Camp.FACTORY_X`) with a puff; others out of the tent.
 - Saved as `"bigs"` and `"golems"` (x and spread each) in `Main.save_data()`.
-- Their hits and stomps shake the screen (`Main.BIG_SHAKE`, less in a crowd of them) and play a deep
+- Their hits and stomps shake the screen (`ScreenShake.BEAR_HIT` barely, `STOMP` really; less in a crowd) and play a deep
   `Sounds.THUD`.
 
 ## Cheering (#31)

@@ -479,6 +479,9 @@ const LADDER: String = "res://src/art/ladder.png"
 const LADDER_TILE: Vector2i = Vector2i(8, 10)
 const PLANKS: String = "res://src/art/planks.png"
 const PLANKS_TILE: Vector2i = Vector2i(10, 4)
+## The floor under a level (spec 07 §8): packed junk under the planks, a tile that repeats sideways.
+const FLOOR: String = "res://src/art/floor.png"
+const FLOOR_TILE: Vector2i = Vector2i(16, 7)
 const POST: String = "res://src/art/post.png"
 const POST_TILE: Vector2i = Vector2i(4, 10)
 const HEADFRAME: String = "res://src/art/headframe.png"
@@ -505,6 +508,7 @@ const SHEETS: PackedStringArray = [
 	BELT_DRUM,
 	LADDER,
 	PLANKS,
+	FLOOR,
 	POST,
 	HEADFRAME,
 	LIFT,
