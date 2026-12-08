@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-08 (spec 06 accepted, spec 07 drafted)_
+_Last updated: 2026-12-08 (spec 07 approved)_
 
 ## Where we are
 
@@ -54,10 +54,11 @@ _Last updated: 2026-12-08 (spec 06 accepted, spec 07 drafted)_
 
 ## Next step
 
-1. **PO: approve spec 07** ([07-smooth-and-fair.md](specs/07-smooth-and-fair.md), PR #111) and pick
-   choices 1-4 in its §3. Order: speed (measured with the PO's own late save), digging and carrying fit
-   together (pile limit, flow bar, big things break, golems, diggers, belts), pace, clarity (tree, finds,
-   Foreman mascot, less shake), the floor bug, crew control. Then Claude makes the issues.
+1. **Spec 07 is approved** ([07-smooth-and-fair.md](specs/07-smooth-and-fair.md), choices 1A-4A, all
+   recommended). Claude makes the issues for its §14 build order and starts with step 1: speed, measured
+   with the PO's own late save (copied, never committed). Then digging and carrying (pile limit, flow bar,
+   big things break, golems, diggers, belts), pace, clarity (tree, finds, Foreman, less shake), the floor
+   bug, crew control.
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
