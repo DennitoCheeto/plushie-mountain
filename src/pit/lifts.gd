@@ -13,6 +13,9 @@ var all: Array[Lift] = []
 ## What waits at each level's lift stop (by level), first dropped first.
 var piles: Dictionary[int, Array] = {}
 
+## Things the lifts have tipped out at the top in all (the flow bar, `Flow`).
+var lifted: int = 0
+
 ## What the lifts tipped out at the top since the last `take_unloaded`: [thing, lift spot] each.
 var _unloaded: Array = []
 ## Who waits for a lift (instance id): x the level it waits on, y the level it wants to go to.
@@ -249,6 +252,7 @@ func _swap(lift: Lift) -> bool:
 	if level == 0 and not lift.load.is_empty():
 		for thing: Variant in lift.load:
 			_unloaded.append([thing, lift.spot])
+			lifted += 1
 		lift.load.clear()
 		moved = true
 	for who: int in lift.riders.keys():

@@ -15,3 +15,7 @@ extends Resource
 @export var crowd_per_row: float = 3.0
 ## The belt is full when this many things wait at a belt's start.
 @export var belt_pile: int = 40
+## The lift is the limit when this many things wait at its stops, all levels together.
+@export var lift_pile: int = 80
+## The flow bar's numbers count the last this many seconds.
+@export var flow_seconds: float = 10.0

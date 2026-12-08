@@ -28,3 +28,26 @@
 - Texts use only letters of the pixel font (`PixelFont.can_write`; `>` for arrows), checked in
   `test_guide`. Tests shorten `hint_seconds` on a copy of the rules (`test_31_never_stuck`); a level full
   of heavy things is made by swapping `mountain.grid.rules` for a copy with `heavy_per_mille = 1000`.
+
+# The flow bar (#115, spec 07 §2.3, §8)
+
+- **`FlowBar`** (src/guide/flow_bar.gd) sits centred under the counter; the "Next" line now sits under
+  the bar (`Guide._show_next` passes the bar's rect). Five clickable boxes, Dig > Carry > Lift > Belt >
+  Press, each "things a second"; a link not there yet (no lift standing, no belt running home) shows "-"
+  in grey. The limit has the red `danger` frame, and a boxed red line under the bar says what to buy.
+- **Measured, not modelled:** `Flow` (src/guide/flow.gd, pure logic) samples running totals every
+  `Guide.LOOK_SECONDS` and gives the rate over the last `GuideRules.flow_seconds` (10). The totals:
+  `Main.loosened` (every `_on_loose`: fist, crew, vehicles), `Debris.carried` (every `take` by haulers,
+  trucks, diggers, except things marked `Debris.LIFTED`: what the lift tipped out without a belt home
+  is picked up again on the ground, which is no new carrying), `Lifts.lifted` (tipped out at the top),
+  `Belts.brought` (off the home belts at the press) and `Stock.arrived` (pressed, also the overflow
+  pressing of spec 07 §4). None is saved: only differences count, so a loaded save starts at 0/s.
+- **The limit** (`Flow.limit`): of the links in use, the one furthest along the chain with things
+  waiting in front of it: piles at the faces (`Guide.is_piling_up`, the HAULING hint's rule), at the
+  lift stops (`lift_pile`, 80, all levels together), at a belt (`is_belt_full`, `belt_pile`). A jam
+  further up only grows because of it. With nothing waiting, digging is the limit. The press presses
+  at once, so it is never the limit; its box opens the tree at the bigger press.
+- **Clicking** (`Guide.open_link`, `flow_fix`): dig and carry open the Crew menu; lift and belt open
+  the tree at the first of `LIFT_NODES` / `BELT_NODES` that can be bought (`menus.show_node`).
+- Until #116, digging is 10-40 times what can be carried, so Carry is red most of the game: that is
+  the honest picture spec 07 §1 describes.
