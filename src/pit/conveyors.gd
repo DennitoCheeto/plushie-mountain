@@ -4,7 +4,8 @@ extends Node2D
 ## spinning at each end, the things riding on it and the pile waiting at its start, with a sign of
 ## how many things a second it carries and how many more wait. The second home belt runs on longer
 ## legs above the first. What reaches the press is tipped in once a second (`delivered`). The things
-## on the belts wait outside the scene; they are drawn in batches. Everything in art pixels from `tools/art/pit.js`.
+## on the belts wait outside the scene; they are drawn in batches. Everything in art pixels from
+## `tools/art/pit.js`.
 
 ## These things (the ids of their kinds) came off the home belts at the press.
 signal delivered(kinds: Array[StringName])
