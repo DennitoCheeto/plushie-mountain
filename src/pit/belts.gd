@@ -21,6 +21,9 @@ var all: Array[Belt] = []
 ## What waits at the start of the home belts, first dropped first (they share it).
 var home_pile: Array = []
 
+## Things the home belts have brought to the press in all (the flow bar, `Flow`).
+var brought: int = 0
+
 ## What came off the home belts at the press since the last `take_arrived`.
 var _arrived: Array = []
 ## The levels where haulers carried loads since the last `tick`.
@@ -306,6 +309,7 @@ func _carry(belt: Belt, delta: float) -> void:
 		return
 	if belt.home:
 		_arrived.append_array(off)
+		brought += off.size()
 	elif belt.level == 0:
 		drop_home(off)
 	else:

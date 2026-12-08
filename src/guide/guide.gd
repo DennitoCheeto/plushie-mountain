@@ -3,7 +3,8 @@ extends Node
 ## Never stuck (spec 06 §7). Twice a second it sends smashers and bears that found nothing to hit
 ## to a level where there is something (`Foreman.move_idle`), looks whether the crew is blocked and
 ## shows the hint for it (`Hints`, `HintBox`: what fixes it, an arrow at the menu, the card or
-## node blinking inside), and keeps the "Next" line under the counter up to date (`NextStep`).
+## node blinking inside), keeps the flow bar under the counter (`Flow`, `FlowBar`) and the "Next"
+## line under it up to date (`NextStep`).
 
 ## The guide looks this often, in seconds.
 const LOOK_SECONDS: float = 0.5
@@ -13,6 +14,14 @@ const HEAVY_LOCKED_TEXT: String = "Too heavy! A Bear breaks these: build The gar
 const CROWDED_TEXT: String = "Too many raccoons, too little room. Open %s in the tree."
 const HAULING_TEXT: String = "Your haulers can't keep up. Hire haulers or build a belt."
 const BELT_TEXT: String = "The belt is full. Make it faster in the tree (%s)."
+## The flow bar's line under its red link (spec 07 §8).
+const DIG_LIMIT: String = "Digging is the limit: hire smashers."
+const CARRY_LIMIT: String = "Carrying is the limit: hire haulers."
+const LIFT_LIMIT: String = "The lift is the limit: buy %s in the tree."
+const BELT_LIMIT: String = "The belt is the limit: buy %s in the tree."
+## The tree nodes that make each link faster, the one to buy first first.
+const LIFT_NODES: Array[StringName] = [&"fast_lift", &"big_platform", &"lift"]
+const BELT_NODES: Array[StringName] = [&"fast_belt", &"belt"]
 
 
 ## What fixes a problem: the words, and the menu and card or node where it is bought.
@@ -32,6 +41,10 @@ var main: Main
 var hints: Hints
 var hint_box: HintBox = HintBox.new()
 var next_line: NextLine = NextLine.new()
+var flow_bar: FlowBar = FlowBar.new()
+var flow: Flow
+## The link the flow bar shows red.
+var flow_limit: Flow.Link = Flow.Link.DIG
 ## The node the "Next" line names now (&"": none).
 var next_id: StringName = &""
 
@@ -44,6 +57,9 @@ func _init(new_main: Main) -> void:
 
 func _ready() -> void:
 	hints = Hints.new(rules)
+	flow = Flow.new(rules.flow_seconds)
+	main.hud.add_child(flow_bar)
+	flow_bar.chosen.connect(open_link)
 	main.hud.add_child(next_line)
 	main.hud.add_child(hint_box)
 	next_line.clicked.connect(func() -> void: main.menus.show_node(next_id))
@@ -68,6 +84,7 @@ func look(seconds: float) -> void:
 	bears.assign(main.bigs)
 	Foreman.move_idle(main.pit, grid, bears, reach, rules.idle_seconds, main.lifts)
 	_show_hint(hints.tick(seconds, problems()))
+	_show_flow(seconds)
 	_show_next()
 
 
@@ -129,16 +146,21 @@ func is_piling_up() -> bool:
 ## The node that helps when things wait at a full belt: faster belts, else a second belt; &"" when
 ## no belt is full (or nothing more can be bought for it).
 func full_belt_fix() -> StringName:
-	var waiting: int = main.belts.home_pile.size()
-	for belt: Belt in main.belts.all:
-		waiting = maxi(waiting, main.belts.pile_of(belt).size())
-	if waiting < rules.belt_pile:
+	if not is_belt_full():
 		return &""
 	var tree: SkillTree = main.upgrades.tree
 	for id: StringName in [&"fast_belt", &"belt"]:
 		if tree.is_open(id) and not tree.is_maxed(id):
 			return id
 	return &""
+
+
+## Things wait at the start of a belt: as many as `belt_pile` at one of them.
+func is_belt_full() -> bool:
+	var waiting: int = main.belts.home_pile.size()
+	for belt: Belt in main.belts.all:
+		waiting = maxi(waiting, main.belts.pile_of(belt).size())
+	return waiting >= rules.belt_pile
 
 
 ## The words of a problem's hint and where its fix is bought.
@@ -187,11 +209,84 @@ func _show_next() -> void:
 		return
 	var price: int = tree.price(next_id)
 	var wait: String = main.income.wait_text(price - main.stock.diamonds)
-	var counter: Control = main.percent_label.get_parent()
+	var counter: Control = flow_bar
 	next_line.show_step(
 		tree.node(next_id).title,
 		price,
 		wait,
 		NextStep.words(tree, next_id),
 		counter.get_global_rect()
+	)
+
+
+## How many things each link of the chain has passed in all, in `Flow.Link` order.
+func flow_totals() -> PackedInt64Array:
+	return PackedInt64Array(
+		[
+			main.loosened,
+			main.debris.carried,
+			main.lifts.lifted,
+			main.belts.brought,
+			main.stock.arrived,
+		]
+	)
+
+
+## Which links there are yet: the lift once one stands, the belt once one runs home.
+func flow_in_use() -> Array[bool]:
+	return [true, true, not main.lifts.all.is_empty(), main.belts.home_running(), true]
+
+
+## Where things wait in front of a link: piles at the faces, at the lift stops, at a belt.
+func flow_waiting() -> Array[bool]:
+	var at_lifts: int = 0
+	for level: int in main.pit.levels():
+		at_lifts += main.lifts.waiting_at(level)
+	return [false, is_piling_up(), at_lifts >= rules.lift_pile, is_belt_full(), false]
+
+
+## What makes `link` faster: the words under the bar when it is the limit, and where it is bought.
+func flow_fix(link: Flow.Link) -> Fix:
+	match link:
+		Flow.Link.DIG:
+			return Fix.new(DIG_LIMIT, Menus.Page.CREW, &"smasher")
+		Flow.Link.CARRY:
+			return Fix.new(CARRY_LIMIT, Menus.Page.CREW, &"hauler")
+		Flow.Link.LIFT:
+			var lift: StringName = _first_to_buy(LIFT_NODES)
+			return Fix.new(LIFT_LIMIT % main.upgrades.tree.node(lift).title, Menus.Page.TREE, lift)
+		Flow.Link.BELT:
+			var belt: StringName = _first_to_buy(BELT_NODES)
+			return Fix.new(BELT_LIMIT % main.upgrades.tree.node(belt).title, Menus.Page.TREE, belt)
+	return Fix.new("", Menus.Page.TREE, &"press")
+
+
+## A link of the flow bar was clicked: the menu that makes it faster opens.
+func open_link(link: Flow.Link) -> void:
+	var fix: Fix = flow_fix(link)
+	if fix.page == Menus.Page.TREE:
+		main.menus.show_node(fix.key)
+	else:
+		main.menus.open(fix.page)
+
+
+## The first of `ids` that can be bought now; the first of them when none can.
+func _first_to_buy(ids: Array[StringName]) -> StringName:
+	var tree: SkillTree = main.upgrades.tree
+	for id: StringName in ids:
+		if tree.is_open(id) and not tree.is_maxed(id):
+			return id
+	return ids[0]
+
+
+func _show_flow(seconds: float) -> void:
+	flow.sample(seconds, flow_totals())
+	var in_use: Array[bool] = flow_in_use()
+	flow_limit = Flow.limit(in_use, flow_waiting())
+	var rates: Array[float] = []
+	for link: int in Flow.NAMES.size():
+		rates.append(flow.rate(link as Flow.Link))
+	var counter: Control = main.percent_label.get_parent()
+	flow_bar.show_flow(
+		rates, in_use, flow_limit, flow_fix(flow_limit).text, counter.get_global_rect()
 	)

@@ -88,6 +88,8 @@ var stock: Stock = Stock.new()
 var upgrades: Upgrades = Upgrades.new(SHOP, TREE, FINDS)
 ## Diamonds that came in lately, for "in 40 s" next to prices.
 var income: Income = Income.new()
+## Things knocked loose in all, by hand, crew or vehicle (the flow bar, `Flow`).
+var loosened: int = 0
 var menus: Menus
 var effects: Effects
 var camp: Camp
@@ -553,6 +555,7 @@ func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 
 ## A thing came loose, by hand or by gremlin. With `land_x` it lands there (from high up).
 func _on_loose(kind: ThingKind, flyer: MeshInstance2D, land_x: float = NAN) -> void:
+	loosened += 1
 	var id: int = flyer.get_meta(Mountain.THING, -1)
 	if mountain.grid.is_clock(id):
 		_on_clock_down(flyer.position)

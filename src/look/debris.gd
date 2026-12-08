@@ -25,6 +25,8 @@ const SHOWN_PER_SPOT: int = 4
 ## Set on a lying drawing: when it came to rest (counts up), so that "oldest first" holds across
 ## spots and levels.
 const ORDER: StringName = &"rest_order"
+## Set on a drawing the lift brought up: picking it up again at the top is no new carrying.
+const LIFTED: StringName = &"lifted"
 ## Above `MountainRules.most_loose`, so many of it stay: pressing a few every frame would look through
 ## every list every frame.
 const PRESS_DOWN_TO: float = 0.9
@@ -55,6 +57,9 @@ var ground_y: float
 var left_edge: float
 ## The quarry's levels; without it everything lands on the ground.
 var pit: Pit
+
+## Things taken from the faces in all, not what the lift brought up (the flow bar, `Flow`).
+var carried: int = 0
 
 var _flying: Array[Bit] = []
 ## In the order they came to rest.
@@ -231,6 +236,9 @@ func take(x: float, reach: float, most: int, level: int = 0) -> Array[MeshInstan
 	if taken.size() > most:
 		taken.sort_custom(_is_older)
 		taken.resize(most)
+	for node: MeshInstance2D in taken:
+		if not node.has_meta(LIFTED):
+			carried += 1
 	_hand_over(taken)
 	return taken
 

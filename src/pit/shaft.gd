@@ -102,6 +102,7 @@ func _tip_out() -> void:
 			node.get_parent().remove_child(node)
 		node.position = Vector2(lifts.middle(each[1]), pit.level_y(0) - 20.0)
 		node.set_meta(Bonks.SPENT, true)
+		node.set_meta(Debris.LIFTED, true)
 		debris.throw(node, lifts.left(each[1]) - randf_range(20.0, 140.0))
 
 
