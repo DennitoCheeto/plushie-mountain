@@ -46,6 +46,9 @@ static var _clock_index: int = 0
 static var _find_index: Dictionary[StringName, int] = {}
 static var _shapes: Dictionary[int, ThingMesh] = {}
 static var _pictures: Dictionary[int, Pixels] = {}
+## For each junk kind and find (by kind index), the numbers of its pictures in
+## `PixelArt.THING_PICTURES`: looking them up by name for every thing drawn was slow (spec 07 §4).
+static var _picture_keys: Dictionary[int, PackedInt32Array] = {}
 static var _patch_image: Image
 static var _far_table: Image
 
@@ -218,12 +221,25 @@ static func picture_name(grid: MountainGrid, id: int) -> String:
 
 ## A number for the thing's picture, the same for every thing drawn alike.
 static func _key(grid: MountainGrid, id: int) -> int:
+	if grid.finds.has(id):
+		return _key_of(grid, id)
+	var known: int = grid.picture_key(id)
+	if known < 0:
+		known = _key_of(grid, id)
+		grid.remember_picture(id, known)
+	return known
+
+
+static func _key_of(grid: MountainGrid, id: int) -> int:
 	var index: int = _kind_index(grid, id)
 	if index == _clock_index:
 		return CLOCK_KEY
 	if index >= _junk_count and index < _clock_index:
 		return HEAVY_KEY + index
-	return PixelArt.THING_PICTURES.find(picture_name(grid, id))
+	var keys: PackedInt32Array = _picture_keys[index]
+	if keys.size() == 1:
+		return keys[0]
+	return keys[posmod(grid.noise(grid.origin(id), 11), keys.size())]
 
 
 ## Where on which sheet the thing's picture is.
@@ -270,6 +286,16 @@ static func _ensure_kinds() -> void:
 	for kind: ThingKind in FindBook.all():
 		_find_index[kind.id] = _kinds.size()
 		_kinds.append(kind)
+	for index: int in _kinds.size():
+		var names: Array = ["find_" + _kinds[index].id]
+		if index < _junk_count:
+			names = PixelArt.JUNK_PICTURES[_kinds[index].id]
+		elif index <= _clock_index:
+			continue
+		var keys: PackedInt32Array = []
+		for name: Variant in names:
+			keys.append(PixelArt.THING_PICTURES.find(String(name)))
+		_picture_keys[index] = keys
 
 
 static func _kind_index(grid: MountainGrid, id: int) -> int:

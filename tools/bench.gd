@@ -8,6 +8,12 @@ extends SceneTree
 ## Add `pit=1` for the quarry (spec 06): every level of the shaft open, and the builders put up the
 ## ladders, lifts and belts at once; measuring starts when the lifts reach the bottom and a belt runs.
 ## The end-of-spec-06 check: gremlins=200 bigs=33 golems=21 trucks=8 diggers=4 catapults=3 pit=1
+## Add `save=<path>` to play a real save instead (spec 07, #113): the crew, tree, piles and belts come
+## from it and nothing is added; the file is only read, never written. `fist=1` holds the fist on the
+## face and moves it along, `zooms=1` steps the zoom out and in again and again (instead of `zoom`).
+## It prints how long the near view took to be drawn after each zoom (FILLED).
+##   Godot_..._console.exe --path . --disable-vsync --resolution 1920x1080 -s tools/bench.gd --
+##     save=C:/saves/late.dat fist=1
 ## Prints the average frames per second, the worst frame, the slowest 1 % of frames, and per frame
 ## the time the game update (scripts) took and the time spent preparing and drawing the picture.
 
@@ -25,6 +31,10 @@ var _golems: int = 0
 var _zoom: float = 1.0
 var _seconds: float = 15.0
 var _pit: bool = false
+var _save: String = ""
+var _fist: bool = false
+var _zooms: bool = false
+var _fill_start: int = 0
 var _warm: float = WARMUP_SECONDS
 var _shot: String = ""
 var _hide: String = ""
@@ -65,6 +75,12 @@ func _initialize() -> void:
 				_seconds = pair[1].to_float()
 			"pit":
 				_pit = pair[1] == "1"
+			"save":
+				_save = pair[1]
+			"fist":
+				_fist = pair[1] == "1"
+			"zooms":
+				_zooms = pair[1] == "1"
 			"shot":
 				_shot = pair[1]
 			"invisible":
@@ -78,12 +94,19 @@ func _initialize() -> void:
 	Engine.max_fps = 0
 	var scene: PackedScene = load("res://src/main/main.tscn")
 	_main = scene.instantiate()
+	_main.save_path = _save
 	root.add_child(_main)
 	process_frame.connect(_setup, CONNECT_ONE_SHOT)
 
 
 ## Main is ready only once the tree runs its first frame.
 func _setup() -> void:
+	# Read only: the bench never writes the player's save.
+	_main.save_path = ""
+	if _save != "":
+		_aim()
+		_start_measuring()
+		return
 	_main.stock.diamonds = 1_000_000_000
 	# Every node of the tree, as if built long ago, and all vehicle levels.
 	var tree: SkillTree = _main.upgrades.tree
@@ -129,6 +152,10 @@ func _setup() -> void:
 			for child: Node in gremlin.get_children():
 				if child.get_class() in _hide.split(","):
 					(child as CanvasItem).visible = false
+	_start_measuring()
+
+
+func _start_measuring() -> void:
 	process_frame.connect(_on_frame)
 	RenderingServer.frame_pre_draw.connect(_on_update_done)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
@@ -146,10 +173,20 @@ func _on_frame() -> void:
 	if _elapsed < _warm:
 		return
 	# Keep a slide going: knock a column out of the face now and then.
-	if _frames.size() % 30 == 0:
+	if _save == "" and _frames.size() % 30 == 0:
 		_dig()
-	if _frames.size() % 60 == 0:
+	if _zooms:
+		if _frames.size() % 40 == 0:
+			_main.step_zoom(_frames.size() % 400 < 200)
+	elif _frames.size() % 60 == 0:
 		_aim()
+	if _fist:
+		_punch()
+	if _main.mountain.is_filling() and _fill_start == 0:
+		_fill_start = now
+	elif not _main.mountain.is_filling() and _fill_start > 0:
+		print("FILLED in %.0f ms" % ((now - _fill_start) / 1000.0))
+		_fill_start = 0
 	_frames.append(frame)
 	var viewport: RID = root.get_viewport_rid()
 	_render_ms += (
@@ -159,7 +196,7 @@ func _on_frame() -> void:
 	_gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
 	_update_began = Time.get_ticks_usec()
 	if frame > 25.0:
-		print("SLOW frame %d: %.1f ms" % [_frames.size(), frame])
+		print("SLOW frame %d: %.1f ms zoom %.3f" % [_frames.size(), frame, _main.camera.zoom.x])
 	if _elapsed >= _warm + _seconds:
 		_report()
 
@@ -203,6 +240,20 @@ func _aim() -> void:
 	_main.look_at_point(
 		Vector2(face_x + size.x * 0.2, grid.rules.ground_y + 120.0 / _zoom - size.y / 2.0)
 	)
+
+
+## The fist held on the face of the mountain, moving along it, as a player does.
+func _punch() -> void:
+	var grid: MountainGrid = _main.mountain.grid
+	var cell: Vector2i = Smasher.cell_in_row(grid, (_frames.size() / 20) % 30)
+	if cell == Mountain.NONE:
+		_main.hands.release()
+		return
+	var point: Vector2 = grid.centre(cell)
+	if not _main.hands.holding:
+		_main.hands.press(point)
+	else:
+		_main.hands.move(point)
 
 
 func _dig() -> void:
@@ -262,6 +313,14 @@ func _report() -> void:
 			]
 		)
 	)
+	var per_level: PackedStringArray = []
+	for level: int in _main.pit.levels():
+		per_level.append("%d:%d" % [level, _main.debris.lying_on(level)])
+	var belt_piles: PackedStringArray = []
+	for belt: Belt in _main.belts.all:
+		belt_piles.append(str(belt.pile.size()))
+	print("PILES home=%d belts=%s" % [_main.belts.home_pile.size(), ", ".join(belt_piles)])
+	print("LYING per level ", ", ".join(per_level))
 	if _pit:
 		var on_belts: int = 0
 		for belt: Belt in _main.belts.all:

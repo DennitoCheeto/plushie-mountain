@@ -337,9 +337,16 @@ func _old_save_loads(old: Dictionary) -> Main:
 	var first: Main = _start(false)
 	var grid: MountainGrid = first.mountain.grid
 	var now: Dictionary = first.save_data()
+	# Spec 07 §4 (#113): more loose things than the game keeps are pressed while it loads.
+	var loose: PackedInt32Array = old["loose"]["ids"]
+	var kept: int = mini(loose.size(), Debris.press_goal(Main.RULES.most_loose))
+	var pressed: int = loose.size() - kept
+	var arrived: int = old["stock"]["arrived"] + pressed
+	assert_eq(first.stock.arrived, arrived, "what was pressed counts")
+	assert_gte(first.stock.diamonds, int(old["stock"]["diamonds"]), "and pays")
 	var with_ids: Array[String] = ["loose", "loads", "truck_loads", "digger_loads"]
 	for key: String in old:
-		if key not in ["version", "mountain"] and key not in with_ids:
+		if key not in ["version", "mountain", "stock"] and key not in with_ids:
 			assert_eq_deep(now.get(key), old[key])
 	var removed: int = old["mountain"]["removed"]
 	assert_eq(grid.removed_count, removed, "what was removed still counts")
@@ -352,14 +359,13 @@ func _old_save_loads(old: Dictionary) -> Main:
 		assert_eq(grid.height(column), heights[column + Main.RULES.apron], "dug as it was")
 	for column: int in [0, 200, 1000]:
 		assert_eq(grid.id_at(Vector2i(column, grid.floor_row(column))), column, "the pit under it")
-	var share: String = Percent.text(old["stock"]["arrived"], grid.total)
+	var share: String = Percent.text(arrived, grid.total)
 	assert_eq(first.percent_label.text, "Mountain removed: " + share)
 	var kinds: PackedStringArray = old["mountain"]["find_kinds"]
 	assert_eq(grid.finds.size(), kinds.size(), "the waiting find still waits")
 	for kind: String in kinds:
 		assert_has(grid.finds.values(), StringName(kind))
-	var loose: PackedInt32Array = old["loose"]["ids"]
-	assert_eq(first.debris.lying_count(), loose.size())
+	assert_eq(first.debris.lying_count(), kept)
 	var carried: int = 0
 	for each: PackedInt32Array in old["loads"]:
 		carried += each.size()

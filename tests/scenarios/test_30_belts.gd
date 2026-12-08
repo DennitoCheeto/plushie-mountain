@@ -109,8 +109,10 @@ func test_a_full_belt_makes_a_growing_pile_and_its_sign_shows_how_much_it_carrie
 	await wait_process_frames(2)
 	var waiting: int = _main.belts.home_pile.size()
 	assert_gt(waiting, Conveyors.PILE_SHOWN, "a pile at its start")
+	# Spec 07 §4 (#113): drawn by the belts in batches; a pile of tens of thousands of nodes in
+	# the scene slowed every frame, so they wait outside it.
 	for node: Node2D in _main.belts.home_pile:
-		assert_eq(node.get_parent(), _main.conveyors, "drawn by the belts")
+		assert_false(node.is_inside_tree(), "waits outside the scene")
 	_main.look_at_point(Vector2(_main.belts.home_x(), Main.RULES.ground_y))
 	await wait_process_frames(1)
 	var on_belts: int = 0

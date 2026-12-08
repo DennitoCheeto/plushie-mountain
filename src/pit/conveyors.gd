@@ -4,7 +4,7 @@ extends Node2D
 ## spinning at each end, the things riding on it and the pile waiting at its start, with a sign of
 ## how many things a second it carries and how many more wait. The second home belt runs on longer
 ## legs above the first. What reaches the press is tipped in once a second (`delivered`). The things
-## on the belts are its children. Everything in art pixels from `tools/art/pit.js`.
+## on the belts wait outside the scene; they are drawn in batches. Everything in art pixels from `tools/art/pit.js`.
 
 ## These things (the ids of their kinds) came off the home belts at the press.
 signal delivered(kinds: Array[StringName])
@@ -28,6 +28,8 @@ const PILE_FROM: float = 24.0
 const SIGN: Color = Color("#fee761")
 ## The sign of what a belt carries stands this far back from its start.
 const SIGN_BACK: float = 120.0
+## Set on a thing deep in a pile while it waits outside the scene (`_set_aside`).
+const ASIDE: StringName = &"set_aside"
 
 var belts: Belts
 ## The part of the world in view: only that much is drawn.
@@ -113,19 +115,46 @@ func _place_things() -> void:
 		if piles_done.has(key):
 			continue
 		piles_done[key] = true
-		for i: int in pile.size():
-			_show(pile[i], pile_spot(belt, i) if i < PILE_SHOWN else Vector2.INF, seen)
+		for i: int in mini(PILE_SHOWN, pile.size()):
+			_show(pile[i], pile_spot(belt, i), seen)
+		_set_aside(pile)
 
 
-## Takes a thing over from whoever drew it (a hauler's paws, the shaft): its node stays hidden, and
-## it is drawn at `at` in the batch of its shape when that is in `seen`.
-func _show(node: MeshInstance2D, at: Vector2, seen: Rect2) -> void:
-	if node.get_parent() != self:
+## The things under the top of a pile wait outside the scene: a pile can grow to tens of thousands
+## when the belt is the limit, and every node in the scene costs on every frame, even hidden (spec
+## 07 §4: walking a late save's piles and keeping them in the scene cost 70 ms a frame). New things
+## join a pile at its end, so only those not yet set aside are looked at.
+func _set_aside(pile: Array) -> void:
+	for i: int in range(pile.size() - 1, PILE_SHOWN - 1, -1):
+		var node: Node = pile[i]
+		if node.has_meta(ASIDE):
+			return
+		node.set_meta(ASIDE, true)
 		if node.get_parent() != null:
 			node.get_parent().remove_child(node)
-		node.visible = false
-		add_child(node)
-	node.position = at
+
+
+## What rides and waits outside the scene is freed with the belts.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	var piles: Array = [belts.home_pile]
+	for belt: Belt in belts.all:
+		piles.append(belt.pile)
+		piles.append(belt.things)
+	for pile: Array in piles:
+		for node: Variant in pile:
+			if is_instance_valid(node) and (node as Node).get_parent() == null:
+				(node as Node).free()
+
+
+## Takes a thing over from whoever drew it (a hauler's paws, the shaft): its node waits outside the
+## scene (nothing reads where it is), and it is drawn at `at` in the batch of its shape when that is
+## in `seen`.
+func _show(node: MeshInstance2D, at: Vector2, seen: Rect2) -> void:
+	node.remove_meta(ASIDE)
+	if node.get_parent() != null:
+		node.get_parent().remove_child(node)
 	if not seen.has_point(at):
 		return
 	var key: int = node.mesh.get_instance_id()

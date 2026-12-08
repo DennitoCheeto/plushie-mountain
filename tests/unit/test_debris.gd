@@ -55,3 +55,55 @@ func _thing(at: Vector2) -> MeshInstance2D:
 	)
 	node.position = at
 	return node
+
+
+## Spec 07 §4 (#113): a late save had 115,000 things lying; the lists are kept per level and per
+## spot, so taking is quick, and still oldest first.
+func test_take_gives_the_oldest_within_reach_on_its_level_only() -> void:
+	var far_one: MeshInstance2D = _laid(Vector2(2000, GROUND))
+	var old: MeshInstance2D = _laid(Vector2(130, GROUND))
+	var newer: MeshInstance2D = _laid(Vector2(100, GROUND))
+	var newest: MeshInstance2D = _laid(Vector2(70, GROUND))
+	var taken: Array[MeshInstance2D] = _debris.take(100.0, 40.0, 2)
+	assert_eq(taken, [old, newer] as Array[MeshInstance2D], "the two oldest in reach")
+	assert_eq(_debris.lying_count(), 2)
+	assert_eq(_debris.take(100.0, 40.0, 5), [newest] as Array[MeshInstance2D])
+	assert_eq(_debris.take(100.0, 40.0, 5).size(), 0, "nothing else lies in reach")
+	assert_eq(_debris.oldest_lying(), far_one)
+	for node: MeshInstance2D in taken + [newest]:
+		node.free()
+
+
+func test_take_oldest_hands_over_the_oldest_no_hauler_goes_for() -> void:
+	var first: MeshInstance2D = _laid(Vector2(100, GROUND))
+	var second: MeshInstance2D = _laid(Vector2(100, GROUND))
+	var third: MeshInstance2D = _laid(Vector2(300, GROUND))
+	var fourth: MeshInstance2D = _laid(Vector2(300, GROUND))
+	assert_eq(_debris.claim(7), first, "a hauler goes for the oldest")
+	var taken: Array[MeshInstance2D] = _debris.take_oldest(2)
+	assert_eq(taken, [second, third] as Array[MeshInstance2D], "the claimed one stays")
+	assert_eq(_debris.lying_count(), 2)
+	assert_eq(_debris.count(), 2)
+	assert_false(second.has_meta(Debris.LYING))
+	assert_true(_debris.is_shown(fourth), "the next one in its spot is drawn")
+	assert_eq(_debris.take(100.0, 20.0, 5), [first] as Array[MeshInstance2D])
+	for node: MeshInstance2D in taken + [first]:
+		node.free()
+
+
+func test_loose_things_wait_outside_the_scene_and_go_with_the_debris() -> void:
+	var lying: MeshInstance2D = _laid(Vector2(100, GROUND))
+	var flying: MeshInstance2D = _thing(Vector2(900, 100))
+	_debris.throw(flying)
+	assert_false(lying.is_inside_tree(), "drawn in a batch, never a node in the scene")
+	assert_false(flying.is_inside_tree())
+	assert_eq(_debris.things().size(), 2)
+	_debris.free()
+	assert_false(is_instance_valid(lying), "freed with the debris")
+	assert_false(is_instance_valid(flying))
+
+
+func _laid(at: Vector2) -> MeshInstance2D:
+	var node: MeshInstance2D = _thing(at)
+	_debris.lay(node)
+	return node

@@ -163,7 +163,10 @@ func seconds_between() -> float:
 ## Where the find is now in the world; NAN when it is gone.
 func position_of(out: Out) -> Vector2:
 	if out.node != null:
-		return out.node.global_position if is_instance_valid(out.node) else Vector2(NAN, NAN)
+		if not is_instance_valid(out.node):
+			return Vector2(NAN, NAN)
+		# Loose things wait outside the scene (`Debris`).
+		return out.node.global_position if out.node.is_inside_tree() else out.node.position
 	var grid: MountainGrid = mountain.grid
 	if grid.id_at(out.cell) != out.id:
 		out.cell = grid.locate(out.id, out.cell.x if out.cell != NOWHERE else 0)

@@ -503,8 +503,12 @@ func _animate() -> void:
 	var turn: float = snappedf(tumble, PI / 2.0)
 	# A tumbling body turns around its middle, not around its feet.
 	var middle: Vector2 = Vector2(0, -HEAD_HEIGHT * 0.75 * size / scale.y)
-	_rig.rotation = turn
-	_rig.position = middle - middle.rotated(turn) + Vector2(0, -hop)
+	# Only what changed: every property set reaches the renderer, and most frames nothing does.
+	if _rig.rotation != turn:
+		_rig.rotation = turn
+	var rig_at: Vector2 = middle - middle.rotated(turn) + Vector2(0, -hop)
+	if _rig.position != rig_at:
+		_rig.position = rig_at
 	# It stopped: a moment braking.
 	if _walked:
 		_stop_left = 0.0
@@ -516,7 +520,9 @@ func _animate() -> void:
 		_rig.visible = look == Look.NEAR
 		_dot.visible = look == Look.FAR
 	if look == Look.FAR:
-		_dot.scale = Vector2.ONE * dot_size * _sheet().dot_scale
+		var dot_scale: Vector2 = Vector2.ONE * dot_size * _sheet().dot_scale
+		if _dot.scale != dot_scale:
+			_dot.scale = dot_scale
 		_walked = false
 		_climbed = false
 		_check_gear()
@@ -556,12 +562,17 @@ func _show_frame() -> void:
 	_walked = false
 	_climbed = false
 	_anim = pick.x as PixelArt.Anim
-	_sprite.frame = sheet.frame(_pixel_kind(), _anim, pick.y)
+	var frame: int = sheet.frame(_pixel_kind(), _anim, pick.y)
+	if _sprite.frame != frame:
+		_sprite.frame = frame
 	# A flipped picture is mirrored inside its cell: the feet move with it.
 	var flipped: bool = _facing < 0.0 and sheet.flips
-	_sprite.flip_h = flipped
+	if _sprite.flip_h != flipped:
+		_sprite.flip_h = flipped
 	var foot: int = sheet.foot.x
-	_sprite.offset.x = -(sheet.cell.x - 1 - foot if flipped else foot)
+	var offset_x: float = -(sheet.cell.x - 1 - foot if flipped else foot)
+	if _sprite.offset.x != offset_x:
+		_sprite.offset.x = offset_x
 
 
 ## The picture of a bonk, or x = -1 when it is not bonked.

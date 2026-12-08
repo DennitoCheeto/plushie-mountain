@@ -89,7 +89,7 @@ func test_a_big_gremlin_breaks_it_loose_with_a_crack() -> void:
 	assert_string_contains(_main.note_label.text, "broke loose")
 	assert_has(heard, Sounds.THUD)
 	var loose: bool = false
-	for node: Node in _main.debris.get_children():
+	for node: Node in _main.debris.things():
 		if node.has_meta(Mountain.THING) and node.get_meta(Mountain.THING) == _id:
 			loose = true
 	assert_true(loose, "it lies around for the haulers")
@@ -113,6 +113,7 @@ func _dig_to_a_heavy_thing() -> void:
 	var view: Rect2 = _main.mountain.view
 	_main.mountain.set_view(view, false)
 	_main.mountain.set_view(view, true)
+	_main.mountain.fill_all()
 
 
 func _button(pressed: bool) -> void:

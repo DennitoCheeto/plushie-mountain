@@ -304,6 +304,7 @@ func _process(delta: float) -> void:
 	pit.tick(delta)
 	lifts.tick(delta)
 	belts.tick(delta)
+	press_overflow()
 	mountain.grid.shaft_bottom = pit.shaft_bottom()
 	_spread_left -= delta
 	if _spread_left <= 0.0:
@@ -581,6 +582,21 @@ func _on_delivered(kinds: Array[StringName]) -> void:
 	camp.press(worth)
 	sounds.bump(ThingKind.Stuff.METAL, 0.5)
 	_show_counts()
+
+
+## Keeps the number of loose things under `MountainRules.most_loose` (spec 07 §4): the ones lying
+## longest that no hauler goes for are pressed at once, as if hauled home, so the counter and the
+## diamonds lose nothing.
+func press_overflow() -> void:
+	var most: int = mountain.grid.rules.most_loose
+	if most <= 0 or debris.count() <= most:
+		return
+	var kinds: Array[StringName] = []
+	for node: MeshInstance2D in debris.take_oldest(debris.count() - Debris.press_goal(most)):
+		kinds.append(node.get_meta(Debris.KIND, &""))
+		node.queue_free()
+	if not kinds.is_empty():
+		_on_delivered(kinds)
 
 
 ## A find sparkles in the mountain: a chime, and a word on where to look.

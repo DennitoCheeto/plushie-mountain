@@ -174,3 +174,54 @@ against 136 and 122 at #88: the levels, the walk and the base cost about a quart
 quarter, nearly all of it scripts (drawing stays ~2 ms). The near stops are the tightest (raccoons drawn as
 sprites with every animation). As at the end of spec 05, the slowest 1 % of frames (avalanches with ~1,700
 things in the air) dip below 60.
+
+## The product owner's own late game (#113, spec 07 step 1, 2026-12-08)
+
+The spec 06 playtest found 10-12 fps late in the game, while the bench above measured 70-110. The bench
+plays a crew it builds itself; the real game had grown things the bench never makes. Since #113 the bench
+can play a real save (read only, never written back):
+
+```
+Godot_..._console.exe --path . --disable-vsync --resolution 1920x1080 -s tools/bench.gd -- save=C:/saves/late.dat
+```
+
+with `fist=1` (the fist held on the face and moved along it) and `zooms=1` (stepping the zoom out and in
+again and again). The PO's save is copied outside the repository and never committed (personal data).
+It holds 24 smashers, 50 haulers, 4 bears, 5 golems, trucks, a digger, every level, two lifts and belts.
+
+### What it was
+
+| What | Cost per frame | Fix |
+|---|---|---|
+| **115,000 things lying** (56,000 on the ground, the rest on the levels): the crew knocks loose far more than is carried (spec 07 §1), and nothing ever stopped it | every node in the scene costs on every frame even when hidden: ~30 ms; every hauler looked through all of them for its next thing | at most `MountainRules.most_loose` (5,000) things loose; above it the ones lying longest that no hauler goes for are pressed at once (`Main.press_overflow`), down to 90 % so it does not happen every frame. A save with more presses the extra while loading, without making drawings (`GameSave.load_loose`) |
+| **45,000 things waiting in the belt piles** (home pile 30,000, one level 11,000): the belts are the limit | walked thing by thing every frame (`Conveyors._place_things`): 50 ms; kept in the scene: ~17 ms | only the top 12 of a pile are looked at; everything on and at the belts waits outside the scene (`Conveyors._set_aside`), drawn in batches |
+| Loose things' nodes in the scene | (part of the 30 ms above) | `Debris` never adds them to the scene; it frees them when it goes |
+| Lying things in one list | every hauler's `claim` and `take` looked through all of them | one list per level (`claim`), the spots within reach (`take`), an order stamp keeps "oldest first" |
+| **Zooming to the 1-pixel stop** | drawing ~17,000 mountain things at once: one frame of 0.7 s from the far view, 0.15 s from 0.5 | the columns in view are queued and drawn 6 ms a frame (`Mountain.FILL_USEC`); arriving from the far view the far picture shows until all are drawn (0.4-0.6 s in this save); leaving drops all drawings at once (`Mountain._drop_all`) |
+| A thing's picture number | looked up by name in a list for every thing drawn | worked out per kind once (`ThingLook._picture_keys`) and per thing remembered in the grid (`MountainGrid.picture_key`) |
+| `MountainGrid.depth` | 9 calls to `height` for every thing drawn | heights written out, stops once it touches air |
+| Every raccoon set its rotation, position, frame, flip and offset every frame | each set reaches the renderer | only set when changed (`Gremlin._animate`) |
+| A smasher with nothing in reach | searched its rows every frame | looks again every `Smasher.LOOK_AGAIN` (0.25 s) |
+
+To find what costs, `_process` of every script was timed by hand into a static dictionary (as in #65)
+and removed again; `off=` gave no clear answer because the cost was spread over the whole scene.
+
+### Measured (PO's PC, 1920x1080 window, the PO's late save, 20 s each)
+
+| | 4 px (1) | 3 px (0.75) | 2 px (0.5) | 1 px (0.25) | far 0.15 | far 0.054 |
+|---|---|---|---|---|---|---|
+| before #113 | 6 fps, scripts 150 ms | | 6 | 6 | | |
+| after #113 | 86 fps, slowest 1 %: 24 ms | 81, 25 ms | 77, 26 ms | 59, 34 ms | 104, 22 ms | 99, 19 ms |
+
+| | before | after |
+|---|---|---|
+| fist held, zoom 1 | 6 fps | 56 fps, worst frame 59 ms (one), slowest 1 %: 37 ms |
+| fist held, zoom 0.5 | | 60 fps, worst 36 ms |
+| zooming out and in again and again | worst frame 0.69 s | 67 fps, worst frame 46-51 ms |
+
+The old bench setup (`gremlins=200 bigs=33 golems=21 trucks=8 diggers=4 catapults=3 pit=1`) runs 113 fps
+at zoom 1 (77 at #98).
+
+**Still under 60:** the fist held at zoom 1 (56) and the 1-pixel stop (59). What is left is spread over
+the crew, flying things and the fist's puffs (one per thing it takes). Spec 07 step 4 (piles stop
+growing: far fewer things in the air) and step 2 (calmer hits) cut exactly that; #124 measures again.
