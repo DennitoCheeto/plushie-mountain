@@ -182,6 +182,7 @@ func _ready() -> void:
 	world.add_child(backdrop)
 	backdrop.fit(pixels.screen_scale)
 	mountain = Mountain.new(RULES)
+	saved = OldSave.converted(saved, mountain.grid)
 	if saved.has("mountain") and not mountain.grid.load_save(saved["mountain"]):
 		push_warning("The saved mountain does not fit this one; it starts untouched.")
 	pit = Pit.new(PIT, RULES, upgrades)

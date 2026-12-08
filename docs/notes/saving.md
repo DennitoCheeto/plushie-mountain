@@ -24,3 +24,29 @@
 - **Adding something that must be saved** (tree, base, vehicles): give it `to_save()` /
   `load_save()`, add it to `GameSave.data_of` and the loading in `Main._ready` (or `GameSave.load_loose`), tolerate a missing key
   (old saves), and extend `test_11_saving`. Raise `SaveFile.VERSION` only when old saves cannot be read.
+
+## Saves from before the pit (#98)
+
+- Spec 04 and 05 saved the mountain as `heights` + `ids`: 400 columns (plus the apron) of up to 120 things,
+  no pit, id = row x 400 + column. `OldSave.converted(saved, grid)` (src/save/old_save.gd) turns such a save
+  into today's form in `Main._ready`, right after the untouched big mountain is made and before anything is
+  loaded from the save. Everything without thing ids (stock, upgrades, tree, statues, crew spots, view,
+  vehicles) is left as it was.
+- Same cell size, same `face_x`: old cell (column, row) is the same spot in the big mountain. Every old id
+  becomes the big id of that cell (`OldSave.new_id`), in the grid, `loose`, `loads`, `truck_loads`,
+  `digger_loads` and the waiting finds. So nothing is in two places, and a thing's look and heaviness
+  follow from the same cell as before.
+- Each old column goes on top of the untouched pit: its untouched bottom stays `kept`, the rest (dug, slid)
+  is the tail, plus whatever the big mountain has above the old column's **first** top. Columns past 400
+  are untouched. `removed` stays, so the counter keeps what was removed.
+- **The old game used other random numbers** (`hash(Vector4i(column, 0, 1, seed))`, before #88's
+  `noise_of`), so the old mountain first stood a little differently. `OldSave.first_heights` works the
+  old shape out the old way. Where the old front first stood taller than the big one, those things stay
+  and are added to `total` (saved as the grid's `extra`, a few hundred), so `count() + removed = total`
+  holds exactly. The grandfather clock keeps its old id (saved as the grid's `clock`).
+- A mountain that does not add up (ids vs heights, or an untouched part taller than the old shape) is left
+  alone with a warning: the big mountain starts untouched and the rest loads, as before #98.
+- Tests: `tests/unit/test_old_save.gd` (made-up old mountain, dug and slid) and `test_11_saving` with two real
+  saves: `tests/data/spec04_save.dat` (#77) and `tests/data/spec05_save.dat`, written by the spec 05 game
+  (40766ee, a worktree) after playing on from the spec 04 save with 4 more smashers and haulers and more
+  tree: 9,713 things removed, a waiting find.

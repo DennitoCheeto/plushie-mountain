@@ -37,7 +37,9 @@
 - `noise` is `MountainGrid.noise_of`: plain 32-bit products and shifts, so `far.gdshader` gets the very same
   numbers. **Change both together.** This changed every thing's look and where the heavy things are.
 - Saving: `_kept` counts per column how many bottom things were never disturbed (removing or sliding at
-  index i lowers it to i); only the ids above are saved. Saves from before the pit are refused (#98 converts).
+  index i lowers it to i); only the ids above are saved. Saves from before the pit are converted first
+  (`OldSave`, [saving.md](saving.md) "Saves from before the pit"). The grid also saves its `clock` id and
+  `extra` (things beyond its own shape, counted in `total`), both only ever set by a converted old save.
 - Near view: drawings exist only in the view's columns **and rows** (`_bottom` to `_top`). `_sync` undraws
   what fell below the view: removals scan at most `_dropped` rows below, slides from `grid.slid_from`.
 - Far view: `FarMountain` keeps the ids (one pixel row per column), `far.gdshader` works out kind, picture,

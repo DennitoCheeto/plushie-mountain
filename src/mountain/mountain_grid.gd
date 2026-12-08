@@ -40,6 +40,9 @@ var _faces: Dictionary[int, int] = {}
 ## was ever taken. Things only ever join a column on top, so these are its first ids, and a save
 ## needs only the ids above them.
 var _kept: PackedInt32Array = []
+## Things this mountain started with beyond its own shape (in `total`): a mountain from before the
+## pit stood a little taller here and there in front (`OldSave`).
+var _extra: int = 0
 
 
 func _init(new_rules: MountainRules) -> void:
@@ -280,6 +283,8 @@ func to_save() -> Dictionary:
 		"unsettled": unsettled,
 		"find_ids": find_ids,
 		"find_kinds": find_kinds,
+		"clock": clock_id,
+		"extra": _extra,
 	}
 
 
@@ -313,6 +318,12 @@ func load_save(data: Dictionary) -> bool:
 		_stacks[i] = stack
 		_kept[i] = kept[i]
 	removed_count = data.get("removed", 0)
+	var extra: int = maxi(0, data.get("extra", 0))
+	total += extra - _extra
+	_extra = extra
+	var clock: int = data.get("clock", clock_id)
+	if clock >= -1 and clock < cells():
+		clock_id = clock
 	_faces.clear()
 	changes += 1
 	_unsettled.clear()

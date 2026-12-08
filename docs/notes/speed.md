@@ -158,3 +158,19 @@ the slowest frames come in big avalanches (3,000 things in the air at once).
 Things on belts and in their piles keep a hidden node; `Conveyors` refills one batch per shape each
 frame (only what is in view). Already before #91 the 1-pixel stop is under 60 fps with this crew:
 for #95 (balance) or a speed ticket.
+
+### The end of spec 06 (#98, 2026-12-08, end-of-spec crew with the quarry, 20 s each, 1920x1080)
+
+`tools/bench.gd ... pit=1`: all 6 levels open, 2 lifts to the bottom, 5-7 belts (home and along the
+levels, ~550-650 things riding them), 200 workers, slides, the crew spread over the levels. Average fps,
+slowest 1 % of frames, scripts per frame:
+
+| 4 px (1) | 3 px (0.75) | 2 px (0.5) | 1 px (0.25) | far 0.15 | far 0.054 | whole world (0.02) |
+|---|---|---|---|---|---|---|
+| 77, 43 ms, 11.2 ms | 73, 43 ms, 11.8 ms | 70, 45 ms, 12.2 ms | 106, 37 ms, 8.5 ms | 108, 36 ms | 103, 38 ms | 110, 36 ms |
+
+The average is over 60 at every stop. Without the quarry the same crew now runs 100 (zoom 1) and 93 fps (0.5),
+against 136 and 122 at #88: the levels, the walk and the base cost about a quarter, a running quarry another
+quarter, nearly all of it scripts (drawing stays ~2 ms). The near stops are the tightest (raccoons drawn as
+sprites with every animation). As at the end of spec 05, the slowest 1 % of frames (avalanches with ~1,700
+things in the air) dip below 60.
