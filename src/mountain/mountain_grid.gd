@@ -44,6 +44,11 @@ var _kept: PackedInt32Array = []
 ## pit stood a little taller here and there in front (`OldSave`).
 var _extra: int = 0
 
+## For `ThingLook`: the number of each thing's picture once worked out (-1: not yet). It follows
+## from the id alone (finds are never kept here), and working it out for every thing drawn made
+## arriving at the near view slow (spec 07 §4).
+var _picture_keys: PackedInt32Array = []
+
 
 func _init(new_rules: MountainRules) -> void:
 	rules = new_rules
@@ -59,6 +64,19 @@ func _init(new_rules: MountainRules) -> void:
 		_kept.append(stack.size())
 	if rules.clock_column >= 0 and rules.clock_column < rules.columns:
 		clock_id = id_at(Vector2i(rules.clock_column, height(rules.clock_column) - 1))
+
+
+## The number of the picture of the thing with this id, as remembered by `remember_picture`; -1
+## when not yet.
+func picture_key(id: int) -> int:
+	return -1 if _picture_keys.is_empty() else _picture_keys[id]
+
+
+func remember_picture(id: int, key: int) -> void:
+	if _picture_keys.is_empty():
+		_picture_keys.resize(cells())
+		_picture_keys.fill(-1)
+	_picture_keys[id] = key
 
 
 ## The row the column's stack starts on: the pit's bottom under the mountain, the ground in front.
@@ -147,18 +165,25 @@ func _is_shaft_column(column: int) -> bool:
 ## heights of the columns around are enough. Past the last column counts as solid, the ground too.
 func depth(at: Vector2i, most: int) -> int:
 	var nearest: int = most
+	# `height` written out: this runs for every thing drawn (spec 07 §4).
+	var apron: int = rules.apron
 	for side: int in range(-most - 1, most + 2):
 		var column: int = at.x + side
 		if column >= rules.columns:
 			continue
-		var steps: int = maxi(absi(side), height(column) - at.y)
-		if _is_shaft_column(column) and shaft_bottom < 0:
+		var tall: int = 0
+		if column >= -apron:
+			tall = _stacks[column + apron].size() - (rules.pit_rows if column >= 0 else 0)
+		var steps: int = maxi(absi(side), tall - at.y)
+		if shaft_bottom < 0 and _is_shaft_column(column):
 			# The shaft is open from its bottom up to the ground, beside the pit.
 			var rows: int = (
 				maxi(shaft_bottom - at.y, at.y + 1) if at.y >= 0 or at.y < shaft_bottom else 0
 			)
 			steps = mini(steps, maxi(absi(side), rows))
 		nearest = mini(nearest, steps - 1)
+		if nearest <= 0:
+			return 0
 	return maxi(nearest, 0)
 
 

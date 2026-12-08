@@ -26,6 +26,10 @@ const JUMP: PackedInt32Array = [1, 2, 2, 1]
 const SHAKE: PackedInt32Array = [1, -1, 1, -1, 1, -1, 0]
 ## How long each step of a jump or a shake shows.
 const JOLT_STEP_SECONDS: float = 0.05
+## Arriving at the near view, the things in view are drawn a few columns at a time, at most this
+## long each frame (microseconds); the far picture shows until all are drawn. Drawing a late
+## game's 17,000 things at once froze the game for 0.7 s (spec 07 §4).
+const FILL_USEC: int = 6000
 
 
 ## A thing in view: where it is drawn right now, and in which batch and slot.
@@ -77,6 +81,10 @@ var _dropped: Dictionary[int, int] = {}
 ## The rows from this one up are drawn in the columns in view (the pit goes far below the view).
 ## Drawings are kept only inside the view's columns and rows: whatever drops out is undrawn.
 var _bottom: int = 0
+## Columns in view whose things are not all drawn yet, with the lowest row that waits (`FILL_USEC`).
+var _unfilled: Dictionary[int, int] = {}
+## Arriving from the far view: the far picture shows until everything in view is drawn.
+var _arriving: bool = false
 
 
 func _init(rules: MountainRules) -> void:
@@ -102,9 +110,11 @@ func _init(rules: MountainRules) -> void:
 
 func _ready() -> void:
 	_fill_view()
+	fill_all()
 
 
 func _process(delta: float) -> void:
+	_fill_some()
 	_flush()
 	_slide(delta)
 	_fall(delta)
@@ -584,8 +594,7 @@ func _covers(at: Vector2i, point: Vector2) -> bool:
 ## Draws what came into view and drops the drawings that left it. Only the columns and rows at the
 ## edges that moved are touched, so that moving the view stays cheap with thousands of things drawn.
 func _fill_view() -> void:
-	far.visible = not detailed
-	_wall.visible = detailed
+	var was_far: bool = _wall.last_column < _wall.first_column
 	var old_first: int = _wall.first_column
 	var old_last: int = _wall.last_column
 	var old_top: int = _top
@@ -598,8 +607,21 @@ func _fill_view() -> void:
 	if not detailed:
 		# An empty range: no column is drawn thing by thing.
 		_wall.last_column = _wall.first_column - 1
+		_drop_all()
+		_show_detail()
+		return
+	if was_far:
+		# Everything in view is new: drawn over the next frames, the far picture shows till then.
+		_arriving = true
+		for column: int in range(_wall.first_column, _wall.last_column + 1):
+			_queue(column, _bottom)
+		_fill_some()
+		_show_detail()
+		_wall.queue_redraw()
+		return
 	for column: int in range(old_first, old_last + 1):
 		if column < _wall.first_column or column > _wall.last_column:
+			_unfilled.erase(column)
 			_undraw_rows(column, old_bottom, old_top)
 			continue
 		if _top < old_top:
@@ -608,13 +630,70 @@ func _fill_view() -> void:
 			_undraw_rows(column, old_bottom, _bottom)
 	for column: int in range(_wall.first_column, _wall.last_column + 1):
 		var was_in: bool = column >= old_first and column <= old_last
+		# Drawn over this and the next frames: a zoom slide shows thousands more things at once.
 		if not was_in:
-			_sync(column, false, _bottom)
+			_queue(column, _bottom)
 		elif _bottom < old_bottom:
-			_sync(column, false, _bottom)
+			_queue(column, _bottom)
 		elif _top > old_top:
-			_sync(column, false, old_top)
+			_queue(column, old_top)
 	_wall.queue_redraw()
+	_fill_some()
+	_show_detail()
+
+
+## True while things in view are still waiting to be drawn.
+func is_filling() -> bool:
+	return not _unfilled.is_empty()
+
+
+## Draws at once what is still waiting to be drawn in view.
+func fill_all() -> void:
+	for column: int in _unfilled:
+		_sync(column, false, _unfilled[column])
+	_unfilled.clear()
+	_show_detail()
+
+
+func _queue(column: int, from_row: int) -> void:
+	_unfilled[column] = mini(_unfilled.get(column, from_row), from_row)
+
+
+## Draws waiting columns until `FILL_USEC` is spent.
+func _fill_some() -> void:
+	if _unfilled.is_empty():
+		return
+	var start: int = Time.get_ticks_usec()
+	for column: int in _unfilled.keys():
+		var from_row: int = _unfilled[column]
+		_unfilled.erase(column)
+		_sync(column, false, from_row)
+		if Time.get_ticks_usec() - start > FILL_USEC:
+			break
+	_show_detail()
+
+
+## The things one by one; arriving from the far view, the far picture until they are all drawn.
+func _show_detail() -> void:
+	if _unfilled.is_empty():
+		_arriving = false
+	var ready: bool = detailed and not _arriving
+	far.visible = not ready
+	_wall.visible = ready
+	for layer: Node2D in _layers:
+		layer.visible = ready
+
+
+## No thing is drawn one by one any more: all at once, as leaving the near view drops thousands.
+func _drop_all() -> void:
+	for batches: Dictionary in _batches:
+		for batch: ThingBatch in batches.values():
+			batch.clear()
+	_drawn.clear()
+	_goals.clear()
+	_speeds.clear()
+	_jolts.clear()
+	_unfilled.clear()
 
 
 ## Drops the drawings of this column in the rows from `from_row` up to `to_row`.

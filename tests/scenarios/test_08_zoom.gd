@@ -53,7 +53,7 @@ func test_the_whole_mountain_and_pit_fit_on_screen_zoomed_all_the_way_out() -> v
 func test_down_to_the_last_pixel_stop_things_and_raccoons_are_drawn_in_full() -> void:
 	# Spec 05: one screen pixel per art pixel is the last stop before the far view.
 	_main.zoom_to(_main.pixels.zoom_of(1))
-	await wait_process_frames(2)
+	await _drawn()
 	assert_true(_mountain.detailed)
 	assert_true(_mountain.is_drawn(_grid.id_at(_face(0))))
 	assert_eq(Gremlin.look, Gremlin.Look.NEAR)
@@ -70,7 +70,7 @@ func test_zooming_back_in_draws_the_things_again() -> void:
 	await wait_process_frames(2)
 	# Zoomed all the way out the view is centred on everything; zoom back in where the face is.
 	_main.zoom_to(1.0, _main.to_screen(_grid.centre(_face(0))))
-	await wait_process_frames(2)
+	await _drawn()
 	assert_true(_mountain.detailed)
 	assert_false(_mountain.far.visible)
 	assert_true(_mountain.is_drawn(_grid.id_at(_face(0))))
@@ -82,12 +82,12 @@ func test_moving_the_view_draws_what_came_in_and_drops_what_left() -> void:
 	var further: Vector2i = Vector2i(near.x + 80, 2)
 	assert_false(_mountain.is_drawn(_grid.id_at(further)), "far to the right, out of view")
 	_main.look_at_point(_grid.centre(further))
-	await wait_process_frames(1)
+	await _drawn()
 	assert_true(_mountain.is_drawn(_grid.id_at(further)))
 	assert_false(_mountain.is_drawn(_grid.id_at(near)), "the face left the view")
 	assert_lt(_mountain.drawn_count(), 3000, "only about a screen of things is drawn")
 	_main.look_at_point(Main.SCREEN / 2.0)
-	await wait_process_frames(1)
+	await _drawn()
 	assert_true(_mountain.is_drawn(_grid.id_at(near)))
 	assert_false(_mountain.is_drawn(_grid.id_at(further)))
 
@@ -120,3 +120,10 @@ func _button(screen: Vector2, pressed: bool) -> void:
 	event.position = screen
 	event.pressed = pressed
 	_main._unhandled_input(event)
+
+
+## Since #113 what comes into view is drawn over a few frames (`Mountain.FILL_USEC`).
+func _drawn() -> void:
+	await wait_process_frames(1)
+	var done: Callable = func() -> bool: return not _mountain.is_filling()
+	assert_true(await wait_until(done, 5.0), "everything in view got drawn")

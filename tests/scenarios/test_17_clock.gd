@@ -112,6 +112,7 @@ func _dig_until_the_clock_is_at_the_foot() -> void:
 	var view: Rect2 = _main.mountain.view
 	_main.mountain.set_view(view, false)
 	_main.mountain.set_view(view, true)
+	_main.mountain.fill_all()
 
 
 func _button(at: Vector2i, pressed: bool) -> void:

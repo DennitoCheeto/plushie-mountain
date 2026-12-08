@@ -24,6 +24,9 @@ const PAST_HEAVY: int = 8
 ## shaking) for the first part of the hop back, then rests.
 const STRIKE_FROM: float = 0.8
 const HIT_UNTIL: float = 0.5
+## With nothing to hit in reach it looks again this often (seconds): looking every frame cost a late
+## crew more than all its walking (spec 07 §4).
+const LOOK_AGAIN: float = 0.25
 
 ## The column of the foot of each mountain (`stand_x`), by grid, strength and level, with the
 ## grid's `changes` it was worked out at (x: changes, y: column). Every walking smasher asks every
@@ -46,6 +49,7 @@ var _to: Vector2
 var _drawn_tool: int = 0
 ## The hit being swung is a mega hit.
 var _mega: bool = false
+var _look_left: float = 0.0
 
 
 func _init(
@@ -165,10 +169,15 @@ func _walk(delta: float) -> void:
 	if not _step_towards(stand_x(), rules.walk_speed * _walk_factor(), delta):
 		idle_for = 0.0
 		return
+	_look_left -= delta
+	if _look_left > 0.0:
+		idle_for += delta
+		return
 	target = _find_target()
 	if target == Mountain.NONE:
 		# Nothing to hit here: the guide sends it where there is something (`Foreman.move_idle`).
 		idle_for += delta
+		_look_left = LOOK_AGAIN
 		return
 	idle_for = 0.0
 	_enter(State.WINDUP)

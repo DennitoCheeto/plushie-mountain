@@ -3,6 +3,8 @@ extends Node2D
 ## Things knocked loose: they fly towards home, bounce and stay lying until a hauler takes them.
 ## Down in the pit (spec 06 §4) they land on the floor of the level below them, and only that
 ## level's haulers take them.
+## Their drawings (nodes) are never in the scene: they are drawn in batches, and every node in the
+## scene costs on every frame even when hidden (spec 07 §4). Debris frees them when it goes.
 
 const GRAVITY: float = 1700.0
 ## A thing that would bounce slower than this stays down.
@@ -20,6 +22,12 @@ const LEVEL: StringName = &"level"
 ## rest lie hidden underneath. A big pile then costs no more to draw than a small one.
 const SPOT: float = 24.0
 const SHOWN_PER_SPOT: int = 4
+## Set on a lying drawing: when it came to rest (counts up), so that "oldest first" holds across
+## spots and levels.
+const ORDER: StringName = &"rest_order"
+## Above `MountainRules.most_loose`, so many of it stay: pressing a few every frame would look through
+## every list every frame.
+const PRESS_DOWN_TO: float = 0.9
 
 
 class Bit:
@@ -51,6 +59,11 @@ var pit: Pit
 var _flying: Array[Bit] = []
 ## In the order they came to rest.
 var _lying: Array[MeshInstance2D] = []
+## The same, one list per level, so that a hauler never looks through other levels' piles
+## (spec 07 §4: a late save had 115,000 things lying, and every hauler looked through all of them
+## every frame).
+var _by_level: Dictionary[int, Array] = {}
+var _next_order: int = 0
 ## Which thing each hauler (by id) is on its way to. Values may have been freed in the meantime.
 var _claims: Dictionary[int, Variant] = {}
 ## What lies in each spot, oldest first.
@@ -93,7 +106,6 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	node.remove_meta(LYING)
 	node.remove_meta(CLAIMED)
 	node.scale = Vector2.ONE
-	add_child(node)
 	# Drawn in the batch of its shape, like the lying things.
 	node.visible = false
 	_show(node)
@@ -104,7 +116,6 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 ## Puts a loose thing straight down where it is, as if it had landed there.
 func lay(node: MeshInstance2D) -> void:
 	node.scale = Vector2.ONE * LYING_SCALE
-	add_child(node)
 	node.visible = false
 	_show(node)
 	_lie(node)
@@ -127,6 +138,21 @@ func to_save() -> Dictionary:
 	return {"ids": ids, "spots": spots, "turns": turns}
 
 
+## The drawings of everything loose: lying, then flying.
+func things() -> Array[MeshInstance2D]:
+	var all: Array[MeshInstance2D] = _lying.duplicate()
+	for bit: Bit in _flying:
+		all.append(bit.node)
+	return all
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for node: MeshInstance2D in things():
+			if is_instance_valid(node) and node.get_parent() == null:
+				node.free()
+
+
 ## Everything loose, in the air or on the ground.
 func count() -> int:
 	return _flying.size() + _lying.size()
@@ -146,6 +172,40 @@ func lying_on(level: int) -> int:
 	return _on_level.get(level, 0)
 
 
+## Hands over up to `most` of the things lying longest that no hauler goes for.
+## They go straight to the press, as if hauled home (`MountainRules.most_loose`). The caller's
+## from now on.
+func take_oldest(most: int) -> Array[MeshInstance2D]:
+	var taken: Array[MeshInstance2D] = []
+	if most <= 0:
+		return taken
+	var gone: Dictionary[MeshInstance2D, bool] = {}
+	var spots: Dictionary[int, bool] = {}
+	for node: MeshInstance2D in _lying:
+		if taken.size() >= most:
+			break
+		if node.has_meta(CLAIMED):
+			continue
+		taken.append(node)
+		gone[node] = true
+		spots[_spot_of(node)] = true
+		_on_level[level_of(node)] = lying_on(level_of(node)) - 1
+		_unshow(node)
+		node.visible = true
+		node.remove_meta(LYING)
+	# All lists at once: one by one, each would be looked through again for every thing taken.
+	var still: Callable = func(node: MeshInstance2D) -> bool: return not gone.has(node)
+	_lying.assign(_lying.filter(still))
+	for level: int in _by_level:
+		_by_level[level] = _by_level[level].filter(still)
+	for spot: int in spots:
+		var here: Array = _spots[spot].filter(still)
+		_spots[spot] = here
+		for i: int in mini(SHOWN_PER_SPOT, here.size()):
+			_show(here[i] as MeshInstance2D)
+	return taken
+
+
 ## The level a lying thing lies on.
 static func level_of(node: MeshInstance2D) -> int:
 	return node.get_meta(LEVEL, 0)
@@ -155,18 +215,48 @@ static func level_of(node: MeshInstance2D) -> int:
 ## the caller's to show from now on.
 func take(x: float, reach: float, most: int, level: int = 0) -> Array[MeshInstance2D]:
 	var taken: Array[MeshInstance2D] = []
-	for node: MeshInstance2D in _lying:
-		if taken.size() >= most:
-			break
-		if absf(node.position.x - x) <= reach and level_of(node) == level:
-			taken.append(node)
-	for node: MeshInstance2D in taken:
-		_lying.erase(node)
-		_leave_spot(node)
-		node.remove_meta(LYING)
-		node.remove_meta(CLAIMED)
-		remove_child(node)
+	if most <= 0 or lying_on(level) == 0:
+		return taken
+	# Only the spots within reach: each is oldest first, so its first `most` within reach are all
+	# it can give.
+	for spot: int in range(floori((x - reach) / SPOT), floori((x + reach) / SPOT) + 1):
+		var here: Array = _spots.get(spot * 128 + level, [])
+		var from_here: int = 0
+		for node: MeshInstance2D in here:
+			if from_here >= most:
+				break
+			if absf(node.position.x - x) <= reach:
+				taken.append(node)
+				from_here += 1
+	if taken.size() > most:
+		taken.sort_custom(_is_older)
+		taken.resize(most)
+	_hand_over(taken)
 	return taken
+
+
+
+## How many loose things stay when more than `most` lie and fly around.
+static func press_goal(most: int) -> int:
+	return roundi(most * PRESS_DOWN_TO)
+
+static func _is_older(a: MeshInstance2D, b: MeshInstance2D) -> bool:
+	return a.get_meta(ORDER, 0) < b.get_meta(ORDER, 0)
+
+
+## These lying things are no longer lying here: they are the caller's.
+func _hand_over(taken: Array[MeshInstance2D]) -> void:
+	for node: MeshInstance2D in taken:
+		_forget(node)
+
+
+## Takes a lying thing out of every list.
+func _forget(node: MeshInstance2D) -> void:
+	_lying.erase(node)
+	(_by_level.get(level_of(node), []) as Array).erase(node)
+	_leave_spot(node)
+	node.remove_meta(LYING)
+	node.remove_meta(CLAIMED)
 
 
 ## The thing hauler `who` goes to fetch on `level`: the one it already claimed while that still lies
@@ -181,8 +271,9 @@ func claim(who: int, level: int = 0) -> MeshInstance2D:
 	release(who)
 	if lying_on(level) == 0:
 		return null
-	for node: MeshInstance2D in _lying:
-		if not node.has_meta(CLAIMED) and level_of(node) == level:
+	# Claimed things are taken first, so only about one per hauler is passed over here.
+	for node: MeshInstance2D in _by_level.get(level, []):
+		if not node.has_meta(CLAIMED):
 			node.set_meta(CLAIMED, who)
 			_claims[who] = node
 			return node
@@ -206,15 +297,10 @@ func pick(node: MeshInstance2D) -> bool:
 			node.rotation = bit.rotation
 			node.scale = Vector2.ONE * bit.size
 			_unshow(node)
-			remove_child(node)
 			return true
-	if not _lying.has(node):
+	if not node.has_meta(LYING) or not (_by_level.get(level_of(node), []) as Array).has(node):
 		return false
-	_lying.erase(node)
-	_leave_spot(node)
-	node.remove_meta(LYING)
-	node.remove_meta(CLAIMED)
-	remove_child(node)
+	_forget(node)
 	return true
 
 
@@ -290,8 +376,11 @@ func _lie(node: MeshInstance2D) -> void:
 	node.set_meta(LYING, true)
 	var level: int = 0 if pit == null else pit.level_at(node.position.y)
 	node.set_meta(LEVEL, level)
+	node.set_meta(ORDER, _next_order)
+	_next_order += 1
 	_on_level[level] = lying_on(level) + 1
 	_lying.append(node)
+	(_by_level.get_or_add(level, []) as Array).append(node)
 	var here: Array = _spots.get_or_add(_spot_of(node), [])
 	here.append(node)
 	if here.size() <= SHOWN_PER_SPOT:

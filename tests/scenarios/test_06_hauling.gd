@@ -80,8 +80,7 @@ func test_a_bonked_hauler_drops_its_load_and_nothing_is_lost() -> void:
 	var all_home: Callable = func() -> bool: return _main.stock.arrived == _grid.removed_count
 	assert_true(await wait_until(all_home, 30.0), "something stayed behind")
 	assert_eq(_main.debris.count(), 0)
-	var loose: Callable = func(node: Node) -> bool: return node is MeshInstance2D
-	assert_eq(_main.debris.get_children().filter(loose).size(), 0)
+	assert_eq(_main.debris.things().size(), 0)
 
 
 func test_a_big_pile_draws_only_its_top_and_nothing_hidden_is_lost() -> void:
@@ -95,7 +94,7 @@ func test_a_big_pile_draws_only_its_top_and_nothing_hidden_is_lost() -> void:
 	assert_true(await wait_until(all_down, 6.0), "not everything came to rest")
 	var drawn: Callable = func(node: Node) -> bool:
 		return node is MeshInstance2D and _main.debris.is_shown(node as MeshInstance2D)
-	var shown: int = _main.debris.get_children().filter(drawn).size()
+	var shown: int = _main.debris.things().filter(drawn).size()
 	assert_lt(shown, 60, "a deep pile should not draw every thing")
 	_hauler.process_mode = Node.PROCESS_MODE_INHERIT
 	var gone: Callable = func() -> bool: return _main.stock.arrived == 60

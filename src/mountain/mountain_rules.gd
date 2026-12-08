@@ -57,3 +57,9 @@ extends Resource
 ## The shaft (spec 06 §4) is dug into this many of the apron's columns, next to the pit: the
 ## hard ground there never slides. None by default.
 @export var shaft_columns: int = 0
+
+@export_group("Loose things")
+## At most this many things lie or fly around at once (spec 07 §4); above it the ones lying longest
+## that no hauler goes for are pressed at once, as if hauled home. Every loose thing costs the
+## computer work. 0: no limit.
+@export var most_loose: int = 0

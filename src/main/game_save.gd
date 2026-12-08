@@ -55,12 +55,24 @@ static func load_loose(main: Main, saved: Dictionary) -> void:
 	var ids: PackedInt32Array = loose.get("ids", PackedInt32Array())
 	var spots: PackedVector2Array = loose.get("spots", PackedVector2Array())
 	var turns: PackedFloat32Array = loose.get("turns", PackedFloat32Array())
-	for i: int in mini(ids.size(), mini(spots.size(), turns.size())):
+	var count: int = mini(ids.size(), mini(spots.size(), turns.size()))
+	# More than the game keeps loose (a save from before spec 07 had 115,000): the ones lying
+	# longest go to the press right away, as `Main.press_overflow` does, without making drawings.
+	var most: int = main.mountain.grid.rules.most_loose
+	var pressed: int = 0 if most <= 0 else maxi(0, count - Debris.press_goal(most))
+	var kinds: Array[StringName] = []
+	var grid: MountainGrid = main.mountain.grid
+	for i: int in count:
+		if i < pressed and is_thing(ids[i], main) and not grid.finds.has(ids[i]):
+			kinds.append(ThingLook.kind_of(grid, ids[i]).id)
+			continue
 		var node: Variant = loose_thing(ids[i], main)
 		if node != null:
 			(node as Node2D).position = spots[i]
 			(node as Node2D).rotation = turns[i]
 			main.debris.lay(node)
+	if not kinds.is_empty():
+		main._on_delivered(kinds)
 	var loads: Array = saved.get("loads", [])
 	for i: int in mini(loads.size(), main.haulers.size()):
 		var load_ids: PackedInt32Array = loads[i]

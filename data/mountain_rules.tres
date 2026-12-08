@@ -25,3 +25,4 @@ clock_column = 6
 clock_growth = 3.2
 pull_seconds = 0.15
 thing_size = 52.0
+most_loose = 5000
