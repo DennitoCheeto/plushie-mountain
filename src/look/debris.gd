@@ -235,10 +235,10 @@ func take(x: float, reach: float, most: int, level: int = 0) -> Array[MeshInstan
 	return taken
 
 
-
 ## How many loose things stay when more than `most` lie and fly around.
 static func press_goal(most: int) -> int:
 	return roundi(most * PRESS_DOWN_TO)
+
 
 static func _is_older(a: MeshInstance2D, b: MeshInstance2D) -> bool:
 	return a.get_meta(ORDER, 0) < b.get_meta(ORDER, 0)
