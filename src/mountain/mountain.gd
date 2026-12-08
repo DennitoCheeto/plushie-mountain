@@ -4,6 +4,10 @@ extends Node2D
 ## `MountainGrid` says where it belongs, and it falls there. Things of one shape are drawn together
 ## in a `ThingBatch`. Zoomed far out, `FarMountain` draws the whole mountain as one coarse picture.
 
+## A big slide began: a wave of at least `BIG_SLIDE_COLUMNS` columns slid at once; `at` is the top
+## of the middle one. Said once until the mountain has settled again.
+signal slid(at: Vector2)
+
 ## No cell: nothing is there.
 const NONE: Vector2i = Vector2i(-99999, -99999)
 ## Things overlap; this many layers keep the order from looking like rows or sorted by shape.
@@ -30,6 +34,8 @@ const JOLT_STEP_SECONDS: float = 0.05
 ## long each frame (microseconds); the far picture shows until all are drawn. Drawing a late
 ## game's 17,000 things at once froze the game for 0.7 s (spec 07 §4).
 const FILL_USEC: int = 6000
+## A wave of sliding this many columns wide or wider is a big slide (`slid`).
+const BIG_SLIDE_COLUMNS: int = 8
 
 
 ## A thing in view: where it is drawn right now, and in which batch and slot.
@@ -64,6 +70,8 @@ var _speeds: Dictionary[int, float] = {}
 ## This thing is in the player's hand, so it is not drawn here.
 var _lifted: int = -1
 var _wait: float = 0.0
+## A big slide was said (`slid`) since the mountain last settled.
+var _slide_said: bool = false
 ## The rows below this one are drawn in the columns in view.
 var _top: int = 0
 ## How long each jumping or shaking thing has been at it.
@@ -384,6 +392,7 @@ func look_of(id: int) -> Color:
 func _slide(delta: float) -> void:
 	if grid.is_settled():
 		_wait = 0.0
+		_slide_said = false
 		return
 	_wait += delta
 	if _wait < grid.rules.slide_seconds:
@@ -394,6 +403,10 @@ func _slide(delta: float) -> void:
 		_sync(column, true, grid.slid_from.get(column, grid.floor_row(column)))
 	if not changed.is_empty():
 		_wall.queue_redraw()
+	if changed.size() >= BIG_SLIDE_COLUMNS and not _slide_said:
+		_slide_said = true
+		var middle: int = changed[floori(changed.size() / 2.0)]
+		slid.emit(grid.centre(Vector2i(middle, grid.height(middle))))
 
 
 func _fall(delta: float) -> void:

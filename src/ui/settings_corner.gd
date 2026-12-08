@@ -1,10 +1,13 @@
 class_name SettingsCorner
 extends VBoxContainer
-## A small button with a cog in the corner that opens the settings. "Start over" asks first; only a
-## second, clear yes (a red button) really starts over.
+## A small button with a cog in the corner that opens the settings: how much the screen shakes (a
+## slider from off to full, spec 07 choice 4A) and "Start over", which asks first; only a second,
+## clear yes (a red button) really starts over.
 
 ## The player said yes to starting over.
 signal start_over
+## The player moved the shake slider: 0 never shakes, 1 shakes fully.
+signal shake_changed(strength: float)
 
 enum Step { CLOSED, OPEN, ASKING }
 
@@ -13,12 +16,21 @@ const QUESTION: String = (
 	+ "The mountain, the diamonds and the crew are lost for good."
 )
 
+## The shake slider: steps of a quarter from off to full, and how big it and its parts are.
+const SHAKE_STEP: float = 0.25
+const SLIDER_WIDTH: float = 220.0
+const SLIDER_HEIGHT: float = 12.0
+const HANDLE_SIZE: int = 24
+const LABEL_WIDTH: float = 60.0
+
 var step: Step = Step.CLOSED
 var settings_button: Button
 var start_over_button: Button
 var yes_button: Button
 var no_button: Button
 var question_label: Label
+var shake_slider: HSlider
+var shake_label: Label
 
 var _menu: VBoxContainer = VBoxContainer.new()
 var _question: VBoxContainer = VBoxContainer.new()
@@ -38,6 +50,7 @@ func _init() -> void:
 	no_button = _button("No, keep playing", &"button", answers)
 	_question.add_child(answers)
 	add_child(_question)
+	_menu.add_child(_shake_row())
 	start_over_button = _button("Start over...", &"button", _menu)
 	add_child(_menu)
 	settings_button = _button("Settings", &"button", self)
@@ -72,6 +85,21 @@ func pin_bottom_right(margin: float) -> void:
 	offset_bottom = -margin * 0.8
 
 
+## Shows the shake strength the game has (from the save) without telling anyone it changed.
+func show_shake(strength: float) -> void:
+	shake_slider.set_value_no_signal(strength)
+	shake_label.text = shake_words(strength)
+
+
+## How the slider's value reads next to it.
+static func shake_words(strength: float) -> String:
+	if strength <= 0.0:
+		return "Off"
+	if strength >= 1.0:
+		return "Full"
+	return "%d%%" % roundi(strength * 100.0)
+
+
 ## Switches the game's window between fullscreen and a window.
 static func toggle_fullscreen() -> void:
 	var full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
@@ -88,6 +116,62 @@ func _go(next: Step) -> void:
 	step = next
 	_menu.visible = step == Step.OPEN
 	_question.visible = step == Step.ASKING
+
+
+## "Screen shake", the slider in pixel squares (a dark groove, gold up to the handle), and its value.
+func _shake_row() -> PanelContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(MenuStyle.label("Screen shake"))
+	shake_slider = HSlider.new()
+	shake_slider.min_value = 0.0
+	shake_slider.max_value = 1.0
+	shake_slider.step = SHAKE_STEP
+	shake_slider.value = 1.0
+	shake_slider.focus_mode = Control.FOCUS_NONE
+	shake_slider.custom_minimum_size = Vector2(SLIDER_WIDTH, 0.0)
+	shake_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	shake_slider.add_theme_stylebox_override("slider", _box(MenuStyle.DARK, Color("#3a4466")))
+	var filled: StyleBoxFlat = _box(MenuStyle.GOLD, MenuStyle.DARK)
+	shake_slider.add_theme_stylebox_override("grabber_area", filled)
+	shake_slider.add_theme_stylebox_override("grabber_area_highlight", filled)
+	var handle: ImageTexture = _handle()
+	for look: String in ["grabber", "grabber_highlight"]:
+		shake_slider.add_theme_icon_override(look, handle)
+	shake_slider.value_changed.connect(
+		func(value: float) -> void:
+			shake_label.text = shake_words(value)
+			shake_changed.emit(value)
+	)
+	row.add_child(shake_slider)
+	shake_label = MenuStyle.label(shake_words(1.0))
+	shake_label.custom_minimum_size = Vector2(LABEL_WIDTH, 0.0)
+	row.add_child(shake_label)
+	var box: PanelContainer = MenuStyle.panel(row)
+	box.size_flags_horizontal = Control.SIZE_SHRINK_END
+	return box
+
+
+## A flat box of square pixels: `fill` inside a 3-pixel `edge`, `SLIDER_HEIGHT` tall.
+static func _box(fill: Color, edge: Color) -> StyleBoxFlat:
+	var made: StyleBoxFlat = StyleBoxFlat.new()
+	made.bg_color = fill
+	made.border_color = edge
+	made.set_border_width_all(3)
+	made.anti_aliasing = false
+	made.content_margin_top = SLIDER_HEIGHT / 2.0
+	made.content_margin_bottom = SLIDER_HEIGHT / 2.0
+	return made
+
+
+## The slider's handle: a light square with a dark edge, on whole pixels.
+static func _handle() -> ImageTexture:
+	var side: int = HANDLE_SIZE
+	var picture: Image = Image.create(side, side, false, Image.FORMAT_RGBA8)
+	picture.fill(MenuStyle.DARK)
+	picture.fill_rect(Rect2i(3, 3, side - 6, side - 6), MenuStyle.INK)
+	return ImageTexture.create_from_image(picture)
 
 
 func _button(text: String, look: StringName, into: Container) -> Button:

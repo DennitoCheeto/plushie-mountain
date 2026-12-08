@@ -38,7 +38,7 @@ func test_the_bear_walks_heavily_and_smashes_with_both_paws_in_its_pictures() ->
 		square[0] = square[0] and bear._rig.scale == Vector2.ONE and bear.scale == Vector2.ONE
 	get_tree().process_frame.connect(watch)
 	var shakes: Array[float] = []
-	bear.stepped.connect(func(_at: Vector2) -> void: shakes.append(_main._shake))
+	bear.stepped.connect(func(_at: Vector2) -> void: shakes.append(_main.shake.amount))
 	var hits: Array[int] = [0]
 	bear.hit.connect(func(_at: Vector2) -> void: hits[0] += 1)
 	var rested: Callable = func() -> bool: return hits[0] > 0 and work.has(PixelArt.WORK_REST)

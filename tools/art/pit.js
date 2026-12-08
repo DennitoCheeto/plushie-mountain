@@ -30,6 +30,29 @@ function planks() {
   return cv;
 }
 
+// The floor under a level (spec 07 §8): junk packed hard under the planks, lumps of wood, tin and
+// cloth in dark colours with black seams, a ragged edge at the bottom. Repeats sideways.
+function floor() {
+  const cv = new Canvas(16, 7);
+  // Each lump: x, y, width, height, colour. Dark ends of the ramps, so that it reads as packed ground.
+  const lumps = [
+    [0, 0, 4, 2, P.wood[1]], [4, 0, 3, 3, P.metal[0]], [7, 0, 5, 2, P.wood[0]], [12, 0, 4, 3, P.red[1]],
+    [0, 2, 3, 3, P.metal[1]], [3, 3, 4, 2, P.green[1]], [7, 2, 3, 3, P.wood[1]], [10, 2, 2, 3, P.purple[1]],
+    [12, 3, 4, 2, P.metal[0]], [0, 5, 5, 1, P.wood[0]], [5, 5, 4, 1, P.metal[0]], [9, 5, 4, 1, P.red[0]],
+    [13, 5, 3, 1, P.wood[1]],
+  ];
+  for (const [x0, y0, w, h, c] of lumps) {
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) cv.set(x, y, c);
+    // A black seam on the right and the bottom of each lump, a lighter pixel at its top left.
+    for (let y = y0; y < y0 + h; y++) cv.set(x0 + w - 1, y, P.k);
+    if (h > 1) for (let x = x0; x < x0 + w; x++) cv.set(x, y0 + h - 1, P.k);
+    if (w > 2 && h > 1) cv.set(x0, y0, P.up[c]);
+  }
+  // The ragged bottom edge: black where it hangs down, nothing between.
+  sprite(cv, ['kk.kkk..kkkk.kk.'], 0, 6);
+  return cv;
+}
+
 // A post under the walkway, down to the junk: a beam with a band of metal. Repeats downwards.
 function post() {
   const cv = new Canvas(4, 10);
@@ -171,4 +194,4 @@ function beltdrum() {
   return cv;
 }
 
-module.exports = { sheets: { ladder, planks, post, headframe, lift, liftframe, belt, beltframe, beltdrum } };
+module.exports = { sheets: { ladder, planks, floor, post, headframe, lift, liftframe, belt, beltframe, beltdrum } };

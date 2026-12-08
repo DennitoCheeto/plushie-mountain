@@ -16,15 +16,11 @@ const PIT: PitRules = preload("res://data/pit_rules.tres")
 const SMASHER_AT: float = 300.0
 const HAULER_AT: float = 220.0
 const GREMLIN_DEPTH: float = 12.0
-## How much each heavy step of a bear or golem shakes the ground (less in a crowd of them).
-const STEP_SHAKE: float = 1.2
 ## The things this many cells around a hit jump (spec 05 §7); around a big hit, a mega hit.
 const HIT_JOLT: float = 1.6
 const BIG_JOLT: float = 3.2
 ## Hired smashers wait up to this much further back, so that a big crew spreads out.
 const SMASHER_SPREAD: float = 170.0
-const MAX_SHAKE: float = 9.0
-const SHAKE_FADE: float = 30.0
 ## Down to the last pixel stop (`PixelZoom.is_near`) the mountain is drawn thing by thing and the
 ## crew in full; further out the mountain is one coarse picture and the crew square dots.
 ## Drawn before the crew's dots (Gremlin.DOT_Z), so that the dots show in front of them.
@@ -60,13 +56,10 @@ const PAN_RIGHT_KEYS: Array[Key] = [KEY_D, KEY_RIGHT]
 const AUTOSAVE_SECONDS: float = 30.0
 ## Prices in the menus and their waits are updated this often.
 const MENU_REFRESH_SECONDS: float = 0.5
-## The ring of your shockwave, and how much a mega hit shakes.
+## The ring of your shockwave.
 const SHOCKWAVE: Color = Color("#ffd23f")
 ## How wide the puff of a click on empty air grows.
 const PUFF_SIZE: float = 18.0
-const MEGA_SHAKE: float = 8.0
-## How much a big gremlin's hit or a golem's stomp shakes (less in a crowd of them).
-const BIG_SHAKE: float = 6.0
 const HELP: String = (
 	"Hold left mouse on a thing to knock it loose  ·  C crew  ·  T skill tree  ·  V vehicles\n"
 	+ "Wheel zoom  ·  right mouse or A/D move  ·  F3 speed  ·  F11 fullscreen  ·  Esc quit"
@@ -141,10 +134,11 @@ var save_path: String = ""
 var backdrop: Backdrop
 ## Bears and golems at the back, raccoons in the middle, vehicles in front.
 var lanes: Lanes
+## How much the world shakes; the settings' slider sets its strength (spec 07 choice 4A).
+var shake: ScreenShake = ScreenShake.new()
 var _ui: CanvasLayer = CanvasLayer.new()
 var _note_left: float = 0.0
 var _menu_refresh_left: float = 0.0
-var _shake: float = 0.0
 ## Seconds until the crew is spread over the levels again.
 var _spread_left: float = 0.0
 ## The right mouse button is held: moving the mouse drags the view.
@@ -171,6 +165,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	var saved: Dictionary = {} if save_path.is_empty() else SaveFile.read(save_path)
 	stock.load_save(saved.get("stock", {}))
+	shake.load_save(saved.get("settings", {}))
 	upgrades.load_save(saved.get("upgrades", {}))
 	add_child(world)
 	Gremlin.look = Gremlin.Look.NEAR
@@ -182,6 +177,7 @@ func _ready() -> void:
 	world.add_child(backdrop)
 	backdrop.fit(pixels.screen_scale)
 	mountain = Mountain.new(RULES)
+	mountain.slid.connect(_on_slid)
 	saved = OldSave.converted(saved, mountain.grid)
 	if saved.has("mountain") and not mountain.grid.load_save(saved["mountain"]):
 		push_warning("The saved mountain does not fit this one; it starts untouched.")
@@ -274,6 +270,8 @@ func _ready() -> void:
 	guide = Guide.new(self)
 	settings = SettingsCorner.new()
 	settings.start_over.connect(start_over)
+	settings.show_shake(shake.strength)
+	settings.shake_changed.connect(func(strength: float) -> void: shake.strength = strength)
 	hud.add_child(settings)
 	settings.pin_bottom_right(30.0)
 	GameSave.load_loose(self, saved)
@@ -318,8 +316,7 @@ func _process(delta: float) -> void:
 		menus.refresh()
 	_note_left = maxf(_note_left - delta, 0.0)
 	note_label.visible = _note_left > 0.0
-	_shake = move_toward(_shake, 0.0, delta * SHAKE_FADE)
-	world.position = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake
+	world.position = shake.tick(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -550,7 +547,7 @@ func start_over() -> void:
 ## Your own hand pulled something out.
 func _on_pulled(kind: ThingKind, flyer: MeshInstance2D) -> void:
 	effects.impact(flyer.position, Smasher.TEAL, 46.0)
-	_shake = minf(MAX_SHAKE, _shake + 1.5)
+	shake.kick(ScreenShake.FIST)
 	_on_loose(kind, flyer)
 
 
@@ -638,18 +635,18 @@ func _add_statue(kind: StringName) -> bool:
 	return true
 
 
-## A big crew hits all the time, so each hit shakes the screen less.
+## A crew's hit barely shakes the screen, a big crew's each hit even less.
 func _on_hit(at: Vector2, by: Smasher) -> void:
 	effects.impact(at, by.tint, 70.0, minf(1.0, 3.0 / sqrt(smashers.size())))
 	mountain.jolt(at, HIT_JOLT * RULES.cell)
-	_shake = minf(MAX_SHAKE, _shake + 3.5 / sqrt(smashers.size()))
+	shake.kick_crowd(ScreenShake.CREW_HIT, smashers.size())
 
 
-## A big gremlin's hit: a deep thud, a big flash and a big shake.
+## A bear's hit: a deep thud, a big flash and a little shake.
 func _on_big_hit(at: Vector2) -> void:
 	effects.impact(at, BigGremlin.PURPLE, 190.0, minf(1.0, 2.0 / sqrt(bigs.size())))
 	mountain.jolt(at, BIG_JOLT * RULES.cell)
-	_shake = minf(MAX_SHAKE, _shake + BIG_SHAKE / sqrt(bigs.size()))
+	shake.kick_crowd(ScreenShake.BEAR_HIT, bigs.size())
 	sounds.thud(1.0)
 
 
@@ -657,15 +654,15 @@ func _on_big_hit(at: Vector2) -> void:
 func _on_stomped(at: Vector2, radius: float) -> void:
 	effects.impact(at, Golem.GREEN, radius, minf(1.0, 2.0 / sqrt(golems.size())))
 	mountain.jolt(at, radius + RULES.cell)
-	_shake = minf(MAX_SHAKE, _shake + BIG_SHAKE / sqrt(golems.size()))
+	shake.kick_crowd(ScreenShake.STOMP, golems.size())
 	sounds.thud(0.7)
 
 
-## A mega hit: a big flash and a big shake.
+## A smasher's mega hit: a big flash and a little shake.
 func _on_mega_hit(at: Vector2) -> void:
 	effects.impact(at, Smasher.TEAL.lightened(0.4), 260.0)
 	mountain.jolt(at, BIG_JOLT * RULES.cell)
-	_shake = minf(MAX_SHAKE, _shake + MEGA_SHAKE)
+	shake.kick_crowd(ScreenShake.MEGA_HIT, smashers.size())
 	sounds.bump(ThingKind.Stuff.WOOD, 1.0)
 
 
@@ -673,7 +670,7 @@ func _on_mega_hit(at: Vector2) -> void:
 func _on_punched(at: Vector2, radius: float) -> void:
 	if upgrades.has_shockwave():
 		effects.impact(at, SHOCKWAVE, radius)
-		_shake = minf(MAX_SHAKE, _shake + 2.5)
+		shake.kick(ScreenShake.SHOCKWAVE)
 
 
 ## A click on empty air: a small puff of dust and nothing else.
@@ -683,7 +680,7 @@ func _on_puffed(at: Vector2) -> void:
 
 func _on_bonked(gremlin: Gremlin, at: Vector2) -> void:
 	effects.impact(at, gremlin.tint, 56.0)
-	_shake = minf(MAX_SHAKE, _shake + 3.0)
+	shake.kick(ScreenShake.BONK)
 
 
 func _on_buried(at: Vector2) -> void:
@@ -698,7 +695,7 @@ func _on_too_heavy(at: Vector2) -> void:
 ## (builders too) drops its work to cheer for a moment. Then the game goes on.
 func _on_clock_down(at: Vector2) -> void:
 	effects.impact(at, HEAVY_FLASH, 420.0)
-	_shake = MAX_SHAKE
+	shake.full()
 	sounds.cheer(Sounds.CLOCK)
 	sounds.cheer(Sounds.DONE)
 	for i: int in CLOCK_CONFETTI:
@@ -712,7 +709,7 @@ func _on_clock_down(at: Vector2) -> void:
 ## A heavy thing broke loose: a big moment, with a flash, a thud and a word where it happened.
 func _on_heavy_broken(kind: ThingKind, at: Vector2) -> void:
 	effects.impact(at, HEAVY_FLASH, 220.0)
-	_shake = minf(MAX_SHAKE, _shake + BIG_SHAKE)
+	shake.kick(ScreenShake.HEAVY)
 	sounds.thud(1.0)
 	_show_note(HEAVY_NOTE % kind.id, to_screen(at) + Vector2(24, -80), NOTE_SECONDS)
 
@@ -809,7 +806,7 @@ func _add_golem(x: float) -> Golem:
 
 ## A bear's or golem's heavy step shakes the ground a little.
 func _on_heavy_step(_at: Vector2) -> void:
-	_shake = minf(MAX_SHAKE, _shake + STEP_SHAKE / sqrt(bigs.size() + golems.size()))
+	shake.kick_crowd(ScreenShake.STEP, bigs.size() + golems.size())
 
 
 ## The arm let go: a creak of wood and a puff.
@@ -818,11 +815,17 @@ func _on_flung(at: Vector2) -> void:
 	effects.impact(at, Catapult.WOOD, 60.0, 0.5)
 
 
+## A big slide shakes the screen once, when it can be seen.
+func _on_slid(at: Vector2) -> void:
+	if view_rect().has_point(at):
+		shake.kick(ScreenShake.SLIDE)
+
+
 ## A daredevil came down on the mountain: a red blast as wide as the crater, a deep thud and the
 ## whole screen shakes.
 func _on_blasted(at: Vector2, radius: float) -> void:
 	effects.impact(at, Daredevil.RED, radius * 1.6)
-	_shake = MAX_SHAKE
+	shake.full()
 	sounds.thud(1.0)
 
 
@@ -863,6 +866,7 @@ func _follow_view() -> void:
 	mountain.set_view(view_rect(), near)
 	shaft.view = view_rect()
 	conveyors.view = view_rect()
+	conveyors.art_on_screen = zoom * PixelArt.ART
 	hands.zoom = zoom
 	finds.zoom = zoom
 	Gremlin.dot_size = Gremlin.DOT_PIXELS / zoom
