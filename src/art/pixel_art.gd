@@ -197,19 +197,36 @@ const CATAPULT_ANGLE_COUNT: int = 16
 ## two rows: row 0 its animation while it stands (`frames` pictures, shown `fps` a second), row 1 the
 ## `BUILD_STEPS` steps the builders put it up in (bare scaffolding, a quarter, half, three
 ## quarters). Each picture stands on the middle of its cell's bottom row: `building_foot`.
-## By kind: [sheet, cell, frames, fps].
+## By kind: [sheet, cell, frames, fps]. A kind that ends in "_low" is that building with another
+## level stacked on top (spec 06 §10): a deck instead of its roof, nothing that moves.
 const BUILDINGS: Dictionary[StringName, Array] = {
 	&"den": ["res://src/art/den.png", Vector2i(56, 60), 4, 6.0],
 	&"den_small": ["res://src/art/den_small.png", Vector2i(44, 48), 4, 6.0],
+	&"den_small_low": ["res://src/art/den_small_low.png", Vector2i(44, 48), 1, 1.0],
 	&"bunks": ["res://src/art/bunks.png", Vector2i(52, 58), 4, 3.0],
+	&"bunks_low": ["res://src/art/bunks_low.png", Vector2i(52, 58), 1, 1.0],
 	&"garage": ["res://src/art/garage.png", Vector2i(72, 38), 4, 10.0],
 	&"sorting": ["res://src/art/sorting.png", Vector2i(48, 24), 4, 8.0],
 	&"factory": ["res://src/art/factory.png", Vector2i(64, 84), 4, 6.0],
 	&"fridge_tower": ["res://src/art/fridge_tower.png", Vector2i(40, 82), 4, 5.0],
+	&"fridge_tower_low": ["res://src/art/fridge_tower_low.png", Vector2i(40, 82), 1, 1.0],
+	&"fridge_floor": ["res://src/art/fridge_floor.png", Vector2i(40, 30), 4, 5.0],
+	&"fridge_floor_low": ["res://src/art/fridge_floor_low.png", Vector2i(40, 30), 1, 1.0],
+	&"water_tower": ["res://src/art/water_tower.png", Vector2i(52, 100), 4, 4.0],
+	&"crane": ["res://src/art/crane.png", Vector2i(148, 170), 4, 2.5],
+	&"chimney": ["res://src/art/chimney.png", Vector2i(36, 140), 4, 6.0],
 	&"boiler": ["res://src/art/boiler.png", Vector2i(44, 66), 4, 8.0],
 	&"fair": ["res://src/art/fair.png", Vector2i(72, 54), 8, 5.0],
 }
 const BUILD_STEPS: int = 4
+## The small lift up the side of the fridge tower (spec 06 §10): a pallet on chains (its top row
+## `BASE_LIFT_FLOOR` is where raccoons stand, the hook at its top middle) and the beam with the
+## pulley that lies on its rails (`POST` tiles).
+const BASE_LIFT: String = "res://src/art/baselift.png"
+const BASE_LIFT_CELL: Vector2i = Vector2i(24, 26)
+const BASE_LIFT_FLOOR: int = 22
+const BASE_LIFT_TOP: String = "res://src/art/baselift_top.png"
+const BASE_LIFT_TOP_CELL: Vector2i = Vector2i(32, 12)
 ## The press (row 0: a box with a crank) and the car crusher of each bigger press (rows 1-3), four
 ## frames of pressing each. `PRESS_WIDTHS` in art pixels; the diamonds come out of the chute at
 ## `press_chute`.
@@ -492,6 +509,8 @@ const SHEETS: PackedStringArray = [
 	HEADFRAME,
 	LIFT,
 	LIFT_FRAME,
+	BASE_LIFT,
+	BASE_LIFT_TOP,
 	RACCOONS,
 	BEAR,
 	GOLEM,

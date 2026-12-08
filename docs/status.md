@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-07 (#96 walk)_
+_Last updated: 2026-12-08 (#97 base upward)_
 
 ## Where we are
 
@@ -96,7 +96,12 @@ _Last updated: 2026-12-07 (#96 walk)_
      swing) that follows the way walked, so feet never slide; fast raccoons bound between steps.
      Push-off, braking and turn-round pictures; climbing from behind hand over hand; the bear holds
      the lift's rail; a hauler sets its load down at a belt or lift stop. Raccoons stand 0.1 s to turn.
-   - **Next: #97** the base grows upward.
+   - **#97 built** ([pixel.md](notes/pixel.md) "The base grows upward"): dens stack bathtub on
+     bathtub (3), bunks 3 + 2, the fridge tower gets a fridge per level (5); lower levels show a
+     plank deck. The garage brings a water tower, the factory a crane, the boiler furnace a chimney
+     stack. Builders climb a ladder at the dens (and the bunks' own) and ride a small lift up the
+     fridge tower to build up there, and sometimes go up to sit on a level.
+   - **Next: #98** old saves.
 2. #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

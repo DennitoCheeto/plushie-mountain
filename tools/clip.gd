@@ -61,13 +61,13 @@ var _with: PackedStringArray = []
 ## Every building of the tree at its last level, for `base=1`.
 var _buildings: Dictionary = {
 	"tents": 3,
-	"bunk_huts": 3,
+	"bunk_huts": 5,
 	"workshop": 1,
 	"sorting_table": 1,
 	"factory": 1,
 	"furnace": 1,
 	"gremlin_fair": 1,
-	"flats": 3,
+	"flats": 5,
 	"press": 2,
 	"lanterns": 1,
 }
