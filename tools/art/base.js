@@ -8,7 +8,7 @@
 // three quarters of it, always in scaffolding. Every picture stands on the middle of its cell's
 // bottom row (the anchor). Layouts are mirrored in `PixelArt` (src/art/pixel_art.gd).
 'use strict';
-const { P, Canvas, bay, disc, tri, beam } = require('./pixels');
+const { P, Canvas, bay, disc, tri, beam, sprite } = require('./pixels');
 const { box, hline, vline, puff, pipe, rust, grid } = require('./vehicles');
 
 const STEPS = 4;
@@ -135,7 +135,7 @@ function buildingSheet(name, size, frames, draw) {
 // ---------------------------------------------------------------- the den (tent, more tents)
 // An upturned bathtub with gold claw feet on cardboard walls, a door with a striped curtain, a round
 // lit window and a stovepipe that smokes.
-function den(cv, ax, ay, f, still, small) {
+function den(cv, ax, ay, f, still, small, low) {
   const w = small ? 28 : 40, wh = small ? 12 : 17, x0 = ax - w / 2, top = ay - wh + 1;
   box(cv, x0, top, w, wh, CARD);
   // Tape over the seams of the boxes.
@@ -162,9 +162,19 @@ function den(cv, ax, ay, f, still, small) {
     fill(cv, fx - 1, ttop - 3, 4, 3, P.k);
     cv.set(fx, ttop - 2, P.yellow[3]); cv.set(fx + 1, ttop - 2, P.yellow[2]); cv.set(fx, ttop - 1, P.yellow[2]); cv.set(fx + 1, ttop - 1, P.yellow[1]);
   }
+  // `low`: another den stands on top (spec 06 §10): a plank deck on the claw feet, no stovepipe.
+  if (low) { deck(cv, tx - 2, tx + tw + 1, ttop - 5); return; }
   const px = small ? ax + 2 : ax + 5, ptop = ttop - (small ? 5 : 8);
   pipe(cv, px, ptop, ttop, false);
   if (!still) smoke(cv, px + 1, ptop - 1, f);
+}
+
+// A deck of planks from `l` to `r`, its top row `y`: the floor a stacked building stands on.
+function deck(cv, l, r, y) {
+  hline(cv, l, r, y, P.wood[3]);
+  hline(cv, l, r, y + 1, P.wood[1]);
+  for (const x of [l, r]) { cv.set(x, y, P.k); cv.set(x, y + 1, P.k); }
+  for (let x = l + 3; x < r - 1; x += 7) cv.set(x, y, P.metal[2]);
 }
 
 // ---------------------------------------------------------------- the press and the car crusher
@@ -278,13 +288,22 @@ function canEnd(cv, cx, cy, sleeper) {
   cv.set(cx - 1, cy, P.metal[3]); cv.set(cx + 1, cy, P.metal[3]);
   cv.set(cx, cy + 2, P.eyeW); cv.set(cx, cy + 1, P.eyeW);
 }
-function bunks(cv, ax, ay, f, still) {
+// `low`: more bunks stand on top (spec 06 §10): a plank deck on the top can and a post on the left
+// carry them, the ladder goes up to the deck, and the "Z z" rise from the top bunks instead.
+const BUNK_DECK = 32;
+function bunks(cv, ax, ay, f, still, low) {
   const c = ax - 4;
   const cans = [[c - 11, 5, 0], [c, 5, 1], [c + 11, 5, 0], [c - 6, 15, 1], [c + 5, 15, 0], [c, 25, 1]];
   for (const [x, y, sleeper] of cans) canEnd(cv, x, ay - y, sleeper);
   // The ladder.
-  for (let y = ay - 28; y <= ay; y++) { cv.set(c + 17, y, P.wood[2]); cv.set(c + 20, y, P.wood[1]); }
-  for (let y = ay - 26; y <= ay; y += 3) hline(cv, c + 18, c + 19, y, P.wood[3]);
+  const top = low ? ay - BUNK_DECK : ay - 28;
+  for (let y = top; y <= ay; y++) { cv.set(c + 17, y, P.wood[2]); cv.set(c + 20, y, P.wood[1]); }
+  for (let y = top + 2; y <= ay; y += 3) hline(cv, c + 18, c + 19, y, P.wood[3]);
+  if (low) {
+    for (let y = ay - BUNK_DECK + 2; y <= ay; y++) { cv.set(c - 18, y, P.wood[2]); cv.set(c - 17, y, P.wood[1]); }
+    deck(cv, c - 19, c + 21, ay - BUNK_DECK);
+    return;
+  }
   if (!still) zzz(cv, c + 3, ay - 31, f);
 }
 
@@ -391,8 +410,11 @@ function factory(cv, ax, ay, f, still) {
 // ---------------------------------------------------------------- the fridge tower (gremlin flats)
 // Washing machines and fridges stacked askew, with lit windows and portholes, a ladder up the side
 // and a flag waving on top.
-function fridgeTower(cv, ax, ay, f, still) {
-  const units = [['washer', WHITE, 13, 0], ['fridge', [P.blue[0], P.blue[1], P.blue[2], P.blue[2]], 15, 2], ['washer', P.orange, 12, -1], ['fridge', P.red, 14, 1], ['washer', WHITE, 12, -1]];
+const TOWER_UNITS = [['washer', WHITE, 13, 0], ['fridge', [P.blue[0], P.blue[1], P.blue[2], P.blue[2]], 15, 2], ['washer', P.orange, 12, -1], ['fridge', P.red, 14, 1], ['washer', WHITE, 12, -1]];
+// One more level of the fridge tower (spec 06 §10): a fridge on top, with its piece of the ladder.
+const FLOOR_UNITS = [['fridge', [P.green[1], P.green[2], P.green[3], P.green[3]], 15, 1]];
+// `low`: something stands on top, so no antenna or flag (they move up to the new top).
+function fridgeTower(cv, ax, ay, f, still, low, units = TOWER_UNITS) {
   let y = ay;
   let topX = ax;
   for (const [kind, ramp, h, shift] of units) {
@@ -413,6 +435,7 @@ function fridgeTower(cv, ax, ay, f, still) {
   // The ladder up the right side.
   for (let yy = y; yy <= ay; yy++) { cv.set(ax + 12, yy, P.metal[2]); cv.set(ax + 15, yy, P.metal[1]); }
   for (let yy = y + 1; yy <= ay; yy += 3) hline(cv, ax + 13, ax + 14, yy, P.metal[3]);
+  if (low) return;
   // An antenna and the flag.
   line(cv, topX + 18, y - 1, topX + 20, y - 6, P.metal[2]); hline(cv, topX + 18, topX + 21, y - 5, P.metal[1]);
   const pole = topX + 5;
@@ -454,6 +477,149 @@ function boiler(cv, ax, ay, f, still) {
   flames(fire, mx + 7, my + 7, 6, 7, still ? 0 : f);
   for (let y = my + 1; y < my + 8; y++) for (let x = mx + 1; x < mx + 13; x++) cv.set(x, y, fire.get(x, y) || (y > my + 5 ? P.red[1] : P.red[0]));
   hline(cv, mx - 1, mx + 14, my - 1, P.metal[1]);
+}
+
+// ---------------------------------------------------------------- the water tower (era 2)
+// An old boiler on two pipe legs with wooden braces, a wok for a roof and a weather vane that
+// turns; a pipe down to a dripping tap, a puddle under it, and a ladder up the right side.
+function waterTower(cv, ax, ay, f, still) {
+  const legs = [P.metal[1], P.metal[2]], top = ay - 52;
+  beam(cv, ax - 13, ay - 1, ax - 10, top, 1, legs);
+  beam(cv, ax + 12, ay - 1, ax + 9, top, 1, legs);
+  for (let i = 0; i < 3; i++) {
+    const y0 = ay - 4 - i * 16, y1 = y0 - 14;
+    line(cv, ax - 12 + i, y0, ax + 11 - i, y1, P.wood[1]);
+    line(cv, ax + 11 - i, y0, ax - 12 + i, y1, P.wood[1]);
+  }
+  for (let y = top; y <= ay; y++) { cv.set(ax + 15, y, P.wood[2]); cv.set(ax + 18, y, P.wood[1]); }
+  for (let y = top + 1; y <= ay; y += 3) hline(cv, ax + 16, ax + 17, y, P.wood[3]);
+  hline(cv, ax - 15, ax + 18, top, P.k);
+  hline(cv, ax - 15, ax + 18, top + 1, P.wood[2]);
+  // The boiler: rounded at top and bottom, rivet bands, rust and a gauge.
+  const tTop = top - 26, tBottom = top - 1, x0 = ax - 15, w = 30;
+  for (let y = tTop; y <= tBottom; y++) {
+    const inset = [3, 1][Math.min(y - tTop, tBottom - y)] ?? 0;
+    for (let x = x0 + inset; x < x0 + w - inset; x++) {
+      const edge = x === x0 + inset || x === x0 + w - inset - 1 || y === tTop || y === tBottom;
+      const t = (x - x0) / w;
+      cv.set(x, y, edge ? P.k : t < 0.15 ? P.teal[2] : t < 0.55 ? P.teal[1] : t < 0.85 ? P.teal[0] : P.ui[1]);
+    }
+  }
+  rust(cv, x0 + 2, tTop + 2, w - 4, tBottom - tTop - 3, 23);
+  for (const ry of [tTop + 5, tBottom - 4]) for (let x = x0 + 2; x < x0 + w - 2; x += 3) cv.set(x, ry, P.metal[3]);
+  disc(cv, ax + 6, tTop + 13, 2, P.k); cv.set(ax + 6, tTop + 13, P.eyeW); cv.set(ax + 7, tTop + 12, P.red[2]);
+  // The wok roof with its handle sticking out, and the weather vane.
+  tri(cv, [ax - 17, tTop], [ax + 16, tTop], [ax, tTop - 9], P.metal[1], P.metal[0]);
+  hline(cv, ax + 16, ax + 20, tTop - 2, P.wood[1]);
+  vline(cv, ax, tTop - 15, tTop - 10, P.k);
+  const vane = [[[-3, 0], [3, 0]], [[-2, -1], [2, 1]], [[0, -1], [0, 1]], [[-2, 1], [2, -1]]][still ? 0 : f];
+  line(cv, ax + vane[0][0], tTop - 15 + vane[0][1], ax + vane[1][0], tTop - 15 + vane[1][1], P.metal[2]);
+  cv.set(ax + vane[1][0], tTop - 15 + vane[1][1], P.red[2]);
+  // The pipe down to the tap; a drop falls and the puddle glints.
+  for (let y = top + 2; y <= ay - 18; y++) { cv.set(ax - 2, y, P.k); cv.set(ax - 1, y, P.metal[2]); cv.set(ax, y, P.k); }
+  hline(cv, ax - 2, ax + 2, ay - 17, P.k); hline(cv, ax - 1, ax + 1, ay - 16, P.metal[2]); cv.set(ax + 1, ay - 15, P.k);
+  if (!still) { const dy = ay - 13 + f * 3; cv.set(ax + 1, dy, P.blue[2]); cv.set(ax + 1, dy + 1, P.blue[1]); }
+  hline(cv, ax - 3, ax + 5, ay, P.blue[0]); hline(cv, ax - 1, ax + 3, ay, P.blue[1]);
+  if (!still && f % 2) cv.set(ax + 2, ay, P.blue[2]);
+}
+
+// ---------------------------------------------------------------- the crane (era 3)
+// A yellow lattice tower with a long jib to the right and a short one to the left, a washing
+// machine for its counterweight, a lit cab, a red lamp on top that blinks, and a fridge hanging
+// from the hook that sways: the next level of the fridge tower.
+function lattice(cv, x0, y0, x1, y1, along) {
+  // Two chords and a zigzag between them, along x (`along`) or along y.
+  const yel = [P.yellow[1], P.yellow[2]];
+  if (along) {
+    hline(cv, x0, x1, y0, P.k); hline(cv, x0, x1, y1, P.k);
+    hline(cv, x0, x1, y0 + 1, yel[1]); hline(cv, x0, x1, y1 - 1, yel[0]);
+    for (let x = x0, i = 0; x + 4 <= x1; x += 4, i++) line(cv, x, i % 2 ? y0 + 1 : y1 - 1, x + 4, i % 2 ? y1 - 1 : y0 + 1, yel[0]);
+    return;
+  }
+  for (let y = y1, i = 0; y - 6 >= y0; y -= 6, i++) {
+    line(cv, i % 2 ? x0 + 1 : x1 - 1, y, i % 2 ? x1 - 1 : x0 + 1, y - 6, yel[0]);
+    hline(cv, x0 + 1, x1 - 1, y, yel[1]);
+  }
+  vline(cv, x0, y0, y1, P.k); vline(cv, x1, y0, y1, P.k);
+  vline(cv, x0 + 1, y0, y1, yel[1]); vline(cv, x1 - 1, y0, y1, yel[0]);
+}
+function crane(cv, ax, ay, f, still) {
+  const jib = ay - 146;
+  box(cv, ax - 9, ay - 5, 18, 6, STONE);
+  lattice(cv, ax - 5, jib + 5, ax + 4, ay - 6, false);
+  // The mast over the jibs, and the ties from its tip to both ends.
+  for (let y = jib - 14; y < jib; y++) { cv.set(ax - 1, y, P.k); cv.set(ax, y, P.yellow[2]); cv.set(ax + 1, y, P.k); }
+  line(cv, ax + 1, jib - 13, ax + 60, jib - 1, P.metal[1]);
+  line(cv, ax - 1, jib - 13, ax - 26, jib - 1, P.metal[1]);
+  lattice(cv, ax - 28, jib, ax + 62, jib + 4, true);
+  // The counterweight: a washing machine hanging under the short jib.
+  box(cv, ax - 27, jib + 5, 10, 11, WHITE);
+  roundLit(cv, ax - 22, jib + 11, 2);
+  // The cab under the jib, lit.
+  box(cv, ax + 5, jib + 5, 11, 10, P.metal);
+  lit(cv, ax + 8, jib + 7, 6, 5);
+  // The lamp on top blinks.
+  cv.set(ax, jib - 15, still || f >= 2 ? P.red[1] : P.red[3]);
+  cv.set(ax, jib - 16, still || f >= 2 ? P.red[0] : P.red[2]);
+  // The trolley, the rope and the hook with a fridge, swaying.
+  const tx = ax + 44, sway = still ? 0 : [0, 1, 0, -1][f], hookY = jib + 46;
+  box(cv, tx - 3, jib + 5, 7, 3, P.metal);
+  line(cv, tx, jib + 8, tx + sway, hookY - 3, P.k);
+  sprite(cv, ['.kk.', 'kB.k', '.kk.'], tx + sway - 1, hookY - 3);
+  line(cv, tx + sway, hookY, tx + sway - 5, hookY + 4, P.k);
+  line(cv, tx + sway + 1, hookY, tx + sway + 6, hookY + 4, P.k);
+  const fx = tx + sway - 6;
+  box(cv, fx, hookY + 5, 13, 18, [P.purple[1], P.purple[2], P.purple[3], P.purple[3]]);
+  hline(cv, fx + 1, fx + 11, hookY + 10, P.k);
+  vline(cv, fx + 10, hookY + 7, hookY + 9, P.metal[3]); vline(cv, fx + 10, hookY + 12, hookY + 19, P.metal[3]);
+}
+
+// ---------------------------------------------------------------- the chimney stack (era 3)
+// Oil drums stacked into a tall chimney, red and white at the top, iron rungs up its side and a
+// stovepipe on top pouring out smoke.
+function chimney(cv, ax, ay, f, still) {
+  const drums = 9, dh = 10, w = 14, x0 = ax - 7;
+  const RUST = [P.wood[0], P.wood[1], P.wood[2], P.wood[3]];
+  for (let i = 0; i < drums; i++) {
+    const y = ay - (i + 1) * dh + 1;
+    const ramp = i >= drums - 3 ? (i % 2 ? WHITE : P.red) : i % 2 ? P.metal : RUST;
+    box(cv, x0 + (i % 3 === 1 ? 1 : 0), y, w - 1, dh, ramp);
+    hline(cv, x0 + 2, x0 + w - 3, y + 3, P.k);
+    if (i < drums - 3) rust(cv, x0 + 1, y + 1, w - 3, dh - 2, 40 + i);
+  }
+  for (let y = ay - 4; y > ay - drums * dh; y -= 4) { cv.set(x0 + w, y, P.metal[2]); cv.set(x0 + w + 1, y, P.k); }
+  const cap = ay - drums * dh + 1;
+  pipe(cv, ax - 2, cap - 16, cap, false);
+  if (!still) { smoke(cv, ax - 1, cap - 17, f); smoke(cv, ax + 1, cap - 20, (f + 2) % 4); }
+}
+
+// ---------------------------------------------------------------- the lift at the base
+// A pallet hanging from a hook on two chains: the small lift up the side of the fridge tower. The
+// pallet's top row (22) is the floor raccoons stand on.
+function baseLift() {
+  const cv = new Canvas(24, 26);
+  sprite(cv, ['.kk.', 'kBDk', '.kB.'], 10, 0);
+  line(cv, 10, 3, 1, 21, P.metal[1]);
+  line(cv, 13, 3, 22, 21, P.metal[1]);
+  sprite(cv, ['k' + 'tsttsttsttstttsttsttst' + 'k'], 0, 22);
+  sprite(cv, ['k' + 'rqrrqrrrqrrqrrrqrrqrrr' + 'k'], 0, 23);
+  sprite(cv, ['kBCCBCCBCCBCCBCCBCCBCCBk'], 0, 24);
+  sprite(cv, ['k'.repeat(24)], 0, 25);
+  return cv;
+}
+// The beam over the lift's two rails, with its pulley wheel; it lies on the rails' tops.
+function baseLiftTop() {
+  const cv = new Canvas(32, 12);
+  for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) {
+    const r = Math.hypot(x, y);
+    if (r > 4.4) continue;
+    cv.set(16 + x, 4 + y, r > 3.4 ? P.k : r > 2.2 ? P.metal[2] : r > 1.2 ? P.k : P.metal[3]);
+  }
+  sprite(cv, ['k'.repeat(32)], 0, 8);
+  sprite(cv, ['k' + 's'.repeat(30) + 'k'], 0, 9);
+  sprite(cv, ['k' + 'r'.repeat(30) + 'k'], 0, 10);
+  sprite(cv, ['k'.repeat(32)], 0, 11);
+  return cv;
 }
 
 // ---------------------------------------------------------------- the fair
@@ -604,17 +770,25 @@ const diamondSheet = () => grid('diamond', DIAMOND_CELL, [5, 4], 1, 4, (cv, ax, 
 const BUILDINGS = {
   den: [[56, 60], 4, (cv, x, y, f, s) => den(cv, x, y, f, s, false)],
   den_small: [[44, 48], 4, (cv, x, y, f, s) => den(cv, x, y, f, s, true)],
+  den_small_low: [[44, 48], 1, (cv, x, y, f, s) => den(cv, x, y, f, s, true, true)],
   bunks: [[52, 58], 4, bunks],
+  bunks_low: [[52, 58], 1, (cv, x, y, f, s) => bunks(cv, x, y, f, s, true)],
   garage: [[72, 38], 4, garage],
   sorting: [[48, 24], 4, sorting],
   factory: [[64, 84], 4, factory],
   fridge_tower: [[40, 82], 4, fridgeTower],
+  fridge_tower_low: [[40, 82], 1, (cv, x, y, f, s) => fridgeTower(cv, x, y, f, s, true)],
+  fridge_floor: [[40, 30], 4, (cv, x, y, f, s) => fridgeTower(cv, x, y, f, s, false, FLOOR_UNITS)],
+  fridge_floor_low: [[40, 30], 1, (cv, x, y, f, s) => fridgeTower(cv, x, y, f, s, true, FLOOR_UNITS)],
+  water_tower: [[52, 100], 4, waterTower],
+  crane: [[148, 170], 4, crane],
+  chimney: [[36, 140], 4, chimney],
   boiler: [[44, 66], 4, boiler],
   fair: [[72, 54], FAIR_FRAMES, fair],
 };
 const sheets = {
   press: pressSheet, fire: fireSheet, woodpile: woodpileSheet, lights: lightsSheet, museum: museumSheet,
-  pedestal: pedestalSheet, diamond: diamondSheet,
+  pedestal: pedestalSheet, diamond: diamondSheet, baselift: baseLift, baselift_top: baseLiftTop,
 };
 for (const [name, [size, frames, draw]] of Object.entries(BUILDINGS)) sheets[name] = () => buildingSheet(name, size, frames, draw);
 

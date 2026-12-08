@@ -873,13 +873,15 @@ func _show_base() -> void:
 ## a ladder put up or taken down, a lift or a lift stop put up) and the belts; with nothing to
 ## build they live their little lives.
 func _send_builders() -> void:
-	# Each site: x where it starts and how wide it is, in the world.
-	var sites: Array[Vector2] = camp.build_spans()
+	# Each site: x where it starts, how wide it is, and how high it stands (an upper level of a
+	# stack at the base), in the world.
+	var sites: Array[Vector3] = camp.build_spans()
 	if pit.needs_builders() or lifts.needs_builders():
 		# The shaft and the lift wells beside it.
 		var left: float = lifts.left(lifts.all.size() - 1)
-		sites.append(Vector2(left, pit.shaft_right() - left))
-	sites.append_array(belts.sites())
+		sites.append(Vector3(left, pit.shaft_right() - left, 0.0))
+	for span: Vector2 in belts.sites():
+		sites.append(Vector3(span.x, span.y, 0.0))
 	Builder.share_out(builders, sites)
 
 
@@ -916,6 +918,8 @@ func _add_builder() -> Builder:
 	builder.stroll = Vector2(Camp.STROLL_WEST, Camp.WOODPILE_X + 200.0)
 	builder.walk_depth = GREMLIN_DEPTH
 	builder.floor_y = RULES.ground_y + GREMLIN_DEPTH
+	builder.ground_y = builder.floor_y
+	builder.base = camp
 	builder.position = Vector2(crew.home_x + Camp.DOOR_X, builder.floor_y)
 	builder.hammered.connect(_on_hammered)
 	builder.shrine = shrine.statue_xs()

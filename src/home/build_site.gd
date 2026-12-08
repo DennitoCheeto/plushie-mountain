@@ -14,8 +14,15 @@ signal done
 ## The boxes around each kind's standing picture, made once.
 static var _boxes: Dictionary[StringName, Rect2] = {}
 
-## What it looks like: a kind of `PixelArt.BUILDINGS` (den, den_small, bunks, garage, ...).
+## What it is: a kind of `PixelArt.BUILDINGS` (den, den_small, bunks, garage, ...).
 var kind: StringName
+## The picture it shows: its kind, or the "_low" version of it once another level stands on top
+## (spec 06 §10): a deck instead of its roof.
+var look: StringName:
+	set(value):
+		look = value
+		_picture.texture = PixelArt.texture(PixelArt.BUILDINGS[look][0])
+		_show()
 ## How far it has come, 0..1; 1: it stands.
 var share: float = 0.0:
 	set(value):
@@ -42,6 +49,7 @@ var _time: float = 0.0
 func _init(new_kind: StringName, new_share: float) -> void:
 	kind = new_kind
 	_picture = PixelArt.building(kind)
+	look = kind
 	add_child(_picture)
 	share = new_share
 
@@ -72,15 +80,21 @@ func picture() -> int:
 	return _picture.frame
 
 
-## The box around the whole standing building, seen from its foot.
+## The box around the whole standing building as it looks now, seen from its foot.
 func box() -> Rect2:
-	return box_of(kind)
+	return box_of(look)
+
+
+## Its "_low" version, if it has one (else its kind): what it looks like with a level on top.
+static func low_of(of_kind: StringName) -> StringName:
+	var low: StringName = StringName(String(of_kind) + "_low")
+	return low if PixelArt.BUILDINGS.has(low) else of_kind
 
 
 func _show() -> void:
-	var columns: int = PixelArt.building_columns(kind)
+	var columns: int = PixelArt.building_columns(look)
 	if is_done():
-		var info: Array = PixelArt.BUILDINGS[kind]
+		var info: Array = PixelArt.BUILDINGS[look]
 		_picture.frame = int(_time * info[3]) % info[2]
 	else:
 		_picture.frame = columns + shown()

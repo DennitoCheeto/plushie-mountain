@@ -3,9 +3,11 @@ extends Node2D
 ## The base, all built from junk (spec 05 §6): the bathtub den, the oil-drum fire, the woodpile and
 ## the press at the doorstep (a car crusher once a bigger press is bought), string lights along the
 ## road, and the buildings of the skill tree (more dens, trash-can bunks, the garage, ...), each put
-## up in steps by the builders (`BuildSite`). Haulers tip their load into the press at the doorstep
-## (this node's position); it presses, puffs and diamonds pop out of its chute. Everything is pixel
-## art from `tools/art/base.js`; the light is drawn into the pictures.
+## up in steps by the builders (`BuildSite`). New levels of the dens, the bunks and the fridge
+## tower go on top of each other, and each era adds something tall (spec 06 §10); the builders
+## climb the stacks by ladders and a small lift (`BaseClimbs`). Haulers tip their load into the
+## press at the doorstep (this node's position); it presses, puffs and diamonds pop out of its
+## chute. Everything is pixel art from `tools/art/base.js`; the light is drawn into the pictures.
 
 ## The money's colour (the diamonds label) and the warm light of the base (effects at the doors).
 const WARM: Color = Color("#feae34")
@@ -26,7 +28,7 @@ const STROLL_WEST: float = -810.0
 ## The trophy museum stands here, past the bunks, along the road; the finds' pedestals right of it.
 const SHRINE_X: float = 2060.0
 ## Where the buildings of the skill tree stand, by node id: [kind, x of the first, apart]. Seen from
-## the doorstep. The fair is not built by the builders: it stands once bought.
+## the doorstep. Stacked buildings (`STACKS`) go `apart` from one stack to the next.
 const SPOTS: Dictionary[StringName, Array] = {
 	&"tents": [&"den_small", 360.0, 168.0],
 	&"bunk_huts": [&"bunks", 880.0, 240.0],
@@ -36,6 +38,23 @@ const SPOTS: Dictionary[StringName, Array] = {
 	&"furnace": [&"boiler", -1120.0, 0.0],
 	&"gremlin_fair": [&"fair", -1692.0, 0.0],
 	&"flats": [&"fridge_tower", -1880.0, -168.0],
+}
+## Buildings whose levels stack upward (spec 06 §10), by node id: [how many levels stand in one
+## stack, the kind of the levels above the first, where one climbs it (seen from the stack's x),
+## true: by the small lift, else by a ladder]. The bunks and the fridge tower have their ladders in
+## their pictures; the dens get one beside them.
+const STACKS: Dictionary[StringName, Array] = {
+	&"tents": [3, &"den_small", 96.0, false],
+	&"bunk_huts": [3, &"bunks", 58.0, false],
+	&"flats": [5, &"fridge_floor", -108.0, true],
+}
+## Something tall each era adds (spec 06 §10), put up together with this building: [kind, x]. The
+## water tower comes with the garage (era 2), the crane with the factory (era 3), the chimney stack
+## with the boiler furnace.
+const TALL: Dictionary[StringName, Array] = {
+	&"workshop": [&"water_tower", 600.0],
+	&"factory": [&"crane", -2330.0],
+	&"furnace": [&"chimney", -1250.0],
 }
 ## String lights stand along the road this far apart (divided by the lights bought), from
 ## `LANTERNS_FROM` on; a bulb string hangs between two poles.
@@ -98,10 +117,17 @@ var lanterns: int = 0:
 			lanterns = value
 			_add_lanterns()
 
+## The ladders and the lift up the stacked buildings.
+var climbs: BaseClimbs = BaseClimbs.new()
+
 var _press: Sprite2D
 var _fire: Sprite2D
 ## The buildings of the skill tree, by node id, one per level, in the order they were bought.
 var _sites: Dictionary[StringName, Array] = {}
+## The tall thing of each era, by the node id it comes with (`TALL`).
+var _tall: Dictionary[StringName, BuildSite] = {}
+## What the climbs were made for: how many levels stand or are being put up, how many stand.
+var _climbs_for: Vector2i = Vector2i(-1, -1)
 var _lanterns: Node2D = Node2D.new()
 ## Diamonds and puffs, drawn in front of the press.
 var _bits: Node2D = Node2D.new()
@@ -119,6 +145,7 @@ func _ready() -> void:
 	woodpile.position.x = WOODPILE_X
 	add_child(woodpile)
 	add_child(_lanterns)
+	add_child(climbs)
 	_fire = PixelArt.part(
 		PixelArt.FIRE, PixelArt.FIRE_CELL, PixelArt.FIRE_FOOT, PixelArt.FIRE_FRAMES, 1
 	)
@@ -218,6 +245,12 @@ func sync(tree: SkillTree) -> void:
 			var site: BuildSite = sites[i]
 			var unbuilt_index: int = i - tree.built(id)
 			site.share = 1.0 if unbuilt_index < 0 else going[unbuilt_index]
+		if TALL.has(id) and not sites.is_empty():
+			if not _tall.has(id):
+				_tall[id] = _new_site(TALL[id][0], TALL[id][1], sites[0].share)
+				move_child(_tall[id], 0)
+			_tall[id].share = sites[0].share
+	_update_climbs()
 
 
 ## The extra dens, standing or being put up.
@@ -225,13 +258,37 @@ func tent_count() -> int:
 	return _sites.get(&"tents", []).size()
 
 
-## Every building of the tree, standing or being put up.
+## Every building of the tree, standing or being put up: the tall things of the eras first.
 func sites() -> Array[BuildSite]:
 	var all: Array[BuildSite] = []
+	for id: StringName in _tall:
+		all.append(_tall[id])
 	for id: StringName in _sites:
 		for site: BuildSite in _sites[id]:
 			all.append(site)
 	return all
+
+
+## The tall thing of each era that stands or is being put up, by the node id it comes with.
+func tall() -> Dictionary[StringName, BuildSite]:
+	return _tall
+
+
+## The levels of a stacked building, by node id, in stacks (bottom first).
+func stacks(id: StringName) -> Array[Array]:
+	var all: Array[Array] = []
+	var per: int = STACKS[id][0]
+	var sites_of_id: Array = _sites.get(id, [])
+	for i: int in sites_of_id.size():
+		if i % per == 0:
+			all.append([])
+		all[-1].append(sites_of_id[i])
+	return all
+
+
+## The way up the stack nearest to this world x, if there is one close by.
+func climb_at(world_x: float) -> BaseClimbs.Climb:
+	return climbs.nearest(world_x - position.x)
 
 
 ## The buildings the builders are working on.
@@ -243,13 +300,14 @@ func sites_being_built() -> Array[BuildSite]:
 	return going
 
 
-## Where the buildings being put up stand in the world: [x where each starts, how wide it is].
-func build_spans() -> Array[Vector2]:
-	var spans: Array[Vector2] = []
+## Where the buildings being put up stand in the world: [x where each starts, how wide it is, how
+## high over the ground it stands (an upper level of a stack)].
+func build_spans() -> Array[Vector3]:
+	var spans: Array[Vector3] = []
 	for site: BuildSite in sites_being_built():
 		var box: Rect2 = site.box()
-		var left: float = position.x + site.position.x + box.position.x * site.scale.x
-		spans.append(Vector2(left, box.size.x * site.scale.x))
+		var left: float = position.x + site.position.x + box.position.x
+		spans.append(Vector3(left, box.size.x, -site.position.y))
 	return spans
 
 
@@ -271,16 +329,61 @@ func fire_picture() -> int:
 	return _fire.frame
 
 
+## A new level of a building of the tree: beside the last one, or on top of it if it stacks.
 func _add_site(id: StringName, sites_of_id: Array, share: float) -> void:
 	var spot: Array = SPOTS[id]
-	var site: BuildSite = BuildSite.new(spot[0], share)
-	site.position.x = spot[1] + sites_of_id.size() * spot[2]
+	var index: int = sites_of_id.size()
+	var per: int = STACKS[id][0] if STACKS.has(id) else 1
+	var on_top: bool = index % per != 0
+	var kind: StringName = STACKS[id][1] if on_top else spot[0]
+	var site: BuildSite = _new_site(kind, spot[1] + floori(float(index) / per) * spot[2], share)
+	if on_top:
+		# It stands on the deck of the level below, in front of it.
+		var below: BuildSite = sites_of_id[index - 1]
+		below.look = BuildSite.low_of(below.kind)
+		site.position.y = below.position.y + below.box().position.y
+		move_child(site, below.get_index() + 1)
+	else:
+		# Behind the press and the diamonds.
+		move_child(site, 0)
+	sites_of_id.append(site)
+
+
+func _new_site(kind: StringName, x: float, share: float) -> BuildSite:
+	var site: BuildSite = BuildSite.new(kind, share)
+	site.position.x = x
 	site.piece_added.connect(_on_piece_added.bind(site))
 	site.done.connect(_on_site_done.bind(site))
 	add_child(site)
-	# Behind the press and the diamonds.
-	move_child(site, 0)
-	sites_of_id.append(site)
+	return site
+
+
+## A ladder or the lift for every stack with more than one level, once something changed.
+func _update_climbs() -> void:
+	var count: Vector2i = Vector2i.ZERO
+	for site: BuildSite in sites():
+		count += Vector2i(1, int(site.is_done()))
+	if count == _climbs_for:
+		return
+	_climbs_for = count
+	climbs.all.clear()
+	for id: StringName in STACKS:
+		for stack: Array in stacks(id):
+			if stack.size() < 2:
+				continue
+			var bottom: BuildSite = stack[0]
+			var climb: BaseClimbs.Climb = BaseClimbs.Climb.new()
+			climb.x = bottom.position.x + STACKS[id][2]
+			climb.lift = STACKS[id][3]
+			climb.board = climb.x + (BaseClimbs.LIFT_BOARD if climb.lift else 0.0)
+			climb.left = bottom.position.x + bottom.box().position.x
+			climb.right = bottom.position.x + bottom.box().end.x
+			for level: int in range(1, stack.size()):
+				var site: BuildSite = stack[level]
+				climb.floors.append(-site.position.y)
+				climb.standing.append(site.is_done())
+			climbs.all.append(climb)
+	climbs.queue_redraw()
 
 
 func _on_piece_added(at: Vector2, site: BuildSite) -> void:

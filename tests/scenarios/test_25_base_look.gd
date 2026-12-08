@@ -20,6 +20,8 @@ const KINDS: Dictionary[StringName, Array] = {
 	&"gremlin_fair": [&"fair", 1],
 	&"flats": [&"fridge_tower", 5],
 }
+## The fridge tower's levels above the first are fridges stacked on it (spec 06 §10, test_35).
+const UPPER: Dictionary[StringName, StringName] = {&"flats": &"fridge_floor"}
 
 var _main: Main
 var _tree: SkillTree
@@ -54,7 +56,8 @@ func test_every_building_stands_as_its_junk_version_in_its_spot_and_none_overlap
 		by_kind.get_or_add(site.kind, []).append(site)
 	for id: StringName in KINDS:
 		var kind: StringName = KINDS[id][0]
-		assert_eq(by_kind.get(kind, []).size(), KINDS[id][1], "%s stands as %s" % [id, kind])
+		var levels: int = by_kind.get(kind, []).size() + by_kind.get(UPPER.get(id, &""), []).size()
+		assert_eq(levels, KINDS[id][1], "%s stands as %s" % [id, kind])
 		var first: BuildSite = by_kind[kind][0]
 		assert_true(first.is_done(), id)
 		assert_almost_eq(first.position.x, float(Camp.SPOTS[id][1]), 0.1, "%s in its spot" % id)
@@ -68,8 +71,10 @@ func test_every_building_stands_as_its_junk_version_in_its_spot_and_none_overlap
 		Vector2(_main.camp.chute().x - 8.0, Camp.PRESS_X + _main.camp.press_width() / 2.0),
 		Vector2(Camp.WOODPILE_X - 52.0, Camp.WOODPILE_X + 76.0),
 	]
+	# Along the ground: stacked levels stand on the one below (test_35).
 	for site: BuildSite in _main.camp.sites():
-		spans.append(_span(site.position.x, site.box()))
+		if site.position.y == 0.0:
+			spans.append(_span(site.position.x, site.box()))
 	spans.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	for i: int in range(1, spans.size()):
 		assert_lt(spans[i - 1].y, spans[i].x, "%s and %s overlap" % [spans[i - 1], spans[i]])
@@ -137,10 +142,10 @@ func test_every_standing_building_plays_its_whole_animation() -> void:
 		for site: BuildSite in seen:
 			seen[site][site.picture()] = true
 	for site: BuildSite in seen:
-		var frames: int = PixelArt.BUILDINGS[site.kind][2]
-		assert_eq(seen[site].size(), frames, "%s plays every picture" % site.kind)
+		var frames: int = PixelArt.BUILDINGS[site.look][2]
+		assert_eq(seen[site].size(), frames, "%s plays every picture" % site.look)
 		for picture: int in seen[site]:
-			assert_lt(picture, frames, "%s shows only its standing pictures" % site.kind)
+			assert_lt(picture, frames, "%s shows only its standing pictures" % site.look)
 
 
 func test_the_crusher_squashes_only_when_a_load_arrives() -> void:

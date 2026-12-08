@@ -148,6 +148,26 @@
   whole art pixels. No glow lights at the base: the light is in the pictures.
 - `Shrine`: `museum.png`, `pedestal.png` (single, pair, flowers), the finds from `things.png`.
 
+## The base grows upward (#97, spec 06 §10)
+
+- `Camp.STACKS`: dens 3 to a stack, bunks 3 (so 3 + 2), the fridge tower 5 (its levels above the
+  first are `fridge_floor`, one green fridge each). A new level stands on the one below at
+  `below.position.y + below.box().position.y` (the top row of the lower picture), in front of it.
+- The lower one switches its `BuildSite.look` to `<kind>_low` (`BuildSite.low_of`): a plank deck
+  instead of its roof (no stovepipe, "Z z" or flag), one picture. `kind` stays what it is (tests and
+  counts go by kind, pictures and boxes by look).
+- `Camp.TALL`: the water tower (with the garage), the crane (factory, its hook holds the next
+  fridge) and the chimney stack (boiler furnace). Built with the same share as their building, so
+  the builders share out over both; `Camp.sites()` lists them first, so the newest building is still
+  `sites_being_built().back()`.
+- `BaseClimbs` (a child of the camp): a ladder beside each stack of dens (the bunks and fridges have
+  theirs drawn in), and the small lift left of the fridge tower (`baselift.png` pallet,
+  `baselift_top.png` beam, `POST` rails). The lift goes level by level and stops `LIFT_WAIT` at each.
+- `Builder` stands `height` over the ground; `_go(x, at)` walks, climbs (CLIMB picture) or waits for
+  the lift to stop at its level and rides it (RIDE), going down first when it is on another stack.
+  Build spans are `Vector3(x, width, height)`. Life `UPSTAIRS`: it sits on a standing upper level.
+- Nothing new is saved: the stacks come back from the tree's levels.
+
 ## The dusk junkyard (`Backdrop`)
 
 - The sky strip (960 wide, its bottom row the horizon) and the star tile above it are sprites on a canvas
