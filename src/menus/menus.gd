@@ -51,7 +51,8 @@ const WINDOW: Rect2 = Rect2(160, 165, 1600, 810)
 const BAR_MARGIN: Vector2 = Vector2(30, 20)
 const BADGE_OUT: Vector2 = Vector2(12, 14)
 const TREE_HELP: String = (
-	"Drag to look around. Click a lit node to buy its next level. "
+	"Drag to look around, turn the mouse wheel to zoom. Point at a node to read it, click a lit "
+	+ "node to buy its next level. "
 	+ "Buying a node opens its neighbours."
 )
 
@@ -135,7 +136,6 @@ func refresh() -> void:
 			_refresh_crew()
 		Page.TREE:
 			tree_map.refresh(stock.diamonds)
-			_show_tree_info(tree_map.hovered)
 		Page.VEHICLES:
 			_refresh_vehicles()
 
@@ -257,7 +257,6 @@ func _build_tree() -> Control:
 	root.add_theme_constant_override("separation", 10)
 	tree_map = TreeMap.new(gear, income)
 	tree_map.chosen.connect(node_chosen.emit)
-	tree_map.hovered_changed.connect(_show_tree_info)
 	root.add_child(tree_map)
 	tree_info = MenuStyle.label(TREE_HELP)
 	tree_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -350,33 +349,6 @@ func _refresh_vehicle(kind: StringName, plural: String, full_text: String) -> vo
 		gear.price(upgrade),
 		gear.can_buy(upgrade, stock.diamonds)
 	)
-
-
-## What the node under the mouse does and what its next level costs.
-func _show_tree_info(id: StringName) -> void:
-	var tree: SkillTree = gear.tree
-	var each: SkillNode = tree.node(id)
-	if each == null:
-		tree_info.text = TREE_HELP
-		return
-	var text: String = "%s:  %s" % [each.title, each.hint]
-	if each.levels() > 0:
-		text += "   (level %d of %d)" % [tree.level(id), each.levels()]
-	if tree.unbuilt(id) > 0:
-		text += "   ·   The builders are on it: %d s left" % ceili(tree.seconds_left(id))
-	var price: int = tree.price(id)
-	if price >= 0:
-		text += "\nNext level: %s diamonds" % Short.number(price)
-		if each.era > tree.era():
-			text += "  ·  opens in era %d: %s" % [each.era, SkillTree.ERA_NAMES[each.era]]
-		elif not tree.is_open(id):
-			var needs: PackedStringArray = []
-			for need: StringName in each.needs:
-				needs.append(tree.node(need).title)
-			text += "  ·  first buy " + " or ".join(needs)
-		elif not tree.can_buy(id, stock.diamonds):
-			text += "  ·  " + _wait(price)
-	tree_info.text = text
 
 
 ## A hint points at this card (`CREW_ITEMS` key) or tree node in the menu `which` (spec 06 §7): it
