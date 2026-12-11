@@ -250,6 +250,7 @@ func _seen() -> Dictionary:
 		"belt speed": _main.belts.per_second(),
 		"belts along levels": _main.belts.along_levels(),
 		"belt reach": _main.belts.reach(),
+		"pipe": _main.belts.pipe_rate(),
 	}
 
 

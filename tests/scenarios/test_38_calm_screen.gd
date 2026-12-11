@@ -124,6 +124,7 @@ func test_the_belt_sign_stands_high_above_the_belts_start_and_reads_at_every_nea
 	)
 	tree.load_save(levels)
 	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
+	assert_true(_main.buy_node(&"crank_belt"))
 	assert_true(_main.buy_node(&"belt"))
 	var runs: Callable = func() -> bool: return _main.belts.home_running()
 	assert_true(await wait_until(runs, 10.0), "the belt never ran")

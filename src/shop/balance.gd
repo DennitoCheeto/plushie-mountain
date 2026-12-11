@@ -157,20 +157,30 @@ func trip_seconds(level: int = 0) -> float:
 
 
 ## Things all haulers and trucks bring to the press, the lift or a belt per second. Every level
-## gives the same share; trucks only load on the ground, the haulers carry the rest.
+## gives the same share; trucks only load on the ground, the haulers carry the rest. Smashers whose
+## digging is not needed (their faces' piles are full, #116) carry too, a little slower.
 func haul_rate() -> float:
+	var alone: float = _haul_rate(haulers())
+	var dug: float = smash_rate()
+	if dug <= 0.0 or alone >= dug:
+		return alone
+	var spare: float = smashers() * (1.0 - alone / dug) * crew.smasher_carry_pace
+	return minf(_haul_rate(haulers() + spare), dug)
+
+
+func _haul_rate(carriers: float) -> float:
 	var count: int = levels()
 	var ground: float = trip_seconds(0) / carried()
 	var trucks: float = truck_rate()
 	if count == 1:
-		return haulers() / ground + trucks
+		return carriers / ground + trucks
 	var below: float = 0.0
 	for level: int in range(1, count):
 		below += trip_seconds(level) / carried()
-	if trucks * below > haulers():
+	if trucks * below > carriers:
 		# The trucks take everything on the ground; the haulers all work below.
-		return count * haulers() / below
-	return count * (haulers() + trucks * ground) / (ground + below)
+		return count * carriers / below
+	return count * (carriers + trucks * ground) / (ground + below)
 
 
 ## Things all trucks bring home per second: there and back, loading a full bed (the driver, and
@@ -205,6 +215,16 @@ func lift_rate() -> float:
 		return lifts.most() * lifts.load_limit() / trip
 	var climbers: int = pit.most_ladders() * pit.rules.ladder_climbers
 	return climbers * carried() / (2.0 * depth / pit.climb_speed())
+
+
+## Things a second the lifts (or ladders) and the junk pipe (era 3) let up the shaft, the whole
+## quarry counted: both carry what every level below the ground gives.
+func up_the_shaft_rate() -> float:
+	var count: int = levels()
+	if count == 1:
+		return INF
+	var piped: float = belts.pipe_rate() if has_lift() else 0.0
+	return (lift_rate() + piped) * count / (count - 1)
 
 
 ## Things all belts carry per second (INF when there are none: then the haulers walk).
@@ -244,7 +264,7 @@ func smash_rate() -> float:
 ## the lift only carries the levels below, the belt home not what the trucks bring.
 func rates() -> Dictionary[Stage, float]:
 	var count: int = levels()
-	var lifted: float = INF if count == 1 else lift_rate() * count / (count - 1)
+	var lifted: float = up_the_shaft_rate()
 	var belted: float = belt_rate()
 	if is_finite(belted) and has_home_belt():
 		# The trucks bring the ground's share home past the belt, as far as they can.

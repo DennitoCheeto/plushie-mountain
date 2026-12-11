@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-11 (spec 07 step 5, big things, golems, diggers, #117)_
+_Last updated: 2026-12-11 (spec 07 step 6, belts and the junk pipe, #118)_
 
 ## Where we are
 
@@ -76,7 +76,12 @@ _Last updated: 2026-12-11 (spec 07 step 5, big things, golems, diggers, #117)_
    gone. A golem stomp cracks big things in its circle, makes a crater and never stomps for nothing. A
    digger without a free truck drives its bucket to the nearest belt (or home); no truck needed to buy
    one. Cracks are saved ([mountain.md](notes/mountain.md), [vehicles.md](notes/vehicles.md)).
-   **Next: #118** belts (era 1 belt, wider and more belts, the junk pipe).
+   **#118 belts are done:** a slow hand-cranked belt home in era 1 (400), the Conveyor belt (era 2) gives
+   it a motor and lays a second and third; Wider belts carry two lanes; the era 3 junk pipe is a glass tube
+   from the deepest lift stop up the shaft and over to the belts' pile, sucking from every lift stop; the
+   flow bar reads "Belt 8/s of 24". The balance model now lets idle smashers carry (#116); prices retuned
+   ([pit.md](notes/pit.md) "#118"). Old saves with a belt count the crank belt as bought.
+   **Next: #119** balance and pace (top speeds, tree prices by era, the crew without the fist).
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

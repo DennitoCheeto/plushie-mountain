@@ -188,6 +188,7 @@ func test_a_bear_holds_the_rail_riding_the_lift() -> void:
 
 func test_a_hauler_sets_its_load_down_at_the_belt() -> void:
 	await _lift_standing()
+	assert_true(_main.buy_node(&"crank_belt"))
 	assert_true(_main.buy_node(&"belt"))
 	var runs: Callable = func() -> bool: return _main.belts.home_running()
 	assert_true(await wait_until(runs, 5.0), "the belt never ran")

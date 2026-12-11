@@ -33,9 +33,11 @@ func test_a_big_step_being_built_is_not_next_any_more() -> void:
 
 
 func test_the_garage_is_next_once_the_first_levels_are_open() -> void:
-	_tree.load_save(
-		{"big_mallet": 1, "level_1": 1, "level_2": 1, "ladders": 1, "tents": 1, "press": 1}
-	)
+	var levels: Dictionary = {
+		"big_mallet": 1, "level_1": 1, "level_2": 1, "ladders": 1, "crank_belt": 1, "tents": 1
+	}
+	levels["press"] = 1
+	_tree.load_save(levels)
 	assert_eq(NextStep.pick(_tree), &"workshop")
 	assert_eq(NextStep.words(_tree, &"workshop"), "opens bears, carts, the lift and belts")
 

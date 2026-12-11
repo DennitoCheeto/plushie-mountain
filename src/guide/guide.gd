@@ -18,8 +18,8 @@ const CARRY_LIMIT: String = "Carrying is the limit: hire haulers."
 const LIFT_LIMIT: String = "The lift is the limit: buy %s in the tree."
 const BELT_LIMIT: String = "The belt is the limit: buy %s in the tree."
 ## The tree nodes that make each link faster, the one to buy first first.
-const LIFT_NODES: Array[StringName] = [&"fast_lift", &"big_platform", &"lift"]
-const BELT_NODES: Array[StringName] = [&"fast_belt", &"belt"]
+const LIFT_NODES: Array[StringName] = [&"fast_lift", &"big_platform", &"lift", &"junk_pipe"]
+const BELT_NODES: Array[StringName] = [&"fast_belt", &"wide_belts", &"belt", &"crank_belt"]
 
 
 ## What fixes a problem: the words, and the menu and card or node where it is bought.
@@ -150,13 +150,14 @@ func full_piles() -> Dictionary[int, Vector2]:
 	return full
 
 
-## The node that helps when things wait at a full belt: faster belts, else a second belt; &"" when
+## The node that helps when things wait at a full belt: faster belts, wider belts, else a motor or
+## another belt; &"" when
 ## no belt is full (or nothing more can be bought for it).
 func full_belt_fix() -> StringName:
 	if not is_belt_full():
 		return &""
 	var tree: SkillTree = main.upgrades.tree
-	for id: StringName in [&"fast_belt", &"belt"]:
+	for id: StringName in BELT_NODES:
 		if tree.is_open(id) and not tree.is_maxed(id):
 			return id
 	return &""
@@ -227,7 +228,7 @@ func flow_totals() -> PackedInt64Array:
 		[
 			main.loosened,
 			main.debris.carried,
-			main.lifts.lifted,
+			main.lifts.lifted + main.belts.pumped,
 			main.belts.brought,
 			main.stock.arrived,
 		]
@@ -290,5 +291,10 @@ func _show_flow(seconds: float) -> void:
 		rates.append(flow.rate(link as Flow.Link))
 	var counter: Control = main.percent_label.get_parent()
 	flow_bar.show_flow(
-		rates, in_use, flow_limit, flow_fix(flow_limit).text, counter.get_global_rect()
+		rates,
+		in_use,
+		flow_limit,
+		flow_fix(flow_limit).text,
+		counter.get_global_rect(),
+		main.belts.home_per_second()
 	)

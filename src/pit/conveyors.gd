@@ -3,10 +3,12 @@ extends Node2D
 ## Draws the conveyor belts (spec 06 §5): a rubber band sliding over a wooden frame on legs, a drum
 ## spinning at each end, the things riding on it and the pile waiting at its start, with a sign of
 ## how many things a second it carries (a wooden board on a post high above its start, spec 07 §8)
-## and how many more wait. The second home belt runs on longer
-## legs above the first. What reaches the press is tipped in once a second (`delivered`). The things
-## on the belts wait outside the scene; they are drawn in batches. Everything in art pixels from
-## `tools/art/pit.js`.
+## and how many more wait. The second and third home belts run on longer legs above the first. A
+## wider belt shows its second lane a little behind and above the first; the hand-cranked belt
+## (era 1) has a crank turning on its start drum. The junk pipe (era 3) is a glass tube from the
+## deepest lift stop up and over to the home belts' pile, the junk shooting up inside it. What
+## reaches the press is tipped in once a second (`delivered`). The things on the belts wait outside
+## the scene; they are drawn in batches. Everything in art pixels from `tools/art/pit.js`.
 
 ## These things (the ids of their kinds) came off the home belts at the press.
 signal delivered(kinds: Array[StringName])
@@ -15,7 +17,9 @@ signal delivered(kinds: Array[StringName])
 const TIP_SECONDS: float = 1.0
 ## How high the legs lift the band and frame off the floor, for each home belt spot (a belt along a
 ## level stands like the first).
-const RAISE: PackedFloat32Array = [16.0, 72.0]
+const RAISE: PackedFloat32Array = [16.0, 72.0, 128.0]
+## The second lane of a wider belt lies this many art pixels behind (above) the first.
+const LANE_RISE: float = 3.0
 ## A leg under the frame every this many pixels, and one at each end.
 const LEG_EVERY: float = 200.0
 ## A thing on the band lies this far above the band's top; a pile lies this far above the floor.
@@ -113,14 +117,42 @@ func sign_scale() -> int:
 ## Where the sign of `belt` stands (world): a board around the text, its middle above the belt's
 ## start, its bottom `SIGN_RISE` art pixels above the band.
 func sign_rect(belt: Belt) -> Rect2:
+	return board_rect(belt_sign(), belt.right, band_y(belt) - SIGN_RISE * PixelArt.ART)
+
+
+## A sign's board around `text`, its middle at `middle`, its bottom at `bottom` (world).
+func board_rect(text: String, middle: float, bottom: float) -> Rect2:
 	var pixel: float = sign_scale() * PixelArt.ART
 	var font_size: int = PixelFont.size(sign_scale() * int(PixelArt.ART))
-	var text: Vector2 = PixelFont.font().get_string_size(
-		belt_sign(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size
+	var words: Vector2 = PixelFont.font().get_string_size(
+		text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size
 	)
-	var size: Vector2 = _snap(text + 2.0 * SIGN_ROOM * pixel)
-	var bottom: float = band_y(belt) - SIGN_RISE * PixelArt.ART
-	return Rect2(_snap(Vector2(belt.right - size.x / 2.0, bottom - size.y)), size)
+	var size: Vector2 = _snap(words + 2.0 * SIGN_ROOM * pixel)
+	return Rect2(_snap(Vector2(middle - size.x / 2.0, bottom - size.y)), size)
+
+
+## The text of the junk pipe's sign: how many things a second it sucks up.
+func pipe_sign() -> String:
+	return "%d/s" % roundi(belts.pipe_rate())
+
+
+## Where the junk pipe's sign hangs (world): on the pipe where it bends over, above the top.
+func pipe_sign_rect(path: PackedVector2Array) -> Rect2:
+	var bend: Vector2 = path[2]
+	return board_rect(pipe_sign(), bend.x, bend.y - PixelArt.PIPE_TILE.x * PixelArt.ART)
+
+
+## Where a thing `along` pixels up the junk pipe is: on its `path` (`Belts.pipe_path`).
+static func pipe_spot(path: PackedVector2Array, along: float) -> Vector2:
+	if path.is_empty():
+		return Vector2.ZERO
+	var left: float = maxf(along, 0.0)
+	for i: int in range(1, path.size()):
+		var piece: float = path[i - 1].distance_to(path[i])
+		if left <= piece:
+			return path[i - 1].move_toward(path[i], left)
+		left -= piece
+	return path[path.size() - 1]
 
 
 ## The belts that show a sign: one for the home belts (the highest that runs, as they share their
@@ -155,7 +187,11 @@ func _place_things() -> void:
 	var piles_done: Dictionary[int, bool] = {}
 	for belt: Belt in belts.all:
 		for i: int in belt.things.size():
-			_show(belt.things[i], Vector2(belt.left + belt.at[i], band_y(belt) - ON_BAND), seen)
+			var behind: float = (
+				LANE_RISE * PixelArt.ART * (belt.lane[i] if i < belt.lane.size() else 0)
+			)
+			var spot: Vector2 = Vector2(belt.left + belt.at[i], band_y(belt) - ON_BAND - behind)
+			_show(belt.things[i], spot, seen)
 		var pile: Array = belts.pile_of(belt)
 		# The home belts share one pile.
 		var key: int = -1 if belt.home else belt.level
@@ -165,6 +201,12 @@ func _place_things() -> void:
 		for i: int in mini(PILE_SHOWN, pile.size()):
 			_show(pile[i], pile_spot(belt, i), seen)
 		_set_aside(pile)
+	var paths: Dictionary[int, PackedVector2Array] = {}
+	for i: int in belts.piped.size():
+		var from: int = belts.piped_from[i]
+		if not paths.has(from):
+			paths[from] = belts.pipe_path(from)
+		_show(belts.piped[i], pipe_spot(paths[from], belts.piped_at[i]), seen)
 
 
 ## The things under the top of a pile wait outside the scene: a pile can grow to tens of thousands
@@ -185,7 +227,7 @@ func _set_aside(pile: Array) -> void:
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE:
 		return
-	var piles: Array = [belts.home_pile]
+	var piles: Array = [belts.home_pile, belts.piped]
 	for belt: Belt in belts.all:
 		piles.append(belt.pile)
 		piles.append(belt.things)
@@ -218,6 +260,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PixelArt.ART)
 	for belt: Belt in belts.all:
 		_draw_belt(belt)
+	_draw_pipe()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_signs()
 
@@ -256,6 +299,10 @@ func _draw_belt(belt: Belt) -> void:
 		corner.x / PixelArt.ART + slide, 0.0, (end.x - corner.x) / PixelArt.ART, 4.0
 	)
 	var band: Texture2D = PixelArt.texture(PixelArt.BELT)
+	if belts.lanes() > 1:
+		# The second lane: the band again, a little behind the first.
+		var back: Vector2 = Vector2(0.0, -LANE_RISE * PixelArt.ART)
+		draw_texture_rect_region(band, _in_art(Rect2(corner + back, end - corner)), source)
 	draw_texture_rect_region(band, _in_art(Rect2(corner, end - corner)), source)
 	var drum: Texture2D = PixelArt.texture(PixelArt.BELT_DRUM)
 	var cell: Vector2 = Vector2(PixelArt.BELT_DRUM_CELL)
@@ -266,14 +313,19 @@ func _draw_belt(belt: Belt) -> void:
 		var at: Vector2 = _snap(Vector2(x - cell.x * PixelArt.ART / 2.0, top))
 		var picture: Rect2 = Rect2(spin * cell.x, 0.0, cell.x, cell.y)
 		draw_texture_rect_region(drum, Rect2(at / PixelArt.ART, cell), picture)
+	if (
+		belt.home
+		and not belts.has_motor()
+		and belt.right >= from - 40.0
+		and belt.right <= to + 40.0
+	):
+		_draw_crank(belt, top)
 
 
 ## The signs in pixel letters: above each belt's start how many things a second it carries, and how
 ## many things wait in its pile under the ones drawn.
 func _draw_signs() -> void:
 	var font: Font = PixelFont.font()
-	var pixel: float = sign_scale() * PixelArt.ART
-	var size: int = PixelFont.size(sign_scale() * int(PixelArt.ART))
 	for belt: Belt in signed_belts():
 		var board: Rect2 = sign_rect(belt)
 		var band: float = band_y(belt)
@@ -286,13 +338,10 @@ func _draw_signs() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PixelArt.ART)
 		_tile(PixelArt.texture(PixelArt.POST), post)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_rect(board, SIGN_EDGE)
-		draw_rect(board.grow(-PixelArt.ART), SIGN_BOARD)
-		var at: Vector2 = board.position + SIGN_ROOM * pixel + Vector2(0.0, font.get_ascent(size))
-		var text: String = belt_sign()
-		var shadow: Vector2 = _snap(at + Vector2.ONE * pixel)
-		draw_string(font, shadow, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN_SHADOW)
-		draw_string(font, _snap(at), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN)
+		_draw_board(board, belt_sign())
+	var path: PackedVector2Array = belts.pipe_path()
+	if not path.is_empty() and view.grow(200.0).intersects(pipe_sign_rect(path)):
+		_draw_board(pipe_sign_rect(path), pipe_sign())
 	var small: int = PixelFont.size(int(PixelArt.ART))
 	var piles_done: Dictionary[int, bool] = {}
 	for belt: Belt in belts.all:
@@ -306,6 +355,55 @@ func _draw_signs() -> void:
 			draw_string(
 				font, _snap(spot), "+%d" % hidden, HORIZONTAL_ALIGNMENT_LEFT, -1, small, SIGN
 			)
+
+
+## A sign's board of wood with `text` on it in bold pixel letters.
+func _draw_board(board: Rect2, text: String) -> void:
+	var font: Font = PixelFont.font()
+	var pixel: float = sign_scale() * PixelArt.ART
+	var size: int = PixelFont.size(sign_scale() * int(PixelArt.ART))
+	draw_rect(board, SIGN_EDGE)
+	draw_rect(board.grow(-PixelArt.ART), SIGN_BOARD)
+	var at: Vector2 = board.position + SIGN_ROOM * pixel + Vector2(0.0, font.get_ascent(size))
+	var shadow: Vector2 = _snap(at + Vector2.ONE * pixel)
+	draw_string(font, shadow, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN_SHADOW)
+	draw_string(font, _snap(at), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN)
+
+
+## The crank on the start drum of the hand-cranked belt, turning while it runs.
+func _draw_crank(belt: Belt, top: float) -> void:
+	var cell: Vector2 = Vector2(PixelArt.BELT_CRANK_CELL)
+	var drum: float = PixelArt.BELT_DRUM_CELL.y * PixelArt.ART
+	var hub: Vector2 = Vector2(belt.right, top + drum / 2.0)
+	var at: Vector2 = _snap(hub - cell * PixelArt.ART / 2.0)
+	var turn: int = 0 if not belt.is_running() else int(_run / PixelArt.ART / 3.0) % 4
+	var picture: Rect2 = Rect2(turn * cell.x, 0.0, cell.x, cell.y)
+	draw_texture_rect_region(
+		PixelArt.texture(PixelArt.BELT_CRANK), Rect2(at / PixelArt.ART, cell), picture
+	)
+
+
+## The junk pipe: the whole tube from the deepest lift stop, and a short intake from every lift stop
+## above it into the tube.
+func _draw_pipe() -> void:
+	var deepest: int = belts.pipe_level()
+	for level: int in range(1, deepest):
+		_draw_tube(belts.pipe_path(level).slice(0, 2))
+	_draw_tube(belts.pipe_path(deepest))
+
+
+## A tube along `path`: a standing piece for each upright stretch, a lying one for each flat
+## stretch, each as wide as the tube, centred on the path; only what is in view.
+func _draw_tube(path: PackedVector2Array) -> void:
+	var wide: float = PixelArt.PIPE_TILE.x * PixelArt.ART
+	for i: int in range(1, path.size()):
+		var from: Vector2 = path[i - 1]
+		var to: Vector2 = path[i]
+		var area: Rect2 = Rect2(from, Vector2.ZERO).expand(to).grow(wide / 2.0)
+		if not view.grow(40.0).intersects(area):
+			continue
+		var upright: bool = absf(to.x - from.x) < absf(to.y - from.y)
+		_tile(PixelArt.texture(PixelArt.PIPE if upright else PixelArt.PIPE_SIDE), area)
 
 
 ## A repeating tile over a world rectangle, on whole art pixels.

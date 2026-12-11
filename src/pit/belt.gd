@@ -3,9 +3,12 @@ extends RefCounted
 ## One conveyor belt (spec 06 §5). A home belt runs on the ground from the top of the shaft to the
 ## press; a belt along a level runs from near the level's work face back to the shaft. Both carry
 ## to the left: things go on at the right end (`right`), wait in a pile there while the belt is
-## full, and come off at the left end (`left`). Pure logic: `Belts` runs it, `Conveyors` draws it.
+## full, and come off at the left end (`left`). A wider belt (spec 07 §6) has two lanes side by
+## side: each lane keeps its things `gap` apart, so it carries twice as much. Pure logic: `Belts`
+## runs it, `Conveyors` draws it.
 
-## A home belt (in `spot` 0 or 1, the second on legs above the first), or a belt along `level`.
+## A home belt (in `spot` 0, 1 or 2, each on longer legs above the one before), or a belt along
+## `level`.
 var home: bool = false
 var spot: int = 0
 var level: int = 0
@@ -17,9 +20,10 @@ var extending: bool = false
 ## The world x of its ends.
 var left: float = 0.0
 var right: float = 0.0
-## What lies on it, leftmost first, and how far each is from the left end.
+## What lies on it, first put on first, how far each is from the left end and in which lane.
 var things: Array = []
 var at: PackedFloat32Array = []
+var lane: PackedByteArray = []
 ## What waits at its right end for room on the belt, first dropped first (the home belts share
 ## `Belts.home_pile` instead).
 var pile: Array = []
@@ -37,19 +41,35 @@ func is_running() -> bool:
 
 
 ## Moves what lies on it `step` pixels to the left. What reaches the left end comes off when
-## `can_unload` (it is returned), else it waits there and the rest close up behind it, never
-## nearer than `gap`. Then the next thing of `from` (the pile at its right end) goes on once there
-## is room there.
-func advance(step: float, gap: float, can_unload: bool, from: Array) -> Array:
+## `can_unload` (it is returned), else it waits there and the rest of its lane close up behind it,
+## never nearer than `gap`. Then the next things of `from` (the pile at its right end) go on, one
+## into each of the `lanes` with room at the right end.
+func advance(step: float, gap: float, can_unload: bool, from: Array, lanes: int = 1) -> Array:
 	var off: Array = []
 	for i: int in at.size():
 		at[i] -= step
-	while can_unload and not at.is_empty() and at[0] <= 0.0:
-		off.append(things.pop_front())
-		at.remove_at(0)
+	if can_unload:
+		var i: int = 0
+		while i < at.size():
+			if at[i] <= 0.0:
+				off.append(things.pop_at(i))
+				at.remove_at(i)
+				lane.remove_at(i)
+			else:
+				i += 1
+	# The last thing of each lane so far, as it closes up.
+	var last: PackedFloat32Array = []
+	last.resize(maxi(lanes, 1))
+	last.fill(-INF)
 	for i: int in at.size():
-		at[i] = maxf(at[i], 0.0 if i == 0 else at[i - 1] + gap)
-	if not from.is_empty() and (at.is_empty() or at[at.size() - 1] <= length() - gap):
-		things.append(from.pop_front())
-		at.append(length())
+		var each: int = mini(lane[i], last.size() - 1)
+		at[i] = maxf(at[i], 0.0 if last[each] == -INF else last[each] + gap)
+		last[each] = at[i]
+	for each: int in last.size():
+		if from.is_empty():
+			break
+		if last[each] <= length() - gap:
+			things.append(from.pop_front())
+			at.append(length())
+			lane.append(each)
 	return off

@@ -8,8 +8,13 @@ extends RefCounted
 ## In era 3 belts also run along the levels, from near the work face to the shaft, where what they
 ## carry goes onto the lift (below) or the home belt (the ground). The builders put one up on a
 ## level where haulers carry loads, lengthen it as the face moves on and take it down once nobody
-## uses it. Pure logic: what lies on a belt is whatever the caller dropped (the game drops drawings
-## of things). `Main` runs it; `Conveyors` draws it.
+## uses it.
+## Spec 07 §6: the first belt home comes in era 1, hand-cranked and slow; the Conveyor belt (era 2)
+## puts a motor on it, and its next levels lay a second and a third. Wider belts carry two lanes.
+## In era 3 the junk pipe runs from the deepest lift stop up the side of the shaft to the home belts'
+## pile: it sucks up what waits at every lift stop on its way, past the lifts.
+## Pure logic: what lies on a belt is whatever the caller dropped (the game drops drawings of
+## things). `Main` runs it; `Conveyors` draws it.
 
 var pit: Pit
 var lifts: Lifts
@@ -23,7 +28,16 @@ var home_pile: Array = []
 
 ## Things the home belts have brought to the press in all (the flow bar, `Flow`).
 var brought: int = 0
+## What shoots up the junk pipe, first sucked in first, the level each came in at and how far
+## along the pipe from there it is.
+var piped: Array = []
+var piped_from: PackedByteArray = []
+var piped_at: PackedFloat32Array = []
+## Things the pipe has brought up in all (the flow bar counts them with the lifts).
+var pumped: int = 0
 
+## Things the pipe may still suck in (it sucks `pipe_rate` a second).
+var _pipe_due: float = 0.0
 ## What came off the home belts at the press since the last `take_arrived`.
 var _arrived: Array = []
 ## The levels where haulers carried loads since the last `tick`.
@@ -37,9 +51,24 @@ func _init(new_pit: Pit, new_lifts: Lifts, new_grid: MountainGrid, new_press_x: 
 	press_x = new_press_x
 
 
-## How many home belts the tree allows (the `belts` bonus: Conveyor belt, and a second one).
+## How many home belts the tree allows: the hand-cranked belt (era 1), or the Conveyor belt's
+## levels (the `belts` bonus: one with a motor, a second, a third).
 func most() -> int:
-	return mini(roundi(pit.gear.tree.bonus(&"belts")), pit.rules.belt_spots)
+	var count: int = roundi(pit.gear.tree.bonus(&"belts"))
+	if pit.gear.tree.bonus(&"crank_belt") > 0.0:
+		count = maxi(count, 1)
+	return mini(count, pit.rules.belt_spots)
+
+
+## True once the belts have a motor (the Conveyor belt, era 2); before, the one belt is cranked by
+## hand and runs at `belt_crank_factor` of the speed.
+func has_motor() -> bool:
+	return pit.gear.tree.bonus(&"belts") > 0.0
+
+
+## How many lanes every belt has side by side (Wider belts: two).
+func lanes() -> int:
+	return 1 + roundi(pit.gear.tree.bonus(&"belt_lanes"))
 
 
 ## True once the tree has belts along the levels (era 3).
@@ -47,14 +76,73 @@ func along_levels() -> bool:
 	return pit.gear.tree.bonus(&"level_belts") > 0.0
 
 
-## How fast the belts run, in pixels per second (the `belt_speed` factor: Faster belts).
+## How fast the belts run, in pixels per second (the `belt_speed` factor: Faster belts; slower
+## while cranked by hand).
 func speed() -> float:
-	return pit.rules.belt_speed * pit.gear.tree.factor(&"belt_speed")
+	var crank: float = 1.0 if has_motor() else pit.rules.belt_crank_factor
+	return pit.rules.belt_speed * pit.gear.tree.factor(&"belt_speed") * crank
 
 
-## How many things one belt carries a second: the limit you can see on its sign.
+## How many things one belt carries a second, all its lanes: the limit you can see on its sign.
 func per_second() -> float:
-	return speed() / pit.rules.belt_gap
+	return speed() / pit.rules.belt_gap * lanes()
+
+
+## How many things all running home belts carry to the press a second (the flow bar's belt limit).
+func home_per_second() -> float:
+	var running: int = 0
+	for belt: Belt in all:
+		running += int(belt.home and belt.is_running())
+	return running * per_second()
+
+
+## How many things the junk pipe sucks up a second (the `pipe` bonus; 0: there is none).
+func pipe_rate() -> float:
+	return pit.gear.tree.bonus(&"pipe")
+
+
+## The deepest level the junk pipe sucks from: the deepest the lifts stop at (what waits at a stop
+## goes up the pipe and the lifts alike); -1 while there is no pipe or no such level.
+func pipe_level() -> int:
+	if pipe_rate() <= 0.0:
+		return -1
+	for level: int in range(pit.levels() - 1, 0, -1):
+		if lifts.reaches(level):
+			return level
+	return -1
+
+
+## The way something sucked in at `level`'s lift stop goes up the junk pipe, in world points:
+## sideways into the tube at the side of the shaft, up it, high over the lift frames, and down over
+## the home belts' pile (its mouth, the last point). Without `level`: the whole pipe, from
+## `pipe_level`. Empty while there is no pipe.
+func pipe_path(level: int = -1) -> PackedVector2Array:
+	if level < 0:
+		level = pipe_level()
+	if level < 0:
+		return PackedVector2Array()
+	var cell: float = pit.mountain.cell
+	var side: float = pit.shaft_left() + cell * 1.2
+	var over: float = pit.level_y(0) - pit.rules.pipe_rise
+	var mouth: float = home_x() + 2.0 * cell
+	return PackedVector2Array(
+		[
+			Vector2(lifts.drop_x(), pit.level_y(level) - cell),
+			Vector2(side, pit.level_y(level) - cell),
+			Vector2(side, over),
+			Vector2(mouth, over),
+			Vector2(mouth, pit.level_y(0) - 2.0 * cell),
+		]
+	)
+
+
+## How long the way up the junk pipe from `level` is, in pixels (0 while there is no pipe).
+func pipe_length(level: int = -1) -> float:
+	var path: PackedVector2Array = pipe_path(level)
+	var total: float = 0.0
+	for i: int in range(1, path.size()):
+		total += path[i - 1].distance_to(path[i])
+	return total
 
 
 ## How far a belt along a level reaches from the shaft (the `belt_reach` bonus: Longer belts).
@@ -187,12 +275,15 @@ func tick(delta: float) -> void:
 			_lay_along(belt, lay, delta)
 		if belt.is_running() or not belt.things.is_empty():
 			_carry(belt, delta)
+	_pump(delta)
 	_worked.clear()
 
 
 ## The belts and what lies on and at them: "belts" holds [home, spot, level, build, left, right,
-## unused, things, where each lies, pile] each, "home_pile" what waits at the home belts; every
-## thing as `id_of(thing)` gives it.
+## unused, things, where each lies, pile, lane of each] each, "home_pile" what waits at the home
+## belts, "pipe" what shoots up the junk pipe, "pipe_from" the level each came in at and "pipe_at"
+## how far along; every thing as
+## `id_of(thing)` gives it.
 func to_save(id_of: Callable) -> Dictionary:
 	var saved: Array = []
 	for belt: Belt in all:
@@ -210,10 +301,17 @@ func to_save(id_of: Callable) -> Dictionary:
 					Lifts.ids_of(belt.things, id_of),
 					belt.at.duplicate(),
 					Lifts.ids_of(belt.pile, id_of),
+					belt.lane.duplicate(),
 				]
 			)
 		)
-	return {"belts": saved, "home_pile": Lifts.ids_of(home_pile, id_of)}
+	return {
+		"belts": saved,
+		"home_pile": Lifts.ids_of(home_pile, id_of),
+		"pipe": Lifts.ids_of(piped, id_of),
+		"pipe_at": piped_at.duplicate(),
+		"pipe_from": piped_from.duplicate(),
+	}
 
 
 ## Takes over what `to_save` saved; `thing_of(id)` makes a thing again (null: it is skipped).
@@ -222,9 +320,13 @@ func load_save(data: Dictionary, thing_of: Callable) -> void:
 	all.clear()
 	var pile: Variant = data.get("home_pile", PackedInt32Array())
 	home_pile = Lifts.things_of(pile if pile is PackedInt32Array else PackedInt32Array(), thing_of)
+	_load_pipe(data, thing_of)
 	for entry: Variant in data.get("belts", []):
 		var values: Array = entry if entry is Array else []
-		if values.size() != 10 or not values[7] is PackedInt32Array:
+		# Saves from before #118 have no lanes: everything lies in the first.
+		if values.size() == 10:
+			values = values + [PackedByteArray()]
+		if values.size() != 11 or not values[7] is PackedInt32Array:
 			continue
 		if not values[8] is PackedFloat32Array or not values[9] is PackedInt32Array:
 			continue
@@ -240,13 +342,35 @@ func load_save(data: Dictionary, thing_of: Callable) -> void:
 		belt.unused = maxf(float(values[6]), 0.0)
 		var ids: PackedInt32Array = values[7]
 		var spots: PackedFloat32Array = values[8]
+		var lanes_of: PackedByteArray = values[10] if values[10] is PackedByteArray else []
 		for i: int in mini(ids.size(), spots.size()):
 			var thing: Variant = thing_of.call(ids[i])
 			if thing != null:
 				belt.things.append(thing)
 				belt.at.append(clampf(spots[i], 0.0, belt.length()))
+				belt.lane.append(lanes_of[i] if i < lanes_of.size() else 0)
 		belt.pile = Lifts.things_of(values[9], thing_of)
 		all.append(belt)
+
+
+## Takes over what shot up the junk pipe when it was saved; missing in older saves.
+func _load_pipe(data: Dictionary, thing_of: Callable) -> void:
+	piped.clear()
+	piped_at = PackedFloat32Array()
+	piped_from = PackedByteArray()
+	var ids: Variant = data.get("pipe", PackedInt32Array())
+	var spots: Variant = data.get("pipe_at", PackedFloat32Array())
+	var levels_of: Variant = data.get("pipe_from", PackedByteArray())
+	if not ids is PackedInt32Array or not spots is PackedFloat32Array:
+		return
+	if not levels_of is PackedByteArray:
+		return
+	for i: int in mini(ids.size(), mini(spots.size(), levels_of.size())):
+		var thing: Variant = thing_of.call(ids[i])
+		if thing != null:
+			piped.append(thing)
+			piped_at.append(maxf(spots[i], 0.0))
+			piped_from.append(clampi(levels_of[i], 1, maxi(pit.levels() - 1, 1)))
 
 
 ## A new home belt in the next free spot, laid from the top of the shaft towards the press.
@@ -304,7 +428,9 @@ func _lay_along(belt: Belt, lay: float, delta: float) -> void:
 ## belt's end it goes onto the lift there or the home belt.
 func _carry(belt: Belt, delta: float) -> void:
 	var from: Array = pile_of(belt) if belt.is_running() else []
-	var off: Array = belt.advance(speed() * delta, pit.rules.belt_gap, _can_unload(belt), from)
+	var off: Array = belt.advance(
+		speed() * delta, pit.rules.belt_gap, _can_unload(belt), from, lanes()
+	)
 	if off.is_empty():
 		return
 	if belt.home:
@@ -314,6 +440,52 @@ func _carry(belt: Belt, delta: float) -> void:
 		drop_home(off)
 	else:
 		lifts.drop(belt.level, off)
+
+
+## The junk pipe moves what is in it up; what reaches its mouth falls onto the home belts' pile. It
+## sucks in `pipe_rate` things a second while a home belt runs, each from the lift stop on its way
+## where the most wait.
+func _pump(delta: float) -> void:
+	var lengths: Dictionary[int, float] = {}
+	var i: int = 0
+	while i < piped.size():
+		piped_at[i] += pit.rules.pipe_speed * delta
+		var from: int = piped_from[i]
+		if not lengths.has(from):
+			lengths[from] = pipe_length(from)
+		if piped_at[i] >= lengths[from]:
+			drop_home([piped.pop_at(i)])
+			piped_at.remove_at(i)
+			piped_from.remove_at(i)
+			pumped += 1
+		else:
+			i += 1
+	var deepest: int = pipe_level()
+	if deepest < 0 or not home_running():
+		_pipe_due = 0.0
+		return
+	var rate: float = pipe_rate()
+	# Never more than a moment's worth at once: empty stops do not save up suction.
+	_pipe_due = minf(_pipe_due + rate * delta, maxf(1.0, rate * 0.1))
+	while _pipe_due >= 1.0:
+		var level: int = _fullest_stop(deepest)
+		if level < 0:
+			break
+		_pipe_due -= 1.0
+		piped.append(lifts.piles[level].pop_front())
+		piped_from.append(level)
+		# Spaced along the pipe by when in this moment each was sucked in.
+		piped_at.append(_pipe_due / rate * pit.rules.pipe_speed)
+
+
+## The lift stop from `deepest` up to level 1 where the most things wait (the deepest of equals);
+## -1 when nothing waits at any.
+func _fullest_stop(deepest: int) -> int:
+	var best: int = -1
+	for level: int in range(deepest, 0, -1):
+		if lifts.waiting_at(level) > (0 if best < 0 else lifts.waiting_at(best)):
+			best = level
+	return best
 
 
 ## True when what reaches the left end of `belt` can come off: at the press always, onto a home belt

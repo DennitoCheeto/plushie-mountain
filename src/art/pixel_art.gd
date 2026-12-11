@@ -457,12 +457,22 @@ const TREE_ICON_NAMES: PackedStringArray = [
 	"pallet",
 	"fast_belt",
 	"long_belt",
+	"wide_belt",
 ]
 ## A big step's picture of what it opens, `MILESTONE` square and cut round; row 1 the silhouettes.
 const MILESTONES: String = "res://src/art/milestones.png"
 const MILESTONE: int = 50
 const MILESTONE_NAMES: PackedStringArray = [
-	"bear", "golem", "drill", "level", "ladders", "lift", "belt", "level_belts"
+	"bear",
+	"golem",
+	"drill",
+	"level",
+	"ladders",
+	"lift",
+	"belt",
+	"level_belts",
+	"crank_belt",
+	"pipe",
 ]
 ## A big step's node, `BIG_NODE` square, centred, the pictures of `NODES` at `BIG_RADIUS`, then
 ## its gold frame (`BIG_FRAME`, `BIG_FRAME_WIDTH` wide, keeps its colours).
@@ -501,11 +511,23 @@ const BELT_FRAME: String = "res://src/art/beltframe.png"
 const BELT_FRAME_TILE: Vector2i = Vector2i(8, 4)
 const BELT_DRUM: String = "res://src/art/beltdrum.png"
 const BELT_DRUM_CELL: Vector2i = Vector2i(8, 8)
+## The crank on the start drum of the hand-cranked belt (spec 07 §6): four pictures, a quarter turn
+## each, the hub in the middle of each.
+const BELT_CRANK: String = "res://src/art/beltcrank.png"
+const BELT_CRANK_CELL: Vector2i = Vector2i(12, 12)
+## The junk pipe (spec 07 §6): a glass tube standing (repeats downwards) and lying (sideways).
+const PIPE: String = "res://src/art/pipe.png"
+const PIPE_TILE: Vector2i = Vector2i(10, 8)
+const PIPE_SIDE: String = "res://src/art/pipeside.png"
+const PIPE_SIDE_TILE: Vector2i = Vector2i(8, 10)
 
 const SHEETS: PackedStringArray = [
 	BELT,
 	BELT_FRAME,
 	BELT_DRUM,
+	BELT_CRANK,
+	PIPE,
+	PIPE_SIDE,
 	LADDER,
 	PLANKS,
 	FLOOR,

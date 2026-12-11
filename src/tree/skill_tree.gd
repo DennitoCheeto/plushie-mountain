@@ -252,13 +252,18 @@ func to_save() -> Dictionary:
 
 
 ## Takes over levels saved by `to_save`; unknown nodes are skipped and no level goes past the last.
-## Everything stands until `load_jobs` says otherwise.
+## Everything stands until `load_jobs` says otherwise. A node added later that a bought node now
+## needs (`SkillNode.came_after`) counts as bought.
 func load_save(data: Dictionary) -> void:
 	_levels.clear()
 	_jobs.clear()
 	_forget()
 	for key: Variant in data:
 		set_level(StringName(str(key)), int(data[key]))
+	for id: StringName in _levels.keys():
+		var before: StringName = node(id).came_after
+		if before != &"" and level(before) == 0:
+			set_level(before, 1)
 
 
 ## The buildings still being put up: [id, seconds of work left] each, oldest first.
