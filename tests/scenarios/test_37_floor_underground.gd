@@ -61,6 +61,10 @@ func test_everyone_standing_below_the_ground_stands_on_a_drawn_floor() -> void:
 			checked[0] += 1
 			var drawn: Vector2 = _main.shaft.floor_drawn(gremlin.level)
 			var x: float = gremlin.position.x
+			# Out of view the floor is not drawn (culled), only laid: from the wall to the face.
+			var seen: Rect2 = _main.shaft.view.grow(-_main.mountain.grid.rules.cell)
+			if x < seen.position.x or x > seen.end.x:
+				drawn = _main.shaft.walkway(gremlin.level)
 			if x < drawn.x or x > drawn.y:
 				on_air.append("level %d at x %.0f, floor %s" % [gremlin.level, x, drawn])
 	get_tree().process_frame.connect(watch)
