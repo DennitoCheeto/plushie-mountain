@@ -44,6 +44,15 @@ extends Resource
 ## is drawn this much bigger than junk. Heavy: bringing it down is the first big moment.
 @export var clock_column: int = -1
 @export var clock_growth: float = 2.6
+## Cracks a heavy thing takes before it breaks into normal junk (spec 07 §6); the clock takes
+## `clock_hits`. A little mallet adds one crack per hit, better tools, bears and stomps more
+## (`CrewRules.tool_cracks`, `big_cracks`, `stomp_cracks`), a punch `hand_cracks`.
+@export var heavy_hits: int = 12
+@export var clock_hits: int = 24
+@export var hand_cracks: int = 1
+## A heavy thing that slides down this many rows or more at once cracks `fall_cracks` times.
+@export var fall_crack_rows: int = 6
+@export var fall_cracks: int = 6
 
 @export_group("Hands")
 ## Seconds of holding before a thing pops loose.

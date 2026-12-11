@@ -6,7 +6,7 @@ extends RefCounted
 ## `Problem`'s order.
 
 ## What can block the crew, the most important first.
-enum Problem { NONE, HEAVY, CROWDED, HAULING, BELT_FULL }
+enum Problem { NONE, CROWDED, HAULING, BELT_FULL }
 
 var rules: GuideRules
 ## The problem whose hint shows now.

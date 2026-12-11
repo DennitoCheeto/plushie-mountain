@@ -9,8 +9,6 @@ extends Node
 ## The guide looks this often, in seconds.
 const LOOK_SECONDS: float = 0.5
 const RULES: GuideRules = preload("res://data/guide_rules.tres")
-const HEAVY_TEXT: String = "Too heavy! A Bear breaks these. Crew menu > Bear."
-const HEAVY_LOCKED_TEXT: String = "Too heavy! A Bear breaks these: build The garage, then hire one."
 const CROWDED_TEXT: String = "Too many raccoons, too little room. Open %s in the tree."
 const HAULING_TEXT: String = "Your haulers can't keep up. Hire haulers or build a belt."
 const BELT_TEXT: String = "The belt is full. Make it faster in the tree (%s)."
@@ -96,8 +94,6 @@ func look(seconds: float) -> void:
 ## What blocks the crew right now.
 func problems() -> Array[Hints.Problem]:
 	var there: Array[Hints.Problem] = []
-	if is_heavy_blocking():
-		there.append(Hints.Problem.HEAVY)
 	if crowded_level() != &"":
 		there.append(Hints.Problem.CROWDED)
 	if is_piling_up():
@@ -105,16 +101,6 @@ func problems() -> Array[Hints.Problem]:
 	if full_belt_fix() != &"":
 		there.append(Hints.Problem.BELT_FULL)
 	return there
-
-
-## A smasher has stood idle, with nowhere better to go, where heavy things block its rows.
-func is_heavy_blocking() -> bool:
-	for each: Smasher in main.smashers:
-		if each.idle_for < rules.idle_seconds or each.is_strong():
-			continue
-		if main.pit.work_at(main.mountain.grid, each.level, main.crew.reach_rows, true) > 0.0:
-			return true
-	return false
 
 
 ## The next level to open when there are more smashers than the faces have room for; &"" when
@@ -131,9 +117,8 @@ func crowded_level() -> StringName:
 	if next == &"" or main.smashers.is_empty():
 		return &""
 	var rows: float = 0.0
-	var strong: bool = main.smashers[0].is_strong()
 	for level: int in main.pit.levels():
-		rows += main.pit.work_at(main.mountain.grid, level, main.crew.reach_rows, strong)
+		rows += main.pit.work_at(main.mountain.grid, level, main.crew.reach_rows)
 	if rows <= 0.0 or main.smashers.size() <= rules.crowd_per_row * rows:
 		return &""
 	return next
@@ -189,11 +174,6 @@ func is_belt_full() -> bool:
 func fix_of(problem: Hints.Problem) -> Fix:
 	var tree: SkillTree = main.upgrades.tree
 	match problem:
-		Hints.Problem.HEAVY:
-			if main.upgrades.is_open(Upgrades.Item.BIG):
-				return Fix.new(HEAVY_TEXT, Menus.Page.CREW, &"big_gremlin")
-			var step: StringName = NextStep.toward(tree, &"workshop")
-			return Fix.new(HEAVY_LOCKED_TEXT, Menus.Page.TREE, &"workshop" if step == &"" else step)
 		Hints.Problem.CROWDED:
 			var level: StringName = crowded_level()
 			return Fix.new(CROWDED_TEXT % tree.node(level).title, Menus.Page.TREE, level)

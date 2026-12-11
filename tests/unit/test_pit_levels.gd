@@ -183,10 +183,10 @@ func test_a_level_where_nothing_can_be_taken_has_no_work() -> void:
 	rules.pit_rows = 30
 	var grid: MountainGrid = MountainGrid.new(rules)
 	_open_levels(1)
-	assert_eq(_pit.work_at(grid, 1, 6, false), 0.0, "the shaft is not dug in this grid")
+	assert_eq(_pit.work_at(grid, 1, 6), 0.0, "the shaft is not dug in this grid")
 	grid.shaft_bottom = _pit.shaft_bottom()
-	assert_eq(_pit.work_at(grid, 1, 6, false), 6.0, "every row beside the shaft")
-	assert_gt(_pit.work_at(grid, 0, 6, false), 0.0)
+	assert_eq(_pit.work_at(grid, 1, 6), 6.0, "every row beside the shaft")
+	assert_gt(_pit.work_at(grid, 0, 6), 0.0)
 
 
 func test_the_ladders_are_saved() -> void:

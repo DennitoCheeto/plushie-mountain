@@ -202,10 +202,10 @@ func tick(delta: float) -> void:
 
 ## What can be taken on a level: how many of the rows its smashers aim at hold something they can
 ## take (spec 06 §4: more smashers where the most can be taken).
-func work_at(grid: MountainGrid, level: int, reach_rows: int, strong: bool) -> float:
+func work_at(grid: MountainGrid, level: int, reach_rows: int) -> float:
 	var work: float = 0.0
 	for row: int in range(level_row(level), level_row(level) + reach_rows):
-		if Smasher.cell_in_row(grid, row, strong) != Mountain.NONE:
+		if Smasher.cell_in_row(grid, row) != Mountain.NONE:
 			work += 1.0
 	return work
 

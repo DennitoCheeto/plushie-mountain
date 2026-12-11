@@ -67,19 +67,19 @@ func test_every_big_step_says_what_it_opens_in_letters_the_font_has() -> void:
 
 func test_a_hint_waits_shows_goes_away_when_fixed_and_comes_back_only_after_the_wait() -> void:
 	var hints: Hints = Hints.new(GUIDE)
-	var heavy: Array[Hints.Problem] = [Hints.Problem.HEAVY]
+	var crowded: Array[Hints.Problem] = [Hints.Problem.CROWDED]
 	var none: Array[Hints.Problem] = []
 	var wait: float = GUIDE.hint_seconds
-	assert_eq(hints.tick(wait * 0.6, heavy), Hints.Problem.NONE, "a short jam does not nag")
-	assert_eq(hints.tick(wait * 0.6, heavy), Hints.Problem.HEAVY)
+	assert_eq(hints.tick(wait * 0.6, crowded), Hints.Problem.NONE, "a short jam does not nag")
+	assert_eq(hints.tick(wait * 0.6, crowded), Hints.Problem.CROWDED)
 	assert_eq(hints.tick(0.5, none), Hints.Problem.NONE, "fixed: gone at once")
-	assert_eq(hints.tick(wait * 0.6, heavy), Hints.Problem.NONE, "back only after the wait")
-	assert_eq(hints.tick(wait * 0.6, heavy), Hints.Problem.HEAVY)
+	assert_eq(hints.tick(wait * 0.6, crowded), Hints.Problem.NONE, "back only after the wait")
+	assert_eq(hints.tick(wait * 0.6, crowded), Hints.Problem.CROWDED)
 
 
 func test_one_hint_at_a_time_the_most_important_first() -> void:
 	var hints: Hints = Hints.new(GUIDE)
-	var both: Array[Hints.Problem] = [Hints.Problem.HAULING, Hints.Problem.HEAVY]
-	assert_eq(hints.tick(GUIDE.hint_seconds, both), Hints.Problem.HEAVY)
+	var both: Array[Hints.Problem] = [Hints.Problem.HAULING, Hints.Problem.CROWDED]
+	assert_eq(hints.tick(GUIDE.hint_seconds, both), Hints.Problem.CROWDED)
 	var hauling: Array[Hints.Problem] = [Hints.Problem.HAULING]
 	assert_eq(hints.tick(0.5, hauling), Hints.Problem.HAULING, "the next one, once that is fixed")

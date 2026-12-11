@@ -12,7 +12,8 @@ extends SceneTree
 ## Options: `seconds` (how long), `smashers`, `haulers`, `tool` (the smashers' tool level, 0-3),
 ## `events=1` (a hauler is bonked a quarter of the way in, everyone cheers at 60 %), `bears`,
 ## `golems` and `trucks` (walking up to the mountain from a little way off), `diggers`,
-## `catapults`, `cart` (the haulers' cart level), `pile` (things knocked loose at the foot first),
+## `catapults`, `cart` (the haulers' cart level), `pile` (things knocked loose at the foot first), `heavy`
+## (big things in a thousand, from the front on: cracks to watch),
 ## `home` (where home is: a short road keeps the trucks' trips in view) and `follow` (smasher,
 ## hauler, truck, digger, catapult, home or shaft: the camera follows it, `look` world units off).
 ## The pit: `with=level_1,level_2` opens levels; the crew spreads over them on its own. A lift bought
@@ -48,6 +49,8 @@ var _diggers: int = 0
 var _catapults: int = 0
 var _cart: int = 0
 var _pile: int = 0
+## Big things in every thousand things of the mountain from the front on (0: as the game has them).
+var _heavy: int = 0
 var _home: float = NAN
 var _follow: String = "smasher"
 var _look: Vector2 = Vector2(-60, -40)
@@ -115,6 +118,8 @@ func _initialize() -> void:
 				_catapults = pair[1].to_int()
 			"cart":
 				_cart = pair[1].to_int()
+			"heavy":
+				_heavy = pair[1].to_int()
 			"pile":
 				_pile = pair[1].to_int()
 			"home":
@@ -212,6 +217,18 @@ func _setup() -> void:
 		var grid: MountainGrid = _main.mountain.grid
 		var foot: Vector2 = grid.centre(Vector2i(grid.face(0), 0))
 		_main.mountain.loosen(foot, 400.0, _pile, _main._on_loose, true)
+	if _heavy > 0:
+		var heavy: MountainRules = _main.mountain.grid.rules.duplicate()
+		heavy.heavy_first_column = -heavy.apron
+		heavy.heavy_per_mille = _heavy
+		heavy.pit_heavy_per_mille = 0
+		_main.mountain.grid.rules = heavy
+		# Reloading the grid forgets its pictures; drawn again, the big things show.
+		_main.mountain.grid.load_save(_main.mountain.grid.to_save())
+		var view: Rect2 = _main.mountain.view
+		_main.mountain.set_view(view, false)
+		_main.mountain.set_view(view, true)
+		_main.mountain.fill_all()
 	for i: int in _trucks:
 		var truck: Truck = _main.fleet.add(Upgrades.Item.TRUCK, 0.0)
 		truck.position.x = truck.front_x() - 500.0 - Main.CREW.convoy_gap * i

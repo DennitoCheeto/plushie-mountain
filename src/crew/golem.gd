@@ -2,8 +2,8 @@ class_name Golem
 extends Gremlin
 ## A junk golem, built by the factory out of trash: a green junk robot with tyre shoulders, a boiler
 ## belly, a bucket head with glowing eyes and a smoking chimney. It stomps along to the foot of the
-## mountain and stomps there: one leg up, slam, a ring of dust; each stomp shakes loose a circle of
-## things. Things coming down never bonk it.
+## mountain and stomps there: one leg up, slam, a ring of dust; each stomp cracks the big things in a
+## circle and blasts a crater out of it (spec 07 §6). Things coming down never bonk it.
 
 ## A thing came loose. `flyer` is its drawing, now the receiver's to animate.
 signal knocked(kind: ThingKind, flyer: MeshInstance2D)
@@ -42,6 +42,8 @@ var debris: Debris
 var spread: float = 0.0
 
 var _clock: float = 0.0
+## This stomp was found worth making (it lifts its leg only then).
+var _planned: bool = false
 ## Seconds since the last slam.
 var _since_slam: float = INF
 var _smoke: Sprite2D
@@ -113,6 +115,7 @@ func _walk(delta: float) -> void:
 	if _step_towards(stand_x(), rules.walk_speed * rules.golem_walk_factor, delta):
 		state = State.STOMP
 		_clock = 0.0
+		_planned = false
 		hop = 0.0
 
 
@@ -123,6 +126,13 @@ func _stomp_cycle() -> void:
 		hop = 0.0
 		return
 	var share: float = minf(1.0, _clock / rules.stomp_seconds)
+	if share >= STAND_UNTIL and not _planned:
+		# A stomp that would do nothing is not made: it stands and looks again (spec 07 §6).
+		if not has_work():
+			_clock = 0.0
+			hop = 0.0
+			return
+		_planned = true
 	var rise: float = clampf((share - STAND_UNTIL) / (0.85 - STAND_UNTIL), 0.0, 1.0)
 	hop = LIFT * sin(rise * PI * 0.5) if share < 0.85 else LIFT * (1.0 - share) / 0.15
 	if share < 1.0:
@@ -130,13 +140,37 @@ func _stomp_cycle() -> void:
 	_clock = 0.0
 	hop = 0.0
 	_since_slam = 0.0
+	_planned = false
 	var centre: Vector2 = stomp_centre()
 	stomped.emit(centre, radius())
+	# The big things in the circle crack (those that break are junk now), then the crater: the
+	# light things come loose, as many as the pile still takes. Taking them leaves steep sides, so
+	# the slope starts to slide.
+	for at: Vector2i in mountain.reachable_within(centre, radius()):
+		if mountain.grid.is_heavy(mountain.grid.id_at(at)):
+			mountain.crack(at, rules.stomp_cracks)
+	var room: int = pile_room()
+	if room > 0:
+		mountain.loosen(centre, radius(), room, knocked.emit)
+
+
+## How many things a stomp may still shake loose: `most`, but never more than the pile on the
+## ground still takes (spec 07 §5).
+func pile_room() -> int:
 	var room: int = most()
 	if debris != null:
 		room = mini(room, Smasher.pile_limit_of(rules, gear) - debris.loose_on(0))
-	if room > 0:
-		mountain.loosen(centre, radius(), room, knocked.emit, true)
+	return room
+
+
+## True when a stomp here does something: a big thing in the circle to crack, or room in the pile
+## and something in the circle to shake loose.
+func has_work() -> bool:
+	var room: bool = pile_room() > 0
+	for at: Vector2i in mountain.reachable_within(stomp_centre(), radius()):
+		if room or mountain.grid.is_heavy(mountain.grid.id_at(at)):
+			return true
+	return false
 
 
 ## The slam and its dust ring right after a stomp; at the mountain it stands, then lifts the leg

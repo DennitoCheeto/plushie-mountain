@@ -26,6 +26,9 @@
 - Settings (#114): `"settings"` = `ScreenShake.to_save()` (the shake slider); missing in old saves = full.
 - Statues: `Upgrades.to_save()["statues"]`; the finds out in the world: the grid (`find_ids`) and
   `save_data()["finds"]` (how many turned up, seconds to the next) ([finds.md](finds.md)).
+- Cracks (#117): the grid saves `crack_ids` + `crack_hits` (cracked big things) and `broken` (big things
+  that broke into junk, lying, carried or still in the mountain); missing in old saves = none. Covered by
+  `test_cracks` and `test_16_heavy`.
 - **Adding something that must be saved** (tree, base, vehicles): give it `to_save()` /
   `load_save()`, add it to `GameSave.data_of` and the loading in `Main._ready` (or `GameSave.load_loose`), tolerate a missing key
   (old saves), and extend `test_11_saving`. Raise `SaveFile.VERSION` only when old saves cannot be read.

@@ -2,8 +2,8 @@
 
 - **Bought in the Vehicles menu** once the factory stands (era 3). `Upgrades.Item.TRUCK` and `DIGGER`
   count how many there are (up to `truck_most`, `digger_most`, each one dearer by `*_growth`);
-  `TRUCK_LEVEL` and `DIGGER_LEVEL` are levels for all of them at once (the card's second button). A
-  digger needs a truck, levels need one of their vehicle (`Upgrades.is_open`). Vehicles take no room
+  `TRUCK_LEVEL` and `DIGGER_LEVEL` are levels for all of them at once (the card's second button).
+  Levels need one of their vehicle (`Upgrades.is_open`); a digger no longer needs a truck (#117). Vehicles take no room
   at the base. Prices, level names and what each level gives (`truck_beds`, `truck_speeds`,
   `digger_buckets`, read with `ShopRules.truck_bed(level)` and so on) are in `data/shop_rules.tres`;
   how they work (loading pace, reach, convoy gap, scoop time) in `data/crew_rules.tres`.
@@ -22,6 +22,13 @@
   `wants_load()` out among the diggers, front ones first. That truck parks with its bed under
   `Digger.dump_spot()`. One scoop: down (`debris.take` within `digger_reach`), up over the cab, tip
   into the truck if its bed is within `DUMP_REACH`, else what was scooped falls back to `Debris`.
+- **A digger without a free truck (#117, spec 07 §6)** scoops anyway (when anything lies on the
+  ground), keeps the full bucket over its cab (HAUL), drives so its tipping spot is over `drop_x()`:
+  the end of the nearest running belt on the ground (`Gremlin.belts.nearest(0, ..)`, its `right`) or the
+  press (`home_x`) when that is nearer, and tips there (TIP): onto the belt (`Belts.put`) or into the
+  press (`delivered`, through `Fleet` to `Main._on_delivered`). Over neither (the belt stopped
+  meanwhile) it keeps the load and drives on. A load from a save goes the same way. The balance model
+  still counts diggers only with trucks (`Balance.truck_rate`); step 7 (balance) can add this.
 - **What they carry** stays as hidden drawings inside them (so finds keep being followed, and
   `Finds.arrived` sees them freed when the bed is tipped); the bed shows a heap in `HEAP_STEPS`
   sizes. Saved as `"trucks"`, `"truck_loads"`, `"diggers"`, `"digger_loads"` (x and the thing ids).

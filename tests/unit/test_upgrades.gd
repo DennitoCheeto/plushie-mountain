@@ -277,14 +277,14 @@ func test_heavy_hitters_make_bigger_chunks() -> void:
 	assert_gt(_gear.big_things(bare), bare)
 
 
-func test_trucks_and_diggers_wait_for_the_factory_and_a_digger_for_a_truck() -> void:
+func test_trucks_and_diggers_wait_for_the_factory_and_levels_for_a_vehicle() -> void:
 	_stock.diamonds = RICH
 	for item: Upgrades.Item in Upgrades.VEHICLE_LEVELS.keys() + [Upgrades.Item.TRUCK]:
 		assert_false(Upgrades.is_hire(item))
 	_gear.tree.load_save({"workshop": 1})
 	assert_false(_gear.buy(Upgrades.Item.TRUCK, _stock), "trucks wait for the factory")
 	_gear.tree.load_save({"workshop": 1, "factory": 1})
-	assert_false(_gear.is_open(Upgrades.Item.DIGGER), "a digger needs a truck to fill")
+	assert_true(_gear.is_open(Upgrades.Item.DIGGER), "a digger works without a truck (spec 07 §6)")
 	assert_false(_gear.is_open(Upgrades.Item.TRUCK_LEVEL), "levels need a truck")
 	var crew: int = _gear.gremlins()
 	assert_true(_gear.buy(Upgrades.Item.TRUCK, _stock))

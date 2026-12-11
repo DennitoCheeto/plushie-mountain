@@ -21,10 +21,9 @@ static func spread(
 	if smashers.is_empty():
 		return
 	var levels: int = pit.levels()
-	var strong: bool = smashers[0].is_strong()
 	var work: PackedFloat32Array = []
 	for level: int in levels:
-		work.append(pit.work_at(grid, level, reach_rows, strong))
+		work.append(pit.work_at(grid, level, reach_rows))
 	var wanted: PackedInt32Array = Pit.share(work, smashers.size())
 	send_to_levels(smashers, wanted, pit.rules.spread_moves)
 	# A bear counts as a smasher here: what it knocks loose needs haulers too.
@@ -54,26 +53,23 @@ static func move_idle(
 	there.fill(0)
 	for worker: Smasher in workers:
 		there[mini(worker.goal, levels - 1)] += 1
-	# What each level holds for weak and for strong hands, worked out once.
-	var work: Dictionary[bool, PackedFloat32Array] = {}
+	# What each level holds, worked out once (when someone is idle).
+	var work: PackedFloat32Array = []
 	var moved: int = 0
 	for worker: Smasher in workers:
 		if worker.idle_for < seconds or worker.level != worker.goal or worker.is_climbing():
 			continue
-		var strong: bool = worker.is_strong()
-		if not work.has(strong):
-			var each: PackedFloat32Array = []
+		if work.is_empty():
 			for level: int in levels:
-				each.append(pit.work_at(grid, level, reach_rows, strong))
-			work[strong] = each
+				work.append(pit.work_at(grid, level, reach_rows))
 		var best: int = -1
 		var best_share: float = 0.0
 		for level: int in levels:
-			if level == worker.level or work[strong][level] <= 0.0:
+			if level == worker.level or work[level] <= 0.0:
 				continue
 			if worker is BigGremlin and level > 0 and (lifts == null or not lifts.reaches(level)):
 				continue
-			var share: float = work[strong][level] / (there[level] + 1)
+			var share: float = work[level] / (there[level] + 1)
 			if share > best_share:
 				best_share = share
 				best = level
@@ -96,7 +92,7 @@ static func _spread_bears(
 	var work: PackedFloat32Array = []
 	for level: int in pit.levels():
 		var reached: bool = level == 0 or (lifts != null and lifts.reaches(level))
-		work.append(pit.work_at(grid, level, reach_rows, true) if reached else 0.0)
+		work.append(pit.work_at(grid, level, reach_rows) if reached else 0.0)
 	send_to_levels(bigs, Pit.share(work, bigs.size()), pit.rules.spread_moves)
 
 

@@ -3,13 +3,17 @@ extends Vehicle
 ## An orange digger on tracks with a raccoon in the cab and a beacon on its roof. It parks in front
 ## of a truck that stands at the pile and scoops what lies around straight into the truck's bed:
 ## the arm swings down into the pile, scoops, lifts up and over its own cab, empties the bucket, and
-## swings back. With no truck to fill it waits at the pile. Pixel art (spec 05 §5, §7): the tracks
-## roll, the arm swings in a picture per angle, the bucket hangs level and tips out.
+## swings back. With no truck to fill (spec 07 §6) it scoops anyway, keeps the full bucket over its
+## cab, drives to the nearest belt end (or home to the press) and tips it out there. Pixel art
+## (spec 05 §5, §7): the tracks roll, the arm swings in a picture per angle, the bucket hangs level
+## and tips out.
 
 ## A scoop came out of the pile here.
 signal scooped(at: Vector2)
+## It tipped these things (the ids of their kinds) into the press itself.
+signal delivered(kinds: Array[StringName])
 
-enum State { WAIT, DRIVE, SCOOP }
+enum State { WAIT, DRIVE, SCOOP, HAUL, TIP }
 ## What the bucket shows: the columns of the bucket sheet.
 enum Scoop { EMPTY, FULL, TIPPING }
 
@@ -50,6 +54,8 @@ var floor_y: float
 var trucks: Array[Truck] = []
 var diggers: Array[Digger] = []
 var state: State = State.WAIT
+## Where it drives home to with a full bucket when no belt is nearer: the press.
+var home_x: float = 0.0
 
 var _scoop: float = 0.0
 ## The arm's angle (0 points at the mountain).
@@ -184,17 +190,88 @@ func carry_again(node: MeshInstance2D) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_tipping_left = maxf(0.0, _tipping_left - delta)
-	if state == State.SCOOP:
-		_scoop_cycle(delta)
-	else:
-		_find_work(delta)
+	match state:
+		State.SCOOP:
+			_scoop_cycle(delta)
+		State.HAUL:
+			_haul(delta)
+		State.TIP:
+			_tip_cycle(delta)
+		_:
+			_find_work(delta)
 	_animate()
 
 
+## Where it tips its bucket when it has no truck: the end of the nearest running belt on the
+## ground, or the press when that is nearer.
+func drop_x() -> float:
+	var belt: Belt = Gremlin.belts.nearest(0, position.x) if Gremlin.belts != null else null
+	if belt != null and absf(belt.right - position.x) < absf(home_x - position.x):
+		return belt.right
+	return home_x
+
+
+## Drives the full bucket, over its cab, to `drop_x` (the bucket's tipping spot over it).
+func _haul(delta: float) -> void:
+	_angle = lerp_angle(_angle, OVER_ANGLE, minf(1.0, delta * 4.0))
+	var spot: float = drop_x() - dump_spot()
+	if absf(position.x - spot) > 2.0:
+		var before: float = position.x
+		position.x = move_toward(position.x, spot, rules.digger_speed * delta)
+		_rolled += absf(position.x - before) / SIZE
+		return
+	state = State.TIP
+	_scoop = 0.0
+
+
+## At the drop: the bucket tips out, then it drives back to the pile.
+func _tip_cycle(delta: float) -> void:
+	_angle = OVER_ANGLE
+	var before: float = _scoop
+	_scoop = minf(1.0, _scoop + delta / (rules.scoop_seconds * (1.0 - TIP)))
+	if before < 0.5 and _scoop >= 0.5 and not _drop_off():
+		# The belt stopped (or went) meanwhile: on to the next drop.
+		state = State.HAUL
+		return
+	if _scoop >= 1.0:
+		state = State.WAIT
+
+
+## Lets go of the bucket's load: onto the belt's end or into the press, whichever the bucket is
+## over. False (and it keeps the load) when it is over neither.
+func _drop_off() -> bool:
+	if _carried.is_empty():
+		return true
+	var at: float = position.x + dump_spot()
+	var belt: Belt = Gremlin.belts.nearest(0, position.x) if Gremlin.belts != null else null
+	var on_belt: bool = belt != null and absf(belt.right - at) <= DUMP_REACH
+	if not on_belt and absf(home_x - at) > DUMP_REACH:
+		return false
+	_tipping_left = TIPPING_SECONDS
+	var things: Array = []
+	var kinds: Array[StringName] = []
+	for node: MeshInstance2D in _carried:
+		_load.remove_child(node)
+		things.append(node)
+		kinds.append(node.get_meta(Debris.KIND, &""))
+	_carried.clear()
+	if on_belt:
+		Gremlin.belts.put(belt, things)
+		return true
+	for node: MeshInstance2D in things:
+		node.queue_free()
+	delivered.emit(kinds)
+	return true
+
+
 ## Drives to the pile, with its bucket over what has lain there longest; its truck parks behind
-## it. With no truck to fill, it waits there.
+## it. With no free truck it scoops anyway and takes the bucket to a belt or home (`_haul`).
 func _find_work(delta: float) -> void:
 	_truck = chosen_truck()
+	if _truck == null and not _carried.is_empty():
+		# A full bucket (kept, or from a save) and no truck: off to the drop.
+		state = State.HAUL
+		return
 	var spot: float = _spot()
 	_angle = lerp_angle(_angle, REST_ANGLE, minf(1.0, delta * 4.0))
 	if absf(position.x - spot) > 2.0:
@@ -207,12 +284,13 @@ func _find_work(delta: float) -> void:
 	var near: float = (
 		absf(_truck.bed_middle() - (position.x + dump_spot())) if _truck != null else INF
 	)
-	if near <= DUMP_REACH:
+	if near <= DUMP_REACH or (_truck == null and debris.lying_on(0) > 0):
 		state = State.SCOOP
 		_scoop = 0.0
 
 
-## Down into the pile, up and over the cab, tip into the truck, and back to rest.
+## Down into the pile, up and over the cab, tip into the truck, and back to rest. With no truck it
+## keeps the full bucket over the cab and drives off with it.
 func _scoop_cycle(delta: float) -> void:
 	var before: float = _scoop
 	_scoop = minf(1.0, _scoop + delta / rules.scoop_seconds)
@@ -226,6 +304,9 @@ func _scoop_cycle(delta: float) -> void:
 		_dig()
 	if before < TIP and _scoop >= TIP:
 		_dump()
+		if not _carried.is_empty():
+			state = State.HAUL
+			return
 	if _scoop >= 1.0:
 		state = State.WAIT
 
@@ -242,8 +323,9 @@ func _dig() -> void:
 
 
 ## Into the truck's bed when it is still there with room; whatever does not fit falls back down.
+## With no truck it keeps the load.
 func _dump() -> void:
-	if _carried.is_empty():
+	if _carried.is_empty() or _truck == null:
 		return
 	_tipping_left = TIPPING_SECONDS
 	var into: Array[MeshInstance2D] = []

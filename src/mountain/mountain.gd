@@ -7,6 +7,9 @@ extends Node2D
 ## A big slide began: a wave of at least `BIG_SLIDE_COLUMNS` columns slid at once; `at` is the top
 ## of the middle one. Said once until the mountain has settled again.
 signal slid(at: Vector2)
+## A heavy thing of this kind cracked at `at` (a hit, a stomp, a long fall); `broke` when that
+## broke it into normal junk (spec 07 §6).
+signal cracked(at: Vector2, kind: ThingKind, broke: bool)
 
 ## No cell: nothing is there.
 const NONE: Vector2i = Vector2i(-99999, -99999)
@@ -60,6 +63,7 @@ var far: FarMountain
 var detailed: bool = true
 
 var _wall: ShadowWall
+var _marks: CrackMarks
 var _layers: Array[Node2D] = []
 ## The batches of each layer, by shape.
 var _batches: Array[Dictionary] = []
@@ -93,6 +97,8 @@ var _bottom: int = 0
 var _unfilled: Dictionary[int, int] = {}
 ## Arriving from the far view: the far picture shows until everything in view is drawn.
 var _arriving: bool = false
+## Cracks were drawn last frame.
+var _marks_shown: bool = false
 
 
 func _init(rules: MountainRules) -> void:
@@ -114,6 +120,8 @@ func _init(rules: MountainRules) -> void:
 		add_child(layer)
 		_layers.append(layer)
 		_batches.append({})
+	_marks = CrackMarks.new(self)
+	add_child(_marks)
 
 
 func _ready() -> void:
@@ -128,6 +136,10 @@ func _process(delta: float) -> void:
 	_fall(delta)
 	_relook()
 	_jolt(delta)
+	# Cracks follow their things every frame; once none are left, cleared one last time.
+	if not grid.cracks.is_empty() or _marks_shown:
+		_marks.queue_redraw()
+		_marks_shown = not grid.cracks.is_empty()
 
 
 ## Shows this part of the world: thing by thing when `new_detailed`, else as the coarse picture.
@@ -172,6 +184,15 @@ func aim(point: Vector2, radius: float) -> Vector2i:
 		if heavy == NONE:
 			heavy = at
 	return heavy
+
+
+## The cells within `radius` of `centre` whose things can be reached, nearest first.
+func reachable_within(centre: Vector2, radius: float) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for at: Vector2i in _cells_within(centre, radius):
+		if grid.is_reachable(at):
+			cells.append(at)
+	return cells
 
 
 ## True when anything at all (buried too) lies within `radius` of `point`.
@@ -288,12 +309,34 @@ func _cells_within(centre: Vector2, radius: float) -> Array[Vector2i]:
 	return spots
 
 
+## Leaves `hits` cracks in the heavy thing in this cell (spec 07 §6). True when that breaks it: it
+## is normal junk from now on, drawn as such where it lies. Nothing happens to light things.
+func crack(at: Vector2i, hits: int) -> bool:
+	_flush()
+	var id: int = grid.id_at(at)
+	if not grid.is_heavy(id):
+		return false
+	var kind: ThingKind = ThingLook.big_kind_of(grid, id)
+	var broke: bool = grid.crack(id, hits)
+	if broke:
+		_redraw(id)
+	elif _drawn.has(id) and not _goals.has(id):
+		_jolts[id] = 0.0
+	cracked.emit(grid.centre(at), kind, broke)
+	return broke
+
+
 ## The thing in this cell is a find of this kind from now on, and is drawn as one.
 func make_find(at: Vector2i, kind: StringName) -> void:
 	_flush()
 	var id: int = grid.id_at(at)
 	grid.finds[id] = kind
 	far.mark(at.x)
+	_redraw(id)
+
+
+## Draws the thing again as it is now (it became a find, or broke into junk), where it was.
+func _redraw(id: int) -> void:
 	if not _drawn.has(id):
 		return
 	var old: Drawn = _drawn[id]
@@ -399,6 +442,13 @@ func _slide(delta: float) -> void:
 		return
 	_wait = 0.0
 	var changed: PackedInt32Array = grid.settle_step()
+	for id: int in grid.fell_cracked:
+		var broke: bool = not grid.is_heavy(id)
+		if broke:
+			_redraw(id)
+		var column: int = grid.fell_cracked[id]
+		var landed: Vector2 = grid.centre(Vector2i(column, grid.height(column) - 1))
+		cracked.emit(landed, ThingLook.big_kind_of(grid, id), broke)
 	for column: int in changed:
 		_sync(column, true, grid.slid_from.get(column, grid.floor_row(column)))
 	if not changed.is_empty():

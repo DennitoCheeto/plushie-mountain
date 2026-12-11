@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-11 (spec 07 step 4, piles and smashers, #116)_
+_Last updated: 2026-12-11 (spec 07 step 5, big things, golems, diggers, #117)_
 
 ## Where we are
 
@@ -70,7 +70,13 @@ _Last updated: 2026-12-11 (spec 07 step 4, piles and smashers, #116)_
    upgrade); a "PILE FULL" sign stands over it; smashers there break big things (with the drill, bears)
    or carry a load home like a hauler, a bit slower ([crew.md](notes/crew.md) "Piles"). Smasher loads are
    saved. Golem stomps respect the limit; the fist and vehicles do not.
-   **Next: #117** big things, golems, diggers.
+   **#117 big things, golems, diggers are done:** every hit cracks a big thing (drawn cracks; mallet 1,
+   drill 4, bear 4, stomp 4, punch 1 of 12, the clock 24); at the limit it breaks into normal junk and
+   comes loose. Long falls crack them. The crew finishes a cracked one first; the "Too heavy" hint is
+   gone. A golem stomp cracks big things in its circle, makes a crater and never stomps for nothing. A
+   digger without a free truck drives its bucket to the nearest belt (or home); no truck needed to buy
+   one. Cracks are saved ([mountain.md](notes/mountain.md), [vehicles.md](notes/vehicles.md)).
+   **Next: #118** belts (era 1 belt, wider and more belts, the junk pipe).
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

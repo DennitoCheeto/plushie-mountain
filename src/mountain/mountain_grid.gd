@@ -25,6 +25,13 @@ var changes: int = 0
 var total: int = 0
 ## The lowest row each column changed from in the last wave of sliding (`settle_step`).
 var slid_from: Dictionary[int, int] = {}
+## Heavy things that cracked in a long fall in the last wave of sliding (`settle_step`): the column
+## each landed in.
+var fell_cracked: Dictionary[int, int] = {}
+## How many cracks each cracked heavy thing has (spec 07 §6), until it breaks.
+var cracks: Dictionary[int, int] = {}
+## Heavy things that broke: normal junk from then on, wherever they lie or are carried.
+var broken: Dictionary[int, bool] = {}
 ## How deep the shaft is dug (spec 06 §4): the rows from this one up to the ground are open air in the
 ## shaft's columns, the last `shaft_columns` of the hard ground in front of the pit. 0: no shaft.
 var shaft_bottom: int = 0
@@ -146,13 +153,13 @@ func is_solid(at: Vector2i) -> bool:
 ## True for air. The ground (and the pit's walls and bottom) and what lies past the last column are
 ## not open; the shaft dug into the ground is.
 func is_open(at: Vector2i) -> bool:
-	if in_shaft(at):
+	if _in_shaft(at):
 		return true
 	return at.y >= floor_row(at.x) and at.x < rules.columns and not is_solid(at)
 
 
 ## True for a cell of the shaft that is dug out: under the ground, in front of the pit.
-func in_shaft(at: Vector2i) -> bool:
+func _in_shaft(at: Vector2i) -> bool:
 	return at.y < 0 and at.y >= shaft_bottom and _is_shaft_column(at.x)
 
 
@@ -187,16 +194,50 @@ func depth(at: Vector2i, most: int) -> int:
 	return maxi(nearest, 0)
 
 
-## True for a heavy thing (`ThingBook.heavy`): only a big gremlin, a drill or a golem breaks it
-## loose. Like a thing's look, it follows from where the thing first lay, so it needs no saving.
-## A find is never heavy; the grandfather clock always is. The pit holds more, the deeper.
+## True for a heavy thing (`ThingBook.heavy`) that has not broken yet: hits only crack it until
+## it breaks into normal junk (spec 07 §6). Like a thing's look, being heavy follows from where
+## the thing first lay; only cracks and breaks are saved. A find is never heavy; the grandfather
+## clock always is. The pit holds more, the deeper.
 func is_heavy(id: int) -> bool:
+	return _was_heavy(id) and not broken.has(id)
+
+
+## True for a heavy thing, broken or not.
+func _was_heavy(id: int) -> bool:
 	if is_clock(id):
 		return true
 	if id < 0 or finds.has(id):
 		return false
 	var from: Vector2i = origin(id)
 	return from.x >= rules.heavy_first_column and noise(from, 9) % 1000 < heavy_per_mille(from.y)
+
+
+## How many cracks the heavy thing takes before it breaks.
+func _hits_of(id: int) -> int:
+	return rules.clock_hits if is_clock(id) else rules.heavy_hits
+
+
+## How far the heavy thing is cracked through (0 to 1).
+func crack_share(id: int) -> float:
+	return clampf(float(cracks.get(id, 0)) / maxi(1, _hits_of(id)), 0.0, 1.0)
+
+
+## Leaves `hits` cracks in the heavy thing; true when that breaks it (it is normal junk from now
+## on). Nothing happens to a thing that is not heavy.
+func crack(id: int, hits: int) -> bool:
+	if not is_heavy(id) or hits <= 0:
+		return false
+	changes += 1
+	var now: int = cracks.get(id, 0) + hits
+	if now < _hits_of(id):
+		cracks[id] = now
+		return false
+	cracks.erase(id)
+	broken[id] = true
+	if not _picture_keys.is_empty():
+		# Its picture is normal junk now.
+		_picture_keys[id] = -1
+	return true
 
 
 ## How many things in a thousand are heavy in this row.
@@ -251,6 +292,7 @@ func is_settled() -> bool:
 ## Returns the columns that changed.
 func settle_step() -> PackedInt32Array:
 	slid_from.clear()
+	fell_cracked = {}
 	var waiting: Array[int] = []
 	waiting.assign(_unsettled.keys())
 	waiting.sort()
@@ -265,6 +307,11 @@ func settle_step() -> PackedInt32Array:
 		var from_stack: PackedInt32Array = _stacks[column + rules.apron]
 		for i: int in mini(ceili(excess / 2.0), from_stack.size()):
 			var last: int = from_stack.size() - 1
+			# A heavy thing falling a long way cracks when it lands (spec 07 §6).
+			var fall: int = floor_row(column) + last - height(to)
+			if fall >= rules.fall_crack_rows and is_heavy(from_stack[last]):
+				crack(from_stack[last], rules.fall_cracks)
+				fell_cracked[from_stack[last]] = to
 			_stacks[to + rules.apron].append(from_stack[last])
 			from_stack.remove_at(last)
 			_kept[column + rules.apron] = mini(_kept[column + rules.apron], last)
@@ -300,7 +347,18 @@ func to_save() -> Dictionary:
 	for id: int in finds:
 		find_ids.append(id)
 		find_kinds.append(finds[id])
+	var crack_ids: PackedInt32Array = []
+	var crack_hits: PackedInt32Array = []
+	for id: int in cracks:
+		crack_ids.append(id)
+		crack_hits.append(cracks[id])
+	var broken_ids: PackedInt32Array = []
+	for id: int in broken:
+		broken_ids.append(id)
 	return {
+		"crack_ids": crack_ids,
+		"crack_hits": crack_hits,
+		"broken": broken_ids,
 		"kept": kept,
 		"tail_sizes": tail_sizes,
 		"tails": tails,
@@ -361,6 +419,18 @@ func load_save(data: Dictionary) -> bool:
 	for i: int in mini(find_ids.size(), find_kinds.size()):
 		if find_ids[i] >= 0 and find_ids[i] < cells():
 			finds[find_ids[i]] = StringName(find_kinds[i])
+	# Saves from before spec 07 have no cracks: nothing cracked yet.
+	cracks.clear()
+	broken.clear()
+	var crack_ids: PackedInt32Array = data.get("crack_ids", PackedInt32Array())
+	var crack_hits: PackedInt32Array = data.get("crack_hits", PackedInt32Array())
+	for i: int in mini(crack_ids.size(), crack_hits.size()):
+		if crack_ids[i] >= 0 and crack_ids[i] < cells() and crack_hits[i] > 0:
+			cracks[crack_ids[i]] = crack_hits[i]
+	for id: int in data.get("broken", PackedInt32Array()) as PackedInt32Array:
+		if id >= 0 and id < cells():
+			broken[id] = true
+	_picture_keys.clear()
 	return true
 
 

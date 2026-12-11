@@ -70,7 +70,7 @@ func test_a_full_face_stops_digging_and_its_smasher_carries_a_load_home() -> voi
 	assert_false(_main.guide.pile_signs.is_full(0), "the sign is gone")
 
 
-func test_at_a_full_face_a_strong_smasher_breaks_big_things_first() -> void:
+func test_at_a_full_face_a_smasher_breaks_big_things_first() -> void:
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	for i: int in LIMIT:
 		_lay(Vector2(200.0 + i * 10.0, Main.RULES.ground_y + 10.0))
@@ -78,12 +78,14 @@ func test_at_a_full_face_a_strong_smasher_breaks_big_things_first() -> void:
 	_heavy_on_the_ground()
 	_main.upgrades.tree.load_save(DRILL)
 	var smasher: Smasher = _main.smasher
-	assert_true(smasher.is_strong())
 	var big_ones: Array[StringName] = []
 	smasher.knocked.connect(
-		func(kind: ThingKind, _flyer: MeshInstance2D) -> void:
-			assert_true(smasher.big_only, "only big things come loose at a full face")
-			if kind.heavy:
+		func(_kind: ThingKind, _flyer: MeshInstance2D) -> void:
+			assert_true(smasher.big_only, "only broken big things come loose at a full face")
+	)
+	_main.mountain.cracked.connect(
+		func(_at: Vector2, kind: ThingKind, broke: bool) -> void:
+			if broke:
 				big_ones.append(kind.id)
 	)
 	Engine.time_scale = 4.0

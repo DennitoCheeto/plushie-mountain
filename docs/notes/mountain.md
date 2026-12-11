@@ -48,27 +48,45 @@
   look; **`tools/far_check.gd` (run with a window) checks the real GPU** against `ThingLook.far_colour`:
   0 wrong of ~37,000 (a wrong salt gives ~13,000).
 
-## Heavy things (#30)
+## Heavy things (#30) and cracks (#117, spec 07 §6)
 
 - Suitcases and armchairs (`ThingBook.heavy()`, `ThingKind.heavy`). Like a thing's look, being heavy follows
-  from where it first lay (`MountainGrid.is_heavy`: `heavy_per_mille` of the cells from
-  `heavy_first_column` on, in `mountain_rules.tres`), so nothing extra is saved. A find is never heavy.
-  Drawn `heavy_growth` bigger, a little brighter, in the top layer.
-- `MountainGrid.can_take(at, strong)`: reachable, and not heavy unless `strong`. Hands are never strong:
-  the thing shakes in the hand (`Hands._stuck`) and `too_heavy` shows "Too heavy!". The punch around it still takes the light things (#93).
-- `Smasher.is_strong()`: tool level >= `heavy_tool_level` (crew_rules, 3: the drill). Big gremlins are
-  always strong, golems stomp them loose too. A weak smasher's `cell_in_row` passes heavy things by and
-  takes the first thing behind them it can reach (at most `PAST_HEAVY` columns), and it stands at that
-  thing, so heavy things gather at the foot until a big gremlin comes.
-- When one comes loose, `Main._on_heavy_broken`: orange flash, thud, shake, "Crack! The suitcase broke loose."
-  They are worth more at the press (`camp_rules.tres`).
+  from where it first lay (`heavy_per_mille` of the cells from `heavy_first_column` on, in
+  `mountain_rules.tres`). A find is never heavy. Drawn `heavy_growth` bigger, a little brighter, in the
+  top layer.
+- **Cracks:** every hit cracks a heavy thing instead of taking it. `MountainGrid.crack(id, hits)` adds to
+  `cracks[id]`; at `heavy_hits` (12; the clock `clock_hits`, 24) it moves to `broken` and is normal junk
+  from then on: `is_heavy` is false, `ThingLook.kind_of` gives a junk kind (so it is drawn, taken and
+  pressed as junk) and `big_kind_of` still says what it was. Its cached picture key is reset.
+  `cracks` and `broken` are saved with the grid (`crack_ids`, `crack_hits`, `broken`); older saves have none.
+- How hard each hitter cracks (data): `CrewRules.tool_cracks` by tool level (1, 2, 3, 4: the drill
+  breaks one in 3 hits), `big_cracks` (a bear, 4), `stomp_cracks` (a golem, every heavy thing in its
+  circle, 4), `MountainRules.hand_cracks` (a punch, 1). A heavy thing that slides down `fall_crack_rows`
+  rows or more at once gets `fall_cracks` (`settle_step` fills `fell_cracked`: id -> landing column).
+- `Mountain.crack(at, hits)`: cracks it, makes it jolt, redraws it as junk when it broke (`_redraw`, shared
+  with `make_find`) and emits `cracked(at, kind, broke)`. `Main._on_cracked`: a small orange flash and
+  a knock; a break is the big moment (`_on_heavy_broken`: flash, thud, shake, "Crack! The suitcase
+  broke."). The clock's big moment stays when it comes down.
+- **The cracks drawn:** `CrackMarks` (src/mountain/crack_marks.gd, over the thing layers) draws dark
+  pixel lines from the middle of each cracked thing in view, one more line per quarter cracked
+  through (`lines_for`, `pixels_of`: fixed by where it first lay). Redrawn every frame while any thing
+  is cracked (there are few).
+- A smasher's `cell_in_row` takes the first reachable thing of a row, heavy or not (no passing by any
+  more); its strike cracks a heavy one once per hit and takes it only when that breaks it.
+  `_find_target` prefers a cracked big thing in reach, so the crew finishes what it started.
+  The fist cracks the thing shaking in it (`Hands._pop`); the punch that breaks it takes it.
+  `MountainGrid.can_take(at, strong)` is only used by `loosen` now: the catapult's crater (`strong`)
+  still takes heavy things whole; they are worth more at the press (`camp_rules.tres`).
+- Far away the shader still shows a broken thing as the big thing it was (one pixel; not worth a flag).
+- `test_cracks` (unit), `test_16_heavy` (hands, little mallet, drill, bear, a face of only big things,
+  saving), `test_17_clock`.
 
 ## The grandfather clock (#31)
 
 - `MountainGrid.clock_id`: the top thing of `clock_column` (6) in the untouched mountain, so it is in the
   first view and needs no saving. Always heavy, never a find (`Finds` skips heavy tops). Drawn as
   `ThingBook.grandfather_clock()`, `clock_growth` bigger, almost upright (`ThingLook.CLOCK_TILT`).
-- Digging at the foot makes it slide down; it waits there for a big gremlin (or the drill, or a golem).
+- Digging at the foot makes it slide down; there the crew cracks it (`clock_hits`), a bear fastest.
 - When it comes loose, `Main._on_clock_down`: three bongs (`Sounds.CLOCK`) and the "done" chime, confetti,
   full shake, the note, and every gremlin and builder `cheer`s for `CLOCK_CHEER_SECONDS`
   (`Gremlin.cheer`: jumps, stops its job meanwhile). Then the game goes on; the clock is hauled like
