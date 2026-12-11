@@ -217,6 +217,7 @@ func _ready() -> void:
 		behind.z_index = BEHIND_DOTS_Z
 	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
 	debris.pit = pit
+	debris.grid = mountain.grid
 	shaft.debris = debris
 	world.add_child(debris)
 	finds = Finds.new(FINDS, mountain, debris, upgrades)

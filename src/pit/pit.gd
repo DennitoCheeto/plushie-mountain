@@ -86,6 +86,12 @@ func left_edge(level: int) -> float:
 	return -INF if level == 0 else shaft_left() + mountain.cell * 0.25
 
 
+## Nothing on a level below the ground goes further right than this: its work face, where its
+## floor ends (no limit on the ground, where the mountain is a slope).
+func right_edge(grid: MountainGrid, level: int) -> float:
+	return INF if level == 0 or grid == null else face_x(grid, level) - mountain.cell * 0.25
+
+
 ## The row the shaft is dug down to (0: not dug): the deepest open level.
 func shaft_bottom() -> int:
 	return level_row(levels() - 1)

@@ -45,9 +45,11 @@ class Bit:
 	var speed: Vector2
 	var spin: float
 	var floor_y: float
-	## The level it lands on, and how far left it can fly there.
+	## The level it lands on, and how far left and right it can fly there (the shaft's far wall
+	## and the level's face: it never lands inside the junk past the floor).
 	var level: int = 0
 	var left: float
+	var right: float = INF
 	## It has touched the ground, so it is no longer falling from above.
 	var landed: bool = false
 
@@ -57,6 +59,8 @@ var ground_y: float
 var left_edge: float
 ## The quarry's levels; without it everything lands on the ground.
 var pit: Pit
+## The mountain, for where each level's face is (with `pit`).
+var grid: MountainGrid
 
 ## Things taken from the faces in all, not what the lift brought up (the flow bar, `Flow`).
 var carried: int = 0
@@ -103,6 +107,7 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	bit.spin = randf_range(-9.0, 9.0)
 	bit.level = 0 if pit == null else pit.level_under(bit.position.y)
 	bit.left = _left_of(bit.level)
+	bit.right = INF if pit == null else maxf(pit.right_edge(grid, bit.level), bit.left)
 	bit.floor_y = _floor_of(bit.level) + randf_range(0.0, 30.0)
 	if not is_nan(land_x):
 		land_x = maxf(land_x, bit.left + SPOT)
@@ -378,6 +383,9 @@ func _move(bit: Bit, delta: float) -> bool:
 	if bit.position.x < bit.left:
 		bit.position.x = bit.left
 		bit.speed.x = absf(bit.speed.x) * 0.5
+	elif bit.position.x > bit.right:
+		bit.position.x = bit.right
+		bit.speed.x = -absf(bit.speed.x) * 0.5
 	if not down:
 		return true
 	bit.position.y = bit.floor_y
