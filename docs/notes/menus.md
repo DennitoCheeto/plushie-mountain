@@ -30,6 +30,16 @@
   each purchase. `test_09_road` checks that the model's round trip (58 s) matches a real hauler (56 s).
   Hires grow by 1.15 each (1.3 made 200 gremlins unreachable) and by `hire_era_factors` per era; the room
   (tents, huts, flats) is what caps the crew.
+- **Era prices (#119, spec 07 §7):** `SkillTree.price()` is the data price times
+  `TreeRules.era_price_factor(era now) / era_price_factor(the node's era)` (`era_price_factors` 1, 1.5, 2):
+  a node left over from an earlier era costs more later, like hires. A data price is what it costs in the
+  node's own era: the era 2 levels meant for era 3 (3rd belt, 3rd Faster belts, Bigger platform) are listed
+  lower and cost a third more there.
+- **Pace rules in the balance check (#119):** from the workshop on, at most 3 tree nodes may cost 30 s of
+  income or less at once (`Balance._cheap_nodes`, each purchase's `"cheap"`): the cheapest-first player
+  never saves, so this is how "5-10 nodes at once" shows. And the crew without the fist: digging is never
+  the limit, and from 45 minutes on the crew knocks loose at least 75 % even next to a busy fist held down
+  all the time (`_fist_rate`, `crew_share`). The purchase log prints the cheap nodes after each purchase.
 - **Visible changes:** mega hits (`Smasher.mega_hit`) take from three rows and shake the screen; the
   shockwave (`Hands.punched`) shows a ring; the camp draws a bigger press per level (`Camp.press_level`) and a
   small tent per More tents level (`Camp.tents`). `test_12_menus` buys every level of every node and checks

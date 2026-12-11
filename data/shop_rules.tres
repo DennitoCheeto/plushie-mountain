@@ -48,4 +48,7 @@ digger_buckets = Array[int]([8, 14, 22])
 hand_radius = 40.0
 hand_most = 3
 fist_most = 12
+walk_top = 2.2
+climb_top = 2.0
+swing_top = 0.45
 builders = Array[int]([3, 5, 7])

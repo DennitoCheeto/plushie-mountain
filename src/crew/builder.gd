@@ -169,8 +169,9 @@ func _life_frame() -> Vector2i:
 	return pick
 
 
+## How fast it runs: quicker builders run faster, up to the crew's top speed (spec 07 §7).
 func speed() -> float:
-	return rules.walk_speed * RUN / gear.tree.factor(&"build")
+	return rules.walk_speed * minf(RUN / gear.tree.factor(&"build"), gear.rules.walk_top)
 
 
 func _act(delta: float) -> void:

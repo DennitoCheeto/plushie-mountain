@@ -173,13 +173,20 @@ func tool_level() -> int:
 	return tree.levels_of(&"tool")
 
 
-## A smasher's swing takes this many times as long.
+## A smasher's swing takes this many times as long: never shorter than the top speed allows
+## (`ShopRules.swing_top`, spec 07 §7).
 func tool_time_factor() -> float:
-	return _factor(&"tool")
+	return maxf(_factor(&"tool"), rules.swing_top)
+
+
+## Every hit knocks loose this many times as much: what the tools would speed the swing up past its
+## top speed (1 below it).
+func _hit_factor() -> float:
+	return maxf(1.0, rules.swing_top / _factor(&"tool"))
 
 
 func things_per_hit(bare: int) -> int:
-	return bare + roundi(_bonus(&"hit_things"))
+	return roundi((bare + _bonus(&"hit_things")) * _hit_factor())
 
 
 ## The chance that a hit is a mega hit.
@@ -192,14 +199,23 @@ func cart_level() -> int:
 
 
 ## What a raccoon carries; without `with_cart`, only in its paws (a smasher helping out, spec 07 §5).
+## Walking and climbing upgrades past the top speeds make every load bigger (`load_factor`).
 func carry(bare: int, with_cart: bool = true) -> int:
 	var cart: int = 0 if cart_level() == 0 else rules.cart_extra_carry[cart_level() - 1]
-	return bare + roundi(_bonus(&"carry")) + (cart if with_cart else 0)
+	var load: float = bare + _bonus(&"carry") + (cart if with_cart else 0)
+	return roundi(load * _load_factor())
 
 
-## Haulers walk this many times as fast.
+## Every load is this many times as big: what walking and climbing upgrades would add past their
+## top speeds (1 below them).
+func _load_factor() -> float:
+	var walk: float = maxf(1.0, _factor(&"walk") / rules.walk_top)
+	return walk * maxf(1.0, tree.factor(&"climb") / rules.climb_top)
+
+
+## Haulers walk this many times as fast, up to the top speed (`ShopRules.walk_top`).
 func walk_factor() -> float:
-	return _factor(&"walk")
+	return minf(_factor(&"walk"), rules.walk_top)
 
 
 ## The press makes this many times as many diamonds of each thing.
@@ -230,7 +246,7 @@ func fist_most() -> int:
 
 ## Things one hit of a big gremlin knocks loose.
 func big_things(bare: int) -> int:
-	return bare + roundi(_bonus(&"big_hit"))
+	return roundi((bare + _bonus(&"big_hit")) * _hit_factor())
 
 
 ## A junk golem's stomp shakes loose a circle this many times as wide (`Golem.radius`).

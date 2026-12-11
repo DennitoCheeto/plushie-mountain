@@ -157,6 +157,22 @@
   wide_belts,level_belts,junk_pipe smashers=8 haulers=12 pile=60 home=-1500 follow=shaft look=-150,1150
   crop=1920x1080 zoom=2`.
 
+# Balance and pace (#119, spec 07 §5, §7)
+
+- Top speeds, era prices and the two new rules: [crew.md](crew.md) "Top speeds", [menus.md](menus.md)
+  "Era prices" and "Pace rules".
+- **What was tuned:** era 2 nodes were spread out (they came in a heap of 10 when the belt motor lifted the
+  income from 17.5 to 50 a second): Bunk huts 800/2600/5000/8000/11000, Quick builders 1200/4000, Posters
+  1700/4500, Sharp eyes 2200/6500, Lamp helmets 1900, Giant fist 2400/7000, Pickaxe 1500, Pile pickers
+  2000/5500, Sorting table 2800, Chunk hits 3000/7500, Heavy hitters 3500/9000, Aftershock 7500, Lanterns
+  700/4000, Faster belts 1800/4500/24000, Bigger platform 2500/8000/75000, 3rd belt 40000, Fast winch 3rd
+  34000. Era 3: the drill 18000 (the crew's share at 45 minutes), More flats 3rd/4th 40000/55000, Bigger
+  stomps 45000, Jackhammers 55000, Long belts 2nd 45000, Paved road 2nd 50000. The lift platform holds 64
+  (was 40): ladder climbers carry the bigger loads too, and the lift must still beat them.
+- **Result:** Level 1 at 5 min, crank belt 12, belt and lift 15-16, 4 levels at 28, factory 37, everything
+  bought at 90 min; longest wait 140 s, longest single limit 9.7 min (hauling, early era 3), at most 3 cheap
+  tree nodes from the workshop on; the crew's share next to a busy fist 78 % at 45 min, 88 % at 60.
+
 # Balance (#95, spec 06 §6)
 
 - **Stages:** `Balance` (src/shop/balance.gd) sends every thing through four stages (`Balance.Stage`):

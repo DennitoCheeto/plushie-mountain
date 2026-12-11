@@ -3,7 +3,7 @@ extends RefCounted
 ## A rough model of the economy: how fast diamonds come in for the crew and gear bought so far, and
 ## a player who always buys the cheapest next thing. The balance check plays it through the data to
 ## prove the next purchase is never far away (spec 04 §9) and that no single limit holds the crew
-## back for long (spec 06 §6).
+## back for long (spec 06 §6), and that the tree never comes in heaps (spec 07 §7).
 ##
 ## A thing passes four stages on its way to the press, each with its own limit (`Stage`): it is
 ## knocked loose, carried (walking, and climbing out of the pit while there is no lift), lifted out
@@ -27,6 +27,8 @@ const PILE_BEFORE_FACE: float = 150.0
 const SNAPSHOT_SECONDS: float = 60.0
 ## Two stages within this share of each other both hold the crew back: no single bottleneck.
 const SHARED_MARGIN: float = 0.1
+## Tree nodes that cost at most this many seconds of income count as coming within reach together.
+const PACE_SECONDS: float = 30.0
 
 var crew: CrewRules
 var mountain: MountainRules
@@ -324,6 +326,29 @@ func income() -> float:
 	return flow() * mean_worth() * gear.press_factor()
 
 
+## Things a second a busy player's fist knocks loose: held down without a break, each punch taking
+## as many as it can. The model never punches; this is only to compare with the crew (spec 07 §5).
+func _fist_rate() -> float:
+	return gear.fist_most() / (mountain.pull_seconds * gear.pull_factor())
+
+
+## The crew's share of what is knocked loose if the player punched all the time as well.
+func crew_share() -> float:
+	var crew_dug: float = smash_rate()
+	return crew_dug / (crew_dug + _fist_rate())
+
+
+## The tree nodes that can be bought now and cost at most `seconds` of income: they all come within
+## reach within that long of each other (spec 07 §7, "the tree comes in heaps").
+func _cheap_nodes(seconds: float) -> Array[StringName]:
+	var most: float = income() * seconds
+	var cheap: Array[StringName] = []
+	for id: StringName in gear.tree.next_ids():
+		if gear.tree.price(id) <= most:
+			cheap.append(id)
+	return cheap
+
+
 ## The longest stretch one stage stayed the bottleneck, as in `bottlenecks`; empty before the
 ## first belt home.
 func longest_bottleneck() -> Dictionary:
@@ -350,7 +375,7 @@ func next_purchases() -> Dictionary[String, int]:
 ## Plays until nothing is left to buy or `limit` seconds have passed, always buying the cheapest
 ## next thing as soon as it can be paid. Each purchase: {"at", "name", "price", "wait" (seconds
 ## since the purchase before), "income" (diamonds per second after it), "limit" (the bottleneck's
-## name after it)}.
+## name after it), "cheap" (`_cheap_nodes` of `PACE_SECONDS` after it)}.
 func play(limit: float, step: float = 0.25) -> Array[Dictionary]:
 	var bought: Array[Dictionary] = []
 	var stock: Stock = Stock.new()
@@ -381,6 +406,7 @@ func play(limit: float, step: float = 0.25) -> Array[Dictionary]:
 						"wait": time - last,
 						"income": income(),
 						"limit": Stage.keys()[bottleneck()],
+						"cheap": _cheap_nodes(PACE_SECONDS),
 					}
 				)
 			)
@@ -399,7 +425,7 @@ func play(limit: float, step: float = 0.25) -> Array[Dictionary]:
 
 ## How the yard stands now: {"at", "rates" (`rates`), "limit" (a `Stage`), "income", "crew",
 ## "levels", "back" (`face_back`), "walk" (seconds a hauler on the ground walks per
-## trip, without picking up)}.
+## trip, without picking up), "share" (`crew_share`), "cheap" (how many `_cheap_nodes`)}.
 func snapshot(time: float) -> Dictionary:
 	return {
 		"at": time,
@@ -410,6 +436,8 @@ func snapshot(time: float) -> Dictionary:
 		"levels": levels(),
 		"back": face_back(),
 		"walk": trip_seconds(0) - carried() * PICKUP_SECONDS,
+		"share": crew_share(),
+		"cheap": _cheap_nodes(PACE_SECONDS).size(),
 	}
 
 
