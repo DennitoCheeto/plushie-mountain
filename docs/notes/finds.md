@@ -31,10 +31,25 @@
   `Upgrades._factor` / `_bonus` combine both for walk, helmet, daze, tool, press, pull, carry, hit things
   and mega. Saved in `Upgrades.to_save()["statues"]` in the order they came home.
 - **`Shrine`** (src/finds) is the trophy museum (#75): the museum building at `Camp.SHRINE_X` (2060, past
-  the bunks) once the first find is home, then a pedestal per kind from `FIRST`, `APART` 152, with
-  candles, flowers and the find's own mountain picture on top (two side by side on a taller pedestal for
-  a pair; a new one hops by whole pixels).
-  It shows only what `raise` was told (a clicked find shows once it lands).
+  the bunks) once the first find is home, then a pedestal per kind, with candles, flowers and the find's
+  own mountain picture on top (two side by side on a taller pedestal for a pair; a new one hops by whole
+  pixels). It shows only what `raise` was told (a clicked find shows once it lands).
+- **Tidy rows (#121, spec 07 §8):** places go in the order the kinds came home: `PER_ROW` (7) along the
+  road from `FIRST`, `APART` 128 (a pedestal's whole cell, so candles and flowers never touch), the next
+  row on a dark stone wall `TERRACE_HIGH` (20 art pixels) high, half a place along so each shows between
+  two in front (`_foot_at`). The wall (row 3 of `pedestal.png`: middle, left end, right end, one cell per
+  place) stands with the museum; rows are drawn back to front. The garden ends at `GARDEN_END`; the string
+  lights start past it (`Camp.LANTERNS_FROM`), so no pole stands among the statues.
+- **The message (#121):** `FindToast` (src/ui, in the `Hud`): `Main._on_find_landed` calls
+  `show_find(kind, title, hint)`, so a clicked find speaks when it lands, a carried one when it arrives. It
+  slides down from above the screen to `TOP` (under the "Next" line), shows `SHOW_SECONDS` and slides
+  back; finds that land meanwhile wait their turn. The old text note for a find at home is gone; the
+  note when a find turns up ("Something sparkles") stays.
+- **The statue list (#121):** `StatueList` (src/menus) is the `Menus.Page.STATUES` page (no bar button):
+  every kind with `PixelArt.find_picture`, name, "(1 / 2)" for pairs and what it gives now; unfound ones
+  are dark shapes, "Not found yet". Opened by a left click on the museum or garden (`Shrine.contains`,
+  asked in `Main` after `finds.click`), the statue counter (`Hud.statues_clicked`), the message
+  (`FindToast.clicked`) and the key M. `test_45_find_messages` checks all three parts.
 - **Worship:** builders with nothing to build get a `WORSHIP` life (two in six chances once statues
   stand): walk to a statue, lay a flower (`offered` -> `Shrine.offer`), then bow and dance. When a statue
   lands, every idle builder comes over at once. Haulers and smashers never idle, so they do not worship.

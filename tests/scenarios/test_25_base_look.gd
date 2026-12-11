@@ -182,7 +182,7 @@ func _press_pictures(seconds: float) -> Dictionary[int, bool]:
 
 
 func test_the_fire_flickers_and_the_string_lights_blink_between_their_poles() -> void:
-	_main.camp.road = 4000.0
+	_main.camp.road = 6000.0
 	_main.camp.lanterns = 1
 	var poles: Array[Sprite2D] = _main.camp.light_poles()
 	assert_eq(poles.size(), _main.camp.lantern_count())
@@ -234,7 +234,7 @@ func test_the_museum_opens_with_the_first_find_and_shows_it_on_a_pedestal() -> v
 
 func test_no_glow_is_left_at_the_base_every_picture_is_pixel_art() -> void:
 	_build_everything()
-	_main.camp.road = 4000.0
+	_main.camp.road = 6000.0
 	_main.camp.lanterns = 1
 	var sheets: Array[String] = []
 	sheets.append_array(PixelArt.SHEETS)

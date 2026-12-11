@@ -20,7 +20,7 @@ extends SceneTree
 ## with `with=lift` stands from the start, with a stop at every level; so does a belt home
 ## (`with=lift,belt`).
 ## The base: `base=1` (every building stands, a car crusher that presses now and then, string
-## lights, three finds in the museum), `build=<node>` (that building goes up from bare
+## lights, three finds in the museum; `statues=N`: the first N finds instead), `build=<node>` (that building goes up from bare
 ## scaffolding, `buildspeed` times as fast), `with` (more tree nodes bought, e.g. with=workshop),
 ## `zoom` (screen pixels per art pixel, 1-4) and `pan` (world units a second the camera moves right).
 
@@ -55,6 +55,8 @@ var _home: float = NAN
 var _follow: String = "smasher"
 var _look: Vector2 = Vector2(-60, -40)
 var _base: bool = false
+## How many finds are home, the first ones in the order they turn up (-1: the three of `base=1`).
+var _statues: int = -1
 var _build: String = ""
 var _build_speed: float = 1.0
 var _zoom: float = 0.0
@@ -137,6 +139,8 @@ func _initialize() -> void:
 				_look = Vector2(by[0].to_float(), by[1].to_float())
 			"base":
 				_base = pair[1] == "1"
+			"statues":
+				_statues = pair[1].to_int()
 			"build":
 				_build = pair[1]
 			"buildspeed":
@@ -189,10 +193,14 @@ func _setup() -> void:
 	for belt: Belt in _main.belts.all:
 		belt.build = Pit.Build.UP
 		belt.left = _main.belts.press_x
-	if _base:
-		for kind: StringName in [&"duck", &"gnome", &"shoe", &"shoe"]:
-			_main.upgrades.statues.add(kind)
-			_main.shrine.raise(kind, _main.upgrades.statues.level(kind), true)
+	var home: Array[StringName] = []
+	if _statues >= 0:
+		home.assign(Main.FINDS.order.slice(0, _statues))
+	elif _base:
+		home = [&"duck", &"gnome", &"shoe", &"shoe"]
+	for kind: StringName in home:
+		_main.upgrades.statues.add(kind)
+		_main.shrine.raise(kind, _main.upgrades.statues.level(kind), true)
 	if _zoom > 0.0:
 		_main.zoom_to(_zoom / PixelArt.ART)
 	for i: int in _smashers - 1:

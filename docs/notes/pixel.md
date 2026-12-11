@@ -146,7 +146,8 @@
   the woodpile, string lights (a sprite per pole, a row per distance; `LANTERNS_APART` 704 makes the
   spans whole pixels; the last pole stands alone), puffs (`puff.png`) and diamonds (`diamond.png`) on
   whole art pixels. No glow lights at the base: the light is in the pictures.
-- `Shrine`: `museum.png`, `pedestal.png` (single, pair, flowers), the finds from `things.png`.
+- `Shrine`: `museum.png`, `pedestal.png` (single, pair, flowers, the stone wall of the back row), the finds
+  from `things.png`.
 
 ## The base grows upward (#97, spec 06 §10)
 
@@ -258,7 +259,8 @@ The base: `follow=home`, `base=1` (every building, the crusher pressing, lights,
 `build=<node> buildspeed=<x> with=<node,...>` (one building goes up), `zoom=<1-4>`, `pan=<units/s>`.
 The #75 clips: `base=1 follow=home zoom=2 look=-1420,-160 pan=250 seconds=10 crop=1280x720`,
 `build=factory with=workshop buildspeed=6 follow=home look=-1440,-180 seconds=10 crop=960x540`,
-`base=1 follow=home look=-200,-100 seconds=4 crop=960x540` (and `look=2280,-110` for the museum).
+`base=1 follow=home look=-200,-100 seconds=4 crop=960x540` (and `look=2280,-110` for the museum;
+`statues=N` puts the first N finds home, e.g. `base=1 statues=20 follow=home look=2600,-150`, #121).
 The screen and menus: `mode=screen follow=home look=-200,-150 money=600 seconds=10` (loads arrive, then
 Crew, Tree and Vehicles open in turn), `gif.js ... 2 5`. The tree: `mode=tree node=press hover=workshop
 money=650 with=tents,press,big_mallet,level_1,level_2,quick_feet,ladders seconds=5` (#94).

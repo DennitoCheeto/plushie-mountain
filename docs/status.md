@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-11 (spec 07 step 8, tree zoom and the text box, #120)_
+_Last updated: 2026-12-11 (spec 07 step 9, find messages and the statue list, #121)_
 
 ## Where we are
 
@@ -71,7 +71,10 @@ _Last updated: 2026-12-11 (spec 07 step 8, tree zoom and the text box, #120)_
      loose under 75 % next to a busy fist ([menus.md](notes/menus.md), [pit.md](notes/pit.md) "#119").
    - #120 the tree zooms with the wheel (crisp pixel stops) and drags; a framed box beside the node says
      what it does now and next and its price, never covering it ([menus.md](notes/menus.md)).
-   **Next: #121** find messages and the statue list.
+   - #121 a find that lands slides a message in at the top (picture, name, what it gives); the museum,
+     the statue counter, the message or M open the statue list; statues in two tidy rows, the back row
+     on a stone wall, the string lights moved past the garden ([finds.md](notes/finds.md)).
+   **Next: #122** the Foreman (the mascot who explains the start and each milestone).
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

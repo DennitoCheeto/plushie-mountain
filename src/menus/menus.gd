@@ -1,21 +1,29 @@
 class_name Menus
 extends Control
-## The three menus, Crew (C), Skill tree (T) and Vehicles (V), opened with buttons in the top right
-## corner or their keys. One is open at a time; the game keeps running behind it. A red badge on a
-## button says how many things can be bought in its menu right now (spec 05 §9).
+## The menus, Crew (C), Skill tree (T) and Vehicles (V), opened with buttons in the top right
+## corner or their keys, and the statue list (M, or a click on the museum or the statue counter).
+## One is open at a time; the game keeps running behind it. A red badge on a button says how many
+## things can be bought in its menu right now (spec 05 §9).
 
 ## The player wants to buy this in the Crew or Vehicles menu.
 signal item_chosen(item: Upgrades.Item)
 ## The player clicked this skill tree node.
 signal node_chosen(id: StringName)
 
-enum Page { NONE, CREW, TREE, VEHICLES }
+enum Page { NONE, CREW, TREE, VEHICLES, STATUES }
 
-const KEYS: Dictionary[Key, Page] = {KEY_C: Page.CREW, KEY_T: Page.TREE, KEY_V: Page.VEHICLES}
-const TITLES: Dictionary[Page, String] = {
-	Page.CREW: "Crew", Page.TREE: "Skill tree", Page.VEHICLES: "Vehicles"
+const KEYS: Dictionary[Key, Page] = {
+	KEY_C: Page.CREW, KEY_T: Page.TREE, KEY_V: Page.VEHICLES, KEY_M: Page.STATUES
 }
-const KEY_NAMES: Dictionary[Page, String] = {Page.CREW: "C", Page.TREE: "T", Page.VEHICLES: "V"}
+const TITLES: Dictionary[Page, String] = {
+	Page.CREW: "Crew",
+	Page.TREE: "Skill tree",
+	Page.VEHICLES: "Vehicles",
+	Page.STATUES: "Statues at the museum",
+}
+const KEY_NAMES: Dictionary[Page, String] = {
+	Page.CREW: "C", Page.TREE: "T", Page.VEHICLES: "V", Page.STATUES: "M"
+}
 ## The buttons' names and icons.
 const BAR_NAMES: Dictionary[Page, String] = {
 	Page.CREW: "Crew", Page.TREE: "Tree", Page.VEHICLES: "Vehicles"
@@ -73,6 +81,7 @@ var crew_cards: Dictionary[StringName, Card] = {}
 var vehicle_cards: Dictionary[StringName, Card] = {}
 var tree_map: TreeMap
 var tree_info: Label
+var statue_list: StatueList
 ## What a hint points at (`point_at`).
 var pointed_page: Page = Page.NONE
 var pointed: StringName = &""
@@ -90,6 +99,8 @@ func _init(new_gear: Upgrades, new_income: Income, new_stock: Stock) -> void:
 	pages[Page.CREW] = _build_crew()
 	pages[Page.TREE] = _build_tree()
 	pages[Page.VEHICLES] = _build_vehicles()
+	statue_list = StatueList.new(gear.statues)
+	pages[Page.STATUES] = _add_page(statue_list)
 	for each: Page in pages:
 		pages[each].visible = false
 	window.visible = false
@@ -138,6 +149,8 @@ func refresh() -> void:
 			tree_map.refresh(stock.diamonds)
 		Page.VEHICLES:
 			_refresh_vehicles()
+		Page.STATUES:
+			statue_list.refresh()
 
 
 ## How many things in this menu can be bought right now.

@@ -43,9 +43,8 @@ const ERA_NOTE_AT: Vector2 = Vector2(420, 200)
 const ERA_NOTE_SECONDS: float = 6.0
 ## Shown when the shaft reaches a new level of the pit.
 const LEVEL_NOTE: String = "Level %d is open! The crew spreads out over the quarry."
-## Shown when a find turns up, and when one comes home.
+## Shown when a find turns up (when one comes home, `FindToast` says so).
 const FIND_NOTE: String = "Something sparkles in the mountain! Click it to send it home."
-const HOME_NOTE: String = "%s is home: a new statue! %s"
 ## Moving the view with the keys, in screen pixels per second.
 const PAN_SPEED: float = 1600.0
 ## Room left around the base and the mountain when zoomed all the way out, and how much ground shows
@@ -63,7 +62,8 @@ const SHOCKWAVE: Color = Color("#ffd23f")
 ## How wide the puff of a click on empty air grows.
 const PUFF_SIZE: float = 18.0
 const HELP: String = (
-	"Hold left mouse on a thing to knock it loose  ·  C crew  ·  T skill tree  ·  V vehicles\n"
+	"Hold left mouse on a thing to knock it loose  ·  C crew  ·  T skill tree  ·  V vehicles  ·  "
+	+ "M statues\n"
 	+ "Wheel zoom  ·  right mouse or A/D move  ·  F3 speed  ·  F11 fullscreen  ·  Esc quit"
 )
 
@@ -272,6 +272,8 @@ func _ready() -> void:
 	menus = Menus.new(upgrades, income, stock)
 	menus.item_chosen.connect(buy)
 	menus.node_chosen.connect(buy_node)
+	hud.statues_clicked.connect(menus.open.bind(Menus.Page.STATUES))
+	hud.find_toast.clicked.connect(menus.open.bind(Menus.Page.STATUES))
 	hud.add_child(menus)
 	guide = Guide.new(self)
 	settings = SettingsCorner.new()
@@ -370,6 +372,10 @@ func _on_mouse_button(click: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_LEFT:
 			# A click on a find sends it home instead of grabbing what lies there.
 			if click.pressed and finds.click(to_world(click.position)):
+				return
+			# A click on the museum or its statues shows the statue list.
+			if click.pressed and shrine.contains(to_world(click.position)):
+				menus.open(Menus.Page.STATUES)
 				return
 			if click.pressed:
 				hands.press(to_world(click.position))
@@ -618,13 +624,14 @@ func _on_find_sent_home(kind: StringName, at: Vector2) -> void:
 	_add_statue(kind)
 
 
-## A find reached the shrine garden: its statue stands (or grows), and the builders with nothing
-## to do come over to worship it.
+## A find reached the shrine garden: its statue stands (or grows), a message at the top says what
+## it gives, and the builders with nothing to do come over to worship it.
 func _on_find_landed(kind: StringName) -> void:
 	shrine.raise(kind, upgrades.statues.level(kind))
 	var spot: Vector2 = shrine.world_spot(kind)
 	effects.impact(spot, Finds.GOLD, 140.0)
 	sounds.bump(ThingKind.Stuff.METAL, 1.0)
+	hud.find_toast.show_find(kind, FINDS.info(kind).title, upgrades.statues.hint(kind))
 	for builder: Builder in builders:
 		builder.shrine = shrine.statue_xs()
 		if not builder.is_building():
@@ -635,8 +642,6 @@ func _on_find_landed(kind: StringName) -> void:
 func _add_statue(kind: StringName) -> bool:
 	if upgrades.statues.add(kind) == 0:
 		return false
-	var title: String = FINDS.info(kind).title
-	_show_note(HOME_NOTE % [title, upgrades.statues.hint(kind)], ERA_NOTE_AT, ERA_NOTE_SECONDS)
 	sounds.cheer(Sounds.FOUND)
 	_show_counts()
 	return true

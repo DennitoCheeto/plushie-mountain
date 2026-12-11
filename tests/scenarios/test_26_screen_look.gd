@@ -64,7 +64,11 @@ func _every_text() -> Array[String]:
 		Main.CLOCK_NOTE,
 		Main.ERA_NOTE,
 		Main.FIND_NOTE,
-		Main.HOME_NOTE,
+		FindToast.TITLE,
+		FindToast.MORE,
+		StatueList.HEADER,
+		StatueList.NOT_YET_HINT,
+		StatueList.PAIR_LEFT,
 		Main.HELP,
 	]:
 		texts.append(note)
