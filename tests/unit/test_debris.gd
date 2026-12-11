@@ -67,6 +67,37 @@ func test_the_pile_of_a_level_counts_lying_and_flying_things() -> void:
 	assert_eq(_debris.loose_on(0), 2, "picked out of the air: gone from the pile")
 
 
+## #132: below the ground the face is a wall. A thing that bounced off a head towards the junk
+## lands at the end of the floor, never inside the junk where a hauler would walk on air.
+func test_below_the_ground_nothing_lands_past_the_face() -> void:
+	var rules: MountainRules = preload("res://data/mountain_rules.tres").duplicate()
+	rules.columns = 30
+	rules.rows = 12
+	rules.pit_rows = 30
+	var gear: Upgrades = Upgrades.new(
+		preload("res://data/shop_rules.tres"), preload("res://data/skill_tree.tres")
+	)
+	gear.tree.set_level(&"level_1", 1)
+	var pit: Pit = Pit.new(preload("res://data/pit_rules.tres"), rules, gear)
+	var grid: MountainGrid = MountainGrid.new(rules)
+	grid.shaft_bottom = pit.shaft_bottom()
+	var debris: Debris = Debris.new(rules.ground_y, 0.0)
+	add_child_autofree(debris)
+	debris.pit = pit
+	debris.grid = grid
+	var face: float = pit.face_x(grid, 1)
+	var node: MeshInstance2D = _thing(Vector2(face - 20.0, pit.level_y(1) - 60.0))
+	debris.throw(node)
+	debris._flying[0].speed = Vector2(900.0, -300.0)
+	for frame: int in 600:
+		if debris.lying_on(1) == 1:
+			break
+		debris._process(1.0 / 60.0)
+	assert_eq(debris.lying_on(1), 1, "it came to rest on level 1")
+	assert_lt(node.position.x, face, "it lies on the floor, before the face")
+	assert_gt(node.position.x, pit.shaft_left(), "and in the pit")
+
+
 func _thing(at: Vector2) -> MeshInstance2D:
 	var node: MeshInstance2D = MeshInstance2D.new()
 	node.mesh = ThingMesh.to_mesh(

@@ -205,3 +205,7 @@
 - **Digging is never the limit:** the crew knocks loose 10-40 times what can be carried (smashers never
   wait; the rest lies in piles). Bears, golems, catapults and the dig upgrades raise digging only. Spec 06
   §6 wants digging to be a limit too: that needs the PO (weaker digging, or digging that waits for piles).
+- **The face is a wall for loose things (#132):** below the ground a flying thing has a left wall (the
+  shaft, `Pit.left_edge`) and a right one, its level's face (`Pit.right_edge`, set when it is thrown,
+  needs `Debris.grid`). Before, a thing that bounced off a head to the right could land inside the junk
+  past the floor, and a hauler walked there on air (`test_37_floor_underground` failed now and then).
