@@ -120,8 +120,7 @@ func test_crowded_faces_point_at_the_next_level_in_the_tree() -> void:
 
 
 func test_things_piling_up_point_at_the_haulers() -> void:
-	_guide.rules.pile_least = 0
-	_guide.rules.pile_per_hauler = 0.0
+	_guide.rules.pile_full_share = 0.0
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	_lay(Vector2(_main.crew.home_x + 900.0, Main.RULES.ground_y + 10.0))

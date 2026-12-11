@@ -35,6 +35,9 @@ const SMOKE_FPS: float = 5.0
 var mountain: Mountain
 var rules: CrewRules
 var state: State = State.WALK
+## Where loose things lie: a stomp never shakes loose more than the ground's pile still takes
+## (spec 07 §5). Without it, no limit.
+var debris: Debris
 ## How much further back than the others it stands, so that a crowd of golems spreads out.
 var spread: float = 0.0
 
@@ -129,7 +132,11 @@ func _stomp_cycle() -> void:
 	_since_slam = 0.0
 	var centre: Vector2 = stomp_centre()
 	stomped.emit(centre, radius())
-	mountain.loosen(centre, radius(), most(), knocked.emit, true)
+	var room: int = most()
+	if debris != null:
+		room = mini(room, Smasher.pile_limit_of(rules, gear) - debris.loose_on(0))
+	if room > 0:
+		mountain.loosen(centre, radius(), room, knocked.emit, true)
 
 
 ## The slam and its dust ring right after a stomp; at the mountain it stands, then lifts the leg

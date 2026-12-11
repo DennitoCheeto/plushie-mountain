@@ -75,6 +75,8 @@ var _claims: Dictionary[int, Variant] = {}
 var _spots: Dictionary[int, Array] = {}
 ## How many things lie on each level.
 var _on_level: Dictionary[int, int] = {}
+## How many flying things will land on each level.
+var _flying_to: Dictionary[int, int] = {}
 ## Loose things are drawn in batches, one per shape (the nodes stay hidden); the slot of each shown
 ## thing, by its node id. One draw call per thing made big piles and a big crew slow.
 var _pile: Node2D = Node2D.new()
@@ -116,6 +118,7 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	_show(node)
 	bit.batch = _batch_of(node)
 	_flying.append(bit)
+	_flying_to[bit.level] = _flying_to.get(bit.level, 0) + 1
 
 
 ## Puts a loose thing straight down where it is, as if it had landed there.
@@ -175,6 +178,11 @@ func oldest_lying() -> MeshInstance2D:
 ## How many things lie on this level of the pit (0: the ground).
 func lying_on(level: int) -> int:
 	return _on_level.get(level, 0)
+
+
+## How many things lie on this level or fly to it: the pile at its face (spec 07 §5).
+func loose_on(level: int) -> int:
+	return lying_on(level) + _flying_to.get(level, 0)
 
 
 ## Hands over up to `most` of the things lying longest that no hauler goes for.
@@ -302,6 +310,7 @@ func pick(node: MeshInstance2D) -> bool:
 	for bit: Bit in _flying:
 		if bit.node == node:
 			_flying.erase(bit)
+			_flying_to[bit.level] -= 1
 			node.rotation = bit.rotation
 			node.scale = Vector2.ONE * bit.size
 			_unshow(node)
@@ -346,6 +355,7 @@ func _process(delta: float) -> void:
 				_slots[bit.id], Transform2D(turn, Vector2(bit.size, bit.size), 0.0, bit.position)
 			)
 		else:
+			_flying_to[bit.level] -= 1
 			bit.node.rotation = snappedf(bit.rotation, PI / 2.0)
 			bit.node.scale = Vector2.ONE * bit.size
 			_lie(bit.node)

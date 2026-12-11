@@ -554,7 +554,8 @@ func _show_frame() -> void:
 	if pick.x < 0 and _walked and _start_left > 0.0:
 		pick = Vector2i(PixelArt.Anim.START, 0)
 	if pick.x < 0 and _walked:
-		pick = Vector2i(PixelArt.Anim.CARRY if _carrying() else PixelArt.Anim.WALK, walk_step())
+		var carry: bool = _carrying() and sheet.has(PixelArt.Anim.CARRY)
+		pick = Vector2i(PixelArt.Anim.CARRY if carry else PixelArt.Anim.WALK, walk_step())
 	if pick.x < 0 and _stop_left > 0.0:
 		pick = Vector2i(PixelArt.Anim.STOP, 0)
 	if pick.x < 0 or not sheet.has(pick.x as PixelArt.Anim):

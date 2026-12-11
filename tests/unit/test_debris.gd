@@ -47,6 +47,26 @@ func test_a_thing_picked_out_of_the_air_keeps_its_turn() -> void:
 	node.free()
 
 
+## Spec 07 §5 (#116): a face's pile counts what lies there and what still flies to it, so a crowd
+## of smashers never knocks loose past the limit while their things are in the air.
+func test_the_pile_of_a_level_counts_lying_and_flying_things() -> void:
+	assert_eq(_debris.loose_on(0), 0)
+	var flyer: MeshInstance2D = _thing(Vector2(900, 100))
+	_debris.throw(flyer)
+	_laid(Vector2(300, GROUND))
+	assert_eq(_debris.lying_on(0), 1)
+	assert_eq(_debris.loose_on(0), 2, "one lies, one flies")
+	for frame: int in 600:
+		_debris._process(1.0 / 60.0)
+	assert_eq(_debris.lying_on(0), 2, "both lie")
+	assert_eq(_debris.loose_on(0), 2, "the flyer is not counted twice")
+	var other: MeshInstance2D = _thing(Vector2(900, 100))
+	_debris.throw(other)
+	assert_true(_debris.pick(other))
+	other.free()
+	assert_eq(_debris.loose_on(0), 2, "picked out of the air: gone from the pile")
+
+
 func _thing(at: Vector2) -> MeshInstance2D:
 	var node: MeshInstance2D = MeshInstance2D.new()
 	node.mesh = ThingMesh.to_mesh(

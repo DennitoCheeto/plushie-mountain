@@ -7,10 +7,9 @@ extends Resource
 @export var idle_seconds: float = 1.5
 ## A problem must last this long before its hint shows (so that a short jam does not nag).
 @export var hint_seconds: float = 8.0
-## Things pile up at the dig when more lie around than this many per hauler, and at least
-## `pile_least`.
-@export var pile_per_hauler: float = 12.0
-@export var pile_least: int = 60
+## Things pile up at the dig when a face's pile (`Smasher.pile_limit_of`) is at least this share
+## of full (spec 07 §5: a full face stops digging).
+@export var pile_full_share: float = 0.9
 ## The work faces are crowded when there are more smashers than this many per row they can work.
 @export var crowd_per_row: float = 3.0
 ## The belt is full when this many things wait at a belt's start.

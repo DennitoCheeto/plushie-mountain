@@ -12,8 +12,8 @@
   the moment it is gone, and comes back only after lasting that long again. One at a time, in
   `Hints.Problem` order: HEAVY (an idle smasher with heavy things in its rows; Crew > Bear, or the tree
   on the way to The garage before era 2), CROWDED (more smashers than `crowd_per_row` per workable row
-  and a Level node left this era; points at the cheapest), HAULING (more lying around than
-  `pile_per_hauler` per hauler and at least `pile_least`; Crew > Hauler), BELT_FULL (`belt_pile` things
+  and a Level node left this era; points at the cheapest), HAULING (a face's pile at least
+  `pile_full_share` of its limit, `Smasher.pile_limit_of`, #116; Crew > Hauler), BELT_FULL (`belt_pile` things
   waiting at a belt; Faster belts, else a second belt).
 - **Pointing:** `Guide.fix_of` gives the words, the menu page and the card (`Menus.CREW_ITEMS` key) or
   node. `Menus.point_at` makes that card blink (`Card.blinking`, modulate) or that node get a blinking
@@ -49,5 +49,5 @@
   at once, so it is never the limit; its box opens the tree at the bigger press.
 - **Clicking** (`Guide.open_link`, `flow_fix`): dig and carry open the Crew menu; lift and belt open
   the tree at the first of `LIFT_NODES` / `BELT_NODES` that can be bought (`menus.show_node`).
-- Until #116, digging is 10-40 times what can be carried, so Carry is red most of the game: that is
-  the honest picture spec 07 §1 describes.
+- Since #116 a full face stops digging (see [crew.md](crew.md) "Piles"), so Dig and Carry move together
+  and the faces' piles stay at their limit; Carry is red while a face is full.

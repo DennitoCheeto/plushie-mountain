@@ -373,11 +373,14 @@ func _old_save_loads(old: Dictionary) -> Main:
 	return first
 
 
-## The crew of a loaded game digs on, and what it then saves loads again just the same.
+## The crew of a loaded game works on (digs, or carries a pile over its limit down first, spec 07
+## §11), and what it then saves loads again just the same.
 func _plays_on_and_loads_again(first: Main) -> void:
 	var removed: int = first.mountain.grid.removed_count
-	var dug: Callable = func() -> bool: return first.mountain.grid.removed_count > removed
-	assert_true(await wait_until(dug, 10.0), "the crew never dug on")
+	var taken: int = first.debris.carried
+	var works: Callable = func() -> bool:
+		return first.mountain.grid.removed_count > removed or first.debris.carried > taken
+	assert_true(await wait_until(works, 10.0), "the crew never worked on")
 	var before: Dictionary = first.save_data()
 	first.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	remove_child(first)
