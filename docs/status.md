@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-11 (spec 07 step 6, belts and the junk pipe, #118)_
+_Last updated: 2026-12-11 (spec 07 step 7, balance and pace, #119)_
 
 ## Where we are
 
@@ -55,33 +55,21 @@ _Last updated: 2026-12-11 (spec 07 step 6, belts and the junk pipe, #118)_
 ## Next step
 
 1. **Spec 07 is being built** ([07-smooth-and-fair.md](specs/07-smooth-and-fair.md), choices 1A-4A), issues
-   #113-#124, one per §14 step. **#113 speed is done:** the PO's late save went from 6 to 56-104 fps (the
-   cause: 115,000 loose things and 45,000 in belt piles, all nodes in the scene; zooming drew 17,000
-   things in one frame), see [speed.md](notes/speed.md). The fist at zoom 1 (56) and the 1-pixel stop (59)
-   are still just under 60: step 4 (piles stop growing) and step 2 should close it, #124 measures again.
-   The PO's save copy lies outside the repository (`Desktop/po-saves`), never committed.
-   **#114 quick fixes are done:** a packed-junk floor under every level ([pit.md](notes/pit.md)), the crew
-   barely shakes the screen and a shake slider in Settings (saved, [crew.md](notes/crew.md)), the belt sign
-   is a board high above the belt's start that stays readable at every near stop.
-   **#115 the flow bar is done:** Dig > Carry > Lift > Belt > Press under the counter, each measured in
-   things a second over 10 s; the limit (the jam furthest along) is red with a line saying what to buy;
-   clicking a link opens its menu ([guide.md](notes/guide.md)).
-   **#116 piles and smashers are done:** each face's pile stops at a limit (60, more with every carry
-   upgrade); a "PILE FULL" sign stands over it; smashers there break big things (with the drill, bears)
-   or carry a load home like a hauler, a bit slower ([crew.md](notes/crew.md) "Piles"). Smasher loads are
-   saved. Golem stomps respect the limit; the fist and vehicles do not.
-   **#117 big things, golems, diggers are done:** every hit cracks a big thing (drawn cracks; mallet 1,
-   drill 4, bear 4, stomp 4, punch 1 of 12, the clock 24); at the limit it breaks into normal junk and
-   comes loose. Long falls crack them. The crew finishes a cracked one first; the "Too heavy" hint is
-   gone. A golem stomp cracks big things in its circle, makes a crater and never stomps for nothing. A
-   digger without a free truck drives its bucket to the nearest belt (or home); no truck needed to buy
-   one. Cracks are saved ([mountain.md](notes/mountain.md), [vehicles.md](notes/vehicles.md)).
-   **#118 belts are done:** a slow hand-cranked belt home in era 1 (400), the Conveyor belt (era 2) gives
-   it a motor and lays a second and third; Wider belts carry two lanes; the era 3 junk pipe is a glass tube
-   from the deepest lift stop up the shaft and over to the belts' pile, sucking from every lift stop; the
-   flow bar reads "Belt 8/s of 24". The balance model now lets idle smashers carry (#116); prices retuned
-   ([pit.md](notes/pit.md) "#118"). Old saves with a belt count the crank belt as bought.
-   **Next: #119** balance and pace (top speeds, tree prices by era, the crew without the fist).
+   #113-#124, one per §14 step. Done (details in the notes):
+   - #113 speed: the PO's late save from 6 to 56-104 fps ([speed.md](notes/speed.md)); the fist at zoom 1
+     (56) and the 1-pixel stop (59) are still just under 60, #124 measures again. The PO's save copy lies
+     outside the repository (`Desktop/po-saves`), never committed.
+   - #114 a floor under every level, calm crew shake + slider, the belt sign high and readable.
+   - #115 the flow bar Dig > Carry > Lift > Belt > Press, the limit red, links open menus ([guide.md](notes/guide.md)).
+   - #116 pile limits per face, "PILE FULL" sign, smashers break big things or carry ([crew.md](notes/crew.md)).
+   - #117 big things crack and break, golem craters, diggers without trucks ([mountain.md](notes/mountain.md)).
+   - #118 the era 1 crank belt, motor, 2nd/3rd belts, wider belts, the junk pipe ([pit.md](notes/pit.md)).
+   - #119 top speeds in the data (walk 2.2x, climb 2x, swing 0.45); past them loads grow and hits get
+     stronger, builders run at the top too ([crew.md](notes/crew.md) "Top speeds"). Old-era tree nodes cost
+     1.5x in era 2, 2x in era 3; era 2 prices spread out. The balance check also fails if more than 3 tree
+     nodes cost 30 s of income or less at once (from the workshop on), or if from 45 min the crew knocks
+     loose under 75 % next to a busy fist ([menus.md](notes/menus.md), [pit.md](notes/pit.md) "#119").
+   **Next: #120** the tree: zoom and the text box.
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

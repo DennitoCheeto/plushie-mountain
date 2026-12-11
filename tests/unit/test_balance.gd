@@ -25,6 +25,12 @@ const HIRE_SECONDS_LEAST: float = 20.0
 const HIRE_SECONDS_MOST: float = 60.0
 const HIRES: Array[String] = ["SMASHER", "HAULER", "BIG", "GOLEM"]
 const LONG_PLAY: float = 180.0 * 60.0
+## Late, at most this many tree nodes cost 30 seconds of income or less at once (spec 07 §7).
+const LATE_HEAP: int = 3
+## Late, the crew knocks loose at least this share even next to a busy fist (spec 07 §5).
+const CREW_SHARE: float = 0.75
+## "Late": era 3, from about 45 minutes on (spec 04 §10).
+const LATE_MINUTES: float = 45.0
 
 ## One whole play, shared by the tests that only read it.
 var _model: Balance
@@ -58,8 +64,8 @@ func test_the_next_purchase_is_never_more_than_three_minutes_away() -> void:
 	var longest: Dictionary = _bought[0]
 	for each: Dictionary in _bought:
 		var line: Array = [each["at"], each["wait"], each["name"], each["price"], each["income"]]
-		line.append(each["limit"])
-		gut.p("%5.0f s  wait %4.0f s  %-14s %6d  (%.2f diamonds/s, limit %s)" % line)
+		line.append_array([each["limit"], ", ".join(each["cheap"])])
+		gut.p("%5.0f s  wait %4.0f s  %-14s %6d  (%.2f diamonds/s, limit %s) cheap: %s" % line)
 		if each["wait"] > longest["wait"]:
 			longest = each
 	assert_lte(
@@ -317,3 +323,43 @@ func test_belts_come_early_wider_belts_double_and_the_pipe_helps_the_lift() -> v
 	assert_gt(model.rates()[Balance.Stage.LIFT], lifted * 1.25, "the pipe carries up too")
 	assert_true(_bought_at("junk_pipe") > 0.0, "the pipe is bought in the play")
 	assert_lt(_bought_at("crank_belt"), _model.finished_at.get("workshop", INF), "era 1")
+
+
+## Spec 07 §7 (#119): late in the game (from the workshop on) no more than about 3 tree nodes come
+## within reach within 30 seconds of each other: at most 3 cost 30 seconds of income or less.
+func test_the_tree_never_comes_in_heaps_late() -> void:
+	var workshop: float = _model.finished_at.get("workshop", INF)
+	var worst: Dictionary = {}
+	for each: Dictionary in _bought:
+		if each["at"] < workshop:
+			continue
+		if worst.is_empty() or each["cheap"].size() > worst["cheap"].size():
+			worst = each
+	assert_false(worst.is_empty(), "the workshop was built")
+	assert_lte(
+		worst["cheap"].size(),
+		LATE_HEAP,
+		(
+			"%s cost under %.0f s of income after %s at %.0f s"
+			% [", ".join(worst["cheap"]), Balance.PACE_SECONDS, worst["name"], worst["at"]]
+		)
+	)
+
+
+## Spec 07 §5 (#119): the model never punches, so it plays without the fist and still meets the ramp
+## (the tests above). The crew alone digs enough: digging is never the limit. Late, if the player
+## punched all the time as well, the crew would still knock loose at least three quarters.
+func test_the_crew_does_the_work_without_the_fist() -> void:
+	for each: Dictionary in _model.snapshots:
+		var line: Array = [each["at"] / 60.0, each["share"] * 100.0, each["cheap"]]
+		line.append(each["rates"][Balance.Stage.DIG])
+		gut.p("%3.0f min  crew %3.0f %%  cheap nodes %d  dig %.0f/s" % line)
+		assert_ne(
+			each["limit"], Balance.Stage.DIG, "digging held the crew back at %.0f s" % each["at"]
+		)
+	var late: float = LATE_MINUTES * 60.0
+	for each: Dictionary in _model.snapshots:
+		if each["at"] >= late:
+			assert_gte(
+				each["share"], CREW_SHARE, "the crew's share at %.0f min" % (each["at"] / 60.0)
+			)

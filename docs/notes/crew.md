@@ -19,6 +19,15 @@
   daredevil's blast (`full`) do. The settings' slider sets `strength` (0-1, steps of a quarter), saved as
   `"settings"`. `test_38` checks crew vs fist and golem, the slider and its saving.
 - Measured on the product owner's PC with one smasher and the mouse held: 313 fps, worst frame 6 ms.
+- **Top speeds (#119, spec 07 §7):** `ShopRules.walk_top` (2.2), `climb_top` (2.0) and `swing_top` (0.45, the
+  shortest swing as a share of the bare one) are the fastest a raccoon may look, as factors of its bare speed.
+  `Upgrades.walk_factor()` / `tool_time_factor()` and `Pit.climb_speed()` stop there; what the tree and the
+  statues add past it goes into `_load_factor()` (walking and climbing: `carry()` grows, so the pile limit
+  grows too) and `_hit_factor()` (swinging: `things_per_hit()` and the bears' `big_things()`). Builders run at
+  most `walk_top` too (`Builder.speed()`). Only Lanterns, Paved road and the drill go past a top today; their
+  hints say so. Without tops a fully upgraded hauler walked 1356 px/s; `test_43` and `test_pace` check them.
+  Measuring a raccoon's speed in a test: use `position` (the world shakes), and `process_frame` comes
+  before the crew moves (divide by the previous frame's time).
 
 ## Bonks
 

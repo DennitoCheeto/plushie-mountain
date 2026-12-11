@@ -72,6 +72,15 @@ extends Resource
 ## Things one scoop takes, at level 0, 1, 2, ...
 @export var digger_buckets: Array[int] = [8, 14, 22]
 
+@export_group("Top speeds")
+## Spec 07 §7: the fastest raccoons may look, as a factor of their bare speed. Upgrades past it
+## (the tree, statues) do not make them faster: walking and climbing past it make loads bigger by
+## what is left over, swinging past it makes every hit knock loose more.
+@export var walk_top: float = 2.2
+@export var climb_top: float = 2.0
+## The shortest swing, as a share of the bare swing (tool factors multiply below 1).
+@export var swing_top: float = 0.45
+
 @export_group("Your fist")
 ## The circle around the pointer before any fist is bought, in pixels; the fist nodes add to it.
 @export var hand_radius: float = 40.0

@@ -233,6 +233,7 @@ func _seen() -> Dictionary:
 		"lanterns": _main.camp.lantern_count(),
 		"builders": _main.builders.size(),
 		"build speed": _main.builders[0].speed(),
+		"build work": _main.upgrades.tree.factor(&"build"),
 		"press worth": _main.upgrades.press_factor(),
 		"pull": _main.hands.pull_seconds(),
 		"ring": _main.upgrades.fist_radius(),

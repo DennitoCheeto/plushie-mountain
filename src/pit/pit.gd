@@ -131,9 +131,10 @@ func spot_x(spot: int) -> float:
 	return shaft_left() + (spot + 0.5) * width / rules.ladder_spots
 
 
-## Raccoons climb this fast, in pixels per second (the `climb` factor: Quick climbing).
+## Raccoons climb this fast, in pixels per second (the `climb` factor: Quick climbing), never faster
+## than the top speed (`ShopRules.climb_top`, spec 07 §7; past it their loads grow instead).
 func climb_speed() -> float:
-	return rules.climb_speed * gear.tree.factor(&"climb")
+	return rules.climb_speed * minf(gear.tree.factor(&"climb"), gear.rules.climb_top)
 
 
 ## Ladders standing (not being put up or taken down).
