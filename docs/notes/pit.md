@@ -120,6 +120,43 @@
   ladders,lift,belt smashers=4 haulers=6 pile=60 home=-1500 follow=shaft look=-200,1100 crop=1920x1080
   zoom=4` (a belt in `with` stands at once).
 
+# Belts earlier, wider, more, and the junk pipe (#118, spec 07 §6)
+
+- **Era 1, the hand-cranked belt** (`crank_belt` node and bonus, needs Ladders, 400): one belt home, laid
+  like any home belt, at `belt_crank_factor` (0.35) of the speed: 4.2 things a second. `Belts.has_motor()`
+  is false until the Conveyor belt; `Conveyors._draw_crank` turns a crank (`beltcrank`, 4 pictures) on its
+  start drum.
+- **Era 2, the Conveyor belt** (`belt`, `belts` bonus 1/2/3) is now the motor (full speed), then a second
+  and a third belt home (`belt_spots` 3, `Conveyors.RAISE` 16/72/128). It needs the crank belt; a save from
+  before #118 that has the belt counts the crank belt as bought (`SkillNode.came_after`, applied in
+  `SkillTree.load_save`). `Belts.most()` = the `belts` bonus, at least 1 with the crank.
+- **Wider belts** (`wide_belts`, `belt_lanes` bonus, era 2): `Belts.lanes()` = 2. Every thing on a belt has
+  a `Belt.lane`; `Belt.advance(..., lanes)` keeps the gap per lane and puts one thing into each lane with
+  room, so `per_second()` (the sign) doubles. The second lane is drawn `LANE_RISE` art pixels behind, on its
+  own band.
+- **The junk pipe** (`junk_pipe`, `pipe` bonus: 25/40/150 things a second, era 3, after Belts along the
+  levels): a glass tube from the deepest level a lift stops at (`pipe_level`) sideways into the shaft, up
+  its side, over the lift frames (`pipe_rise`) and down over the home belts' pile (`pipe_path(level)`; every
+  level above has a short intake). While a home belt runs it sucks `pipe_rate` a second, each from the lift
+  stop where most wait (`_fullest_stop`), so it carries past the lifts from every level. Things shoot up at
+  `pipe_speed` (`piped`, `piped_from`, `piped_at`), drawn in front of the tube; at the mouth they join
+  `home_pile` (`pumped` counts them; the flow bar's Lift link counts them with the lifts). Its sign
+  (`pipe_sign`) hangs where it bends over. Art: `pipe`, `pipeside` in `tools/art/pit.js`.
+- **Flow bar:** the Belt link reads "Belt 8/s of 24": what all running home belts can carry
+  (`home_per_second`).
+- **Saving:** each belt's entry has an 11th value, the lane of each thing (10 in older saves: all in lane
+  0); `"pipe"`, `"pipe_at"`, `"pipe_from"` hold what is in the pipe. Covered by `test_belts_more`, `test_11`.
+- **Balance:** the model now counts smashers whose digging is not needed as carriers (#116, at
+  `smasher_carry_pace`): late, hauling grows to ~180/s with the crew full instead of ~105/s, so stronger
+  belts do not leave hauling the single limit for an hour. The pipe adds to the lift stage. Retuned: crank
+  belt 400, workshop 900, lift 1000, More ladders' 2nd level 2500 (after the lift, which must beat the
+  ladders), Level 5 35000, Belts along the levels 27000, era 3 hires x3.5. Result: crank belt at 12 min,
+  belt 15, lift 18, 4 levels at 45, everything bought at 92 min, longest single limit 9.5 min, longest wait
+  139 s.
+- Clip: `tools/clip.gd ... with=big_mallet,level_1,level_2,level_3,workshop,factory,ladders,lift,belt,
+  wide_belts,level_belts,junk_pipe smashers=8 haulers=12 pile=60 home=-1500 follow=shaft look=-150,1150
+  crop=1920x1080 zoom=2`.
+
 # Balance (#95, spec 06 §6)
 
 - **Stages:** `Balance` (src/shop/balance.gd) sends every thing through four stages (`Balance.Stage`):

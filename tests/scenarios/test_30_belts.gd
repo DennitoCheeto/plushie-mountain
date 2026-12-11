@@ -41,7 +41,7 @@ func after_each() -> void:
 func test_the_builders_lay_a_belt_from_the_top_of_the_shaft_to_the_press() -> void:
 	await _lift_standing()
 	assert_eq(_main.belts.most(), 0)
-	assert_true(_main.buy_node(&"belt"))
+	assert_true(_main.buy_node(&"crank_belt"))
 	await wait_process_frames(2)
 	assert_eq(_main.belts.all.size(), 1, "the builders start the belt")
 	var belt: Belt = _main.belts.all[0]
@@ -196,6 +196,7 @@ func _lift_standing() -> void:
 ## A lift and a belt home running.
 func _belt_standing() -> void:
 	await _lift_standing()
+	assert_true(_main.buy_node(&"crank_belt"))
 	assert_true(_main.buy_node(&"belt"))
 	var runs: Callable = func() -> bool: return _main.belts.home_running()
 	assert_true(await wait_until(runs, 5.0), "the belt never ran")

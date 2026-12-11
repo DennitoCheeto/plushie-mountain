@@ -37,8 +37,9 @@ extends Resource
 @export var stop_build_seconds: float = 8.0
 
 @export_group("Belts")
-## Room for this many belts home side by side (the second one runs on legs above the first).
-@export var belt_spots: int = 2
+## Room for this many belts home side by side (each next one runs on longer legs above the one
+## before).
+@export var belt_spots: int = 3
 ## A belt runs this fast, in pixels per second, before the tree makes it faster.
 @export var belt_speed: float = 90.0
 ## Things lie at least this far apart on a belt: it carries `belt_speed / belt_gap` things a second.
@@ -55,6 +56,15 @@ extends Resource
 @export var belt_extend_at: float = 200.0
 ## A belt along a level nobody used for this long is taken down.
 @export var belt_idle_seconds: float = 45.0
+## Before the belt gets a motor (era 2), the hand-cranked belt (era 1) runs this share of the speed.
+@export var belt_crank_factor: float = 0.35
+
+@export_group("The junk pipe")
+## Things shoot up the junk pipe (era 3) this fast, in pixels per second.
+@export var pipe_speed: float = 700.0
+## On the ground the pipe goes up this far, over the lift frames, before it bends over to the home
+## belts' pile.
+@export var pipe_rise: float = 220.0
 @export_group("Spreading the crew")
 ## Every this many seconds the crew is spread over the levels again, moving at most
 ## `spread_moves` smashers and as many haulers.

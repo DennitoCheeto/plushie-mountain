@@ -3,7 +3,7 @@
 // (`Shaft` draws them as long as they need to be); the headframe stands on the middle of its
 // bottom row. Layouts are mirrored in src/art/pixel_art.gd.
 'use strict';
-const { P, Canvas, sprite, disc, beam } = require('./pixels');
+const { P, Canvas, sprite, disc, beam, rot } = require('./pixels');
 
 // One rung of a ladder made of two old broom handles and a slat: repeats downwards.
 function ladder() {
@@ -194,4 +194,45 @@ function beltdrum() {
   return cv;
 }
 
-module.exports = { sheets: { ladder, planks, floor, post, headframe, lift, liftframe, belt, beltframe, beltdrum } };
+// The crank of the hand-cranked belt (spec 07 §6, era 1): an iron arm with a wooden handle on the hub
+// of its start drum. Four pictures, a quarter turn each, so that it turns while the belt runs. 12 x 12
+// each, the hub in the middle.
+function beltcrank() {
+  const cv = new Canvas(48, 12);
+  for (let frame = 0; frame < 4; frame++) {
+    const ang = frame * Math.PI / 2 - Math.PI / 4;
+    const cx = frame * 12 + 5.5, cy = 5.5;
+    const hx = cx + Math.cos(ang) * 4, hy = cy + Math.sin(ang) * 4;
+    beam(cv, cx, cy, hx, hy, 1, [P.metal[1], P.metal[2]]);
+    disc(cv, hx, hy, 1, P.k);
+    cv.set(hx, hy, P.wood[2]);
+    disc(cv, cx, cy, 1, P.k);
+    cv.set(cx, cy, P.metal[3]);
+  }
+  return cv;
+}
+
+// The junk pipe (spec 07 §6, era 3): a glass tube with iron bands, so that the junk shooting up it
+// can be seen. A piece of it standing (10 wide, repeats downwards) and lying (repeats sideways).
+const PIPE = [
+  'kMNMMMMMMk',
+  'kMNMMMMMMk',
+  'kMNMMMMMMk',
+  'kMNMMMMMMk',
+  'kMNMMMMMMk',
+  'kMNMMMMMMk',
+  'kBCCCCCCBk',
+  'kABBBBBBAk',
+];
+function pipe() {
+  const cv = new Canvas(10, 8);
+  sprite(cv, PIPE, 0, 0);
+  return cv;
+}
+function pipeside() {
+  const cv = new Canvas(8, 10);
+  sprite(cv, rot(PIPE, 1), 0, 0);
+  return cv;
+}
+
+module.exports = { sheets: { ladder, planks, floor, post, headframe, lift, liftframe, belt, beltframe, beltdrum, beltcrank, pipe, pipeside } };

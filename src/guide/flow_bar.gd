@@ -51,13 +51,21 @@ func _init() -> void:
 
 
 ## Shows each link's things a second (`rates`, in `Flow.Link` order), "-" for links not in use;
-## `limit` red with `hint` under the bar; centred under `counter`.
+## `limit` red with `hint` under the bar; centred under `counter`. The belt also shows how many
+## things a second the belts home can carry at most (`belt_most`, spec 07 §6): "Belt 8/s of 24".
 func show_flow(
-	rates: Array[float], in_use: Array[bool], limit: Flow.Link, hint: String, counter: Rect2
+	rates: Array[float],
+	in_use: Array[bool],
+	limit: Flow.Link,
+	hint: String,
+	counter: Rect2,
+	belt_most: float = 0.0
 ) -> void:
 	for link: int in cells.size():
 		var used: bool = link < in_use.size() and in_use[link]
 		var number: String = Flow.words(rates[link]) if used and link < rates.size() else "-"
+		if used and link == Flow.Link.BELT and belt_most > 0.0:
+			number += " of " + Flow.words(belt_most).trim_suffix("/s")
 		labels[link].text = "%s %s" % [Flow.NAMES[link], number]
 		labels[link].modulate = MenuStyle.INK if used else MenuStyle.GREY
 		var look: StringName = &"danger" if link == limit else &"panel"

@@ -529,6 +529,17 @@ const ICONS = {
     'BCDBCDBCDBCD',
     'AAAAAAAAAAAA',
   ],
+  // Wider belts: a belt seen from above, two lanes of junk side by side.
+  wide_belt: [
+    'AAAAAAAAAAAA',
+    'BKKBBGGBBKKB',
+    'BKKBBGGBBKKB',
+    'CCCCCCCCCCCC',
+    'BBGGBBKKBBGG',
+    'BBGGBBKKBBGG',
+    'AAAAAAAAAAAA',
+    '.tt......tt',
+  ],
 };
 
 const DRAWN = {
@@ -681,6 +692,30 @@ const PICTURES = {
     cv.paste(drum, 2, 26);
     junk(cv, 12, 26, 7);
     sprite(cv, ['..S..', '..SS.', 'SSSSS', '..SS.', '..S..'], 40, 14);
+  },
+  // The hand-cranked belt: a short belt with the crank on its start drum, junk riding along.
+  crank_belt(cv) {
+    const band = pit.belt(), frame = pit.beltframe(), drum = cellOf(pit.beltdrum(), [8, 8], 0, 0);
+    const crank = cellOf(pit.beltcrank(), [12, 12], 1, 0);
+    tile(cv, band, 4, 26, 5, 1);
+    tile(cv, frame, 4, 30, 5, 1);
+    cv.paste(drum, 0, 26);
+    cv.paste(drum, 40, 26);
+    cv.paste(crank, 38, 24);
+    junk(cv, 8, 26, 7);
+    for (let y = 34; y < 44; y++) { cv.set(10, y, P.wood[1]); cv.set(36, y, P.wood[1]); }
+  },
+  // The junk pipe: a glass tube up out of the pit, junk shooting up inside it.
+  pipe(cv) {
+    rock(cv);
+    const up = pit.pipe(), side = pit.pipeside();
+    tile(cv, up, 30, 14, 1, 5);
+    tile(cv, side, 6, 6, 4, 1);
+    tile(cv, up, 30, 6, 1, 1);
+    sprite(cv, ['TT', 'TU'], 33, 30);
+    sprite(cv, ['II', 'IJ'], 34, 20);
+    sprite(cv, ['GG', 'GH'], 18, 9);
+    sprite(cv, ['..S..', '.SSS.', 'SSSSS', '..S..', '..S..'], 12, 30);
   },
 };
 

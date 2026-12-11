@@ -98,6 +98,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	first.lifts.drop(1, on_lift.slice(2))
 	first.bigs[0].put_on(1)
 	# A belt runs home with things on it and more waiting at its start (spec 06 §5, #91).
+	assert_true(first.buy_node(&"crank_belt"))
 	assert_true(first.buy_node(&"belt"))
 	first.belts.tick(0.0)
 	var belt: Belt = first.belts.all[0]
@@ -110,9 +111,21 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 		var top_cell: Vector2i = Vector2i(column, first.mountain.grid.height(column) - 1)
 		for_belt.append(first.mountain.copy_of(top_cell))
 		assert_true(first.mountain.remove(top_cell, true))
+	# Wider belts: things ride in both lanes (spec 07 §6, #118).
+	assert_true(first.buy_node(&"wide_belts"))
 	first.belts.drop_home(for_belt)
 	for i: int in 3:
 		first.belts.tick(0.5)
+	assert_has(Array(belt.lane), 1, "something rides in the second lane")
+	# The junk pipe has two things on their way up, from level 1 (spec 07 §6, #118).
+	first.upgrades.tree.set_level(&"level_belts", 1)
+	first.upgrades.tree.set_level(&"junk_pipe", 1)
+	for column: int in range(910, 912):
+		var top_cell: Vector2i = Vector2i(column, first.mountain.grid.height(column) - 1)
+		first.belts.piped.append(first.mountain.copy_of(top_cell))
+		assert_true(first.mountain.remove(top_cell, true))
+	first.belts.piped_from = PackedByteArray([1, 1])
+	first.belts.piped_at = PackedFloat32Array([40.0, 300.0])
 	# A tent half put up must come back half put up.
 	assert_true(first.buy_node(&"tents"))
 	first.upgrades.tree.tick(4.0)
@@ -203,9 +216,13 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.bigs[0].level, 1, "the bear is still below")
 	assert_eq(second.belts.all.size(), 1, "the belt is back")
 	assert_true(second.belts.home_running(), "and runs")
-	assert_eq(second.belts.all[0].things.size(), 3, "with what was on it")
+	var on_belt: int = first.belts.all[0].things.size()
+	assert_eq(second.belts.all[0].things.size(), on_belt, "with what was on it")
 	assert_eq(second.belts.all[0].at, first.belts.all[0].at, "where it was")
-	assert_eq(second.belts.home_pile.size(), 3, "and what waited at its start")
+	assert_eq(second.belts.all[0].lane, first.belts.all[0].lane, "in its lane")
+	assert_eq(second.belts.home_pile.size(), 6 - on_belt, "and what waited at its start")
+	assert_eq(second.belts.piped.size(), 2, "what shot up the pipe")
+	assert_eq(second.belts.piped_at, first.belts.piped_at, "as far up as it was")
 	for i: int in first.smashers.size():
 		assert_eq(second.smashers[i].level, first.smashers[i].level)
 		assert_eq(second.smashers[i].goal, first.smashers[i].goal)

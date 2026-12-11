@@ -277,3 +277,43 @@ func test_a_catapult_knocks_much_more_loose() -> void:
 		smash = model.smash_rate()
 		assert_true(model.gear.buy(Upgrades.Item.CATAPULT_LEVEL, stock))
 		assert_gt(model.smash_rate(), smash * 1.1, "level %d" % (level + 1))
+
+
+## Spec 07 §5 (#116): at a full face smashers carry, a little slower than haulers; the model counts
+## the smashers whose digging is not needed as carriers.
+func test_smashers_whose_digging_is_not_needed_carry_too() -> void:
+	var model: Balance = _new_model()
+	var stock: Stock = Stock.new()
+	stock.diamonds = 100_000_000
+	var haul: float = model.haul_rate()
+	assert_gt(haul, model._haul_rate(model.haulers()), "the smasher carries as well")
+	var hired: int = 0
+	for i: int in 5:
+		hired += int(model.gear.buy(Upgrades.Item.SMASHER, stock))
+	assert_gte(hired, 2, "room for a few more")
+	assert_gt(model.haul_rate(), haul * 1.25, "more smashers, more carried")
+	assert_lte(model.haul_rate(), model.smash_rate(), "never more than is dug")
+
+
+## Spec 07 §6 (#118): a hand-cranked belt in era 1, wider belts carry twice as much, and the junk
+## pipe carries up the shaft with the lifts.
+func test_belts_come_early_wider_belts_double_and_the_pipe_helps_the_lift() -> void:
+	var model: Balance = _new_model()
+	model.gear.tree.load_save({"level_1": 1, "ladders": 1})
+	var walk: float = model.trip_seconds(0)
+	model.gear.tree.load_save({"level_1": 1, "ladders": 1, "crank_belt": 1})
+	assert_lt(model.trip_seconds(0), walk * 0.5, "the crank belt starts by the shaft")
+	var cranked: float = model.belt_rate()
+	model.gear.tree.load_save({"workshop": 1, "level_1": 1, "lift": 1, "belt": 1})
+	assert_gt(model.belt_rate(), cranked * 2.0, "the motor makes it much faster")
+	var narrow: float = model.belt_rate()
+	model.gear.tree.load_save({"workshop": 1, "level_1": 1, "lift": 1, "belt": 1, "wide_belts": 1})
+	assert_almost_eq(model.belt_rate(), narrow * 2.0, 0.001, "two lanes")
+	var tree: Dictionary = {"workshop": 1, "factory": 1, "level_1": 1, "level_2": 1, "lift": 1}
+	model.gear.tree.load_save(tree)
+	var lifted: float = model.rates()[Balance.Stage.LIFT]
+	tree["junk_pipe"] = 1
+	model.gear.tree.load_save(tree)
+	assert_gt(model.rates()[Balance.Stage.LIFT], lifted * 1.25, "the pipe carries up too")
+	assert_true(_bought_at("junk_pipe") > 0.0, "the pipe is bought in the play")
+	assert_lt(_bought_at("crank_belt"), _model.finished_at.get("workshop", INF), "era 1")

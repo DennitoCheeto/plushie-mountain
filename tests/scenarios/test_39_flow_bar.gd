@@ -107,7 +107,7 @@ func test_the_limit_is_red_and_its_line_says_what_to_buy() -> void:
 	assert_true(_is_red(Flow.Link.LIFT), "lift is red")
 	assert_false(_is_red(Flow.Link.CARRY))
 	assert_string_contains(_bar.hint_label.text, "The lift is the limit: buy Fast winch")
-	assert_eq(_guide.flow_fix(Flow.Link.BELT).key, &"belt", "the belt: buy one first")
+	assert_eq(_guide.flow_fix(Flow.Link.BELT).key, &"crank_belt", "the belt: buy one first")
 
 
 func test_clicking_a_link_opens_the_menu_that_makes_it_faster() -> void:
