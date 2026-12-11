@@ -56,7 +56,7 @@
   level changes, so hires made later get the current gear for free.
 - `Main.buy` hires a gremlin at the tent door; `Main.buy_node` buys a tree level and the crew flashes.
 - Spending diamonds never touches `Stock.arrived`, so the percentage still only goes up.
-- Tools: level 0 is the little mallet, then big mallet, pickaxe, drill. The drill breaks heavy things
+- Tools: level 0 is the little mallet, then big mallet, pickaxe, drill. Better tools crack heavy things faster
   ([mountain.md](mountain.md)).
 - **The fist hits an area (#93, spec 06 §9).** `Mountain.aim(pointer, radius)` picks what shakes first:
   the thing drawn under the pointer if reachable and lying still (heavy too), else the nearest light
@@ -95,9 +95,15 @@
   scales with it). It overrides `_plan_hit` (a chunk: `big_things` things from `big_chunk_rows` rows),
   `_pace`, `_walk_factor`, `_hit_from` and `_stand_back`. Taking the front of several rows drops what
   lay on them, so the slope starts sliding. Heavy hitters (Crew, era 2) add to the chunk.
-- `Golem` (green) is its own job: walks to the foot of the mountain and stomps every `stomp_seconds`;
-  `Mountain.loosen` takes what is reachable within `stomp_radius` of the foot, nearest first (the fist
-  uses the same helper). It wears no bought helmet (`wears_helmet`) and lays its smoke and shut eyes
+- `Golem` (green) is its own job: walks to the foot of the mountain and stomps every `stomp_seconds`.
+  **A stomp (#117, spec 07 §6)** cracks every heavy thing reachable in its circle (`stomp_cracks`,
+  `Mountain.reachable_within`), then makes a crater: `Mountain.loosen` takes the light things within
+  `stomp_radius` of the foot, nearest first, at most `most()` and the room left in the pile
+  (`pile_room`); they fly out (`Debris.throw`) and what lay on them comes down (the slide). `stomped`
+  draws the green ring as wide as the circle. Rumbling stomps (`stomp_factor`) widen the circle and
+  `most` grows with its area. A stomp that would do nothing (`has_work`: no heavy thing in the circle
+  and no room, or nothing reachable) is not made: it stands, leg down, and looks again each cycle
+  (`_planned`). `test_41_golems_and_diggers`. It wears no bought helmet (`wears_helmet`) and lays its smoke and shut eyes
   over its picture (`_dress_picture`). It is never in `bonks.gremlins` and `can_be_bonked` is false.
   `Main.everyone()` is every hired gremlin, golems included (for cheers).
 - New golems come out of the factory door (`Camp.FACTORY_X`) with a puff; others out of the tent.
@@ -124,8 +130,8 @@
   throws the load, `delivered`. `Hauler` adds the cart and waiting; `Smasher` (and so the bear) extends
   it too. A carrier without `debris` (tests that build a smasher alone) never carries.
 - **A smasher at its spot** looks every `LOOK_AGAIN`: with the face full (`is_face_full`) it hits a big
-  (heavy) thing in reach if it is strong (`big_in_row`, `big_only`: that hit takes only it, past the
-  limit, so big things never block a full face), else claims a thing and goes into `State.CARRY`: one
+  (heavy) thing in reach (`big_in_row`, `big_only`: that hit cracks it and takes only it once it broke,
+  past the limit, so big things never block a full face), else claims a thing and goes into `State.CARRY`: one
   load like a hauler (`carry(.., false)`: no cart), walking `smasher_carry_pace` (0.8) as fast as a hauler
   (a bear also its own `big_walk_factor`), then back to its spot to look again. A hit never knocks
   loose more than the room left (`pile_room`), so the pile stops at the limit exactly. With every
@@ -136,8 +142,8 @@
   "PILE FULL" board like the belt signs (`Conveyors.sign_scale`, so it stays readable at far stops)
   `LEFT_OF_FACE` left of each full face's foot, over the pile, never past the shaft wall
   (`Guide.full_piles`, twice a second).
-- Golems stomp loose at most the room left on the ground (`Golem.debris`); #117 redoes the stomp.
+- Golems stomp loose at most the room left on the ground (`Golem.pile_room`; see "Big gremlins and junk golems").
 - Not limited: your fist (always yours to use) and the vehicles.
-- `test_40_piles`: the pile stops at the limit with a sign and the smasher carries home, a strong one
+- `test_40_piles`: the pile stops at the limit with a sign and the smasher carries home, a smasher
   breaks big things first, one more hauler raises the carry number and shrinks a big pile, piles and
   smasher loads survive save and reload.

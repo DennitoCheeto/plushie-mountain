@@ -4,7 +4,7 @@ extends RefCounted
 ## (out of the factory door, or where they were when the game was saved), puts them in the world,
 ## tells them about each other, saves them and passes on what they do.
 
-## A truck tipped these things (the ids of their kinds) into the press.
+## A truck or a digger tipped these things (the ids of their kinds) into the press.
 signal delivered(kinds: Array[StringName])
 ## A truck left the pile with its load.
 signal set_off(at: Vector2)
@@ -140,12 +140,14 @@ func _add_truck(x: float) -> Truck:
 	return truck
 
 
-## A digger: it scoops into the trucks at the pile.
+## A digger: it scoops into the trucks at the pile, or takes its bucket to a belt or home.
 func _add_digger(x: float) -> Digger:
 	var digger: Digger = Digger.new(_debris, _mountain, _crew, _gear)
 	digger.trucks = trucks
 	digger.diggers = diggers
 	digger.scooped.connect(scooped.emit)
+	digger.delivered.connect(delivered.emit)
+	digger.home_x = _crew.home_x
 	diggers.append(digger)
 	_place(digger, x)
 	return digger

@@ -274,7 +274,7 @@ func _build_vehicles() -> Control:
 		[&"cart", "Carts", "Every hauler pushes a cart and carries far more."],
 		[&"truck", "Junk truck", "Drives the road with a big load. More trucks drive as a convoy."],
 		[&"catapult", "Catapult", "Flings a daredevil raccoon high up the mountain: avalanches!"],
-		[&"digger", "Digger", "Scoops what lies around straight into a waiting truck."],
+		[&"digger", "Digger", "Scoops into a truck, or drives its bucket to a belt itself."],
 	]
 	for kind: Array in kinds:
 		var card: Card = Card.new(kind[0], kind[1], kind[2])
@@ -331,8 +331,7 @@ func _refresh_vehicles() -> void:
 	_refresh_vehicle(&"catapult", "catapults", "Every catapult is bought")
 
 
-## A truck or digger card: buy one more, and the next level for all of them. A digger needs a
-## truck to fill first.
+## A vehicle card: buy one more, and the next level for all of them.
 func _refresh_vehicle(kind: StringName, plural: String, full_text: String) -> void:
 	var card: Card = vehicle_cards[kind]
 	var item: Upgrades.Item = VEHICLE_ITEMS[kind]
@@ -341,12 +340,7 @@ func _refresh_vehicle(kind: StringName, plural: String, full_text: String) -> vo
 		return
 	var price: int = gear.price(item)
 	var count: String = "You have %d %s" % [gear.level(item), plural]
-	if not gear.is_open(item):
-		count = "First buy a truck to fill"
-		price = -1
 	card.show_offer(count, price, gear.can_buy(item, stock.diamonds), _wait(price), full_text)
-	if not gear.is_open(item):
-		card.buy_button.text = "Needs a truck"
 	var upgrade: Upgrades.Item = VEHICLE_LEVELS[kind]
 	if not gear.is_open(upgrade):
 		card.show_upgrade("", 0, false)

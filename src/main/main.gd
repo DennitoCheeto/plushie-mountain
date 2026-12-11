@@ -27,9 +27,11 @@ const SMASHER_SPREAD: float = 170.0
 const BEHIND_DOTS_Z: int = -2
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
-const TOO_HEAVY_NOTE: String = "Too heavy! A bear or a drill can break it."
-## Shown where a heavy thing breaks loose, with a big flash in this colour.
-const HEAVY_NOTE: String = "Crack! The %s broke loose."
+const TOO_HEAVY_NOTE: String = "A big thing! Every punch cracks it. A bear or a drill breaks it fast."
+## Shown where a heavy thing breaks (or comes loose whole), with a big flash in this colour.
+const HEAVY_NOTE: String = "Crack! The %s broke."
+## A crack that does not break it yet: a small flash this big.
+const CRACK_FLASH_SIZE: float = 60.0
 const HEAVY_FLASH: Color = Color("#ffb347")
 ## The grandfather clock is down: the first big moment. The whole crew cheers this long.
 const CLOCK_NOTE: String = "The grandfather clock is down! The whole crew cheers."
@@ -180,6 +182,7 @@ func _ready() -> void:
 	backdrop.fit(pixels.screen_scale)
 	mountain = Mountain.new(RULES)
 	mountain.slid.connect(_on_slid)
+	mountain.cracked.connect(_on_cracked)
 	saved = OldSave.converted(saved, mountain.grid)
 	if saved.has("mountain") and not mountain.grid.load_save(saved["mountain"]):
 		push_warning("The saved mountain does not fit this one; it starts untouched.")
@@ -709,7 +712,18 @@ func _on_clock_down(at: Vector2) -> void:
 	_show_note(CLOCK_NOTE, ERA_NOTE_AT, ERA_NOTE_SECONDS)
 
 
-## A heavy thing broke loose: a big moment, with a flash, a thud and a word where it happened.
+## A heavy thing cracked (spec 07 §6): a small orange flash and a knock; when that broke it into
+## junk, the big moment. The clock's big moment is when it comes down (`_on_clock_down`).
+func _on_cracked(at: Vector2, kind: ThingKind, broke: bool) -> void:
+	if broke and kind.id != &"clock":
+		_on_heavy_broken(kind, at)
+		return
+	effects.impact(at, HEAVY_FLASH, CRACK_FLASH_SIZE, 0.5)
+	sounds.bump(kind.stuff, 0.6)
+
+
+## A heavy thing broke (or came loose whole): a big moment, with a flash, a thud and a word where it
+## happened.
 func _on_heavy_broken(kind: ThingKind, at: Vector2) -> void:
 	effects.impact(at, HEAVY_FLASH, 220.0)
 	shake.kick(ScreenShake.HEAVY)

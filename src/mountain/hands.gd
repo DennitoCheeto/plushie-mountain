@@ -205,9 +205,17 @@ func _drop() -> void:
 func _pop() -> void:
 	if _stuck:
 		progress = 0.0
-		if mountain.loosen(pointer, radius(), gear.fist_most(), pulled.emit) > 0:
-			punched.emit(pointer, radius())
-		return
+		var hits: int = mountain.grid.rules.hand_cracks
+		if not mountain.crack(target, hits):
+			if mountain.loosen(pointer, radius(), gear.fist_most(), pulled.emit) > 0:
+				punched.emit(pointer, radius())
+			return
+		# The punch broke it: it comes off as junk, like any light thing.
+		_stuck = false
+		remove_child(_held)
+		_held.free()
+		_held = mountain.copy_of(target)
+		add_child(_held)
 	var at: Vector2i = target
 	var flyer: MeshInstance2D = _held
 	var kind: ThingKind = ThingLook.kind_of(mountain.grid, target_id)

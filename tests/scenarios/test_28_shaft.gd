@@ -95,14 +95,14 @@ func test_more_smashers_go_where_more_can_be_taken() -> void:
 		assert_true(_main.buy(Upgrades.Item.SMASHER))
 	var grid: MountainGrid = _main.mountain.grid
 	var reach: int = Main.CREW.reach_rows
-	assert_eq(_main.pit.work_at(grid, 1, reach, false), float(reach), "a fresh level: every row")
+	assert_eq(_main.pit.work_at(grid, 1, reach), float(reach), "a fresh level: every row")
 	# Nothing can be taken on level 2 yet (its face cannot be reached).
 	grid.shaft_bottom = _main.pit.level_row(1)
 	_main.set_process(false)
-	assert_eq(_main.pit.work_at(grid, 2, reach, false), 0.0)
+	assert_eq(_main.pit.work_at(grid, 2, reach), 0.0)
 	var work: PackedFloat32Array = []
 	for level: int in 3:
-		work.append(_main.pit.work_at(grid, level, reach, false))
+		work.append(_main.pit.work_at(grid, level, reach))
 	for i: int in 10:
 		_main.spread_crew()
 	var goals: PackedInt32Array = [0, 0, 0]

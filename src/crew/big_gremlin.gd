@@ -105,6 +105,6 @@ func _footfall() -> void:
 	stepped.emit(position)
 
 
-## Its smash breaks heavy things, whatever tool the smashers hold.
-func is_strong() -> bool:
-	return true
+## Its smash cracks a heavy thing `big_cracks` times, whatever tool the smashers hold.
+func crack_power() -> int:
+	return rules.big_cracks

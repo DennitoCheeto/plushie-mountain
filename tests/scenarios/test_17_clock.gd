@@ -1,6 +1,6 @@
 extends GutTest
-## Spec 04 (#31): the grandfather clock is in view from the start and too heavy for hands; bringing
-## it down is the first big moment: it strikes, the whole crew cheers, and then the game goes on.
+## Spec 04 (#31): the grandfather clock is in view from the start; hands only crack it. Bringing it
+## down is the first big moment: it strikes, the whole crew cheers, and then the game goes on.
 
 const RICH: int = 10_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
@@ -27,6 +27,10 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 
 
+func after_each() -> void:
+	Engine.time_scale = 1.0
+
+
 func test_the_clock_is_in_view_from_the_start() -> void:
 	var at: Vector2i = _clock_cell()
 	assert_true(_main.view_rect().has_point(_grid.centre(at)), "seen at the first look")
@@ -39,15 +43,16 @@ func test_the_clock_is_in_view_from_the_start() -> void:
 	)
 
 
-func test_the_clock_is_too_heavy_for_hands() -> void:
+func test_a_punch_only_cracks_the_clock() -> void:
 	var at: Vector2i = _clock_cell()
 	_button(at, true)
 	await wait_seconds(HOLD)
-	# The punch takes what lies around it; the clock itself only shakes.
+	# The punch takes what lies around it; the clock itself shakes and cracks (spec 07 §6).
 	assert_ne(_clock_cell(), Finds.NOWHERE, "it stays in the mountain")
 	assert_eq(_main.hands.target_id, _grid.clock_id, "it is held and shakes")
 	assert_eq(_main.note_label.text, Main.TOO_HEAVY_NOTE)
 	_button(at, false)
+	assert_gt(_grid.cracks.get(_grid.clock_id, 0), 0, "it cracked")
 
 
 func test_no_find_ever_turns_up_in_the_clock() -> void:
@@ -67,7 +72,10 @@ func test_bringing_down_the_clock_makes_the_whole_crew_cheer_then_the_game_goes_
 	var heard: Array[StringName] = []
 	_main.sounds.played.connect(func(sound: StringName) -> void: heard.append(sound))
 	var down: Callable = func() -> bool: return _grid.locate(_grid.clock_id, 0) == Vector2i(-1, -1)
-	assert_true(await wait_until(down, 15.0), "the big gremlin never brought it down")
+	# It takes `clock_hits` cracks: a few of its slow smashes.
+	Engine.time_scale = 3.0
+	assert_true(await wait_until(down, 45.0), "the big gremlin never brought it down")
+	Engine.time_scale = 1.0
 	await wait_physics_frames(2)
 	assert_eq(_main.note_label.text, Main.CLOCK_NOTE)
 	assert_has(heard, Sounds.CLOCK, "the clock strikes")

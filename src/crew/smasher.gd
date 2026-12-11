@@ -19,9 +19,9 @@ const TEAL: Color = Color("#38f2c8")
 const HIT_FROM: Vector2 = Vector2(-48, 34)
 ## A mega hit takes things from this many rows, from the one aimed at upwards.
 const MEGA_ROWS: int = 3
-## How far behind the front of a row it looks for something to hit, past heavy things it cannot
-## break. Kept short: every gremlin asks this every frame.
-const PAST_HEAVY: int = 8
+## How far behind the front of a row it looks for something it can reach. Kept short: every
+## gremlin asks this every frame.
+const SEARCH: int = 8
 ## A raccoon strikes in the last part of the leap, shows the hit (sparks flying, the drill
 ## shaking) for the first part of the hop back, then rests.
 const STRIKE_FROM: float = 0.8
@@ -63,25 +63,25 @@ func _init(
 	rules = new_rules
 
 
-## The thing to hit in this row: the first one from the front that it can take, or NONE when there
-## is none. Unless `strong`, it passes heavy things by and takes the first thing behind them that
-## can be reached (from above), at most `PAST_HEAVY` columns behind the front.
-static func cell_in_row(grid: MountainGrid, row: int, strong: bool = false) -> Vector2i:
+## The thing to hit in this row: the first one from the front that can be reached, at most
+## `SEARCH` columns behind the front, or NONE when there is none. A big (heavy) thing there is hit
+## too: it cracks, and breaks in the end (spec 07 §6), so it never blocks the face for long.
+static func cell_in_row(grid: MountainGrid, row: int) -> Vector2i:
 	var face: int = grid.face(row)
-	for column: int in range(face, mini(face + PAST_HEAVY + 1, grid.rules.columns)):
+	for column: int in range(face, mini(face + SEARCH + 1, grid.rules.columns)):
 		var at: Vector2i = Vector2i(column, row)
-		if grid.can_take(at, strong):
+		if grid.is_reachable(at):
 			return at
 	return Mountain.NONE
 
 
-## The first big (heavy) thing in this row it can take, at most `PAST_HEAVY` columns behind the
+## The first big (heavy) thing in this row it can reach, at most `SEARCH` columns behind the
 ## front, or NONE.
 static func big_in_row(grid: MountainGrid, row: int) -> Vector2i:
 	var face: int = grid.face(row)
-	for column: int in range(face, mini(face + PAST_HEAVY + 1, grid.rules.columns)):
+	for column: int in range(face, mini(face + SEARCH + 1, grid.rules.columns)):
 		var at: Vector2i = Vector2i(column, row)
-		if grid.can_take(at, true) and grid.is_heavy(grid.id_at(at)):
+		if grid.is_reachable(at) and grid.is_heavy(grid.id_at(at)):
 			return at
 	return Mountain.NONE
 
@@ -114,10 +114,10 @@ func capacity() -> int:
 ## face in the pit (but not past the shaft's far wall).
 func stand_x() -> float:
 	var grid: MountainGrid = mountain.grid
-	var key: int = (grid.get_instance_id() * 2 + int(is_strong())) * 64 + level
+	var key: int = grid.get_instance_id() * 64 + level
 	if _feet.get(key, Vector2i(-1, 0)).x != grid.changes:
-		# Heavy things it cannot break may lie at the foot: it stands at the first thing it can take.
-		var front: Vector2i = cell_in_row(grid, floor_row(), is_strong())
+		# It stands at the first thing it can reach.
+		var front: Vector2i = cell_in_row(grid, floor_row())
 		var face: int = grid.face(floor_row()) if front == Mountain.NONE else front.x
 		_feet[key] = Vector2i(grid.changes, face)
 	var column: int = _feet[key].y
@@ -131,9 +131,12 @@ func floor_row() -> int:
 	return 0 if pit == null else pit.level_row(level)
 
 
-## True when it can break heavy things: with the drill.
-func is_strong() -> bool:
-	return gear.tool_level() >= rules.heavy_tool_level
+## Cracks one of its hits leaves in a big (heavy) thing: more with every better tool.
+func crack_power() -> int:
+	var cracks: PackedInt32Array = rules.tool_cracks
+	if cracks.is_empty():
+		return 1
+	return cracks[clampi(gear.tool_level(), 0, cracks.size() - 1)]
 
 
 ## A raccoon with the tool it holds: each tool has its own pictures.
@@ -253,7 +256,7 @@ func _walk(delta: float) -> void:
 
 ## The pile at its face is full: a big thing in reach first, else a load to carry, else it waits.
 func _at_full_face() -> void:
-	target = _find_big() if is_strong() else Mountain.NONE
+	target = _find_big()
 	if target != Mountain.NONE:
 		big_only = true
 		idle_for = 0.0
@@ -276,12 +279,19 @@ func _find_big() -> Vector2i:
 	return Mountain.NONE
 
 
-## Something to hit in a row it reaches: a random one first, then the others from there up.
+## Something to hit in a row it reaches: a cracked big thing first (the crew finishes what it
+## started), else a random row first, then the others from there up.
 func _find_target() -> Vector2i:
+	var grid: MountainGrid = mountain.grid
+	if not grid.cracks.is_empty():
+		for i: int in rules.reach_rows:
+			var front: Vector2i = cell_in_row(grid, floor_row() + i)
+			if front != Mountain.NONE and grid.cracks.has(grid.id_at(front)):
+				return front
 	var first: int = randi() % rules.reach_rows
 	for i: int in rules.reach_rows:
 		var row: int = floor_row() + (first + i) % rules.reach_rows
-		var cell: Vector2i = cell_in_row(mountain.grid, row, is_strong())
+		var cell: Vector2i = cell_in_row(mountain.grid, row)
 		if cell != Mountain.NONE:
 			return cell
 	return Mountain.NONE
@@ -294,22 +304,30 @@ func _leap() -> void:
 
 
 ## The tool lands: what is at the front of that row now comes loose. A mega hit knocks loose
-## several times as much, from the rows around it too, so a chunk comes down.
+## several times as much, from the rows around it too, so a chunk comes down. A big (heavy) thing
+## it meets cracks instead (once per hit); when that breaks it, it comes loose as normal junk.
 func _strike() -> void:
-	var at: Vector2 = mountain.grid.centre(target)
+	var grid: MountainGrid = mountain.grid
+	var at: Vector2 = grid.centre(target)
 	var planned: Vector2i = _plan_hit()
 	var mega: bool = _mega
-	var rows: int = mountain.grid.rules.rows
+	var rows: int = grid.rules.rows
 	# Never more than the pile at its face still takes; a big thing at a full face still breaks.
 	var most: int = 1 if big_only else mini(planned.x, maxi(0, pile_room()))
+	var cracked: Dictionary[int, bool] = {}
 	for i: int in most:
 		var row: int = clampi(target.y + i % planned.y, floor_row(), rows - 1)
-		var cell: Vector2i = cell_in_row(mountain.grid, row, is_strong())
+		var cell: Vector2i = cell_in_row(grid, row)
 		if big_only:
-			cell = target if mountain.grid.can_take(target, true) else Mountain.NONE
+			cell = target if grid.is_reachable(target) else Mountain.NONE
 		if cell == Mountain.NONE:
 			continue
-		var kind: ThingKind = ThingLook.kind_of(mountain.grid, mountain.grid.id_at(cell))
+		var id: int = grid.id_at(cell)
+		if grid.is_heavy(id):
+			if cracked.has(id) or not mountain.crack(cell, crack_power()):
+				cracked[id] = true
+				continue
+		var kind: ThingKind = ThingLook.kind_of(grid, id)
 		var flyer: MeshInstance2D = mountain.copy_of(cell)
 		if mountain.remove(cell):
 			knocked.emit(kind, flyer)

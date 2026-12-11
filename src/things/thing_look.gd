@@ -54,7 +54,18 @@ static var _far_table: Image
 
 
 static func kind_of(grid: MountainGrid, id: int) -> ThingKind:
+	# First: `_kinds` is read before `_kind_index` would fill it.
+	_ensure_kinds()
 	return _kinds[_kind_index(grid, id)]
+
+
+## The big thing (or the clock) this was, even after it broke into junk (`kind_of` then says the
+## junk it is now). For a thing that was never heavy, its kind.
+static func big_kind_of(grid: MountainGrid, id: int) -> ThingKind:
+	_ensure_kinds()
+	if (grid.is_heavy(id) or grid.broken.has(id)) and not grid.is_clock(id):
+		return _kinds[_junk_count + grid.noise(grid.origin(id), 10) % _heavy_count]
+	return kind_of(grid, id)
 
 
 ## Where and how the thing lies when it rests in the cell `at`.

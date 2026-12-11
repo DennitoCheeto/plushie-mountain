@@ -31,8 +31,9 @@ extends Resource
 @export var things_per_hit: int = 2
 ## It aims at one of this many rows above the ground.
 @export var reach_rows: int = 6
-## Smashers with this tool level or better (3: the drill) break heavy things.
-@export var heavy_tool_level: int = 3
+## Cracks one hit leaves in a heavy thing, by tool level (the little mallet first, the drill
+## last): any raccoon breaks one in the end, the drill in a few hits (spec 07 §6).
+@export var tool_cracks: PackedInt32Array = [1, 2, 3, 4]
 
 @export_group("Bonks")
 ## Chance that a thing coming down on a head bonks it.
@@ -52,6 +53,8 @@ extends Resource
 ## Things one hit knocks loose, taken from this many rows at once: a whole chunk.
 @export var big_things_per_hit: int = 10
 @export var big_chunk_rows: int = 4
+## Cracks one of its hits leaves in a heavy thing.
+@export var big_cracks: int = 4
 ## It walks this many times as fast as a gremlin.
 @export var big_walk_factor: float = 0.6
 
@@ -59,10 +62,12 @@ extends Resource
 @export var golem_scale: float = 2.2
 @export var golem_walk_factor: float = 0.5
 ## One stomp every this many seconds; it shakes loose the things within `stomp_radius` pixels of
-## the foot of the mountain in front of it, nearest first, at most `stomp_most`.
+## the foot of the mountain in front of it, nearest first, at most `stomp_most`, and leaves
+## `stomp_cracks` cracks in every heavy thing in that circle (spec 07 §6).
 @export var stomp_seconds: float = 2.4
 @export var stomp_radius: float = 130.0
 @export var stomp_most: int = 14
+@export var stomp_cracks: int = 4
 
 @export_group("Trucks")
 ## The driver throws one thing into the bed every this many seconds, from within `truck_reach`

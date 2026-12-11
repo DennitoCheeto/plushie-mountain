@@ -38,69 +38,37 @@ func after_each() -> void:
 	Engine.time_scale = 1.0
 
 
-func test_a_smasher_with_nothing_it_can_take_moves_to_a_level_where_there_is_something() -> void:
+func test_a_smasher_that_stood_idle_moves_to_a_level_where_there_is_something() -> void:
 	_open_level_1()
-	_heavy_on_the_ground()
 	var smasher: Smasher = _main.smasher
 	assert_eq(smasher.level, 0, "it starts on the ground")
+	# It found nothing to hit for a long while (since #117 big things are work too, so a wall of
+	# them no longer idles anyone).
+	smasher.process_mode = Node.PROCESS_MODE_DISABLED
+	smasher.idle_for = 100.0
+	var sent: Callable = func() -> bool: return smasher.goal == 1
+	assert_true(await wait_until(sent, 5.0), "the guide never sent it to level 1")
+	smasher.process_mode = Node.PROCESS_MODE_INHERIT
 	Engine.time_scale = 4.0
-	var below: Callable = func() -> bool: return smasher.level == 1 and smasher.goal == 1
+	var below: Callable = func() -> bool: return smasher.level == 1
 	assert_true(await wait_until(below, 20.0), "it never went down to level 1")
 	var taken: int = _main.mountain.grid.removed_count
 	var works: Callable = func() -> bool: return _main.mountain.grid.removed_count > taken
 	assert_true(await wait_until(works, 10.0), "it works there")
 
 
-func test_heavy_things_show_a_hint_that_points_at_the_bear_and_the_card_blinks() -> void:
-	_era_2()
-	_heavy_on_the_ground()
-	Engine.time_scale = 4.0
-	var shown: Callable = func() -> bool: return _guide.hint_box.visible
-	assert_true(await wait_until(shown, 15.0), "no hint")
-	assert_string_contains(_guide.hint_box.label.text, "Bear")
-	assert_true(_guide.hint_box.pointing, "an arrow points")
-	var crew: Rect2 = _main.menus.bar_buttons[Menus.Page.CREW].get_global_rect()
-	assert_between(_guide.hint_box.tip.x, crew.position.x, crew.end.x, "at the Crew button")
-	_main.menus.open(Menus.Page.CREW)
-	await wait_process_frames(1)
-	assert_true(_main.menus.crew_cards[&"big_gremlin"].blinking, "the Bear card blinks")
-	assert_false(_main.menus.crew_cards[&"hauler"].blinking)
-	var lit: Array[bool] = [false]
-	var watch: Callable = func() -> void:
-		var card: Card = _main.menus.crew_cards[&"big_gremlin"]
-		lit[0] = lit[0] or card.modulate != Color.WHITE
-	get_tree().process_frame.connect(watch)
-	await wait_seconds(1.0)
-	get_tree().process_frame.disconnect(watch)
-	assert_true(lit[0], "it lights up")
-	assert_false(_guide.hint_box.pointing, "no arrow while its menu is open")
-
-
-func test_before_the_garage_the_heavy_hint_points_at_the_tree() -> void:
-	_heavy_on_the_ground()
-	Engine.time_scale = 4.0
-	var shown: Callable = func() -> bool: return _guide.hint_box.visible
-	assert_true(await wait_until(shown, 15.0), "no hint")
-	assert_string_contains(_guide.hint_box.label.text, "The garage")
-	assert_eq(_main.menus.pointed_page, Menus.Page.TREE)
-	_main.menus.open(Menus.Page.TREE)
-	await wait_process_frames(1)
-	assert_eq(_main.menus.tree_map.blinking, _main.menus.pointed, "the node on the way blinks")
-
-
 func test_a_hint_goes_away_once_fixed_and_comes_back_only_if_the_problem_does() -> void:
-	_era_2()
-	var heavy_rules: MountainRules = _heavy_on_the_ground()
+	_guide.rules.crowd_per_row = 0.1
 	Engine.time_scale = 4.0
 	var shown: Callable = func() -> bool: return _guide.hint_box.visible
 	assert_true(await wait_until(shown, 15.0), "no hint")
-	# Fixed: the heavy things are gone (as if a bear broke them).
-	_main.mountain.grid.rules = Main.RULES
+	# Fixed: room enough for the crew.
+	_guide.rules.crowd_per_row = 1000.0
 	var gone: Callable = func() -> bool: return not _guide.hint_box.visible
 	assert_true(await wait_until(gone, 5.0), "the hint stayed")
 	await wait_seconds(3.0)
 	assert_false(_guide.hint_box.visible, "it does not come back while the crew works")
-	_main.mountain.grid.rules = heavy_rules
+	_guide.rules.crowd_per_row = 0.1
 	assert_true(await wait_until(shown, 15.0), "it came back with the problem")
 
 
@@ -174,13 +142,7 @@ func test_the_next_line_shows_the_next_big_step_and_opens_the_tree_there() -> vo
 
 
 func test_every_hint_and_the_line_use_letters_the_font_has() -> void:
-	for text: String in [
-		Guide.HEAVY_TEXT,
-		Guide.HEAVY_LOCKED_TEXT,
-		Guide.CROWDED_TEXT,
-		Guide.HAULING_TEXT,
-		Guide.BELT_TEXT
-	]:
+	for text: String in [Guide.CROWDED_TEXT, Guide.HAULING_TEXT, Guide.BELT_TEXT]:
 		assert_true(PixelFont.can_write(text), text)
 
 
@@ -197,17 +159,6 @@ func _era_2() -> void:
 	var levels: Dictionary = _tree.to_save()
 	levels.merge({"tents": 3, "press": 1, "workshop": 1}, true)
 	_tree.load_save(levels)
-
-
-## Everything on the ground is heavy, nothing in the pit. Gives the rules that say so.
-func _heavy_on_the_ground() -> MountainRules:
-	var rules: MountainRules = Main.RULES.duplicate()
-	rules.heavy_first_column = -rules.apron
-	rules.heavy_per_mille = 1000
-	# From the first row down nothing is heavy: 1000 + this * rows / pit_rows <= 0.
-	rules.pit_heavy_per_mille = -1000 * rules.pit_rows
-	_main.mountain.grid.rules = rules
-	return rules
 
 
 ## A thing out of the mountain, lying at `at`.

@@ -92,15 +92,12 @@ func era_of(item: Item) -> int:
 	return eras.get(kind, 1)
 
 
-## Its era is there, and what it needs is bought: levels need one of their vehicle, a digger
-## needs a truck to scoop into.
+## Its era is there, and what it needs is bought: levels need one of their vehicle.
 func is_open(item: Item) -> bool:
 	if tree.era() < era_of(item):
 		return false
 	if item in VEHICLE_LEVELS:
 		return level(VEHICLE_LEVELS[item]) > 0
-	if item == Item.DIGGER:
-		return level(Item.TRUCK) > 0
 	return true
 
 

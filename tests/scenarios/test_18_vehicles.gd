@@ -49,8 +49,7 @@ func test_trucks_and_diggers_wait_for_the_factory() -> void:
 	assert_string_contains(truck_card.buy_button.text, Short.number(Main.SHOP.truck_price))
 	assert_false(truck_card.upgrade_button.visible, "no levels before the first truck")
 	assert_true(digger_card.picture.lit)
-	assert_true(digger_card.buy_button.disabled, "a digger needs a truck to fill")
-	assert_false(_main.buy(Upgrades.Item.DIGGER))
+	assert_false(digger_card.buy_button.disabled, "a digger works without a truck too")
 	truck_card.chosen.emit()
 	assert_eq(_main.trucks.size(), 1, "bought from its card")
 	assert_almost_eq(

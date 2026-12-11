@@ -6,15 +6,15 @@
   (`_find_target` tries every row it reaches, a random one first, so one empty row never idles it). The
   guide calls `Foreman.move_idle` for smashers and for bears (bears only to levels a lift reaches): one
   idle for `idle_seconds` goes to the level with the most work for it (`Pit.work_at`) per worker already
-  sent there. With nowhere better, it keeps waiting and keeps counting: that is how the heavy hint knows.
+  sent there. With nowhere better, it keeps waiting and keeps counting.
   The 4-second `Foreman.spread` never sends anyone to a level without work for it.
 - **Hints** (`Hints`, pure logic): a problem shows after it lasted `hint_seconds` without a break, goes
   the moment it is gone, and comes back only after lasting that long again. One at a time, in
-  `Hints.Problem` order: HEAVY (an idle smasher with heavy things in its rows; Crew > Bear, or the tree
-  on the way to The garage before era 2), CROWDED (more smashers than `crowd_per_row` per workable row
+  `Hints.Problem` order: CROWDED (more smashers than `crowd_per_row` per workable row
   and a Level node left this era; points at the cheapest), HAULING (a face's pile at least
   `pile_full_share` of its limit, `Smasher.pile_limit_of`, #116; Crew > Hauler), BELT_FULL (`belt_pile` things
-  waiting at a belt; Faster belts, else a second belt).
+  waiting at a belt; Faster belts, else a second belt). The HEAVY hint is gone since #117: every
+  raccoon cracks big things now.
 - **Pointing:** `Guide.fix_of` gives the words, the menu page and the card (`Menus.CREW_ITEMS` key) or
   node. `Menus.point_at` makes that card blink (`Card.blinking`, modulate) or that node get a blinking
   gold ring (`TreeMap.blinking`), and opening the tree looks at the node. `HintBox` (top right, under the
