@@ -276,7 +276,6 @@ func _on_frame() -> void:
 		# The mouse moves onto the node half way through.
 		if _hover != &"" and recording >= roundi(_seconds * FPS * 0.5):
 			_main.menus.tree_map.hovered = _hover
-			_main.menus._show_tree_info(_hover)
 	var picture: Image = root.get_texture().get_image()
 	if _mode == "crew":
 		var middle: Vector2 = _screen_point(_followed().position + _look)
