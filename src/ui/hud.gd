@@ -2,7 +2,11 @@ class_name Hud
 extends Control
 ## Everything on the screen above the world, in the pixel style (spec 05 §9, `MenuStyle`): the
 ## title, the money with diamonds per second and the statues top left, how much of the mountain is
-## gone top middle, the keys bottom left. The menus and the settings are added on top.
+## gone top middle, the keys bottom left, the message when a find comes home (`FindToast`). The
+## menus and the settings are added on top.
+
+## The player clicked the statue counter.
+signal statues_clicked
 
 const MARGIN: Vector2 = Vector2(30, 20)
 const PERCENT_WIDTH: float = 560.0
@@ -17,6 +21,7 @@ var statues_label: Label
 var statues_panel: PanelContainer
 var note_label: Label
 var fps_label: Label
+var find_toast: FindToast = FindToast.new()
 
 
 func _init(title: String, help: String) -> void:
@@ -50,6 +55,9 @@ func _init(title: String, help: String) -> void:
 	statues.add_child(statues_label)
 	statues_panel = _panel_of(statues)
 	statues_panel.visible = false
+	statues_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	statues_panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	statues_panel.gui_input.connect(_on_statues_input)
 	corner.add_child(statues_panel)
 	fps_label = MenuStyle.label("")
 	fps_label.visible = false
@@ -71,6 +79,7 @@ func _init(title: String, help: String) -> void:
 	note_label = MenuStyle.label("", MenuStyle.BIG_SIZE)
 	note_label.visible = false
 	add_child(note_label)
+	add_child(find_toast)
 
 
 ## The money and the statues: what came in, and how many statues of how many.
@@ -101,3 +110,10 @@ func _panel_of(inside: Control) -> PanelContainer:
 	var made: PanelContainer = MenuStyle.panel(inside, &"panel", Vector2(16, 6))
 	made.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	return made
+
+
+func _on_statues_input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		statues_clicked.emit()
+		statues_panel.accept_event()

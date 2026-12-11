@@ -57,8 +57,9 @@ const TALL: Dictionary[StringName, Array] = {
 	&"furnace": [&"chimney", -1250.0],
 }
 ## String lights stand along the road this far apart (divided by the lights bought), from
-## `LANTERNS_FROM` on; a bulb string hangs between two poles.
-const LANTERNS_FROM: float = 1500.0
+## `LANTERNS_FROM` on (past the museum's garden, so no pole stands among the statues); a bulb
+## string hangs between two poles.
+const LANTERNS_FROM: float = SHRINE_X + Shrine.GARDEN_END + 96.0
 const LANTERNS_APART: float = 704.0
 const LIGHTS_FPS: float = 3.0
 const FIRE_FPS: float = 9.0

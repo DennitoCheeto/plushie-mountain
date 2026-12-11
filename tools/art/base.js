@@ -744,8 +744,30 @@ function flowers(cv, ax, ay, count) {
     cv.set(x, top - 1, FLOWERS[i]); cv.set(x - 1, top, FLOWERS[i]); cv.set(x + 1, top, FLOWERS[i]); cv.set(x, top, P.yellow[3]);
   }
 }
-const pedestalSheet = () => grid('pedestal', PEDESTAL_CELL, PEDESTAL_FOOT, 3, 6, (cv, ax, ay, r, c) => {
+// Row 3: the stone wall the back row of statues stands on, one cell wide per statue so the pieces
+// line up: the middle piece, the left end, the right end. Dark, so the statues in front stand out.
+const TERRACE_HIGH = 20;
+function terrace(cv, ax, ay, end) {
+  const x0 = ax - 16, x1 = ax + 15, top = ay - TERRACE_HIGH + 1;
+  hline(cv, x0, x1, top, P.k);
+  hline(cv, x0, x1, top + 1, P.metal[2]);
+  hline(cv, x0, x1, top + 2, P.metal[1]);
+  // Courses of stone blocks three pixels high with a mortar line under each, the joints of every
+  // other course half a block along.
+  for (let y = top + 3; y < ay; y++) {
+    const course = Math.floor((y - top - 3) / 4), inCourse = (y - top - 3) % 4;
+    for (let x = x0; x <= x1; x++) {
+      const joint = (x - x0 + (course % 2) * 4) % 8 === 0;
+      cv.set(x, y, inCourse === 3 || joint ? P.ui[1] : inCourse === 0 ? P.metal[0] : P.ui[2]);
+    }
+  }
+  hline(cv, x0, x1, ay, P.k);
+  if (end < 0) vline(cv, x0, top, ay, P.k);
+  if (end > 0) vline(cv, x1, top, ay, P.k);
+}
+const pedestalSheet = () => grid('pedestal', PEDESTAL_CELL, PEDESTAL_FOOT, 4, 6, (cv, ax, ay, r, c) => {
   if (r < 2) { if (c < 2) pedestal(cv, ax, ay, r === 1, c); return; }
+  if (r === 3) { if (c < 3) terrace(cv, ax, ay, [0, -1, 1][c]); return; }
   flowers(cv, ax, ay, c + 1);
 });
 

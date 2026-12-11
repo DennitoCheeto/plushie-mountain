@@ -66,7 +66,6 @@ func test_a_clicked_find_flies_home_and_becomes_a_statue_that_helps_and_is_worsh
 	assert_eq(_main.upgrades.statues.level(&"shoe"), 1)
 	assert_almost_eq(_main.upgrades.walk_factor(), walk * 1.15, 0.0001, "haulers walk faster")
 	assert_eq(_main.stock.arrived, arrived + 1, "it counts as removed")
-	assert_string_contains(_main.note_label.text, "A single shoe is home")
 	assert_string_contains(_main.statues_label.text, "Statues 1 / 20")
 	assert_true(_main.statues_panel.is_visible_in_tree())
 	assert_eq(_main.shrine.level_of(&"shoe"), 0, "not there yet")
@@ -115,7 +114,7 @@ func test_the_second_of_a_pair_makes_a_bigger_statue() -> void:
 	var bigger: Callable = func() -> bool: return _main.shrine.level_of(&"shoe") == 2
 	assert_true(await wait_until(bigger, 5.0))
 	assert_almost_eq(_main.upgrades.walk_factor(), 1.4, 0.0001)
-	assert_string_contains(_main.note_label.text, "Both shoes")
+	assert_string_contains(_main.hud.find_toast.hint_label.text, "Both shoes")
 
 
 func test_a_buried_find_can_be_clicked_too_even_zoomed_far_out() -> void:

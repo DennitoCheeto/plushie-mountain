@@ -680,6 +680,14 @@ static func thing_cell(picture: String) -> Rect2i:
 	return Rect2i(column * THING_CELL, 0, THING_CELL, THING_CELL)
 
 
+## A find's own mountain picture, for the screen (the find message, the statue list).
+static func find_picture(kind: StringName) -> AtlasTexture:
+	var made: AtlasTexture = AtlasTexture.new()
+	made.atlas = texture(THINGS)
+	made.region = Rect2(thing_cell("find_%s" % kind))
+	return made
+
+
 ## The cell of a heavy thing's picture.
 static func heavy_cell(picture: String) -> Rect2i:
 	return Rect2i(HEAVY_PICTURES.find(picture) * HEAVY_CELL, 0, HEAVY_CELL, HEAVY_CELL)

@@ -23,8 +23,9 @@
   main den is a `BuildSite` too. The fair (`gremlin_fair`) is no building job: it stands once bought.
 - **Base layout** (from the doorstep, world units, multiples of 4): fridge towers from -1880 leftwards (168
   apart), fair -1692, factory -1440, boiler -1120, garage -840, sorting table -600, den -420, drum fire
-  -252, press -72, woodpile 192, small dens from 360 (168 apart), bunks from 880 (240 apart), string
-  lights from 1500, the museum at 2060 with the pedestals right of it. `Camp.WEST_X` is the left end;
+  -252, press -72, woodpile 192, small dens from 360 (168 apart), bunks from 880 (240 apart), the
+  museum at 2060 with its two rows of statues right of it up to 3116 (`Shrine.GARDEN_END`, #121), string
+  lights from 3212. `Camp.WEST_X` is the left end;
   `Main.world_rect` starts there. Builders stroll from `STROLL_WEST`. `test_25_base_look` checks
   that nothing overlaps.
 - **Builders** (`Builder`, src/crew, pink): `ShopRules.builders` per era (3, 5, 7). Not hired, no

@@ -1,14 +1,24 @@
 class_name Shrine
 extends Node2D
 ## The trophy museum at the base (spec 05 §6): once the first find comes home the museum stands
-## here, and every find that came home stands on its own stone pedestal in front of it, in a row
-## along the road, with candles at its sides; the second of a pair stands beside the first on a
-## bigger pedestal. The crew brings flowers. Its position is the middle of the museum's foot.
+## here, and every find that came home stands on its own stone pedestal in front of it, with
+## candles at its sides; the second of a pair stands beside the first on a bigger pedestal. The
+## crew brings flowers. Its position is the middle of the museum's foot.
+## The statues stand in tidy rows (spec 07 §8): `PER_ROW` along the road, the next ones on a low
+## stone wall behind them, each half a place along, so that it shows between the two in front.
+## Clicking the museum or its garden opens the statue list (`contains`).
 ## Everything is pixel art from `tools/art/base.js` and the find pictures of the mountain.
 
-## The first pedestal stands this far right of the museum; the next ones this far apart.
+## The first pedestal stands this far right of the museum; the next ones this far apart (a
+## pedestal's cell, so candles and flowers never touch the next).
 const FIRST: float = 160.0
-const APART: float = 152.0
+const APART: float = 128.0
+## Statues in a row; the row behind stands on a stone wall `TERRACE_HIGH` art pixels high, half a
+## place along.
+const PER_ROW: int = 7
+const TERRACE_HIGH: int = 20
+## How far right of the museum's middle the garden reaches.
+const GARDEN_END: float = FIRST + PER_ROW * APART
 ## Pictures a second: the diamond on the roof twinkling, the candles flickering.
 const MUSEUM_FPS: float = 4.0
 const CANDLE_FPS: float = 6.0
@@ -19,6 +29,8 @@ const MOST_FLOWERS: int = 6
 ## A new statue hops for this long, this many art pixels high.
 const BOUNCE_SECONDS: float = 0.8
 const BOUNCE_PIXELS: float = 6.0
+## The pedestal sheet's rows: the terrace pieces (middle, left end, right end).
+const TERRACE_ROW: int = 3
 
 var statues: Statues
 
@@ -63,17 +75,31 @@ func has_museum() -> bool:
 	return not _shown.is_empty()
 
 
+## True when this world point is on the museum or its garden of statues (once it stands).
+func contains(point: Vector2) -> bool:
+	if not has_museum():
+		return false
+	var left: float = -PixelArt.MUSEUM_FOOT.x * PixelArt.ART
+	var top: float = -PixelArt.MUSEUM_CELL.y * PixelArt.ART
+	return Rect2(position + Vector2(left, top), Vector2(GARDEN_END - left, -top)).has_point(point)
+
+
 ## Where the statue of this kind stands (or will stand), in the world: on top of its pedestal.
 func world_spot(kind: StringName) -> Vector2:
 	var top: float = PixelArt.PEDESTAL_TOPS[1] * PixelArt.ART
-	return position + Vector2(_x_of(kind), -top - 32.0)
+	return position + _foot_of(kind) + Vector2(0.0, -top - 32.0)
+
+
+## The row of each place (0: in front along the road).
+func row_of(kind: StringName) -> int:
+	return _place_of(kind) / PER_ROW
 
 
 ## The world x of every statue that stands.
 func statue_xs() -> Array[float]:
 	var xs: Array[float] = []
 	for kind: StringName in _shown:
-		xs.append(position.x + _x_of(kind))
+		xs.append(position.x + _foot_of(kind).x)
 	return xs
 
 
@@ -81,7 +107,7 @@ func statue_xs() -> Array[float]:
 func offer(x: float) -> void:
 	var best: StringName = &""
 	for kind: StringName in _shown:
-		if best == &"" or absf(position.x + _x_of(kind) - x) < absf(position.x + _x_of(best) - x):
+		if best == &"" or absf(_x_in_world(kind) - x) < absf(_x_in_world(best) - x):
 			best = kind
 	if best != &"":
 		_flowers[best] = mini(_flowers.get(best, 0) + 1, MOST_FLOWERS)
@@ -96,9 +122,26 @@ func museum_picture() -> int:
 	return int(_time * MUSEUM_FPS) % PixelArt.MUSEUM_FRAMES
 
 
-func _x_of(kind: StringName) -> float:
+func _x_in_world(kind: StringName) -> float:
+	return position.x + _foot_of(kind).x
+
+
+## The place of this kind: in the order the kinds came home (the next free place when it has none).
+func _place_of(kind: StringName) -> int:
 	var index: int = statues.order.find(kind)
-	return FIRST + (statues.order.size() if index < 0 else index) * APART
+	return statues.order.size() if index < 0 else index
+
+
+## Where the foot of this kind's pedestal stands, from the museum's foot.
+func _foot_of(kind: StringName) -> Vector2:
+	return _foot_at(_place_of(kind))
+
+
+## The foot of a place: rows go back and up, every other row half a place along.
+static func _foot_at(place: int) -> Vector2:
+	var row: int = place / PER_ROW
+	var along: float = FIRST + (place % PER_ROW) * APART + (row % 2) * APART / 2.0
+	return Vector2(along, -row * TERRACE_HIGH * PixelArt.ART)
 
 
 func _draw() -> void:
@@ -111,12 +154,34 @@ func _draw() -> void:
 		Vector2.ZERO,
 		PixelArt.MUSEUM_FOOT
 	)
-	for kind: StringName in _shown:
-		_draw_statue(kind)
+	# From the back to the front: each terrace under its row, then that row's statues.
+	var rows: int = maxi(2, (statues.order.size() + PER_ROW - 1) / PER_ROW)
+	for row: int in range(rows - 1, -1, -1):
+		if row > 0:
+			_draw_terrace(row)
+		for kind: StringName in _shown:
+			if row_of(kind) == row:
+				_draw_statue(kind)
+
+
+## The stone terrace under this row: as high as the row stands, a piece per place.
+func _draw_terrace(row: int) -> void:
+	for high: int in row:
+		for column: int in PER_ROW:
+			var piece: int = 1 if column == 0 else (2 if column == PER_ROW - 1 else 0)
+			var foot: Vector2 = _foot_at(row * PER_ROW + column)
+			foot.y = -high * TERRACE_HIGH * PixelArt.ART
+			_cell(
+				PixelArt.PEDESTAL,
+				PixelArt.PEDESTAL_CELL,
+				Vector2i(piece, TERRACE_ROW),
+				foot,
+				PixelArt.PEDESTAL_FOOT
+			)
 
 
 func _draw_statue(kind: StringName) -> void:
-	var foot: Vector2 = Vector2(_x_of(kind), 0.0)
+	var foot: Vector2 = _foot_of(kind)
 	var pair: bool = _shown[kind] > 1
 	var candles: int = int(_time * CANDLE_FPS + foot.x) % 2
 	_cell(
