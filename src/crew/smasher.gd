@@ -1,7 +1,9 @@
 class_name Smasher
-extends Gremlin
+extends Carrier
 ## A raccoon smasher (teal) with a tool: walks up to the mountain, winds up, leaps, bonks things loose and
-## hops back, all on its own. Better tools swing faster and knock more loose.
+## hops back, all on its own. Better tools swing faster and knock more loose. When the pile at its face
+## is full (spec 07 §5), it breaks the big things it reaches, else it carries a load like a hauler, a
+## little slower, until there is room again.
 
 ## A thing came loose. `flyer` is its drawing, now the receiver's to animate.
 signal knocked(kind: ThingKind, flyer: MeshInstance2D)
@@ -10,7 +12,7 @@ signal hit(at: Vector2)
 ## The hit was a mega hit (right after `hit`).
 signal mega_hit(at: Vector2)
 
-enum State { WALK, WINDUP, LEAP, BACK }
+enum State { WALK, WINDUP, LEAP, BACK, CARRY }
 
 const TEAL: Color = Color("#38f2c8")
 ## Where the gremlin is, seen from the cell it hits, when the tool lands.
@@ -34,7 +36,6 @@ const LOOK_AGAIN: float = 0.25
 static var _feet: Dictionary[int, Vector2i] = {}
 
 var mountain: Mountain
-var rules: CrewRules
 var state: State = State.WALK
 ## The cell aimed at.
 var target: Vector2i = Mountain.NONE
@@ -42,6 +43,8 @@ var target: Vector2i = Mountain.NONE
 var spread: float = 0.0
 ## Seconds it has stood at its spot finding nothing to hit (spec 06 §7: then it moves on).
 var idle_for: float = 0.0
+## The hit being swung is at a big thing at a full face: it knocks loose only that.
+var big_only: bool = false
 
 var _clock: float = 0.0
 var _from: Vector2
@@ -70,6 +73,41 @@ static func cell_in_row(grid: MountainGrid, row: int, strong: bool = false) -> V
 		if grid.can_take(at, strong):
 			return at
 	return Mountain.NONE
+
+
+## The first big (heavy) thing in this row it can take, at most `PAST_HEAVY` columns behind the
+## front, or NONE.
+static func big_in_row(grid: MountainGrid, row: int) -> Vector2i:
+	var face: int = grid.face(row)
+	for column: int in range(face, mini(face + PAST_HEAVY + 1, grid.rules.columns)):
+		var at: Vector2i = Vector2i(column, row)
+		if grid.can_take(at, true) and grid.is_heavy(grid.id_at(at)):
+			return at
+	return Mountain.NONE
+
+
+## How many loose things a face's pile holds at most (spec 07 §5): the data's number, more for
+## every thing a hauler carries more than at the start (baskets, carts and the like).
+static func pile_limit_of(crew: CrewRules, crew_gear: Upgrades) -> int:
+	return crew.pile_limit + crew.pile_per_carry * (crew_gear.carry(crew.carry) - crew.carry)
+
+
+## How many more things the face of its level takes before its pile is full; a big number without
+## `debris` (it then never carries).
+func pile_room() -> int:
+	if debris == null:
+		return 1 << 30
+	return pile_limit_of(rules, gear) - debris.loose_on(level)
+
+
+## True while the pile at its face is full.
+func is_face_full() -> bool:
+	return pile_room() <= 0
+
+
+## How many things it carries at once: as much as a hauler in its paws, no cart.
+func capacity() -> int:
+	return gear.carry(rules.carry, false)
 
 
 ## Where it stands between two hits: just in front of the foot of the mountain, or of its level's
@@ -106,10 +144,15 @@ func _pixel_kind() -> int:
 	)
 
 
-## Winding up, the hit with its sparks, the rest after it; walking and standing as every raccoon.
+## Winding up, the hit with its sparks, the rest after it; setting a carried load down; walking and
+## standing as every raccoon.
 func _job_frame() -> Vector2i:
 	var work: int = -1
 	match state:
+		State.CARRY:
+			if is_dropping():
+				var anim: PixelArt.Anim = PixelArt.Anim.SET if _setting else PixelArt.Anim.DROP
+				return Vector2i(anim, int(_drop_left < DROP_SECONDS / 2.0))
 		State.WINDUP:
 			work = PixelArt.WORK_WIND_UP
 		State.LEAP:
@@ -149,6 +192,21 @@ func _act(delta: float) -> void:
 			position.y -= sin(share * PI) * 95.0
 			if share >= 1.0:
 				_enter(State.WALK)
+		State.CARRY:
+			position.y = move_toward(position.y, floor_y, 600.0 * delta)
+			_carry_on(delta)
+	_hold_load()
+
+
+## Carrying at a full face: one load, then back to its spot to look again. With nothing left to
+## fetch it goes back at once.
+func _carry_on(delta: float) -> void:
+	var doing: Haul = _haul(delta)
+	if doing == Haul.NONE:
+		debris.release(get_instance_id())
+		_enter(State.WALK)
+	elif doing == Haul.HOME and carried() == 0 and not is_dropping():
+		_enter(State.WALK)
 
 
 ## A bonk interrupts whatever it was doing, so it walks up again.
@@ -158,9 +216,15 @@ func _got_up() -> void:
 
 func _check_gear() -> void:
 	_drawn_tool = gear.tool_level()
+	# From far away a raccoon is only a dot.
+	_load.visible = look != Look.FAR
 
 
 func _walk(delta: float) -> void:
+	# Loaded (a game saved while it carried): it takes the load away first.
+	if carried() > 0:
+		_enter(State.CARRY)
+		return
 	# Sent to another level: first along this one to the shaft and up or down a ladder.
 	if not _travel(goal, delta):
 		idle_for = 0.0
@@ -173,6 +237,10 @@ func _walk(delta: float) -> void:
 	if _look_left > 0.0:
 		idle_for += delta
 		return
+	if is_face_full():
+		_at_full_face()
+		return
+	big_only = false
 	target = _find_target()
 	if target == Mountain.NONE:
 		# Nothing to hit here: the guide sends it where there is something (`Foreman.move_idle`).
@@ -181,6 +249,31 @@ func _walk(delta: float) -> void:
 		return
 	idle_for = 0.0
 	_enter(State.WINDUP)
+
+
+## The pile at its face is full: a big thing in reach first, else a load to carry, else it waits.
+func _at_full_face() -> void:
+	target = _find_big() if is_strong() else Mountain.NONE
+	if target != Mountain.NONE:
+		big_only = true
+		idle_for = 0.0
+		_enter(State.WINDUP)
+		return
+	if debris.claim(get_instance_id(), level) != null:
+		idle_for = 0.0
+		_enter(State.CARRY)
+		return
+	# Every thing lying here is claimed already: the haulers make room soon.
+	_look_left = LOOK_AGAIN
+
+
+## A big (heavy) thing in a row it reaches, or NONE.
+func _find_big() -> Vector2i:
+	for i: int in rules.reach_rows:
+		var cell: Vector2i = big_in_row(mountain.grid, floor_row() + i)
+		if cell != Mountain.NONE:
+			return cell
+	return Mountain.NONE
 
 
 ## Something to hit in a row it reaches: a random one first, then the others from there up.
@@ -207,9 +300,13 @@ func _strike() -> void:
 	var planned: Vector2i = _plan_hit()
 	var mega: bool = _mega
 	var rows: int = mountain.grid.rules.rows
-	for i: int in planned.x:
+	# Never more than the pile at its face still takes; a big thing at a full face still breaks.
+	var most: int = 1 if big_only else mini(planned.x, maxi(0, pile_room()))
+	for i: int in most:
 		var row: int = clampi(target.y + i % planned.y, floor_row(), rows - 1)
 		var cell: Vector2i = cell_in_row(mountain.grid, row, is_strong())
+		if big_only:
+			cell = target if mountain.grid.can_take(target, true) else Mountain.NONE
 		if cell == Mountain.NONE:
 			continue
 		var kind: ThingKind = ThingLook.kind_of(mountain.grid, mountain.grid.id_at(cell))
@@ -246,7 +343,12 @@ func _walk_factor() -> float:
 
 
 func _travel_speed() -> float:
-	return rules.walk_speed * _walk_factor()
+	return _haul_speed() if state == State.CARRY else rules.walk_speed * _walk_factor()
+
+
+## Carrying, it walks `smasher_carry_pace` times as fast as a hauler (and as its build allows).
+func _haul_speed() -> float:
+	return super() * _walk_factor() * rules.smasher_carry_pace
 
 
 ## Where it is, seen from the cell it hits, when the tool lands.

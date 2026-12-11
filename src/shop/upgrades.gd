@@ -194,9 +194,10 @@ func cart_level() -> int:
 	return level(Item.CART)
 
 
-func carry(bare: int) -> int:
+## What a raccoon carries; without `with_cart`, only in its paws (a smasher helping out, spec 07 §5).
+func carry(bare: int, with_cart: bool = true) -> int:
 	var cart: int = 0 if cart_level() == 0 else rules.cart_extra_carry[cart_level() - 1]
-	return bare + roundi(_bonus(&"carry")) + cart
+	return bare + roundi(_bonus(&"carry")) + (cart if with_cart else 0)
 
 
 ## Haulers walk this many times as fast.

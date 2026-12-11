@@ -110,3 +110,34 @@
 - `Gremlin.cheer(seconds)`: any gremlin (golems and builders too) drops its job and jumps for joy
   (`CHEER_JUMP`, `CHEER_SPEED`, shouting face, tool up); `_act` is not called meanwhile, so the job simply
   goes on afterwards. A bonk still interrupts it. Used when the grandfather clock comes down.
+
+## Piles: a full face stops digging (#116, spec 07 §5, choice 1A)
+
+- **The pile of a face** is `Debris.loose_on(level)`: what lies on that level plus what still flies to it
+  (`_flying_to`, counted at `throw`, taken off on landing or `pick`), so a crowd of smashers never
+  overshoots while its things are in the air.
+- **The limit** is `Smasher.pile_limit_of(crew, gear)`: `CrewRules.pile_limit` (60) plus
+  `pile_per_carry` (8) for every thing a hauler carries more than `carry` (baskets, pile pickers, back
+  racks, carts all raise it).
+- **`Carrier`** (src/crew/carrier.gd) is the carrying moved out of `Hauler`: the load in its paws,
+  `_haul` (claim, fetch, then the lift stop, a nearer belt end or home), `_hold_load`, the bonk that
+  throws the load, `delivered`. `Hauler` adds the cart and waiting; `Smasher` (and so the bear) extends
+  it too. A carrier without `debris` (tests that build a smasher alone) never carries.
+- **A smasher at its spot** looks every `LOOK_AGAIN`: with the face full (`is_face_full`) it hits a big
+  (heavy) thing in reach if it is strong (`big_in_row`, `big_only`: that hit takes only it, past the
+  limit, so big things never block a full face), else claims a thing and goes into `State.CARRY`: one
+  load like a hauler (`carry(.., false)`: no cart), walking `smasher_carry_pace` (0.8) as fast as a hauler
+  (a bear also its own `big_walk_factor`), then back to its spot to look again. A hit never knocks
+  loose more than the room left (`pile_room`), so the pile stops at the limit exactly. With every
+  thing there claimed by haulers it waits a moment (that soon frees up). A smasher loaded from a save
+  takes its load away first.
+- A sheet without carry pictures (the bear) walks with its walk while carrying (`Gremlin._show_frame`).
+- **The sign:** `PileSigns` (src/guide/pile_signs.gd, in the world, made by the `Guide`) draws a wooden
+  "PILE FULL" board like the belt signs (`Conveyors.sign_scale`, so it stays readable at far stops)
+  `LEFT_OF_FACE` left of each full face's foot, over the pile, never past the shaft wall
+  (`Guide.full_piles`, twice a second).
+- Golems stomp loose at most the room left on the ground (`Golem.debris`); #117 redoes the stomp.
+- Not limited: your fist (always yours to use) and the vehicles.
+- `test_40_piles`: the pile stops at the limit with a sign and the smasher carries home, a strong one
+  breaks big things first, one more hauler raises the carry number and shrinks a big pile, piles and
+  smasher loads survive save and reload.

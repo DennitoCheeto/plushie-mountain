@@ -90,8 +90,7 @@ func test_the_limit_is_red_and_its_line_says_what_to_buy() -> void:
 	assert_true(_is_red(Flow.Link.DIG))
 	assert_string_contains(_bar.hint_label.text, "smashers")
 	# Things pile up at the faces: carrying is the limit.
-	_guide.rules.pile_least = 0
-	_guide.rules.pile_per_hauler = 0.0
+	_guide.rules.pile_full_share = 0.0
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	_lay(Vector2(_main.crew.home_x + 900.0, Main.RULES.ground_y + 10.0))

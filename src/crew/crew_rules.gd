@@ -16,6 +16,12 @@ extends Resource
 @export var carry: int = 3
 ## How close a lying thing must be to be picked up, in pixels.
 @export var pickup_reach: float = 60.0
+## A face knocks things loose until this many lie there or fly to it (spec 07 §5); every thing a
+## hauler carries more than `carry` (baskets, carts) adds `pile_per_carry`.
+@export var pile_limit: int = 60
+@export var pile_per_carry: int = 8
+## A smasher carrying at a full face walks this many times as fast as a hauler.
+@export var smasher_carry_pace: float = 0.8
 
 @export_group("Smashing")
 @export var windup_seconds: float = 0.42

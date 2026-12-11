@@ -770,6 +770,8 @@ func spread_crew() -> void:
 func _add_smasher(x: float) -> Smasher:
 	var gremlin: Smasher = Smasher.new(mountain, crew, upgrades)
 	gremlin.knocked.connect(_on_loose)
+	gremlin.debris = debris
+	gremlin.delivered.connect(_on_delivered)
 	gremlin.hit.connect(_on_hit.bind(gremlin))
 	gremlin.mega_hit.connect(_on_mega_hit)
 	smashers.append(gremlin)
@@ -790,6 +792,8 @@ func _add_hauler(x: float) -> Hauler:
 func _add_big(x: float) -> BigGremlin:
 	var gremlin: BigGremlin = BigGremlin.new(mountain, crew, upgrades)
 	gremlin.knocked.connect(_on_loose)
+	gremlin.debris = debris
+	gremlin.delivered.connect(_on_delivered)
 	gremlin.hit.connect(_on_big_hit)
 	gremlin.stepped.connect(_on_heavy_step)
 	bigs.append(gremlin)
@@ -800,6 +804,7 @@ func _add_big(x: float) -> BigGremlin:
 func _add_golem(x: float) -> Golem:
 	var gremlin: Golem = Golem.new(mountain, crew, upgrades)
 	gremlin.knocked.connect(_on_loose)
+	gremlin.debris = debris
 	gremlin.stomped.connect(_on_stomped)
 	gremlin.stepped.connect(_on_heavy_step)
 	golems.append(gremlin)

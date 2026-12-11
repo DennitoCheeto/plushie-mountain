@@ -77,6 +77,17 @@ func test_carts_carry_more() -> void:
 	assert_eq(_gear.carry(3), 3 + _rules.cart_extra_carry[0])
 
 
+## Spec 07 §5 (#116): the pile at a face holds more once haulers carry more.
+func test_carrying_more_raises_the_pile_limit() -> void:
+	var crew: CrewRules = Main.CREW
+	var bare: int = Smasher.pile_limit_of(crew, _gear)
+	assert_eq(bare, crew.pile_limit, "the data's number at the start")
+	_gear.load_save({"CART": 1})
+	var more: int = _rules.cart_extra_carry[0] * crew.pile_per_carry
+	assert_eq(Smasher.pile_limit_of(crew, _gear), bare + more, "a cart adds to it")
+	assert_eq(_gear.carry(crew.carry, false), crew.carry, "a smasher has no cart")
+
+
 func test_every_tree_effect_reaches_the_crew() -> void:
 	_stock.diamonds = RICH
 	var before: Dictionary = _effects()

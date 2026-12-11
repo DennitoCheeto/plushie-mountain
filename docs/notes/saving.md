@@ -8,7 +8,8 @@
   `MountainGrid` (per column how many first things are untouched + the ids above them, removed count, columns still sliding),
   `Stock`, `Upgrades` (levels **by name** and the skill tree by node id, so new items and nodes keep old saves working; clamped on load; saves from before the tree are converted),
   `Debris` (loose thing ids and spots; things in the air are saved where they will land), the gremlins'
-  x positions (and each smasher's spread), what each hauler carries, and the view.
+  x positions (and each smasher's spread), what each hauler, smasher and bear carries (`loads`, `smasher_loads`,
+  `big_loads`, #116: smashers carry at a full face; older saves have none), and the view.
 - Loose drawings carry `Mountain.THING` (their id) and `Debris.KIND`; `Mountain.drawing_of(id)` draws one again.
 - Since #113 at most `MountainRules.most_loose` things are loose: a save with more (the spec 06 playtest save
   had 115,000) presses the ones lying longest while loading, without drawing them, down to

@@ -19,10 +19,8 @@ static func data_of(main: Main) -> Dictionary:
 	for each: Golem in main.golems:
 		golem_spots.append(Vector2(each.position.x, each.spread))
 	var hauler_spots: PackedFloat32Array = []
-	var loads: Array = []
 	for each: Hauler in main.haulers:
 		hauler_spots.append(each.position.x)
-		loads.append(each.load_ids())
 	var saved: Dictionary = {
 		"mountain": main.mountain.grid.to_save(),
 		"loose": main.debris.to_save(),
@@ -32,7 +30,9 @@ static func data_of(main: Main) -> Dictionary:
 		"bigs": big_spots,
 		"golems": golem_spots,
 		"haulers": hauler_spots,
-		"loads": loads,
+		"loads": loads_of(main.haulers),
+		"smasher_loads": loads_of(main.smashers),
+		"big_loads": loads_of(main.bigs),
 		"smasher_levels": Foreman.levels_of(main.smashers),
 		"hauler_levels": Foreman.levels_of(main.haulers),
 		"big_levels": Foreman.levels_of(main.bigs),
@@ -74,13 +74,10 @@ static func load_loose(main: Main, saved: Dictionary) -> void:
 			main.debris.lay(node)
 	if not kinds.is_empty():
 		main._on_delivered(kinds)
-	var loads: Array = saved.get("loads", [])
-	for i: int in mini(loads.size(), main.haulers.size()):
-		var load_ids: PackedInt32Array = loads[i]
-		for id: int in load_ids:
-			var node: Variant = loose_thing(id, main)
-			if node != null:
-				main.haulers[i].carry_again(node)
+	load_loads(main, saved.get("loads", []), main.haulers)
+	# Smashers and bears carry at a full face (spec 07 §5); saves before that have none.
+	load_loads(main, saved.get("smasher_loads", []), main.smashers)
+	load_loads(main, saved.get("big_loads", []), main.bigs)
 	var is_one: Callable = GameSave.is_thing.bind(main)
 	main.fleet.load_loads(saved, main.mountain.drawing_of, main.finds.track, is_one)
 	main.lifts.load_save(saved.get("lifts", {}), thing_of)
@@ -104,3 +101,21 @@ static func id_of(node: Node) -> int:
 
 static func is_thing(id: int, main: Main) -> bool:
 	return id >= 0 and id < main.mountain.grid.cells()
+
+
+## What each of these carriers carries, as thing ids (one list each, in order).
+static func loads_of(carriers: Array) -> Array:
+	var loads: Array = []
+	for each: Carrier in carriers:
+		loads.append(each.load_ids())
+	return loads
+
+
+## Puts the saved loads (`loads_of`) back on the carriers, in order.
+static func load_loads(main: Main, loads: Array, carriers: Array) -> void:
+	for i: int in mini(loads.size(), carriers.size()):
+		var load_ids: PackedInt32Array = loads[i]
+		for id: int in load_ids:
+			var node: Variant = loose_thing(id, main)
+			if node != null:
+				(carriers[i] as Carrier).carry_again(node)

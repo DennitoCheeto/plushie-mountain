@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-08 (spec 07 step 3, the flow bar, #115)_
+_Last updated: 2026-12-11 (spec 07 step 4, piles and smashers, #116)_
 
 ## Where we are
 
@@ -65,8 +65,12 @@ _Last updated: 2026-12-08 (spec 07 step 3, the flow bar, #115)_
    is a board high above the belt's start that stays readable at every near stop.
    **#115 the flow bar is done:** Dig > Carry > Lift > Belt > Press under the counter, each measured in
    things a second over 10 s; the limit (the jam furthest along) is red with a line saying what to buy;
-   clicking a link opens its menu ([guide.md](notes/guide.md)). Carry is red most of the game until #116.
-   **Next: #116** piles and smashers, then #117 big things, golems, diggers.
+   clicking a link opens its menu ([guide.md](notes/guide.md)).
+   **#116 piles and smashers are done:** each face's pile stops at a limit (60, more with every carry
+   upgrade); a "PILE FULL" sign stands over it; smashers there break big things (with the drill, bears)
+   or carry a load home like a hauler, a bit slower ([crew.md](notes/crew.md) "Piles"). Smasher loads are
+   saved. Golem stomps respect the limit; the fist and vehicles do not.
+   **Next: #117** big things, golems, diggers.
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
