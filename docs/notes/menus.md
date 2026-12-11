@@ -44,3 +44,12 @@
   shockwave (`Hands.punched`) shows a ring; the camp draws a bigger press per level (`Camp.press_level`) and a
   small tent per More tents level (`Camp.tents`). `test_12_menus` buys every level of every node and checks
   that something the player sees changed each time.
+- **Tree zoom and the text box (#120, spec 07 §8):** the wheel zooms `TreeMap` in stops (`ZOOMS`: a tree
+  pixel is 1, 2, 3, 4 or 6 screen pixels, so the art stays crisp) around the mouse (`zoom_by`). Pictures,
+  lines and the grid (`_grid()`) scale; the text stays one size. Names and prices show from zoom 1
+  (`labels_shown`), level badges from 2/3. The node under the mouse gets a framed box (`box_rect`,
+  `box_paragraphs`): title and level, the hint, "Now:" and "Next:" from `NodeText` (src/tree, one phrase
+  per effect: a new effect needs one), builders, the price and what stops it, and a milestone's list of
+  what it opens. The box sits right of `node_rect` (the node with its badge, name and price), or left
+  when there is more room, so it never covers the node; `test_44_tree_zoom` checks every node at every
+  zoom near every edge. The label under the map is only the help line now.

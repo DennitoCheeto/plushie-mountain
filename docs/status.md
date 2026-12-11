@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-11 (spec 07 step 7, balance and pace, #119)_
+_Last updated: 2026-12-11 (spec 07 step 8, tree zoom and the text box, #120)_
 
 ## Where we are
 
@@ -69,7 +69,9 @@ _Last updated: 2026-12-11 (spec 07 step 7, balance and pace, #119)_
      1.5x in era 2, 2x in era 3; era 2 prices spread out. The balance check also fails if more than 3 tree
      nodes cost 30 s of income or less at once (from the workshop on), or if from 45 min the crew knocks
      loose under 75 % next to a busy fist ([menus.md](notes/menus.md), [pit.md](notes/pit.md) "#119").
-   **Next: #120** the tree: zoom and the text box.
+   - #120 the tree zooms with the wheel (crisp pixel stops) and drags; a framed box beside the node says
+     what it does now and next and its price, never covering it ([menus.md](notes/menus.md)).
+   **Next: #121** find messages and the statue list.
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

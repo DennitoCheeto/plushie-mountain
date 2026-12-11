@@ -113,9 +113,9 @@ func test_the_tree_opens_neighbours_and_locked_nodes_show_their_price() -> void:
 	assert_gt(tree.price(&"harder_hits"), 0, "a locked node has its price")
 	await _hover(map, &"harder_hits")
 	assert_string_contains(
-		_main.menus.tree_info.text, "%s diamonds" % Short.number(tree.price(&"harder_hits"))
+		map.box_text(&"harder_hits"), "%s diamonds" % Short.number(tree.price(&"harder_hits"))
 	)
-	assert_string_contains(_main.menus.tree_info.text, "first buy Big mallets")
+	assert_string_contains(map.box_text(&"harder_hits"), "first buy Big mallets")
 	_give(RICH)
 	await _click_node(map, &"harder_hits")
 	assert_eq(tree.level(&"harder_hits"), 0, "a locked node cannot be bought")
@@ -157,7 +157,7 @@ func test_an_unaffordable_price_says_how_long_until_it_can_be_paid() -> void:
 	_key(KEY_T)
 	await _hover(_main.menus.tree_map, &"tents")
 	var missing: int = _main.upgrades.tree.price(&"tents") - _main.stock.diamonds
-	assert_string_contains(_main.menus.tree_info.text, _main.income.wait_text(missing))
+	assert_string_contains(_main.menus.tree_map.box_text(&"tents"), _main.income.wait_text(missing))
 
 
 func test_a_red_badge_says_how_much_can_be_bought() -> void:

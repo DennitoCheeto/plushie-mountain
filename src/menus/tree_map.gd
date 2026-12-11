@@ -6,6 +6,9 @@ extends Control
 ## level in a badge. Big steps are milestone nodes (spec 06 §8): twice as big, a gold frame, a picture
 ## of what they open, and hovering one lists everything it opens. Clicking a node buys its next level.
 ## Everything is drawn on the pixel grid (`PIXEL`), from the tree's sheets and the pixel font.
+## The mouse wheel zooms in whole-pixel stops (`ZOOMS`, spec 07 §8); the text stays one size. The
+## node under the mouse gets a framed box beside it with its title, what it does now and next, and
+## its price; the box never covers the node.
 
 ## The player clicked this node.
 signal chosen(id: StringName)
@@ -25,9 +28,17 @@ const BREATHS: float = 3.0
 const BLINKS: float = 4.0
 ## The pink bar in a node while it is built, from the node's middle; a milestone's is twice as big.
 const BUILD_BAR: Rect2 = Rect2(-24, 27, 48, 6)
-## The list of what a milestone opens: its width, and its distance from the node.
-const LIST_WIDTH: float = 420.0
-const LIST_GAP: float = 18.0
+## The text box: its text's width, and its distance from the node and its labels.
+const BOX_WIDTH: float = 420.0
+const BOX_GAP: float = 18.0
+## Room between the paragraphs of the box.
+const BOX_SPACING: float = 6.0
+## The zoom stops: a tree pixel is 1, 2, 3, 4 or 6 screen pixels, so the art stays crisp.
+const ZOOMS: Array[float] = [1.0 / 3.0, 2.0 / 3.0, 1.0, 4.0 / 3.0, 2.0]
+## Names and prices show from this zoom on, level badges from `BADGE_ZOOM`; further out they would
+## pile up on each other (the box still tells everything).
+const LABEL_ZOOM: float = 1.0
+const BADGE_ZOOM: float = 0.6
 ## A milestone's picture until it is bought: dimmer, so that a bought one stands out.
 const NOT_YET: Color = Color(0.6, 0.6, 0.6)
 ## Room left of a price for its diamond.
@@ -38,6 +49,8 @@ var money: int = 0
 var income: Income
 ## Where the camp (the map's (0, 0)) is, seen from the middle of this control.
 var offset: Vector2 = Vector2.ZERO
+## How big the map is drawn: one of `ZOOMS`.
+var zoom: float = 1.0
 var hovered: StringName = &""
 ## The node a hint or the "Next" line points at (spec 06 §7): a gold ring blinks round it.
 var blinking: StringName = &""
@@ -64,13 +77,43 @@ func centre() -> void:
 	var box: Rect2 = Rect2()
 	for id: StringName in gear.tree.ids():
 		box = box.expand(gear.tree.node(id).spot)
-	offset = -box.get_center()
+	offset = -box.get_center() * zoom
 
 
 ## Moves the map so that this node is in the middle.
 func look_at_node(id: StringName) -> void:
-	offset = -gear.tree.node(id).spot
+	offset = -gear.tree.node(id).spot * zoom
 	queue_redraw()
+
+
+## Zooms `steps` stops in (negative: out), keeping the map point under `point` where it is.
+func zoom_by(steps: int, point: Vector2) -> void:
+	var new_zoom: float = ZOOMS[clampi(_stop() + steps, 0, ZOOMS.size() - 1)]
+	if is_equal_approx(new_zoom, zoom):
+		return
+	var on_map: Vector2 = (point - size / 2.0 - offset) / zoom
+	zoom = new_zoom
+	offset = (point - size / 2.0 - on_map * zoom).round()
+	queue_redraw()
+
+
+## The zoom stop closest to `zoom`.
+func _stop() -> int:
+	var best: int = 0
+	for i: int in ZOOMS.size():
+		if absf(ZOOMS[i] - zoom) < absf(ZOOMS[best] - zoom):
+			best = i
+	return best
+
+
+## Names, prices and the line under them show (the map is not zoomed far out).
+func labels_shown() -> bool:
+	return zoom >= LABEL_ZOOM - 0.01
+
+
+## A node's level badge shows.
+func badge_shown(id: StringName) -> bool:
+	return gear.tree.node(id).levels() > 0 and zoom >= BADGE_ZOOM
 
 
 func _process(delta: float) -> void:
@@ -81,12 +124,12 @@ func _process(delta: float) -> void:
 
 ## Where a node is drawn, in this control.
 func spot_of(id: StringName) -> Vector2:
-	return size / 2.0 + offset + gear.tree.node(id).spot
+	return size / 2.0 + offset + gear.tree.node(id).spot * zoom
 
 
 ## How far a node reaches from its middle, in this control.
 func radius_of(id: StringName) -> float:
-	return BIG_RADIUS if gear.tree.node(id).is_milestone() else RADIUS
+	return (BIG_RADIUS if gear.tree.node(id).is_milestone() else RADIUS) * zoom
 
 
 ## The node at this point of the control, or &"".
@@ -106,6 +149,10 @@ func _gui_input(event: InputEvent) -> void:
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click != null:
 		accept_event()
+		if click.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if click.pressed:
+				zoom_by(1 if click.button_index == MOUSE_BUTTON_WHEEL_UP else -1, click.position)
+			return
 		if click.button_index != MOUSE_BUTTON_LEFT and click.button_index != MOUSE_BUTTON_RIGHT:
 			return
 		if click.pressed:
@@ -145,8 +192,8 @@ func _draw() -> void:
 			_pixel_line(spot_of(need), spot_of(id), line, 2 if bright else 1)
 	for id: StringName in tree.ids():
 		_draw_node(id)
-	if listed() != &"":
-		_draw_opens_list(listed())
+	if tree.node(hovered) != null:
+		_draw_box(hovered)
 
 
 ## How a node looks right now (spec 06 §8). `_draw_node` draws this; tests read it.
@@ -215,15 +262,17 @@ func _draw_node(id: StringName) -> void:
 	# A pink bar in it fills up while the builders put it up.
 	var going: Array[float] = tree.progress(id)
 	if not going.is_empty():
-		var times: float = 2.0 if big else 1.0
+		var times: float = (2.0 if big else 1.0) * zoom
 		var bar: Rect2 = Rect2(at + BUILD_BAR.position * times, BUILD_BAR.size * times)
 		draw_rect(bar.grow(PIXEL), MenuStyle.DARK)
-		var filled: float = snappedf(bar.size.x * maxf(going[0], 0.05), PIXEL)
+		var filled: float = snappedf(bar.size.x * maxf(going[0], 0.05), _grid())
 		draw_rect(Rect2(bar.position, Vector2(filled, bar.size.y)), Builder.PINK)
 	# The level in a badge on the bottom right of the ring.
-	if each.levels() > 0:
+	if badge_shown(id):
 		var level: String = "%d/%d" % [tree.level(id), each.levels()]
 		_badge(level, at + Vector2.ONE * radius * 0.72, colour)
+	if not labels_shown():
+		return
 	# The name above, the price below. The camp has no price, and its name goes below, out of the
 	# way of the branch going up.
 	var name_y: float = radius + 28.0 if each.levels() == 0 else -radius - 12.0
@@ -249,10 +298,11 @@ func _icon(at: Vector2, look: NodeLook, bought: bool) -> void:
 		return
 	var cell: int = PixelArt.MILESTONE if look.big else PixelArt.TREE_ICON
 	var side: float = cell * PixelArt.UI_SCALE
+	var drawn: float = side * zoom
 	var dim: bool = look.big and not bought and not look.silhouette
 	draw_texture_rect_region(
 		PixelArt.texture(look.sheet),
-		Rect2(at - Vector2.ONE * side / 2.0, Vector2.ONE * side),
+		Rect2(at - Vector2.ONE * drawn / 2.0, Vector2.ONE * drawn),
 		Rect2(look.icon * side, side if look.silhouette else 0.0, side, side),
 		NOT_YET if dim else Color.WHITE
 	)
@@ -287,34 +337,124 @@ func opens_list(id: StringName) -> PackedStringArray:
 	return lines
 
 
-## The list beside the milestone, on the side where it fits.
-func _draw_opens_list(id: StringName) -> void:
-	var text: String = "\n".join(opens_list(id))
-	var room: Vector2 = MenuStyle.ROOM
-	var high: float = (
-		_font
-		. get_multiline_string_size(
-			text, HORIZONTAL_ALIGNMENT_LEFT, LIST_WIDTH, MenuStyle.TEXT_SIZE
-		)
-		. y
-	)
-	var box: Vector2 = Vector2(LIST_WIDTH, high) + room * 2.0
+## The paragraphs of a node's text box, each a [text, colour]: the title and level, what it does,
+## what it does now and next, the builders, the price and what stops it, and for a milestone what
+## it opens.
+func box_paragraphs(id: StringName) -> Array[Array]:
+	var tree: SkillTree = gear.tree
+	var each: SkillNode = tree.node(id)
+	var title: String = each.title
+	if each.levels() > 0:
+		title += "   level %d of %d" % [tree.level(id), each.levels()]
+	var lines: Array[Array] = [[title, MenuStyle.GOLD], [each.hint, MenuStyle.INK]]
+	if each.levels() > 0:
+		lines.append(["Now: " + NodeText.now(tree, id), MenuStyle.INK])
+		lines.append(["Next: " + NodeText.next(tree, id), MenuStyle.INK])
+	if tree.unbuilt(id) > 0:
+		var left: int = ceili(tree.seconds_left(id))
+		lines.append(["The builders are on it: %d s left" % left, Builder.PINK])
+	var price: int = tree.price(id)
+	if price >= 0:
+		lines.append(_price_line(id, price))
+	if each.is_milestone():
+		for line: String in opens_list(id):
+			lines.append([line, MenuStyle.INK])
+	return lines
+
+
+## The price of the next level and what stops it from being bought, as [text, colour].
+func _price_line(id: StringName, price: int) -> Array:
+	var tree: SkillTree = gear.tree
+	var each: SkillNode = tree.node(id)
+	var text: String = "Price: %s diamonds" % Short.number(price)
+	if each.era > tree.era():
+		text += "  ·  opens in era %d: %s" % [each.era, SkillTree.ERA_NAMES[each.era]]
+	elif not tree.is_open(id):
+		var needs: PackedStringArray = []
+		for need: StringName in each.needs:
+			needs.append(tree.node(need).title)
+		text += "  ·  first buy " + " or ".join(needs)
+	elif not tree.can_buy(id, money):
+		text += "  ·  " + income.wait_text(price - money)
+	else:
+		return [text, MenuStyle.DIAMOND]
+	return [text, MenuStyle.GREY]
+
+
+## All the text of a node's box, a paragraph a line.
+func box_text(id: StringName) -> String:
+	var texts: PackedStringArray = []
+	for paragraph: Array in box_paragraphs(id):
+		texts.append(paragraph[0])
+	return "\n".join(texts)
+
+
+## Where a node is drawn with its badge, name and price: the box keeps out of this.
+func node_rect(id: StringName) -> Rect2:
 	var at: Vector2 = spot_of(id)
-	var left: float = at.x + radius_of(id) + LIST_GAP
-	if left + box.x > size.x:
-		left = at.x - radius_of(id) - LIST_GAP - box.x
-	var top: float = clampf(at.y - box.y / 2.0, 0.0, maxf(size.y - box.y, 0.0))
-	var rect: Rect2 = Rect2(_snap(Vector2(left, top)), box)
+	var radius: float = radius_of(id)
+	var half: float = radius
+	var top: float = radius
+	var bottom: float = radius
+	if badge_shown(id):
+		var badge: Vector2 = Vector2(_width("99/99") + 6.0 * PIXEL, PixelFont.HEIGHT * 2.0 + PIXEL)
+		half = maxf(half, radius * 0.72 + badge.x / 2.0)
+		bottom = maxf(bottom, radius * 0.72 + badge.y / 2.0)
+	if labels_shown():
+		var each: SkillNode = gear.tree.node(id)
+		half = maxf(half, _width(each.title) / 2.0)
+		var price: int = gear.tree.price(id)
+		if price >= 0:
+			half = maxf(half, _width(Short.number(price)) / 2.0 + GEM_ROOM * 1.5)
+			half = maxf(half, _width(look_of(id).under) / 2.0)
+		top = radius + 12.0 + PixelArt.FONT_ASCENT * 2.0
+		bottom = radius + 50.0 + PixelFont.HEIGHT * 2.0
+	return Rect2(at.x - half, at.y - top, half * 2.0, top + bottom)
+
+
+## Where a node's box goes: beside the node, on the right if it fits there, else on the side with
+## more room; level with the node, kept inside the map from top to bottom. Its side never reaches
+## over the node, so it never covers it.
+func box_rect(id: StringName) -> Rect2:
+	var high: float = 0.0
+	for paragraph: Array in box_paragraphs(id):
+		high += _height(paragraph[0]) + BOX_SPACING
+	var box: Vector2 = Vector2(BOX_WIDTH, high - BOX_SPACING) + MenuStyle.ROOM * 2.0
+	var node: Rect2 = node_rect(id)
+	var left: float = ceilf(node.end.x + BOX_GAP)
+	var right_of_left: float = floorf(node.position.x - BOX_GAP)
+	if left + box.x > size.x and right_of_left > size.x - left:
+		left = right_of_left - box.x
+	var top: float = clampf(spot_of(id).y - box.y / 2.0, 0.0, maxf(size.y - box.y, 0.0))
+	return Rect2(Vector2(left, roundf(top)), box)
+
+
+## The framed box beside the node under the mouse.
+func _draw_box(id: StringName) -> void:
+	var rect: Rect2 = box_rect(id)
 	draw_style_box(MenuStyle.frame(&"panel"), rect)
-	draw_multiline_string(
-		_font,
-		(rect.position + room + Vector2(0, PixelArt.FONT_ASCENT * 2.0)).round(),
-		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		LIST_WIDTH,
-		MenuStyle.TEXT_SIZE,
-		-1,
-		MenuStyle.INK
+	var y: float = rect.position.y + MenuStyle.ROOM.y
+	for paragraph: Array in box_paragraphs(id):
+		var text: String = paragraph[0]
+		draw_multiline_string(
+			_font,
+			Vector2(rect.position.x + MenuStyle.ROOM.x, y + PixelArt.FONT_ASCENT * 2.0).round(),
+			text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			BOX_WIDTH,
+			MenuStyle.TEXT_SIZE,
+			-1,
+			paragraph[1]
+		)
+		y += _height(text) + BOX_SPACING
+
+
+## How high `text` is in the box, wrapped to its width.
+func _height(text: String) -> float:
+	return (
+		_font
+		. get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, BOX_WIDTH, MenuStyle.TEXT_SIZE)
+		. y
 	)
 
 
@@ -325,9 +465,10 @@ func _colour(id: StringName) -> Color:
 ## A picture of `nodes.png` (or `big_nodes.png`) centred on `at`, its white in `colour`.
 func _node_picture(at: Vector2, picture: int, colour: Color, big: bool = false) -> void:
 	var side: float = (PixelArt.BIG_NODE if big else PixelArt.NODE) * PixelArt.UI_SCALE
+	var drawn: float = side * zoom
 	draw_texture_rect_region(
 		PixelArt.texture(PixelArt.BIG_NODES if big else PixelArt.NODES),
-		Rect2(at - Vector2.ONE * side / 2.0, Vector2.ONE * side),
+		Rect2(at - Vector2.ONE * drawn / 2.0, Vector2.ONE * drawn),
 		Rect2(picture * side, 0, side, side),
 		colour
 	)
@@ -335,8 +476,8 @@ func _node_picture(at: Vector2, picture: int, colour: Color, big: bool = false) 
 
 ## A line of square pixels, `thickness` art pixels thick, on the art pixel grid.
 func _pixel_line(from: Vector2, to: Vector2, colour: Color, thickness: int) -> void:
-	var steps: int = maxi(ceili(from.distance_to(to) / PIXEL), 1)
-	var square: Vector2 = Vector2.ONE * PIXEL * thickness
+	var steps: int = maxi(ceili(from.distance_to(to) / _grid()), 1)
+	var square: Vector2 = Vector2.ONE * _grid() * thickness
 	for i: int in steps + 1:
 		var at: Vector2 = _snap(from.lerp(to, float(i) / steps))
 		draw_rect(Rect2(at - square / 2.0, square), colour)
@@ -344,7 +485,12 @@ func _pixel_line(from: Vector2, to: Vector2, colour: Color, thickness: int) -> v
 
 ## The closest point on the art pixel grid.
 func _snap(at: Vector2) -> Vector2:
-	return (at / PIXEL).round() * PIXEL
+	return (at / _grid()).round() * _grid()
+
+
+## One art pixel of the map at this zoom, in screen pixels.
+func _grid() -> float:
+	return PIXEL * zoom
 
 
 func _width(text: String) -> float:
