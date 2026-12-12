@@ -23,6 +23,11 @@ func spend(amount: int) -> bool:
 	return true
 
 
+## Diamonds that come back (a raccoon sent away, spec 07 §10). Never touches what arrived.
+func give_back(amount: int) -> void:
+	diamonds += maxi(amount, 0)
+
+
 func to_save() -> Dictionary:
 	return {"arrived": arrived, "diamonds": diamonds}
 

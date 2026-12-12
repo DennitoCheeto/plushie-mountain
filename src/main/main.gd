@@ -78,6 +78,8 @@ var haulers: Array[Hauler] = []
 ## The big gremlins and the junk golems (never bonked, so not in `bonks.gremlins`).
 var bigs: Array[BigGremlin] = []
 var golems: Array[Golem] = []
+## Sending raccoons away and pinning them to levels (spec 07 §10).
+var crew_control: CrewControl
 ## The pink builders of the base; they are not hired and need no room.
 var builders: Array[Builder] = []
 ## The vehicles (`Fleet`); these lists are the fleet's own.
@@ -283,6 +285,7 @@ func _ready() -> void:
 	mascot.blocked = menus.is_open
 	menus.item_chosen.connect(buy)
 	menus.node_chosen.connect(buy_node)
+	crew_control = CrewControl.new(self, saved.get("pins", {}))
 	hud.statues_clicked.connect(menus.open.bind(Menus.Page.STATUES))
 	hud.find_toast.clicked.connect(menus.open.bind(Menus.Page.STATUES))
 	hud.add_child(menus)
@@ -797,7 +800,9 @@ func _add_crew(saved: Dictionary) -> void:
 
 ## Spreads the smashers, haulers and bears over the open levels of the pit a little more (`Foreman`).
 func spread_crew() -> void:
-	Foreman.spread(pit, mountain.grid, debris, smashers, haulers, crew.reach_rows, bigs, lifts)
+	Foreman.spread(
+		pit, mountain.grid, debris, smashers, haulers, crew.reach_rows, bigs, lifts, crew_control.pins
+	)
 
 
 func _add_smasher(x: float) -> Smasher:

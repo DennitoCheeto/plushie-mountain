@@ -43,6 +43,7 @@ static func data_of(main: Main) -> Dictionary:
 		"finds": main.finds.to_save(),
 		"settings": main.shake.to_save(),
 		"foreman": main.mascot.talk.to_save(),
+		"pins": main.crew_control.pins.to_save(),
 	}
 	# The vehicles: "trucks", "truck_loads", "diggers", "digger_loads", "catapults".
 	saved.merge(main.fleet.to_save())

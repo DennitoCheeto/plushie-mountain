@@ -27,6 +27,8 @@
 - The Foreman (#122): `"foreman"` = `ForemanTalk.to_save()` (`on`, `said`). A save **without** it
   (from before #122, `Main._ready`) sets `catching_up`: on his first look everything that already
   happened counts as said, so an old game is not explained from the start. Missing = on.
+- Level pins (#123): `"pins"` = `CrewPins.to_save()` (kind -> count per level); missing = nothing pinned.
+  A raccoon sent away is just a lower hire level in `"upgrades"` ([crew.md](crew.md) "Crew control").
 - Statues: `Upgrades.to_save()["statues"]`; the finds out in the world: the grid (`find_ids`) and
   `save_data()["finds"]` (how many turned up, seconds to the next) ([finds.md](finds.md)).
 - Cracks (#117): the grid saves `crack_ids` + `crack_hits` (cracked big things) and `broken` (big things

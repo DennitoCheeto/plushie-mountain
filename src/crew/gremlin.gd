@@ -83,6 +83,11 @@ var tumble: float = 0.0
 ## shaft and climbs a ladder to get there (`_travel`).
 var level: int = 0
 var goal: int = 0
+## The level the player pinned it to (spec 07 §10), -1 when the game decides (`Foreman.pin`).
+var pinned: int = -1
+## Sent away (spec 07 §10): it waves, goes up to the ground and walks off to `_leave_x`, then is
+## gone. It works no more meanwhile.
+var leaving: bool = false
 ## How far below a level's floor line it walks (its lane).
 var walk_depth: float = 0.0
 
@@ -122,6 +127,9 @@ var _landed_left: float = 0.0
 var _up_left: float = 0.0
 ## The x of the ladder it is on (or walking to), NAN when it is on none.
 var _ladder_x: float = NAN
+## Sent away: seconds of waving left, and where it walks off to.
+var _wave_left: float = 0.0
+var _leave_x: float = 0.0
 
 
 func _init(new_tint: Color, new_gear: Upgrades) -> void:
@@ -171,7 +179,9 @@ func _process(delta: float) -> void:
 	match bonk_state:
 		Bonk.NONE:
 			_grace_left = maxf(0.0, _grace_left - delta)
-			if _cheer_left > 0.0:
+			if leaving:
+				_leave(delta)
+			elif _cheer_left > 0.0:
 				_cheer(delta)
 			else:
 				_act(delta)
@@ -189,6 +199,35 @@ func cheer(seconds: float) -> void:
 
 func is_cheering() -> bool:
 	return _cheer_left > 0.0
+
+
+## Sent away (spec 07 §10): it lets go of what it carries (as a bonk makes it), waves for
+## `wave_seconds`, goes up to the ground and walks off to `to_x`, where it is gone.
+func send_away(to_x: float, wave_seconds: float) -> void:
+	if leaving:
+		return
+	if bonk_state == Bonk.NONE:
+		_was_bonked()
+	leaving = true
+	pinned = -1
+	goal = 0
+	_cheer_left = 0.0
+	_wave_left = wave_seconds
+	_leave_x = to_x
+
+
+## True while it waves goodbye.
+func is_waving() -> bool:
+	return leaving and _wave_left > 0.0
+
+
+func _leave(delta: float) -> void:
+	if _wave_left > 0.0:
+		_wave_left -= delta
+		hop = 0.0
+		return
+	if _travel(0, delta) and _step_towards(_leave_x, _travel_speed(), delta):
+		queue_free()
 
 
 ## The middle of its head, in the world (the bear's is `size` times as high).
@@ -543,7 +582,9 @@ func _show_frame() -> void:
 	var pick: Vector2i = _bonk_frame()
 	if pick.x < 0 and _cheer_left > 0.0:
 		pick = Vector2i(PixelArt.Anim.CHEER, int(hop > CHEER_JUMP * 0.4))
-	if pick.x < 0:
+	if pick.x < 0 and is_waving():
+		pick = Vector2i(PixelArt.Anim.WAVE, _beat(2))
+	if pick.x < 0 and not leaving:
 		pick = _job_frame()
 	if pick.x < 0 and is_riding():
 		pick = Vector2i(PixelArt.Anim.RIDE, int(fmod(_time, RIDE_BUMP) < RIDE_BUMP_SECONDS))

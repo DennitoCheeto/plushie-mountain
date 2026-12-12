@@ -9,6 +9,8 @@ extends PanelContainer
 signal chosen
 ## The level button was pressed.
 signal upgraded
+## The send-away button was pressed (crew cards, spec 07 §10).
+signal sent_away
 
 ## A blinking card lights up this bright, every other `BLINK_MS` milliseconds.
 const BLINK: Color = Color(1.5, 1.4, 0.8)
@@ -20,6 +22,7 @@ var line_label: Label
 var count_label: Label
 var buy_button: Button
 var upgrade_button: Button
+var away_button: Button
 var wait_label: Label
 ## A hint points at this card: it blinks.
 var blinking: bool = false
@@ -50,6 +53,10 @@ func _init(kind: StringName, title: String, line: String) -> void:
 	upgrade_button.pressed.connect(func() -> void: upgraded.emit())
 	upgrade_button.visible = false
 	box.add_child(upgrade_button)
+	away_button = MenuStyle.button("")
+	away_button.pressed.connect(func() -> void: sent_away.emit())
+	away_button.visible = false
+	box.add_child(away_button)
 	wait_label = MenuStyle.label("", MenuStyle.TEXT_SIZE, MenuStyle.GREY)
 	box.add_child(wait_label)
 
@@ -61,6 +68,7 @@ func show_locked(era: int) -> void:
 	count_label.text = ""
 	buy_button.visible = false
 	upgrade_button.visible = false
+	away_button.visible = false
 	wait_label.text = "Opens in era %d: %s" % [era, SkillTree.ERA_NAMES[era]]
 
 
@@ -91,6 +99,17 @@ func show_upgrade(title: String, price: int, can_pay: bool) -> void:
 		return
 	upgrade_button.text = "%s · %s diamonds" % [title, Short.number(price)]
 	_can_pay(upgrade_button, can_pay)
+
+
+## The send-away button of a crew card: one goes and `back` diamonds come back; -1: nobody can
+## be sent away (none hired, or only the first one, who stays).
+func show_away(back: int) -> void:
+	away_button.visible = true
+	away_button.disabled = back < 0
+	var text: String = "- Send one away"
+	if back >= 0:
+		text += " · +%s" % Short.number(back)
+	away_button.text = text
 
 
 ## A button that can be paid for now is green; one that can't is greyed out.
