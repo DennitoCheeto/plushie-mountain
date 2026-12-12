@@ -13,6 +13,8 @@ const MAIN: PackedScene = preload("res://src/main/main.tscn")
 const SPEC_04_SAVE: String = "res://tests/data/spec04_save.dat"
 ## Written by the spec 05 game (#98), see the test that loads it.
 const SPEC_05_SAVE: String = "res://tests/data/spec05_save.dat"
+## Written by the spec 06 game (#124), see the test that loads it.
+const SPEC_06_SAVE: String = "res://tests/data/spec06_save.dat"
 
 
 func before_each() -> void:
@@ -154,6 +156,24 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_true(first.mountain.remove(face))
 	first._on_loose(ThingLook.kind_of(grid, loose_id), flyer)
 	first.finds.left = 77.0
+	# Everything else new in spec 07 (#124): a cracked big thing, a smasher and the bear carrying
+	# at a full face, the shake slider, what the Foreman explained, and a level pin.
+	var cracked: int = -1
+	for each: int in range(960, 1200):
+		var cell: Vector2i = Vector2i(each, grid.height(each) - 1)
+		if grid.is_heavy(grid.id_at(cell)):
+			cracked = grid.id_at(cell)
+			break
+	assert_gt(cracked, -1, "a big thing on top somewhere")
+	assert_false(grid.crack(cracked, 1))
+	for carrier: Carrier in [first.smashers[0], first.bigs[0]]:
+		var cell: Vector2i = Vector2i(930, grid.height(930) - 1)
+		var held: MeshInstance2D = first.mountain.copy_of(cell)
+		assert_true(first.mountain.remove(cell, true))
+		carrier.carry_again(held)
+	first.shake.strength = 0.4
+	first.mascot.talk.say(ForemanTalk.FIRST_FIND)
+	assert_true(first.crew_control.pins.change(&"smasher", 1, 1, first.smashers.size()))
 	first.zoom_to(0.5)
 	first.look_at_point(Vector2(1400, 600))
 	var before: Dictionary = first.save_data()
@@ -242,6 +262,12 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_true(second.mountain.grid.finds.has(loose_id), "the loose one is still a find")
 	assert_almost_eq(second.camera.zoom.x, 0.5, 0.0001)
 	assert_eq(second.camera.position, view)
+	assert_eq(second.mountain.grid.cracks.get(cracked, 0), 1, "the big thing is still cracked")
+	assert_eq(second.smashers[0].carried(), first.smashers[0].carried(), "the smasher carries")
+	assert_eq(second.bigs[0].carried(), first.bigs[0].carried(), "and the bear")
+	assert_almost_eq(second.shake.strength, 0.4, 0.0001, "the shake slider stays")
+	assert_true(second.mascot.talk.said.has(ForemanTalk.FIRST_FIND), "the Foreman remembers")
+	assert_eq(second.crew_control.pins.at(&"smasher", 1), 1, "the pin stays")
 	# And it plays on: the loads arrive and are worth diamonds.
 	var arrived: int = second.stock.arrived
 	var paid: Callable = func() -> bool: return second.stock.arrived > arrived
@@ -342,6 +368,59 @@ func test_a_save_from_spec_05_loads_into_the_big_world_and_plays_on() -> void:
 	assert_eq(first.upgrades.statues.level(&"duck"), 1)
 	assert_eq(first.trucks.size(), 1)
 	assert_eq(first.pit.shaft_bottom(), 0, "the pit is untouched: no shaft yet")
+	await _plays_on_and_loads_again(first)
+
+
+## Spec 07 §11 (#124): a save written by the spec 06 game (made with its code at e1c1974, played
+## on from the spec 05 save for four minutes with the pit open to level 4, 21 smashers, 10
+## haulers, 3 bears, 2 lifts and 2 belts; 41,930 things lying around, as nothing stopped the piles
+## growing then) loads and plays on. The extra loose things are pressed and count, the piles
+## bigger than the new limit are kept and worked down, and what spec 07 added starts as it would
+## for an old game.
+func test_a_save_from_spec_06_loads_and_plays_on() -> void:
+	var old: Dictionary = SaveFile.read(SPEC_06_SAVE)
+	assert_false(old.is_empty(), "the spec 06 save can be read")
+	assert_false(OldSave.is_old(old), "it already has the big world")
+	for key: String in ["settings", "foreman", "pins", "smasher_loads", "big_loads"]:
+		assert_false(old.has(key), "spec 06 had no " + key)
+	assert_true(SaveFile.write(PATH, old))
+	var first: Main = _start(false)
+	assert_eq(first.mountain.grid.removed_count, old["mountain"]["removed"])
+	assert_eq(first.smashers.size(), 21)
+	assert_eq(first.haulers.size(), 10)
+	assert_eq(first.bigs.size(), 3)
+	assert_eq(first.pit.levels(), 5, "the ground and four levels")
+	assert_eq(first.lifts.all.size(), 2)
+	assert_eq(first.belts.all.size(), 2)
+	var tree: Dictionary = old["upgrades"]["tree"]
+	for id: String in tree:
+		assert_eq(first.upgrades.tree.level(StringName(id)), int(tree[id]), "the tree stays: " + id)
+	assert_eq(first.upgrades.tree.level(&"crank_belt"), 1, "the belt brings the new crank belt")
+	# The extra loose things went to the press and count; the newest stay, and so do finds.
+	var ids: PackedInt32Array = old["loose"]["ids"]
+	var kept: int = Debris.press_goal(Main.RULES.most_loose)
+	var pressed: int = 0
+	for i: int in ids.size() - kept:
+		if not first.mountain.grid.finds.has(ids[i]):
+			pressed += 1
+	assert_eq(first.debris.lying_count(), ids.size() - pressed)
+	var arrived: int = int(old["stock"]["arrived"]) + pressed
+	assert_eq(first.stock.arrived, arrived, "what was pressed counts")
+	assert_gt(first.stock.diamonds, int(old["stock"]["diamonds"]), "and paid")
+	assert_almost_eq(first.shake.strength, 1.0, 0.0001, "no settings yet: full shake")
+	assert_true(first.crew_control.pins.to_save().is_empty(), "nothing pinned")
+	# The fullest pile is over the new limit: it is kept and worked down.
+	var limit: int = Smasher.pile_limit_of(first.crew, first.upgrades)
+	var fullest: int = 0
+	for level: int in first.pit.levels():
+		if first.debris.loose_on(level) > first.debris.loose_on(fullest):
+			fullest = level
+	var pile: int = first.debris.loose_on(fullest)
+	assert_gt(pile, limit, "a pile bigger than the limit is kept")
+	var smaller: Callable = func() -> bool: return first.debris.loose_on(fullest) < pile - 20
+	assert_true(await wait_until(smaller, 20.0), "the big pile is worked down")
+	assert_true(first.mascot.talk.has_said(ForemanTalk.START), "the start is not explained again")
+	assert_eq(first.mascot.state, Mascot.State.AWAY)
 	await _plays_on_and_loads_again(first)
 
 
