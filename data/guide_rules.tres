@@ -11,3 +11,4 @@ crowd_per_row = 3.0
 belt_pile = 40
 lift_pile = 80
 flow_seconds = 10.0
+foreman_line_seconds = 9.0

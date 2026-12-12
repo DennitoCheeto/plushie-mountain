@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-11 (spec 07 step 9, find messages and the statue list, #121)_
+_Last updated: 2026-12-12 (spec 07 step 10, the Foreman, #122)_
 
 ## Where we are
 
@@ -74,7 +74,10 @@ _Last updated: 2026-12-11 (spec 07 step 9, find messages and the statue list, #1
    - #121 a find that lands slides a message in at the top (picture, name, what it gives); the museum,
      the statue counter, the message or M open the statue list; statues in two tidy rows, the back row
      on a stone wall, the string lights moved past the garden ([finds.md](notes/finds.md)).
-   **Next: #122** the Foreman (the mascot who explains the start and each milestone).
+   - #122 the Foreman: an old raccoon (white hard hat, clipboard) walks in bottom left with a speech
+     bubble and explains the start and each big step once; click for the next line, "Close", hides
+     while a menu is open, a settings switch; old saves are not explained again ([guide.md](notes/guide.md)).
+   **Next: #123** crew control (send away and level pins), then #124 old saves and the final speed check.
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

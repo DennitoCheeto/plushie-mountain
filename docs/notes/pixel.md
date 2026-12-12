@@ -7,7 +7,9 @@
   files are committed; CI does not need Node. After drawing, run Godot once with `--import`.
 - `pixels.js` holds the palette, its colour roles and ramps (`P`), the canvas, helpers and the PNG writer;
   `draw.js` runs them all; `crew.js` the raccoons; `big.js` the bear and the golem; `things.js` the mountain things, finds, heavy things, clock, sparkle, the pile and
-  the shade table; `scenery.js` the sky, stars, ground and road (strips that repeat seamlessly); `base.js`
+  the shade table; `foreman.js` the Foreman (#122: the crew's `raccoon()` with a white hard hat, brown vest,
+  moustache and clipboard; walk 8, talk 3, point 2, wave 2, a row each, `PixelArt.FOREMAN_*`; the bent
+  `hail` pose keeps a raised paw off the face); `scenery.js` the sky, stars, ground and road (strips that repeat seamlessly); `base.js`
   the buildings of the base (see "The base").
 - A sheet touched up by hand in Pixelorama goes into `tools/art/hand-edited.txt`; the tool then leaves it alone.
 - Layouts (cell sizes, rows, columns, frame counts) live twice: in the tool and in `PixelArt`

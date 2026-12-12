@@ -90,6 +90,15 @@ const RACCOONS: String = "res://src/art/raccoons.png"
 const RACCOON_CELL: Vector2i = Vector2i(56, 32)
 const RACCOON_FOOT: Vector2i = Vector2i(16, 29)
 const RACCOON_COLUMNS: int = 8
+
+## The Foreman (spec 07 §9, `tools/art/foreman.js`): a row per `Mascot.Anim`, the feet at
+## `FOREMAN_FOOT` in every cell.
+const FOREMAN: String = "res://src/art/foreman.png"
+const FOREMAN_CELL: Vector2i = Vector2i(48, 40)
+const FOREMAN_FOOT: Vector2i = Vector2i(20, 36)
+const FOREMAN_COLUMNS: int = 8
+## How many frames each of his animations has: walk, talk, point, wave.
+const FOREMAN_FRAMES: PackedInt32Array = [8, 3, 2, 2]
 ## Each kind has a row per animation, in the order of `Anim`.
 ## How many frames each animation of a raccoon has.
 const FRAMES: PackedInt32Array = [8, 4, 2, 8, 8, 2, 5, 2, 2, 2, 2, 2, 2, 1, 1, 1, 4, 2, 2]
@@ -522,6 +531,7 @@ const PIPE_SIDE: String = "res://src/art/pipeside.png"
 const PIPE_SIDE_TILE: Vector2i = Vector2i(8, 10)
 
 const SHEETS: PackedStringArray = [
+	FOREMAN,
 	BELT,
 	BELT_FRAME,
 	BELT_DRUM,
