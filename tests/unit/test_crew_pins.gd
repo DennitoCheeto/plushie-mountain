@@ -69,7 +69,7 @@ func test_sending_one_away_frees_its_room_and_gives_back_half_its_last_price() -
 	var gear: Upgrades = Upgrades.new(Main.SHOP, Main.TREE)
 	var stock: Stock = Stock.new()
 	stock.diamonds = RICH
-	assert_eq(gear.refund(Upgrades.Item.SMASHER), -1, "the first smasher stays")
+	assert_eq(gear.send_away(Upgrades.Item.SMASHER), -1, "the first smasher stays")
 	assert_eq(gear.send_away(Upgrades.Item.SMASHER, stock), -1)
 	assert_true(gear.buy(Upgrades.Item.SMASHER, stock))
 	var last: int = gear.price(Upgrades.Item.SMASHER)

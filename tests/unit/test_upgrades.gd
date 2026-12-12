@@ -68,7 +68,7 @@ func test_carts_wait_for_the_workshop() -> void:
 	assert_eq(_gear.era_of(Upgrades.Item.CART), _rules.cart_era)
 	assert_false(_gear.is_open(Upgrades.Item.CART))
 	assert_false(_gear.buy(Upgrades.Item.CART, _stock))
-	assert_eq(_gear.cart_level(), 0)
+	assert_eq(_gear.level(Upgrades.Item.CART), 0)
 
 
 func test_carts_carry_more() -> void:
@@ -160,7 +160,7 @@ func test_a_broken_save_is_clamped() -> void:
 		{"SMASHER": 9999, "HAULER": 9999, "CART": 50, "NO_SUCH_THING": 3, "tree": {"press": 99}}
 	)
 	assert_eq(_gear.gremlins(), _rules.max_gremlins)
-	assert_eq(_gear.cart_level(), _rules.cart_prices.size())
+	assert_eq(_gear.level(Upgrades.Item.CART), _rules.cart_prices.size())
 	assert_eq(_gear.tree.level(&"press"), _gear.tree.node(&"press").levels())
 
 
@@ -170,7 +170,7 @@ func test_a_save_from_before_the_tree_keeps_tools_helmets_and_fist() -> void:
 	assert_eq(_gear.tool_level(), 1, "the big mallet; pickaxes come with the workshop")
 	assert_eq(_gear.helmet_level(), 2)
 	assert_eq(_gear.tree.level(&"strong_fist"), 1)
-	assert_eq(_gear.cart_level(), 1, "bought carts stay")
+	assert_eq(_gear.level(Upgrades.Item.CART), 1, "bought carts stay")
 
 
 func _effects() -> Dictionary:

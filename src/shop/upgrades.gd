@@ -144,20 +144,15 @@ func buy(item: Item, stock: Stock) -> bool:
 	return true
 
 
-## What sending one of the hires `item` away gives back (spec 07 §10): a share of what the last
-## one cost now. -1 when there is none to send away (the first smasher and hauler stay).
-func refund(item: Item) -> int:
+## Sends one of the hires `item` away (spec 07 §10): its room is free and a share of what the last
+## one cost now goes into `stock`. Gives those diamonds, -1 (and nothing changes) when there is
+## none to send away (the first smasher and hauler stay). Without `stock` it only says how many.
+func send_away(item: Item, stock: Stock = null) -> int:
 	if not is_hire(item) or level(item) <= 0:
 		return -1
-	return floori(_hire_price(item, level(item) - 1) * rules.send_away_share)
-
-
-## Sends one of the hires `item` away: its room is free and `refund` goes into `stock`. Gives the
-## diamonds that came back, -1 (and nothing changes) when there is none to send away.
-func send_away(item: Item, stock: Stock) -> int:
-	var back: int = refund(item)
-	if back < 0:
-		return -1
+	var back: int = floori(_hire_price(item, level(item) - 1) * rules.send_away_share)
+	if stock == null:
+		return back
 	_levels[item] -= 1
 	stock.give_back(back)
 	changed.emit()
@@ -214,14 +209,12 @@ func mega_chance() -> float:
 	return _bonus(&"mega")
 
 
-func cart_level() -> int:
-	return level(Item.CART)
-
 
 ## What a raccoon carries; without `with_cart`, only in its paws (a smasher helping out, spec 07 §5).
 ## Walking and climbing upgrades past the top speeds make every load bigger (`load_factor`).
 func carry(bare: int, with_cart: bool = true) -> int:
-	var cart: int = 0 if cart_level() == 0 else rules.cart_extra_carry[cart_level() - 1]
+	var cart: int = level(Item.CART)
+	cart = 0 if cart == 0 else rules.cart_extra_carry[cart - 1]
 	var load: float = bare + _bonus(&"carry") + (cart if with_cart else 0)
 	return roundi(load * _load_factor())
 

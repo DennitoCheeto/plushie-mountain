@@ -162,7 +162,7 @@
 - `CrewControl` (src/main/crew_control.gd) does both for `Main` (kept out of main.gd, which is near the
   linter's 1000 lines) and listens to the menus' `sent_away` and `pin_changed`.
 - **Send away:** the Crew card's "- Send one away · +N" button. `Upgrades.send_away` lowers the hire level
-  by one (the room is free, hiring again costs the same) and gives back `refund`: `send_away_share` (0.5,
+  by one (the room is free, hiring again costs the same) and gives back `send_away_share` (0.5,
   `shop_rules.tres`) of what the last one cost now (`_hire_price(item, level - 1)`), via `Stock.give_back`
   (never touches `arrived`). The first smasher and hauler always stay (the button is greyed out). Who goes:
   the last hired that is not pinned. It leaves the crew lists and `bonks.gremlins` at once, lets go of its
