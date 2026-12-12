@@ -209,7 +209,6 @@ func mega_chance() -> float:
 	return _bonus(&"mega")
 
 
-
 ## What a raccoon carries; without `with_cart`, only in its paws (a smasher helping out, spec 07 §5).
 ## Walking and climbing upgrades past the top speeds make every load bigger (`load_factor`).
 func carry(bare: int, with_cart: bool = true) -> int:

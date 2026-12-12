@@ -800,9 +800,9 @@ func _add_crew(saved: Dictionary) -> void:
 
 ## Spreads the smashers, haulers and bears over the open levels of the pit a little more (`Foreman`).
 func spread_crew() -> void:
-	Foreman.spread(
-		pit, mountain.grid, debris, smashers, haulers, crew.reach_rows, bigs, lifts, crew_control.pins
-	)
+	var reach: int = crew.reach_rows
+	var pins: CrewPins = crew_control.pins
+	Foreman.spread(pit, mountain.grid, debris, smashers, haulers, reach, bigs, lifts, pins)
 
 
 func _add_smasher(x: float) -> Smasher:
