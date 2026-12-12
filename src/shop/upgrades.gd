@@ -144,6 +144,26 @@ func buy(item: Item, stock: Stock) -> bool:
 	return true
 
 
+## What sending one of the hires `item` away gives back (spec 07 §10): a share of what the last
+## one cost now. -1 when there is none to send away (the first smasher and hauler stay).
+func refund(item: Item) -> int:
+	if not is_hire(item) or level(item) <= 0:
+		return -1
+	return floori(_hire_price(item, level(item) - 1) * rules.send_away_share)
+
+
+## Sends one of the hires `item` away: its room is free and `refund` goes into `stock`. Gives the
+## diamonds that came back, -1 (and nothing changes) when there is none to send away.
+func send_away(item: Item, stock: Stock) -> int:
+	var back: int = refund(item)
+	if back < 0:
+		return -1
+	_levels[item] -= 1
+	stock.give_back(back)
+	changed.emit()
+	return back
+
+
 ## Buys the next level of a skill tree node.
 func buy_node(id: StringName, stock: Stock) -> bool:
 	return tree.buy(id, stock)
@@ -269,9 +289,9 @@ func _bonus(effect: StringName) -> float:
 	return tree.bonus(effect) + statues.bonus(effect)
 
 
-## The next hire of this kind: each costs more than the one before, cheaper hires (the tree) make
-## them all cheaper.
-func _hire_price(item: Item) -> int:
+## The next hire of this kind (or the one after `at` of them): each costs more than the one
+## before, cheaper hires (the tree) make them all cheaper.
+func _hire_price(item: Item, at: int = -1) -> int:
 	var first: Dictionary[Item, int] = {
 		Item.SMASHER: rules.smasher_price,
 		Item.HAULER: rules.hauler_price,
@@ -284,7 +304,7 @@ func _hire_price(item: Item) -> int:
 		Item.BIG: rules.big_gremlin_growth,
 		Item.GOLEM: rules.golem_growth,
 	}
-	var bare: float = first[item] * pow(growth[item], level(item))
+	var bare: float = first[item] * pow(growth[item], level(item) if at < 0 else at)
 	bare *= rules.hire_era_factor(tree.era())
 	return maxi(1, roundi(bare * tree.factor(&"hire_price")))
 

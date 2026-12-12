@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-12 (spec 07 step 10, the Foreman, #122)_
+_Last updated: 2026-12-12 (spec 07 step 11, crew control, #123)_
 
 ## Where we are
 
@@ -77,7 +77,10 @@ _Last updated: 2026-12-12 (spec 07 step 10, the Foreman, #122)_
    - #122 the Foreman: an old raccoon (white hard hat, clipboard) walks in bottom left with a speech
      bubble and explains the start and each big step once; click for the next line, "Close", hides
      while a menu is open, a settings switch; old saves are not explained again ([guide.md](notes/guide.md)).
-   **Next: #123** crew control (send away and level pins), then #124 old saves and the final speed check.
+   - #123 crew control: "- Send one away" on each Crew card (half its last price back, it waves and walks
+     off, the first smasher and hauler stay); a Levels tab pins a number of smashers, haulers or bears to
+     a level, the rest are spread as before; pins are saved ([crew.md](notes/crew.md) "Crew control").
+   **Next: #124** old saves and the final speed check, then the spec 07 playtest.
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,

@@ -17,6 +17,8 @@ extends Resource
 ## Every hire costs this many times more in era 1, 2, 3, ... (the last one counts for any later
 ## era): new raccoons ask for more as the yard grows (spec 06 §6).
 @export var hire_era_factors: Array[float] = [1.0]
+## A raccoon sent away (spec 07 §10) gives back this share of what the last one of its kind cost.
+@export var send_away_share: float = 0.5
 ## The big gremlin and the junk golem: the era that opens each (a dark silhouette until then), the
 ## first one's price and how much more each next one costs.
 @export var big_gremlin_era: int = 2
