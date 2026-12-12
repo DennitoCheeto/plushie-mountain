@@ -63,3 +63,18 @@
   saves: `tests/data/spec04_save.dat` (#77) and `tests/data/spec05_save.dat`, written by the spec 05 game
   (40766ee, a worktree) after playing on from the spec 04 save with 4 more smashers and haulers and more
   tree: 9,713 things removed, a waiting find.
+
+## Saves from spec 06 (#124)
+
+- A spec 06 save already has the big world: it loads as it is. What spec 07 added is missing and starts
+  as for an old game: full shake, no pins, nothing carried by smashers or bears, no cracks, and the
+  Foreman catches up (everything that already happened counts as said). The belt node now needs the
+  crank belt: a save with the belt gets it (`SkillNode.came_after`).
+- `tests/data/spec06_save.dat` was written by the spec 06 game (e1c1974, a worktree, a one-off script not
+  kept) after playing on from the spec 05 save for four minutes with the pit open to level 4, 21 smashers,
+  10 haulers, 3 bears, 2 lifts and 2 belts. Nothing stopped the piles growing then: 41,930 things lie
+  around. `test_11_saving` loads it: the extra loose things are pressed and count (finds stay), a pile
+  bigger than the new limit stays and is worked down, and it saves and loads again the same.
+- `test_closing_and_starting_continues_exactly_where_it_was` also covers everything new in spec 07: a
+  cracked big thing, a smasher and a bear carrying, the shake slider, what the Foreman said, a pin, the
+  wide belt's lanes and the junk pipe.
