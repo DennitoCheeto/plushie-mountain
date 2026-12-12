@@ -163,9 +163,8 @@ func test_the_statues_stand_in_tidy_rows() -> void:
 		for i: int in range(1, row.size()):
 			assert_eq(row[i].y, row[0].y, "a straight row")
 			assert_almost_eq(row[i].x - row[i - 1].x, Shrine.APART, 0.01, "evenly apart")
-	assert_almost_eq(
-		front[0].y - back[0].y, Shrine.TERRACE_HIGH * PixelArt.ART, 0.01, "the row behind on its wall"
-	)
+	var wall: float = Shrine.TERRACE_HIGH * PixelArt.ART
+	assert_almost_eq(front[0].y - back[0].y, wall, 0.01, "the row behind on its wall")
 	assert_almost_eq(back[0].x - front[0].x, Shrine.APART / 2.0, 0.01, "between two in front")
 	# A pedestal's whole cell, candles and flowers too, never reaches the next one in its row.
 	assert_gte(Shrine.APART, PixelArt.PEDESTAL_CELL.x * PixelArt.ART)
