@@ -112,7 +112,7 @@ func _was_bonked() -> void:
 
 
 func _check_gear() -> void:
-	_drawn_cart = gear.cart_level()
+	_drawn_cart = gear.level(Upgrades.Item.CART)
 	# The cart stays upright on the ground while the raccoon tumbles through the air.
 	_cart.visible = _drawn_cart > 0 and bonk_state == Bonk.NONE and look != Look.FAR
 	if _cart.visible:

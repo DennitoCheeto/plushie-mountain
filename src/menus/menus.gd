@@ -358,7 +358,7 @@ func _refresh_crew() -> void:
 			_wait(price),
 			"The base is full"
 		)
-		crew_cards[kind].show_away(gear.refund(item))
+		crew_cards[kind].show_away(gear.send_away(item))
 	_refresh_pins()
 
 
@@ -402,7 +402,7 @@ func _refresh_vehicles() -> void:
 		var price: int = gear.price(Upgrades.Item.CART)
 		var levels: int = gear.rules.cart_prices.size()
 		cart.show_offer(
-			"Level %d / %d" % [gear.cart_level(), levels],
+			"Level %d / %d" % [gear.level(Upgrades.Item.CART), levels],
 			price,
 			gear.can_buy(Upgrades.Item.CART, stock.diamonds),
 			_wait(price),
