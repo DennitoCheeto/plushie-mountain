@@ -196,6 +196,10 @@ function raccoon(cv, cx, bottom, o = {}) {
   } else if (o.pose === 'wave') {
     hand = [hx + o.hand[0] * s, hy + o.hand[1] * s];
     arm(cv, fur, ...sh, ...hand, s);
+  } else if (o.pose === 'hail') {
+    // The front paw up at `hand`, bent at an elbow beside the cheek so it never crosses the face.
+    hand = [hx + o.hand[0] * s, hy + o.hand[1] * s];
+    raised(cv, fur, ...sh, hx + 9 * s, hy + 3 * s, ...hand, s);
   } else arm(cv, fur, ...sh, cx + dir * (4.5 + (o.swing || 0)) * s, bcy + 1.5 * s, s);
   r.hand = hand;
   return r;
@@ -426,4 +430,4 @@ function raccoonSheet() {
   return cv;
 }
 
-module.exports = { sheets: { raccoons: raccoonSheet }, KINDS, ANIMS, SPARK, STAR, head, raccoonCell };
+module.exports = { sheets: { raccoons: raccoonSheet }, KINDS, ANIMS, SPARK, STAR, head, raccoonCell, raccoon, helmet, foot, BOB, TAIL };

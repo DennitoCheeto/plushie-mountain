@@ -130,6 +130,8 @@ var statues_panel: PanelContainer
 var note_label: Label
 var fps_label: Label
 var settings: SettingsCorner
+## The Foreman, who explains the start and each big step once (spec 07 §9).
+var mascot: Mascot
 ## Where the game is saved; empty: nothing is saved or loaded. The real game uses
 ## `SaveFile.PATH`; a test sets its own file before the scene enters the tree.
 var save_path: String = ""
@@ -269,7 +271,16 @@ func _ready() -> void:
 	statues_panel = hud.statues_panel
 	note_label = hud.note_label
 	fps_label = hud.fps_label
+	# Under the menus; a save from before the Foreman has no "foreman": he explains only what is new.
+	mascot = Mascot.new()
+	mascot.tree = upgrades.tree
+	mascot.line_seconds = Guide.RULES.foreman_line_seconds
+	mascot.talk.load_save(
+		saved.get("foreman", {}), not saved.is_empty() and not saved.has("foreman")
+	)
+	hud.add_child(mascot)
 	menus = Menus.new(upgrades, income, stock)
+	mascot.blocked = menus.is_open
 	menus.item_chosen.connect(buy)
 	menus.node_chosen.connect(buy_node)
 	hud.statues_clicked.connect(menus.open.bind(Menus.Page.STATUES))
@@ -280,6 +291,8 @@ func _ready() -> void:
 	settings.start_over.connect(start_over)
 	settings.show_shake(shake.strength)
 	settings.shake_changed.connect(func(strength: float) -> void: shake.strength = strength)
+	settings.show_foreman(mascot.talk.on)
+	settings.foreman_changed.connect(mascot.set_on)
 	hud.add_child(settings)
 	settings.pin_bottom_right(30.0)
 	GameSave.load_loose(self, saved)

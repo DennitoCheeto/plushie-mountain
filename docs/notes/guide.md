@@ -51,3 +51,30 @@
   the tree at the first of `LIFT_NODES` / `BELT_NODES` that can be bought (`menus.show_node`).
 - Since #116 a full face stops digging (see [crew.md](crew.md) "Piles"), so Dig and Carry move together
   and the faces' piles stay at their limit; Carry is red while a face is full.
+
+# The Foreman (#122, spec 07 §9)
+
+- **Two classes.** `ForemanTalk` (src/guide, pure logic): the moments, their lines and the `said`
+  list. `Mascot` (src/ui, in the `Hud`, added before the menus): the old raccoon on the screen. The
+  name `Foreman` was taken: that class spreads the crew over the levels.
+- **Moments**, in the order he explains them when several are new at once (`Guide.happened`):
+  `start` (three lines: punch, hire, haul home for diamonds), `era_N` for each era from 2 (the
+  building's name and its `opens` words from the tree), `kind_*` when the first of a kind
+  (`ForemanTalk.KINDS`: bear, cart, golem, truck, digger, catapult) is hired or bought, the tree nodes
+  of `ForemanTalk.NODES` once they stand (ladders, lift, crank belt, motor belt, level belts, junk
+  pipe), `level_N` for each open level, `first_find` (`Finds.spawned > 0`) and `full_pile` (a face's
+  pile is full now, `Guide.full_piles`). The guide hands the list to `Mascot.look` every look.
+- **Once each:** a moment counts as said when its last line is clicked away, "Close" is pressed or he
+  is switched off mid-way; a line nobody clicks goes on after `GuideRules.foreman_line_seconds` (9).
+  Switched off (`talk.on`), everything that happens is marked said, so switching him back on does not
+  bring a flood of old news.
+- **On screen:** he walks in from the left (`WALK_SPEED`, the walk pictures by distance like the crew)
+  to `STAND`, above the keys line, at `SCALE` 5 (bigger than the crew at zoom 1, so he reads as part
+  of the screen, not the world). The bubble (`window` frame, his name, a "Close" button, "1 / 3 ·
+  click for more") stands right of his head with a tail of squares. First line: he points; each line:
+  mouth moves for `SPEAK_SECONDS`, then he blinks. After the last line he waves and walks off.
+- **Never in the way:** while `blocked` (`Menus.is_open`) he and the bubble hide and the line's time
+  stands still. The settings menu (bottom right), the menu buttons and the hint box are far from him;
+  `test_46_foreman` checks his `covered()` rects against every visible button.
+- The settings corner has "Foreman: on/off" (`SettingsCorner.foreman_changed` -> `Mascot.set_on`).
+- Clip: `tools/clip.gd -- mode=foreman seconds=12` (the bottom left of the screen), `gif.js ... 2 5`.

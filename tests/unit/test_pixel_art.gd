@@ -49,6 +49,31 @@ func test_the_raccoon_sheet_has_every_frame_of_every_kind_and_nothing_more() -> 
 				assert_eq(used, wanted, "kind %d, animation %d, frame %d" % [kind, anim, column])
 
 
+func test_the_foreman_has_every_frame_stands_on_his_feet_and_wears_a_white_hard_hat() -> void:
+	var picture: Image = PixelArt.image(PixelArt.FOREMAN)
+	var cell: Vector2i = PixelArt.FOREMAN_CELL
+	assert_eq(picture.get_width(), PixelArt.FOREMAN_COLUMNS * cell.x)
+	assert_eq(picture.get_height(), Mascot.Anim.size() * cell.y)
+	assert_eq(PixelArt.FOREMAN_FRAMES.size(), Mascot.Anim.size(), "a frame count for each")
+	for anim: int in Mascot.Anim.size():
+		for column: int in PixelArt.FOREMAN_COLUMNS:
+			var region: Image = picture.get_region(Rect2i(Vector2i(column, anim) * cell, cell))
+			var used: Rect2i = region.get_used_rect()
+			var wanted: bool = column < PixelArt.FOREMAN_FRAMES[anim]
+			assert_eq(used.has_area(), wanted, "animation %d, frame %d" % [anim, column])
+			if not wanted:
+				continue
+			assert_almost_eq(
+				used.end.y, PixelArt.FOREMAN_FOOT.y + 1, 1, "feet %d %d" % [anim, column]
+			)
+			# The top of his head is the hard hat: white, unlike the smashers' yellow helmets.
+			var top: int = used.position.y + 2
+			var white: int = 0
+			for x: int in cell.x:
+				white += int(region.get_pixel(x, top).to_html(false) in ["ffffff", "c0cbdc"])
+			assert_gt(white, 0, "hard hat %d %d" % [anim, column])
+
+
 func test_a_raccoon_stands_on_its_feet_in_every_frame() -> void:
 	var picture: Image = PixelArt.image(PixelArt.RACCOONS)
 	var cell: Vector2i = PixelArt.RACCOON_CELL

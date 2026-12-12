@@ -18,7 +18,7 @@ const { png } = require('./pixels');
 
 // ---------------------------------------------------------------- every sheet
 const SHEETS = {
-  ...require('./crew').sheets, ...require('./big').sheets, ...require('./vehicles').sheets, ...require('./base').sheets,
+  ...require('./crew').sheets, ...require('./foreman').sheets, ...require('./big').sheets, ...require('./vehicles').sheets, ...require('./base').sheets,
   ...require('./things').sheets,
   ...require('./scenery').sheets, ...require('./ui').sheets, ...require('./pit').sheets, ...require('./tree').sheets,
 };

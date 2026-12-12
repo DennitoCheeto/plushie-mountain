@@ -42,6 +42,7 @@ static func data_of(main: Main) -> Dictionary:
 		"view": {"centre": main.camera.position, "zoom": main.camera.zoom.x},
 		"finds": main.finds.to_save(),
 		"settings": main.shake.to_save(),
+		"foreman": main.mascot.talk.to_save(),
 	}
 	# The vehicles: "trucks", "truck_loads", "diggers", "digger_loads", "catapults".
 	saved.merge(main.fleet.to_save())

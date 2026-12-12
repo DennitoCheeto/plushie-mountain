@@ -18,3 +18,5 @@ extends Resource
 @export var lift_pile: int = 80
 ## The flow bar's numbers count the last this many seconds.
 @export var flow_seconds: float = 10.0
+## A line of the Foreman (spec 07 §9) shows this long when nobody clicks it, then the next one comes.
+@export var foreman_line_seconds: float = 9.0

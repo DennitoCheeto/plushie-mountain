@@ -9,6 +9,8 @@ extends SceneTree
 ##           up), then the Crew, Tree and Vehicles menus open in turn; `money` to start with
 ##   tree  the skill tree open at the node `node`, the mouse on the node `hover` (or none);
 ##         `with` the nodes bought, `money` what there is to spend
+##   foreman  the bottom left of the screen: the Foreman walks in, says his three start lines (a
+##            click on the bubble each), waves and walks off again
 ## Options: `seconds` (how long), `smashers`, `haulers`, `tool` (the smashers' tool level, 0-3),
 ## `events=1` (a hauler is bonked a quarter of the way in, everyone cheers at 60 %), `bears`,
 ## `golems` and `trucks` (walking up to the mountain from a little way off), `diggers`,
@@ -33,6 +35,10 @@ const NOTCH_FRAMES: int = 14
 ## clip, then close.
 const LOAD_FRAMES: int = 14
 const MENU_TIMES: Array[float] = [0.3, 0.5, 0.7, 0.9]
+## In foreman mode: the bubble is clicked at these shares of the clip, and the part of the screen
+## kept (from the bottom left corner).
+const FOREMAN_CLICKS: Array[float] = [0.35, 0.6, 0.8]
+const FOREMAN_CROP: Vector2i = Vector2i(1200, 440)
 
 var _main: Main
 var _mode: String = "crew"
@@ -251,6 +257,9 @@ func _setup() -> void:
 	if _mode == "tree":
 		_main.menus.open(Menus.Page.TREE)
 		_main.menus.tree_map.look_at_node(_node)
+	if _mode == "foreman":
+		# Kept away during the warm-up, so that the clip shows him walking in.
+		_main.mascot.set_on(false)
 	process_frame.connect(_on_frame)
 
 
@@ -284,7 +293,14 @@ func _on_frame() -> void:
 		# The mouse moves onto the node half way through.
 		if _hover != &"" and recording >= roundi(_seconds * FPS * 0.5):
 			_main.menus.tree_map.hovered = _hover
+	if _mode == "foreman":
+		_foreman_events(recording)
 	var picture: Image = root.get_texture().get_image()
+	if _mode == "foreman":
+		var size: Vector2i = picture.get_size()
+		picture = picture.get_region(
+			Rect2i(0, size.y - FOREMAN_CROP.y, FOREMAN_CROP.x, FOREMAN_CROP.y)
+		)
 	if _mode == "crew":
 		var middle: Vector2 = _screen_point(_followed().position + _look)
 		var corner: Vector2i = Vector2i(middle) - _crop / 2
@@ -298,6 +314,19 @@ func _on_frame() -> void:
 	if done:
 		print("CLIP %d frames in %s" % [_saved, _out])
 		quit()
+
+
+## The Foreman comes back on and explains the start; the bubble is clicked at `FOREMAN_CLICKS`, the
+## last click after his last line, so he waves and goes.
+func _foreman_events(recording: int) -> void:
+	var mascot: Mascot = _main.mascot
+	if recording == 0:
+		mascot.talk.said.clear()
+		mascot.set_on(true)
+		mascot.look([ForemanTalk.START])
+	for share: float in FOREMAN_CLICKS:
+		if recording == roundi(_seconds * FPS * share):
+			mascot.next_line()
 
 
 ## Loads arrive; the menus open one after the other, then close.

@@ -1,0 +1,188 @@
+class_name ForemanTalk
+extends RefCounted
+## What the Foreman says (spec 07 §9), as pure logic: the big moments of a game in the order he
+## explains them, two or three short lines for each, and which ones he already explained. Each is
+## said once; the list survives closing the game. `Mascot` shows him on the screen; the guide tells
+## it what has happened so far (`Guide.happened`).
+
+## The very start: punch, hire, haul home for diamonds.
+const START: StringName = &"start"
+const FIRST_FIND: StringName = &"first_find"
+const FULL_PILE: StringName = &"full_pile"
+## A new kind arrives when the first one is hired or bought.
+const KINDS: Dictionary[Upgrades.Item, StringName] = {
+	Upgrades.Item.BIG: &"kind_bear",
+	Upgrades.Item.CART: &"kind_cart",
+	Upgrades.Item.GOLEM: &"kind_golem",
+	Upgrades.Item.TRUCK: &"kind_truck",
+	Upgrades.Item.DIGGER: &"kind_digger",
+	Upgrades.Item.CATAPULT: &"kind_catapult",
+}
+## Tree nodes he explains once they stand: ladders, the lift, the belts, the junk pipe.
+const NODES: Array[StringName] = [
+	&"ladders", &"lift", &"crank_belt", &"belt", &"level_belts", &"junk_pipe"
+]
+
+## His fixed lines; eras and levels are worked out (`lines`).
+const LINES: Dictionary[StringName, Array] = {
+	START:
+	[
+		"Hey, new boss! I'm the Foreman. See that mountain of junk? Hold the mouse on it to knock things loose.",
+		"Hire raccoons in the Crew menu (C). Smashers dig, haulers carry.",
+		"Haulers bring the junk home to the press. The press turns it into diamonds!",
+	],
+	&"kind_bear":
+	[
+		"A bear! It smashes with both paws, harder than any raccoon.",
+		"Bears ride the lift down to the deep levels.",
+	],
+	&"kind_cart":
+	[
+		"Carts! Each hauler pushes a whole cart of junk home in one trip.",
+	],
+	&"kind_golem":
+	[
+		"A golem! It stomps the ground and shakes the junk loose.",
+		"Its stomp leaves a crater and cracks big things nearby.",
+	],
+	&"kind_truck":
+	[
+		"A truck! It drives big loads home to the press.",
+		"More trucks and truck upgrades are in the Vehicles menu (V).",
+	],
+	&"kind_digger":
+	[
+		"A digger! It scoops up the junk at the face.",
+		"It fills a truck, or tips its bucket onto a belt when no truck is free.",
+	],
+	&"kind_catapult":
+	[
+		"A catapult! It flings a daredevil raccoon into the mountain.",
+		"Where it lands, a big slide comes down.",
+	],
+	&"ladders":
+	[
+		"More ladders in the shaft! The crew climbs up and down without waiting.",
+	],
+	&"lift":
+	[
+		"The lift stands! It carries loads up the shaft, and bears ride it too.",
+		"Make it faster and bigger in the Skill tree.",
+	],
+	&"crank_belt":
+	[
+		"A belt! It runs from the shaft all the way home to the press.",
+		"Haulers drop their loads on it and go straight back for more.",
+		"It is slow, cranked by hand. A motor comes later.",
+	],
+	&"belt":
+	[
+		"The belt has a motor now: much faster!",
+		"A second and a third belt come next in the Skill tree.",
+	],
+	&"level_belts":
+	[
+		"Belts along every level! Haulers on the levels only carry to the nearest belt.",
+	],
+	&"junk_pipe":
+	[
+		"The junk pipe! It sucks junk from the deepest level up to the belts.",
+	],
+	FIRST_FIND:
+	[
+		"Something sparkles in the mountain! That's a find.",
+		"Click it to send it home. It becomes a statue that helps the whole crew.",
+	],
+	FULL_PILE:
+	[
+		"A pile is full! The smashers can't dig there until it gets smaller.",
+		"Hire more haulers, or get belts, so the junk gets away faster.",
+		"The flow bar at the top shows what holds you back.",
+	],
+}
+const ERA_LINE: String = "The %s stands! Era %d begins."
+const ERA_OPENS: String = "This %s."
+const ERA_TREE: String = "New nodes are open in the Skill tree (T). Have a look!"
+const LEVEL_LINE: String = "Level %d of the pit is open!"
+const LEVEL_MORE: String = "The crew climbs down the ladders and digs there too."
+const LEVEL_DEEP: String = "Deeper levels hold more junk: send your crew down."
+
+## False: he stays away (the settings switch). What happens meanwhile is not explained later.
+var on: bool = true
+## The moments he explained (or that happened while he was off).
+var said: Dictionary[StringName, bool] = {}
+## Set by loading a save from before the Foreman: on his first look, all that has already
+## happened counts as said, so he does not explain a game the player already knows.
+var catching_up: bool = false
+
+
+## The moment of an era.
+static func era_moment(era: int) -> StringName:
+	return StringName("era_%d" % era)
+
+
+## The moment of a level of the pit.
+static func level_moment(level: int) -> StringName:
+	return StringName("level_%d" % level)
+
+
+## The first of `happened` (in order) he has not explained yet; &"" when there is none or he is off.
+func next(happened: Array[StringName]) -> StringName:
+	if catching_up or not on:
+		catching_up = false
+		for each: StringName in happened:
+			said[each] = true
+		return &""
+	for each: StringName in happened:
+		if not said.has(each):
+			return each
+	return &""
+
+
+## He explained it (or the player closed him while he did).
+func say(moment: StringName) -> void:
+	said[moment] = true
+
+
+func has_said(moment: StringName) -> bool:
+	return said.has(moment)
+
+
+## What he says about a moment, line by line. `tree` names the eras and what they open.
+static func lines(moment: StringName, tree: SkillTree = null) -> PackedStringArray:
+	if LINES.has(moment):
+		return PackedStringArray(LINES[moment])
+	var name: String = String(moment)
+	if name.begins_with("era_"):
+		return _era_lines(int(name.trim_prefix("era_")), tree)
+	if name.begins_with("level_"):
+		var level: int = int(name.trim_prefix("level_"))
+		return PackedStringArray([LEVEL_LINE % level, LEVEL_DEEP if level > 1 else LEVEL_MORE])
+	return PackedStringArray()
+
+
+static func _era_lines(era: int, tree: SkillTree) -> PackedStringArray:
+	var era_name: String = SkillTree.ERA_NAMES[clampi(era, 0, SkillTree.ERA_NAMES.size() - 1)]
+	var said_lines: PackedStringArray = [ERA_LINE % [era_name.to_lower(), era]]
+	# What the era's building opens, as the tree says it ("opens bears, carts, ...").
+	if tree != null:
+		for id: StringName in tree.ids():
+			var each: SkillNode = tree.node(id)
+			if each.effect == &"era" and each.era + 1 == era and not each.opens.is_empty():
+				said_lines.append(ERA_OPENS % each.opens)
+	said_lines.append(ERA_TREE)
+	return said_lines
+
+
+func to_save() -> Dictionary:
+	return {"on": on, "said": PackedStringArray(said.keys())}
+
+
+## `old_game`: the save is from before the Foreman (it has no "foreman"), so what already happened
+## is not explained again.
+func load_save(saved: Dictionary, old_game: bool = false) -> void:
+	on = bool(saved.get("on", true))
+	said.clear()
+	for each: String in saved.get("said", PackedStringArray()):
+		said[StringName(each)] = true
+	catching_up = old_game

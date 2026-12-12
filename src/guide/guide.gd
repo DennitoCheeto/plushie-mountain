@@ -4,7 +4,8 @@ extends Node
 ## to a level where there is something (`Foreman.move_idle`), looks whether the crew is blocked and
 ## shows the hint for it (`Hints`, `HintBox`: what fixes it, an arrow at the menu, the card or
 ## node blinking inside), keeps the flow bar under the counter (`Flow`, `FlowBar`) and the "Next"
-## line under it up to date (`NextStep`).
+## line under it up to date (`NextStep`), and tells the Foreman what has happened so far
+## (`Mascot`).
 
 ## The guide looks this often, in seconds.
 const LOOK_SECONDS: float = 0.5
@@ -87,8 +88,34 @@ func look(seconds: float) -> void:
 	Foreman.move_idle(main.pit, grid, bears, reach, rules.idle_seconds, main.lifts)
 	_show_hint(hints.tick(seconds, problems()))
 	_show_flow(seconds)
-	pile_signs.show_full(full_piles())
+	var full: Dictionary[int, Vector2] = full_piles()
+	pile_signs.show_full(full)
 	_show_next()
+	if main.mascot != null:
+		main.mascot.look(happened(not full.is_empty()))
+
+
+## Every big moment of the game so far, in the order the Foreman explains them (spec 07 §9): the
+## start, the eras, the new kinds, ladders, lift, belts and the junk pipe, the levels, the first
+## find and the first full pile (`full_pile`: a face's pile is full now).
+func happened(full_pile: bool) -> Array[StringName]:
+	var tree: SkillTree = main.upgrades.tree
+	var seen: Array[StringName] = [ForemanTalk.START]
+	for era: int in range(2, tree.era() + 1):
+		seen.append(ForemanTalk.era_moment(era))
+	for item: Upgrades.Item in ForemanTalk.KINDS:
+		if main.upgrades.level(item) > 0:
+			seen.append(ForemanTalk.KINDS[item])
+	for id: StringName in ForemanTalk.NODES:
+		if tree.node(id) != null and tree.built(id) > 0:
+			seen.append(id)
+	for level: int in range(1, main.pit.levels()):
+		seen.append(ForemanTalk.level_moment(level))
+	if main.finds.spawned > 0:
+		seen.append(ForemanTalk.FIRST_FIND)
+	if full_pile:
+		seen.append(ForemanTalk.FULL_PILE)
+	return seen
 
 
 ## What blocks the crew right now.

@@ -1,13 +1,15 @@
 class_name SettingsCorner
 extends VBoxContainer
 ## A small button with a cog in the corner that opens the settings: how much the screen shakes (a
-## slider from off to full, spec 07 choice 4A) and "Start over", which asks first; only a second,
-## clear yes (a red button) really starts over.
+## slider from off to full, spec 07 choice 4A), the Foreman on or off (spec 07 §9) and "Start over",
+## which asks first; only a second, clear yes (a red button) really starts over.
 
 ## The player said yes to starting over.
 signal start_over
 ## The player moved the shake slider: 0 never shakes, 1 shakes fully.
 signal shake_changed(strength: float)
+## The player switched the Foreman on or off.
+signal foreman_changed(on: bool)
 
 enum Step { CLOSED, OPEN, ASKING }
 
@@ -15,6 +17,9 @@ const QUESTION: String = (
 	"Start over from the very beginning?\n"
 	+ "The mountain, the diamonds and the crew are lost for good."
 )
+
+const FOREMAN_ON: String = "Foreman: on"
+const FOREMAN_OFF: String = "Foreman: off"
 
 ## The shake slider: steps of a quarter from off to full, and how big it and its parts are.
 const SHAKE_STEP: float = 0.25
@@ -31,6 +36,9 @@ var no_button: Button
 var question_label: Label
 var shake_slider: HSlider
 var shake_label: Label
+var foreman_button: Button
+## Whether the switch shows the Foreman on.
+var foreman_on: bool = true
 
 var _menu: VBoxContainer = VBoxContainer.new()
 var _question: VBoxContainer = VBoxContainer.new()
@@ -51,6 +59,9 @@ func _init() -> void:
 	_question.add_child(answers)
 	add_child(_question)
 	_menu.add_child(_shake_row())
+	foreman_button = _button("", &"button", _menu)
+	foreman_button.pressed.connect(_switch_foreman)
+	show_foreman(true)
 	start_over_button = _button("Start over...", &"button", _menu)
 	add_child(_menu)
 	settings_button = _button("Settings", &"button", self)
@@ -89,6 +100,17 @@ func pin_bottom_right(margin: float) -> void:
 func show_shake(strength: float) -> void:
 	shake_slider.set_value_no_signal(strength)
 	shake_label.text = shake_words(strength)
+
+
+## Shows whether the Foreman is on, without telling anyone it changed.
+func show_foreman(on: bool) -> void:
+	foreman_button.text = FOREMAN_ON if on else FOREMAN_OFF
+	foreman_on = on
+
+
+func _switch_foreman() -> void:
+	show_foreman(not foreman_on)
+	foreman_changed.emit(foreman_on)
 
 
 ## How the slider's value reads next to it.
