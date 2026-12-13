@@ -125,7 +125,7 @@
 # Belts earlier, wider, more, and the junk pipe (#118, spec 07 §6)
 
 - **Era 1, the hand-cranked belt** (`crank_belt` node and bonus, needs Ladders, 400): one belt home, laid
-  like any home belt, at `belt_crank_factor` (0.35) of the speed: 4.2 things a second. `Belts.has_motor()`
+  like any home belt, at `belt_crank_factor` (0.6 since #145) of the speed: 10.7 things a second. `Belts.has_motor()`
   is false until the Conveyor belt; `Conveyors._draw_crank` turns a crank (`beltcrank`, 4 pictures) on its
   start drum.
 - **Era 2, the Conveyor belt** (`belt`, `belts` bonus 1/2/3) is now the motor (full speed), then a second
@@ -184,15 +184,22 @@
 
   | Target | Wanted | Today (no fist) | Expected from |
   |---|---|---|---|
-  | `haulers` | 2-5 per smasher, every minute | 27 at the start, 6-9 with the first belts, 97 when all is bought | #145, #149 |
-  | `crew` | at least 75 % next to a busy fist from 30 min | 39 % at 30 min, 78 % from 42 | #145, #146 |
-  | `walk` | pile to belt at most 15 s once a belt runs | met until 61 min, then up to 155 s | #149 |
-  | `wait` | next purchase within 3 min | 298 s for the junk pipe, the last one | #152 |
-  | `length` | the tree lasts 2.5-3.5 hours | 2.1 | #152 |
-  | `bottleneck` | no single one over 10 min | hauling, 36-123 min | #149, #152 |
-  | `hires` | the last 20 cost 20-60 s of income | up to 88 s | #152 |
+  | `haulers` **on** | 2-5 per smasher, every minute in which `walk` is met | met | #145; the rest with #149 |
+  | `step` **on** | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | x1.21-1.25 | #145 |
+  | `wait` **on** | next purchase within 3 min | 175 s at most | #145 |
+  | `crew` | at least 75 % next to a busy fist from 30 min | 21 % at 30 min | #146 |
+  | `walk` | pile to belt at most 15 s once a belt runs | 16 s from minute 37, 40-100 s late | #149 |
+  | `length` | the tree lasts 2.5-3.5 hours | 1.8 | #152 |
+  | `bottleneck` | no single one over 10 min | hauling, the last 23 min | #149, #152 |
+  | `hires` | the last 20 cost 20-60 s of income | 9 of them 14-20 s | #152 |
 
-- **The last three were green before #143, because the model was wrong:** it let the mountain grow endlessly tall,
+- **Haulers need a short walk:** from about minute 50 the face is further away than the belts along the levels
+  reach, and one smasher needs 5-7 haulers at 60 minutes, 11-17 at the end. Those minutes are the belts' miss
+  (`BalanceTargets._too_far`), so once #149 switches `walk` on, `haulers` holds for every minute.
+- **The real faces are further back than the model says** (measured in #145 with `tools/play.gd` at minutes 36 and
+  46: 316 columns against 224). Digging is faster than the slides, so the slope at the face stands at 10-18 rows
+  a column, not the model's `max_step` (3). Real walks are 30-40 % longer: look at this in #149.
+- **Length, bottleneck and hires were green before #143, because the model was wrong:** it let the mountain grow endlessly tall,
   so the faces hardly moved back. Now `_columns_back` knows the real shape (600 tall after the first 31
   columns, a triangle at the far end). Checked against the PO's late spec 06 save: 227,096 things gone, the real
   faces 432 columns back; the model now says 352, before it said about 149. The numbers were not retuned: the
@@ -225,10 +232,25 @@
     (`pile_per_carry`). At 1,212 a level and 7 levels it is 8,484 together, more than 5,000, so the piles are
     pressed away before they are full and the smashers never stop. On the PO's late save with everything bought:
     1,173 things/s pressed, 992 of them overflow; the haulers could bring about 135.
-- **What it means for the next steps:** fewer haulers per smasher (#145) changes little while overflow pays, so #145
-  must close this first: all pile limits together well under `most_loose`, and the fist's things must wait for
-  haulers as well (with #146). Only then are the model's times real and can #152 set prices.
-- Early on (no overflow) the model is close: era 2 after 11 min in the real game, 13 in the model.
+- **The crew's part is closed (#145):** all piles together hold at most 3,000, the catapult and the golems wait for
+  room, and at most `PitRules.waiting_most` (400) things wait at each belt's start, level belt and lift stop. A bot
+  playing 50 minutes without the fist: nothing is paid without being carried, in any minute. **The fist's part is
+  still open: #146.**
+- **What the bot says now** (real game next to the model, no fist): 60-90 % of the model's hauling up to minute 35
+  and about 60 % after it, mostly because of the longer real walks (see "Targets").
+
+# Back-pressure: full belts and lift stops (#145)
+
+- **A hauler at a full belt start or lift stop keeps its load** (`Belts.is_full`, `Lifts.takes`) and goes on: to the
+  next belt, up the ladders, or all the way home (`Carrier._past_belts`, `_past_lift`, forgotten with the load).
+  It decides on arrival and only walks on, never back. So more haulers always bring a bit more home.
+- A belt along a level stops while its outlet is full; the lift keeps its load at the top while the home belt's start
+  is full (`Lifts.top_full`; without a belt: `Shaft.TOP_PILES` times as much may lie up there); the pipe pauses.
+- The model knows it: `Balance.rates` adds what goes past a full lift or belt on foot, at the longer trip's rate.
+- **A belt carries what its sign says at any frame rate:** `Belt.advance` puts on as many things as it made room for.
+  Before, at most one per lane and frame: a fast belt at 30 fps carried 15 a second instead of 27.
+- **Numbers:** belts 320 px/s (216), the hand crank 0.6 of it (else a fair crew earned less with the belt than
+  without), lift platform 88, belts along the levels reach 2,000 and 7,000 / 12,000 with Longer belts.
 
 # Balance (#95, spec 06 §6)
 

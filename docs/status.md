@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-13 (spec 08: #144 built)_
+_Last updated: 2026-12-13 (spec 08: #145 built)_
 
 ## Where we are
 
@@ -49,13 +49,15 @@ screen, music.
    - Done: #141 quick fixes for the eyes (arrow instead of a flashing card, one sun, road levels, the belt's heap).
    - Done: #142 the tree side by side: the PO picked 5A, one map with named areas, and it must be expandable (spec 08
      §6 "Room to grow"); built in #151. The pictures are in a comment on #142.
-   - Done: #143 the balance check learns: targets with switches in `data/balance_targets.tres`, all still off
-     ([pit.md](notes/pit.md) "Targets" says which step reaches which). Its mountain was shaped wrong, so late walks
-     are far longer than it said: the tree lasts 123 min in the model, and 3 older checks wait for their step too.
-   - Done: #144 the Work page, a tab in the Crew menu ([crew.md](notes/crew.md)). Its numbers show why people are twice
-     as fast as the model: above 5,000 loose things the rest is pressed and **paid without being carried**. The fist
-     gets there by minute 5, late smashers do too ([pit.md](notes/pit.md) "Why people are faster").
-   - **Next: #145, fair work.** Close that hole first, or fairer haulers change little; check with `tools/play.gd`.
+   - Done: #143 the balance check learns: targets with switches in `data/balance_targets.tres`, all off at first
+     ([pit.md](notes/pit.md) "Targets" says which step reaches which).
+   - Done: #144 the Work page, a tab in the Crew menu ([crew.md](notes/crew.md)). It showed why people are twice as
+     fast as the model: above 5,000 loose things the rest is pressed and **paid without being carried**.
+   - Done: #145 fair work: wheelbarrows from the start, weaker hits, heaps instead of the sign, 2-5 haulers per
+     smasher while the belt is near (until about minute 50; after that the belts are too short: #149). The crew's
+     part of the hole above is closed, and full belts and lift stops send haulers on by foot ([pit.md](notes/pit.md)
+     "Back-pressure"). The tree lasts 1.8 h in the model.
+   - **Next: #146, the fist's stamina.** Close the fist's part of that hole with it; check with `tools/play.gd fist=1`.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

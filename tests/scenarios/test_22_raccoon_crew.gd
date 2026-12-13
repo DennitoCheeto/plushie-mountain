@@ -85,23 +85,26 @@ func test_the_crew_cheers_with_paws_up() -> void:
 	assert_true(await wait_until(cheered, 2.0), "paws up, then higher while jumping")
 
 
-func test_the_hauler_carries_in_front_tips_its_load_in_and_pushes_a_cart() -> void:
+func test_the_hauler_pushes_its_wheelbarrow_in_front_and_tips_its_load_in() -> void:
 	var hauler: Hauler = _main.hauler
 	var seen: Dictionary[int, bool] = {}
 	var in_front: Array[int] = [0, 0]
 	var watch: Callable = func() -> void:
 		var shown: Vector3i = _shown(hauler)
 		seen[shown.y * 10 + shown.z] = true
-		if shown.y == PixelArt.Anim.CARRY:
-			var ahead: float = hauler._load.position.x * (-1.0 if hauler._sprite.flip_h else 1.0)
+		if shown.y == PixelArt.Anim.PUSH and hauler._cart.visible:
+			var middle: float = hauler._cart.offset.x + PixelArt.CART_CELL.x / 2.0
+			var ahead: float = middle * (-1.0 if hauler._sprite.flip_h else 1.0)
 			in_front[int(ahead > 0.0)] += 1
 	get_tree().process_frame.connect(watch)
 	var dropped: Callable = func() -> bool:
 		return seen.has(PixelArt.Anim.DROP * 10) and seen.has(PixelArt.Anim.DROP * 10 + 1)
-	assert_true(await wait_until(dropped, 30.0), "it lifted its load and tipped it in")
-	assert_gt(in_front[1], 10, "it carried the load in front of it")
+	assert_true(await wait_until(dropped, 60.0), "it tipped its load in")
+	assert_gt(in_front[1], 10, "it pushed the wheelbarrow in front of it")
 	assert_eq(in_front[0], 0, "never behind it")
+	assert_eq(hauler.cart_shown(), 0, "a wheelbarrow")
 	# Carts bought before spec 04 (an old save) are still pushed.
+	seen.clear()
 	_main.upgrades.load_save({"CART": 1})
 	var pushed: Callable = func() -> bool:
 		var steps: int = 0

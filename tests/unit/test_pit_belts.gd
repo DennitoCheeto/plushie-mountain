@@ -89,10 +89,7 @@ func test_a_full_belt_carries_its_limit_and_the_rest_waits_in_a_growing_pile() -
 		last_waiting = _belts.home_pile.size()
 		most_waiting = maxi(most_waiting, last_waiting)
 	var trip: float = (_belts.home_x() - PRESS_X) / _belts.speed()
-	# Things go on whole steps apart: the gap rounds up to a step's way.
-	var way: float = _belts.speed() * STEP
-	var spacing: float = ceilf(_rules.belt_gap / way - 0.001) * way
-	var most: float = (seconds - trip) * _belts.speed() / spacing
+	var most: float = (seconds - trip) * _belts.speed() / _rules.belt_gap
 	assert_between(float(arrived), most * 0.85, most + 1.0, "it carries its limit, never more")
 	assert_gt(last_waiting, 30, "a growing pile at its start")
 	assert_eq(last_waiting, most_waiting, "it only grows")
@@ -157,7 +154,8 @@ func test_era_three_puts_a_belt_where_haulers_work_and_lengthens_it_as_the_face_
 	assert_almost_eq(belt.length(), _belts.reach(), 0.01, "as far as it reaches")
 	_set_tree({"level_1": 1, "lift": 1, "belt": 1, "level_belts": 1, "long_belts": 1})
 	assert_gt(_belts.reach(), _rules.belt_reach, "longer belts")
-	_work(1, 30.0)
+	_dig(1, face + 200)
+	_work(1, (_belts.reach() - _rules.belt_reach) / _rules.belt_lay_speed + 1.0)
 	assert_almost_eq(belt.length(), _belts.reach(), 0.01, "and the builders lengthen it")
 
 
@@ -216,6 +214,37 @@ func test_the_belts_and_what_lies_on_them_are_saved() -> void:
 
 
 ## The tree with these nodes standing.
+## Spec 08 §4 (#145): a belt carries what its numbers say, also when the game draws few frames.
+func test_a_fast_belt_carries_as_much_in_long_frames_as_in_short_ones() -> void:
+	var arrived: Array[int] = []
+	for frame: float in [1.0 / 144.0, 1.0 / 20.0]:
+		var belt: Belt = Belt.new()
+		belt.build = Pit.Build.UP
+		belt.right = 1000.0
+		var from: Array = range(4000)
+		var off: int = 0
+		for i: int in roundi(20.0 / frame):
+			off += belt.advance(900.0 * frame, 12.0, true, from, 1).size()
+		arrived.append(off)
+	var wanted: float = (20.0 - 1000.0 / 900.0) * 900.0 / 12.0
+	for count: int in arrived:
+		assert_between(float(count), wanted * 0.95, wanted + 4.0)
+
+
+## Spec 08 §4 (#145): only so much may wait at the belt's start; then it is full.
+func test_the_start_of_the_belt_is_full_when_as_much_waits_as_may() -> void:
+	_home_belt()
+	_belts.drop_home(range(_rules.waiting_most - 1))
+	assert_false(_belts.home_full)
+	_belts.drop_home([-1])
+	assert_true(_belts.home_full)
+	var belt: Belt = _belts.nearest(0, _belts.home_x())
+	assert_true(_belts.is_full(belt))
+	assert_null(_belts.nearest(0, _belts.home_x(), [belt] as Array[Belt]), "one it walked past")
+	_run(1.0)
+	assert_false(_belts.home_full, "the belt made room")
+
+
 func _set_tree(levels: Dictionary) -> void:
 	_gear.tree.load_save(levels)
 

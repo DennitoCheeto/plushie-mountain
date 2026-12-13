@@ -91,7 +91,7 @@ func test_the_percentage_matches_what_was_removed() -> void:
 	# It counts once the hauler has brought it all home.
 	var removed: int = _grid.removed_count
 	var all_home: Callable = func() -> bool: return _main.stock.arrived == removed
-	assert_true(await wait_until(all_home, 20.0), "not everything came home")
+	assert_true(await wait_until(all_home, 60.0), "not everything came home")
 	var share: String = Percent.text(removed, _main.mountain.grid.total)
 	assert_eq(_main.percent_label.text, "Mountain removed: " + share)
 

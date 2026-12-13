@@ -161,6 +161,7 @@ func _add_digger(x: float) -> Digger:
 func _add_catapult(x: float) -> Catapult:
 	var catapult: Catapult = Catapult.new(_mountain, _crew, _gear)
 	catapult.catapults = catapults
+	catapult.debris = _debris
 	catapult.knocked.connect(
 		func(kind: ThingKind, flyer: MeshInstance2D) -> void:
 			knocked.emit(kind, flyer, catapult.pour_spot())

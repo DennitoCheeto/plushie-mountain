@@ -72,9 +72,24 @@ func test_carts_wait_for_the_workshop() -> void:
 
 
 func test_carts_carry_more() -> void:
-	assert_eq(_gear.carry(3), 3)
-	_gear.load_save({"CART": 1})
+	# Spec 08 §4 (#145): a wheelbarrow from the start, which the carts replace.
 	assert_eq(_gear.carry(3), 3 + _rules.cart_extra_carry[0])
+	for level: int in _rules.cart_prices.size():
+		_gear.load_save({"CART": level + 1})
+		assert_eq(_gear.carry(3), 3 + _rules.cart_extra_carry[level + 1])
+
+
+## Spec 08 §4 (#145): hits and loads grow by shares, so late upgrades count as much as early ones.
+func test_hits_and_loads_grow_by_shares() -> void:
+	for start: Dictionary in [{}, {"CART": 2}]:
+		_gear.load_save(start)
+		var plain: int = _gear.carry(30)
+		_gear.tree.load_save({"baskets": 1})
+		var baskets: float = _gear.tree.node(&"baskets").values[0]
+		assert_almost_eq(float(_gear.carry(30)), plain * baskets, 0.51)
+	_gear.tree.load_save({"harder_hits": 1})
+	var harder: float = _gear.tree.node(&"harder_hits").values[0]
+	assert_almost_eq(_gear.things_per_hit(2.0), 2.0 * harder, 0.0001)
 
 
 ## Spec 07 §5 (#116): the pile at a face holds more once haulers carry more.
@@ -83,9 +98,39 @@ func test_carrying_more_raises_the_pile_limit() -> void:
 	var bare: int = Smasher.pile_limit_of(crew, _gear)
 	assert_eq(bare, crew.pile_limit, "the data's number at the start")
 	_gear.load_save({"CART": 1})
-	var more: int = _rules.cart_extra_carry[0] * crew.pile_per_carry
+	var more: int = (_rules.cart_extra_carry[1] - _rules.cart_extra_carry[0]) * crew.pile_per_carry
 	assert_eq(Smasher.pile_limit_of(crew, _gear), bare + more, "a cart adds to it")
 	assert_eq(_gear.carry(crew.carry, false), crew.carry, "a smasher has no cart")
+
+
+## Spec 08 §4 (#145): however many levels are open and however much haulers carry, all the piles
+## together hold far less than is pressed unpaid for carrying (`MountainRules.most_loose`).
+func test_all_piles_together_stay_well_under_what_may_lie_around() -> void:
+	var tree: Dictionary = {"workshop": 1, "factory": 1}
+	for id: String in ["baskets", "quick_feet"]:
+		tree[id] = 3
+	for id: String in ["lanterns", "pile_pickers", "paved_road", "back_racks"]:
+		tree[id] = 2
+	for level: int in range(0, 7):
+		if level > 0:
+			tree["level_%d" % level] = 1
+		_gear.load_save({"CART": 2})
+		_gear.tree.load_save(tree)
+		assert_eq(Pit.levels_of(_gear), level + 1)
+		var all: int = Smasher.pile_limit_of(Main.CREW, _gear) * Pit.levels_of(_gear)
+		assert_lte(all, roundi(Main.RULES.most_loose * 0.7), "%d levels" % level)
+
+
+## Spec 08 §4 (#145): a hit's 1.3 things are now one, now two, 1.3 on average.
+func test_a_share_of_a_thing_comes_loose_now_and_then() -> void:
+	seed(145)
+	var sum: int = 0
+	for i: int in 4000:
+		var count: int = Smasher.roll(1.3)
+		assert_between(count, 1, 2)
+		sum += count
+	assert_almost_eq(sum / 4000.0, 1.3, 0.04)
+	assert_eq(Smasher.roll(2.0), 2)
 
 
 func test_every_tree_effect_reaches_the_crew() -> void:

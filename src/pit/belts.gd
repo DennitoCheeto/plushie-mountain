@@ -25,6 +25,10 @@ var press_x: float
 var all: Array[Belt] = []
 ## What waits at the start of the home belts, first dropped first (they share it).
 var home_pile: Array = []
+## True when no more may wait there (`PitRules.waiting_most`).
+var home_full: bool:
+	get:
+		return home_pile.size() >= pit.rules.waiting_most
 
 ## Things the home belts have brought to the press in all (the flow bar, `Flow`).
 var brought: int = 0
@@ -196,13 +200,20 @@ func note(level: int) -> void:
 	_worked[level] = true
 
 
+## True when as much waits at the end of `belt` as may (`PitRules.waiting_most`).
+func is_full(belt: Belt) -> bool:
+	return pile_of(belt).size() >= pit.rules.waiting_most
+
+
 ## The running belt on `level` whose end, where loads go on, is nearest to `x`; null for none.
 ## A belt along a level counts only while what it carries can go on (a lift stops there, or a home
-## belt runs).
-func nearest(level: int, x: float) -> Belt:
+## belt runs). The belts in `past` do not count.
+func nearest(level: int, x: float, past: Array[Belt] = []) -> Belt:
 	var best: Belt = null
 	for belt: Belt in all:
-		if belt.level != level or not belt.is_running() or not _can_unload(belt):
+		if belt.level != level or not belt.is_running() or belt in past:
+			continue
+		if not belt.home and not _leads_on(level):
 			continue
 		if best == null or absf(belt.right - x) < absf(best.right - x):
 			best = belt
@@ -468,6 +479,8 @@ func _pump(delta: float) -> void:
 	if deepest < 0 or not home_running():
 		_pipe_due = 0.0
 		return
+	if home_full:
+		return
 	var rate: float = pipe_rate()
 	# Never more than a moment's worth at once: empty stops do not save up suction.
 	_pipe_due = minf(_pipe_due + rate * delta, maxf(1.0, rate * 0.1))
@@ -493,14 +506,17 @@ func _fullest_stop(deepest: int) -> int:
 
 
 ## True when what reaches the left end of `belt` can come off: at the press always, onto a home belt
-## while one runs, onto the lift while it stops at the level.
+## while one runs, onto the lift while it stops at the level; both only while there is room for more.
 func _can_unload(belt: Belt) -> bool:
-	return belt.home or _outlet(belt.level)
+	if belt.home:
+		return true
+	var full: bool = home_full if belt.level == 0 else not lifts.takes(belt.level)
+	return _leads_on(belt.level) and not full
 
 
-## True when what a belt along `level` carries can go on at the shaft: onto a running home belt (the
-## ground) or the lift (below).
-func _outlet(level: int) -> bool:
+## True when a belt along `level` ends where its things go on: at a running home belt (the ground) or
+## a lift stop (below).
+func _leads_on(level: int) -> bool:
 	return home_running() if level == 0 else lifts.reaches(level)
 
 
@@ -509,7 +525,7 @@ func _outlet(level: int) -> bool:
 ## is not worth one).
 func _worth_a_belt(level: int) -> bool:
 	var past: float = wanted(level) - (pit.shaft_right() - level_left(level))
-	return _outlet(level) and past >= pit.rules.belt_min_length
+	return _leads_on(level) and past >= pit.rules.belt_min_length
 
 
 ## True while the builders lay, lengthen or take down `belt`.

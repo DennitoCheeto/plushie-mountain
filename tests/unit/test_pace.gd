@@ -57,10 +57,10 @@ func test_past_the_top_speed_loads_get_bigger_and_hits_stronger() -> void:
 	var walked: float = _gear.tree.factor(&"walk") / Main.SHOP.walk_top
 	assert_almost_eq(_gear._load_factor(), walked, 0.0001, "what is left over makes loads bigger")
 	assert_gt(_gear.carry(Main.CREW.carry), slow.carry(Main.CREW.carry), "a bigger load")
-	assert_eq(_gear.carry(10), roundi(10 * _gear._load_factor()))
+	assert_eq(_gear.carry(10, false), roundi(10 * _gear._load_factor()))
 	var swung: float = Main.SHOP.swing_top / _gear.tree.factor(&"tool")
 	assert_almost_eq(_gear._hit_factor(), swung, 0.0001, "what is left over makes hits stronger")
-	var bare: int = Main.CREW.things_per_hit
+	var bare: float = Main.CREW.things_per_hit
 	assert_gt(_gear.things_per_hit(bare), slow.things_per_hit(bare), "every hit knocks more loose")
 	assert_gt(_gear.big_things(10), 10, "bears hit harder too")
 

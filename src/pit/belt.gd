@@ -42,8 +42,9 @@ func is_running() -> bool:
 
 ## Moves what lies on it `step` pixels to the left. What reaches the left end comes off when
 ## `can_unload` (it is returned), else it waits there and the rest of its lane close up behind it,
-## never nearer than `gap`. Then the next things of `from` (the pile at its right end) go on, one
-## into each of the `lanes` with room at the right end.
+## never nearer than `gap`. Then the next things of `from` (the pile at its right end) go on, as many
+## into each of the `lanes` as it made room for at the right end: a fast belt is as full after a long
+## frame as after short ones.
 func advance(step: float, gap: float, can_unload: bool, from: Array, lanes: int = 1) -> Array:
 	var off: Array = []
 	for i: int in at.size():
@@ -66,10 +67,13 @@ func advance(step: float, gap: float, can_unload: bool, from: Array, lanes: int 
 		at[i] = maxf(at[i], 0.0 if last[each] == -INF else last[each] + gap)
 		last[each] = at[i]
 	for each: int in last.size():
-		if from.is_empty():
-			break
-		if last[each] <= length() - gap:
+		# Right behind the one before if that just made room, else at the very end.
+		var next: float = last[each] + gap
+		if next <= length() - step:
+			next = length()
+		while next <= length() and not from.is_empty():
 			things.append(from.pop_front())
-			at.append(length())
+			at.append(next)
 			lane.append(each)
+			next += gap
 	return off

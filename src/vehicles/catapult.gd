@@ -46,6 +46,8 @@ const POUR_OUT: float = 520.0
 const WHEEL_STEP: float = 3.0
 
 var mountain: Mountain
+## What lies loose: with a full pile on the ground it waits. Without it, it never does.
+var debris: Debris
 var rules: CrewRules
 var gear: Upgrades
 var floor_y: float
@@ -154,7 +156,8 @@ func _process(delta: float) -> void:
 			position.x = move_toward(position.x, stand_x(), DRIVE_SPEED * delta)
 			_rolled += absf(position.x - before) / SIZE
 			var moving: bool = absf(position.x - stand_x()) > 2.0
-			if not moving and rider != null and rider.is_ready() and _reload_left <= 0.0:
+			var ready: bool = rider != null and rider.is_ready() and _reload_left <= 0.0
+			if not moving and ready and has_room():
 				_enter(State.WIND)
 		State.WIND:
 			var share: float = minf(1.0, _clock / rules.catapult_windup_seconds)
@@ -189,6 +192,12 @@ func _process(delta: float) -> void:
 		if rider.is_ready():
 			rider.cup = cup() + Vector2(0, -2.0 * SIZE)
 	_animate()
+
+
+## False while the pile on the ground is full (`Smasher.pile_limit_of`): it waits, like the smashers
+## (#145), so that what it knocks loose is carried and never pressed from the ground.
+func has_room() -> bool:
+	return debris == null or debris.loose_on(0) < Smasher.pile_limit_of(rules, gear)
 
 
 func _enter(next: State) -> void:

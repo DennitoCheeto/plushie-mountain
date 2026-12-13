@@ -126,9 +126,9 @@
 - **Catapult:** 16 arm angles from 2.85 to 5.35, a row per arm length (`arm_picture()`). Winding up
   the rig shakes a pixel each way; after the fling the arm springs past the top (`OVERSHOOT`) and the
   whole catapult wobbles for `WOBBLE_SECONDS`.
-- **Cart:** `Hauler._cart` is a sprite anchored at the hauler's feet, mirrored with it (like
+- **Cart:** `cart.png` has a row each for the wheelbarrow, the handcart and the wagon (#145). `Hauler._cart` is a sprite anchored at the hauler's feet, mirrored with it (like
   `_show_frame`), wheels by walk step. What lies in the cart is in `_load`, which has `scale.x =
-  _facing` so it stays in front.
+  _facing` so it stays in front. On a ladder the cart is hidden and the load is on its back.
 - **Far away** a vehicle is a block of `DOT_BLOCK` raccoon dots in its main colour (`Gremlin.square_texture`).
 - No glow lights on vehicles any more: the headlight is a dithered cone in the truck's picture.
 

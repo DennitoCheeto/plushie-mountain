@@ -15,6 +15,9 @@ var piles: Dictionary[int, Array] = {}
 
 ## Things the lifts have tipped out at the top in all (the flow bar, `Flow`).
 var lifted: int = 0
+## No room at the top for what the lifts bring up: they stand there loaded until there is (`Shaft`),
+## and go down only for riders.
+var top_full: bool = false
 
 ## What the lifts tipped out at the top since the last `take_unloaded`: [thing, lift spot] each.
 var _unloaded: Array = []
@@ -76,6 +79,11 @@ func needs_builders() -> bool:
 	return all.any(
 		func(lift: Lift) -> bool: return lift.build != Pit.Build.UP or lift.stops < pit.levels()
 	)
+
+
+## True when a lift stops at `level` and there is room for more at its stop (`waiting_most`).
+func takes(level: int) -> bool:
+	return waiting_at(level) < pit.rules.waiting_most and reaches(level)
 
 
 ## Leaves `things` at the lift stop of `level`, for a lift to carry up.
@@ -224,12 +232,15 @@ func _next_stop(lift: Lift) -> int:
 	if not lift.riders.is_empty():
 		return lift.riders.values()[0]
 	var here: int = lift.target
-	if not lift.load.is_empty():
+	var stuck: bool = top_full and here == 0 and not lift.load.is_empty()
+	if not lift.load.is_empty() and not stuck:
 		var room: bool = lift.load.size() < load_limit()
 		return here if room and here > 0 and waiting_at(here) > 0 else 0
 	for call: Vector2i in _calls.values():
 		if lift.reaches(call.x) and lift.reaches(call.y):
 			return call.x
+	if stuck:
+		return here
 	var best: int = here
 	var most_waiting: int = waiting_at(here) if here > 0 else 0
 	for level: int in range(1, lift.stops):
@@ -249,7 +260,7 @@ func _bound_for(level: int, lift: Lift) -> bool:
 func _swap(lift: Lift) -> bool:
 	var level: int = lift.target
 	var moved: bool = false
-	if level == 0 and not lift.load.is_empty():
+	if level == 0 and not lift.load.is_empty() and not top_full:
 		for thing: Variant in lift.load:
 			_unloaded.append([thing, lift.spot])
 			lifted += 1

@@ -38,7 +38,7 @@ const LINES: Dictionary[StringName, Array] = {
 	],
 	&"kind_cart":
 	[
-		"Carts! Each hauler pushes a whole cart of junk home in one trip.",
+		"Carts! They hold far more than those old wheelbarrows, and every hauler gets one.",
 	],
 	&"kind_golem":
 	[

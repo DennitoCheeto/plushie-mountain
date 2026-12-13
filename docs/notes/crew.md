@@ -44,17 +44,26 @@
 - Every removed thing is in exactly one place: `Debris` (flying or lying), on a `Hauler`'s head, or counted
   in `Stock.arrived`. `test_06_hauling` checks that sum every frame. The percentage and the diamonds come from
   `Stock` only, never from `MountainGrid.removed_count`.
-- A hauler fetches the thing that has lain longest, fills up to `carry` and walks home (`home_x`, about three
+- **The wheelbarrow (#145, spec 08 §4, choice 1A):** every hauler pushes one from the start. A load is
+  `(carry + cart_holds(cart level)) * factors` (`Upgrades.carry`): 12 things with the wheelbarrow, the
+  carts replace it (`ShopRules.cart_extra_carry`, index 0 is the wheelbarrow). Baskets, pile pickers and
+  back racks **multiply** the load (they used to add things), so a late upgrade counts as much as an early one.
+- **Loading takes `load_seconds` (14), however big the load is**, thing by thing (`Carrier._fetch`,
+  `is_loading`): a load twice as big brings home twice as much. With a time per thing, big loads hardly helped.
+- A hauler fetches the thing that has lain longest, fills up and walks home (`home_x`, about three
   screens left of the mountain since #45: ~28 s one way). With nothing to fetch it waits at `wait_x`, at the
   foot of the mountain. Tests about hauling or buying swap in `Main.crew` with a short road before the scene
   enters the tree; `test_09_road` covers the long one (with `Engine.time_scale`). A bonk
   throws its load back into `Debris`.
 - Each hauler claims the thing it walks to (`Debris.claim`, a meta on the drawing), so a crowd of haulers
   spreads out. A full or bonked hauler releases its claim; picking a thing up or throwing it clears it.
-- A big pile is cheap: the ground is split into 24 px spots and only the 4 oldest things per spot are drawn;
-  the others are hidden underneath and show again when the top is carried off. Flying and shown lying things
+- **A pile is a heap (#145):** the ground is split into 24 px spots. The first `FLAT` (2) things of a spot lie
+  on the ground, each one after them is drawn `RISE` (16) higher, up to the 16 oldest; the rest is hidden
+  underneath. Only the drawing is raised (`_place`): the thing itself lies on the floor, where haulers look.
+  What comes down lands on the heap (`heap_height`). Flying and shown lying things
   are drawn in `ThingBatch`es (their nodes stay hidden); `Debris.is_shown` tells which are drawn.
-- Measured with one smasher and one hauler, nobody at the mouse, 90 s: 108 things loose, 93 home, 12 bonks.
+- **A hit** knocks loose `things_per_hit` (1) times the factors of Harder hits, Chunk hits and Jackhammers;
+  `Smasher.roll` makes 1.3 one or two things, 1.3 on average.
 
 ## Gear (#28, menus and tree since #48: [menus.md](menus.md))
 
@@ -132,8 +141,9 @@
   (`_flying_to`, counted at `throw`, taken off on landing or `pick`), so a crowd of smashers never
   overshoots while its things are in the air.
 - **The limit** is `Smasher.pile_limit_of(crew, gear)`: `CrewRules.pile_limit` (60) plus
-  `pile_per_carry` (8) for every thing a hauler carries more than `carry` (baskets, pile pickers, back
-  racks, carts all raise it).
+  `pile_per_carry` (8) for every thing a hauler carries more than with its first wheelbarrow, but at most
+  `piles_most` (3000) shared by the open levels: together always well under `MountainRules.most_loose` (5000),
+  so the crew's work is never pressed and paid before somebody carried it (#145).
 - **`Carrier`** (src/crew/carrier.gd) is the carrying moved out of `Hauler`: the load in its paws,
   `_haul` (claim, fetch, then the lift stop, a nearer belt end or home), `_hold_load`, the bonk that
   throws the load, `delivered`. `Hauler` adds the cart and waiting; `Smasher` (and so the bear) extends
@@ -147,13 +157,19 @@
   thing there claimed by haulers it waits a moment (that soon frees up). A smasher loaded from a save
   takes its load away first.
 - A sheet without carry pictures (the bear) walks with its walk while carrying (`Gremlin._show_frame`).
-- **The sign:** `PileSigns` (src/guide/pile_signs.gd, in the world, made by the `Guide`) draws a wooden
-  "PILE FULL" board like the belt signs (`Conveyors.sign_scale`, so it stays readable at far stops)
-  `LEFT_OF_FACE` left of each full face's foot, over the pile, never past the shaft wall
-  (`Guide.full_piles`, twice a second).
+- **Not all at once (#145):** at a full face one smasher leaves to carry every `helper_seconds` (4) per level
+  (`Debris.lets_help`), and it walks back at the pace it carries. Before, all of them left together and
+  strolled back while the haulers emptied the pile: at minute 40 they swung less than half the time.
+- **A smasher only helps near its face (#145):** it does not leave while the belt or lift stop it would use is full
+  (`Carrier.is_way_free`), and waits there if it fills up on the way (`_goes_past`; haulers go on by foot). Else
+  full belts sent the smashers of a late save all the way home: 1 in 20 was swinging. While it waits there it does
+  not count as idle (the guide would send it to a level where it waits just the same).
+- **No sign (#145):** the heap itself shows a full pile, and the flow bar's red link says what is missing
+  (`Guide.FULL_LIMIT`, from `Guide.full_piles`). The "PILE FULL" board is gone.
 - Golems stomp loose at most the room left on the ground (`Golem.pile_room`; see "Big gremlins and junk golems").
-- Not limited: your fist (always yours to use) and the vehicles.
-- `test_40_piles`: the pile stops at the limit with a sign and the smasher carries home, a smasher
+- The catapult waits too while the ground's pile is full (`Catapult.has_room`, #145).
+- Not limited: your fist (always yours to use; its overflow is #146).
+- `test_40_piles`: the pile stops at the limit, the flow bar says so and the smasher carries home, a smasher
   breaks big things first, one more hauler raises the carry number and shrinks a big pile, piles and
   smasher loads survive save and reload.
 

@@ -12,23 +12,32 @@ extends Resource
 ## Where home is: the haulers carry everything to this spot. The mountain starts at about 480, so
 ## -5300 is about three screens away.
 @export var home_x: float = 90.0
-## Things a hauler carries at once.
+## Things a raccoon carries in its paws at once; a hauler's wheelbarrow or cart adds to it
+## (`ShopRules.cart_extra_carry`).
 @export var carry: int = 3
+## Loading a hauler's whole wheelbarrow takes this long, thing by thing, however big it is (spec 08
+## §4: so every bigger load carries that much more). A smasher's paws fill at the same pace.
+@export var load_seconds: float = 12.0
 ## How close a lying thing must be to be picked up, in pixels.
 @export var pickup_reach: float = 60.0
 ## A face knocks things loose until this many lie there or fly to it (spec 07 §5); every thing a
-## hauler carries more than `carry` (baskets, carts) adds `pile_per_carry`.
+## hauler carries more than with its first wheelbarrow (baskets, carts) adds `pile_per_carry`. All
+## piles together never hold more than `piles_most`, however many levels are open: well under
+## `MountainRules.most_loose`, so the crew's work is never pressed before somebody carried it (#145).
 @export var pile_limit: int = 60
 @export var pile_per_carry: int = 8
+@export var piles_most: int = 3000
 ## A smasher carrying at a full face walks this many times as fast as a hauler.
 @export var smasher_carry_pace: float = 0.8
+## At a full face one smasher leaves to carry every this many seconds, not all at once (#145).
+@export var helper_seconds: float = 4.0
 
 @export_group("Smashing")
 @export var windup_seconds: float = 0.42
 @export var leap_seconds: float = 0.3
 @export var back_seconds: float = 0.42
 ## Things one hit knocks loose.
-@export var things_per_hit: int = 2
+@export var things_per_hit: float = 1.0
 ## It aims at one of this many rows above the ground.
 @export var reach_rows: int = 6
 ## Cracks one hit leaves in a heavy thing, by tool level (the little mallet first, the drill

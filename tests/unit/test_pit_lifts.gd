@@ -174,6 +174,26 @@ func test_the_lifts_and_their_loads_are_saved() -> void:
 
 
 ## The tree with these nodes standing.
+## Spec 08 §4 (#145): the lift keeps its load while there is no room at the top, and a stop takes no
+## more than may wait there.
+func test_a_lift_waits_loaded_at_the_top_until_there_is_room() -> void:
+	_standing_lift()
+	_lifts.top_full = true
+	_lifts.drop(2, range(_rules.waiting_most - 1))
+	assert_true(_lifts.takes(2))
+	_lifts.drop(2, [-1])
+	assert_false(_lifts.takes(2), "the stop is full")
+	assert_false(_lifts.takes(3), "no stop there")
+	_run(60.0)
+	var lift: Lift = _lifts.all[0]
+	assert_eq(_lifts.take_unloaded().size(), 0, "no room at the top")
+	assert_eq(lift.load.size(), _lifts.load_limit(), "it keeps one load")
+	assert_eq(lift.target, 0, "and stays at the top")
+	_lifts.top_full = false
+	_run(2.0)
+	assert_eq(_lifts.take_unloaded().size(), _lifts.load_limit(), "now it tips it out")
+
+
 func _set_tree(levels: Dictionary) -> void:
 	_gear.tree.load_save(levels)
 

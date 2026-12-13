@@ -125,11 +125,31 @@ function grid(name, size, anchor, rows, columns, draw, lowest) {
 
 // ---------------------------------------------------------------- the haulers' carts
 // Pushed by a hauler whose feet are the anchor: the handle is where its paws are in the push frames.
-// Row 0: a small wooden handcart, row 1: a bigger wagon with iron bands and three wheels. Two frames
-// for the wheels turning.
+// Row 0: the wheelbarrow every hauler has from the start (a battered tin tub on one wheel), row 1: a
+// small wooden handcart, row 2: a bigger wagon with iron bands and three wheels. Two frames for the
+// wheels turning.
 const CART_CELL = [52, 22];
 const CART_FOOT = [2, 21];
+function barrow(cv, fx, bottom, f) {
+  const x0 = fx + 12, top = bottom - 13, h = 8;
+  // The shaft from the paws under the tub to the wheel's axle, and the leg it stands on.
+  beam(cv, fx + 7, bottom - 11, x0 + 22, bottom - 4, 1, [P.wood[1], P.wood[2]]);
+  vline(cv, x0 + 5, bottom - 6, bottom, P.k); vline(cv, x0 + 6, bottom - 6, bottom, P.wood[1]); vline(cv, x0 + 7, bottom - 6, bottom, P.k);
+  // The tub: wide at the top, slanting in towards the wheel.
+  for (let y = 0; y < h; y++) {
+    const left = x0 + Math.floor(y * 0.4), right = x0 + 25 - y;
+    for (let x = left; x <= right; x++) {
+      const edge = y === 0 || y === h - 1 || x === left || x === right;
+      cv.set(x, top + y, edge ? P.k : y === 1 ? P.metal[3] : y >= h - 3 || x >= right - 2 ? P.metal[1] : P.metal[2]);
+    }
+  }
+  // Rust, and a dent.
+  for (const [x, y] of [[4, 4], [5, 4], [5, 5], [13, 2], [14, 3], [13, 3]]) cv.set(x0 + x, top + y, P.wood[2]);
+  cv.set(x0 + 9, top + 4, P.metal[0]); cv.set(x0 + 10, top + 5, P.metal[0]);
+  spoked(cv, x0 + 23, bottom - 3, 3, f);
+}
 function cart(cv, fx, bottom, level, f) {
+  if (level === 0) return barrow(cv, fx, bottom, f);
   const big = level >= 2;
   const x0 = fx + 13, len = big ? 34 : 24, h = big ? 10 : 8, top = bottom - 5 - h;
   // The handle from the hauler's paws down to the cart.
@@ -141,7 +161,7 @@ function cart(cv, fx, bottom, level, f) {
   const wheels = big ? [x0 + 6, x0 + len / 2, x0 + len - 7] : [x0 + 5, x0 + len - 6];
   for (const x of wheels) spoked(cv, Math.round(x), bottom - 3, 3, f);
 }
-const cartSheet = () => grid('cart', CART_CELL, CART_FOOT, 2, 2, (cv, ax, ay, r, c) => cart(cv, ax, ay, r + 1, c), CART_FOOT[1]);
+const cartSheet = () => grid('cart', CART_CELL, CART_FOOT, 3, 2, (cv, ax, ay, r, c) => cart(cv, ax, ay, r, c), CART_FOOT[1]);
 
 // ---------------------------------------------------------------- exhaust
 // Puffs rising from the top of an exhaust pipe (the anchor) and drifting back: four frames, three

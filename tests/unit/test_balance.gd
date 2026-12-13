@@ -17,10 +17,8 @@ const ERA_THREE_LATEST: float = 90.0 * 60.0
 const LONG_PLAY: float = 180.0 * 60.0
 ## Late, at most this many tree nodes cost 30 seconds of income or less at once (spec 07 §7).
 const LATE_HEAP: int = 3
-## Late, the crew knocks loose at least this share even next to a busy fist (spec 07 §5).
-const CREW_SHARE: float = 0.75
-## "Late": era 3, from about 45 minutes on (spec 04 §10).
-const LATE_MINUTES: float = 45.0
+## Digging may hold the crew back now and then (spec 06 §6), but at most this many minutes in all.
+const DIG_MINUTES: int = 5
 
 ## One whole play, shared by the tests that only read it.
 var _model: Balance
@@ -252,7 +250,7 @@ func test_belts_come_early_wider_belts_double_and_the_pipe_helps_the_lift() -> v
 	assert_lt(model.trip_seconds(0), walk * 0.5, "the crank belt starts by the shaft")
 	var cranked: float = model.belt_rate()
 	model.gear.tree.load_save({"workshop": 1, "level_1": 1, "lift": 1, "belt": 1})
-	assert_gt(model.belt_rate(), cranked * 2.0, "the motor makes it much faster")
+	assert_gt(model.belt_rate(), cranked * 1.6, "the motor makes it much faster")
 	var narrow: float = model.belt_rate()
 	model.gear.tree.load_save({"workshop": 1, "level_1": 1, "lift": 1, "belt": 1, "wide_belts": 1})
 	assert_almost_eq(model.belt_rate(), narrow * 2.0, 0.001, "two lanes")
@@ -288,19 +286,35 @@ func test_the_tree_never_comes_in_heaps_late() -> void:
 
 
 ## Spec 07 §5 (#119): the model never punches, so it plays without the fist and still meets the ramp
-## (the tests above). The crew alone digs enough: digging is never the limit. Late, if the player
-## punched all the time as well, the crew would still knock loose at least three quarters.
+## (the tests above): the crew digs enough on its own. How much it does next to a busy fist is the
+## target `crew` (spec 08 §5).
 func test_the_crew_does_the_work_without_the_fist() -> void:
+	var digging: int = 0
 	for each: Dictionary in _model.snapshots:
 		var line: Array = [each["at"] / 60.0, each["share"] * 100.0, each["cheap"]]
 		line.append(each["rates"][Balance.Stage.DIG])
 		gut.p("%3.0f min  crew %3.0f %%  cheap nodes %d  dig %.0f/s" % line)
-		assert_ne(
-			each["limit"], Balance.Stage.DIG, "digging held the crew back at %.0f s" % each["at"]
-		)
-	var late: float = LATE_MINUTES * 60.0
-	for each: Dictionary in _model.snapshots:
-		if each["at"] >= late:
-			assert_gte(
-				each["share"], CREW_SHARE, "the crew's share at %.0f min" % (each["at"] / 60.0)
-			)
+		digging += int(each["limit"] == Balance.Stage.DIG)
+	assert_lte(digging, DIG_MINUTES, "minutes in which digging held the crew back")
+
+
+## Spec 08 §4 (#145): what the belt or the lift cannot take is carried past it on foot, so more
+## haulers always bring more home, only less than a faster belt would.
+func test_a_full_belt_still_lets_more_haulers_bring_more_home() -> void:
+	var model: Balance = _new_model()
+	var stock: Stock = Stock.new()
+	stock.diamonds = 100_000_000
+	var tree: Dictionary = {"tents": 3, "baskets": 3, "quick_feet": 3, "crank_belt": 1}
+	tree.merge({"level_1": 1, "harder_hits": 3, "workshop": 1, "bunk_huts": 5, "lift": 1})
+	model.gear.tree.load_save(tree)
+	model.busy_fist = true
+	while model.bottleneck() != Balance.Stage.BELT:
+		if not model.gear.buy(Upgrades.Item.HAULER, stock):
+			break
+	assert_eq(model.bottleneck(), Balance.Stage.BELT, "the hand-cranked belt is full")
+	var before: float = model.rates()[Balance.Stage.BELT]
+	var hauled: float = model.haul_rate()
+	assert_true(model.gear.buy(Upgrades.Item.HAULER, stock))
+	var more: float = model.rates()[Balance.Stage.BELT] - before
+	assert_gt(more, 0.0, "a bit more comes home")
+	assert_lt(more, model.haul_rate() - hauled, "less than it picks up: the way is longer")

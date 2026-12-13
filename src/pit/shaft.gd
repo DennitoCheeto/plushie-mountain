@@ -29,6 +29,8 @@ const PILE_STEP: Vector2 = Vector2(14.0, -12.0)
 ## Things on a platform lie in rows of this many, this far apart.
 const LOAD_ROW: int = 8
 const LOAD_STEP: Vector2 = Vector2(16.0, -12.0)
+## Without a belt home the lifts tip out until this many times `PitRules.waiting_most` lie at the top.
+const TOP_PILES: int = 3
 
 var pit: Pit
 var lifts: Lifts
@@ -91,11 +93,13 @@ func _tip_out() -> void:
 	if debris == null:
 		return
 	if belts != null and belts.home_running():
+		lifts.top_full = belts.home_full
 		var things: Array = []
 		for each: Array in lifts.take_unloaded():
 			things.append(each[0])
 		belts.drop_home(things)
 		return
+	lifts.top_full = debris.loose_on(0) >= TOP_PILES * pit.rules.waiting_most
 	for each: Array in lifts.take_unloaded():
 		var node: MeshInstance2D = each[0]
 		if node.get_parent() != null:

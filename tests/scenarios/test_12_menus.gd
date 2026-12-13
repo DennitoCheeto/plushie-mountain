@@ -76,9 +76,9 @@ func test_the_game_keeps_running_behind_a_menu() -> void:
 	_key(KEY_T)
 	var removed: int = _main.mountain.grid.removed_count
 	var dug: Callable = func() -> bool: return _main.mountain.grid.removed_count > removed + 4
-	assert_true(await wait_until(dug, 8.0), "the smasher stopped while the menu was open")
+	assert_true(await wait_until(dug, 30.0), "the smasher stopped while the menu was open")
 	var arrived: Callable = func() -> bool: return _main.stock.arrived > 0
-	assert_true(await wait_until(arrived, 20.0), "the hauler stopped while the menu was open")
+	assert_true(await wait_until(arrived, 90.0), "the hauler stopped while the menu was open")
 	assert_true(_main.menus.is_open())
 
 

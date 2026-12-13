@@ -16,6 +16,8 @@ const BELT_TEXT: String = "The belt is full. Make it faster in the tree (%s)."
 ## The flow bar's line under its red link (spec 07 §8).
 const DIG_LIMIT: String = "Digging is the limit: hire smashers."
 const CARRY_LIMIT: String = "Carrying is the limit: hire haulers."
+## The same once a pile is full and the smashers there have to stop (spec 08 §4).
+const FULL_LIMIT: String = "A pile is full, so digging stops there: haulers are missing."
 const LIFT_LIMIT: String = "The lift is the limit: buy %s in the tree."
 const BELT_LIMIT: String = "The belt is the limit: buy %s in the tree."
 ## The tree nodes that make each link faster, the one to buy first first.
@@ -41,8 +43,6 @@ var hints: Hints
 var hint_box: HintBox = HintBox.new()
 var next_line: NextLine = NextLine.new()
 var flow_bar: FlowBar = FlowBar.new()
-## The "PILE FULL" signs at the faces (spec 07 §5), in the world.
-var pile_signs: PileSigns
 var flow: Flow
 ## The link the flow bar shows red.
 var flow_limit: Flow.Link = Flow.Link.DIG
@@ -59,8 +59,6 @@ func _init(new_main: Main) -> void:
 func _ready() -> void:
 	hints = Hints.new(rules)
 	flow = Flow.new(rules.flow_seconds)
-	pile_signs = PileSigns.new(main.conveyors)
-	main.world.add_child(pile_signs)
 	main.hud.add_child(flow_bar)
 	flow_bar.chosen.connect(open_link)
 	main.hud.add_child(next_line)
@@ -88,11 +86,9 @@ func look(seconds: float) -> void:
 	Foreman.move_idle(main.pit, grid, bears, reach, rules.idle_seconds, main.lifts)
 	_show_hint(hints.tick(seconds, problems()))
 	_show_flow(seconds)
-	var full: Dictionary[int, Vector2] = full_piles()
-	pile_signs.show_full(full)
 	_show_next()
 	if main.mascot != null:
-		main.mascot.look(happened(not full.is_empty()))
+		main.mascot.look(happened(not full_piles().is_empty()))
 
 
 ## Every big moment of the game so far, in the order the Foreman explains them (spec 07 §9): the
@@ -161,19 +157,13 @@ func is_piling_up() -> bool:
 	return false
 
 
-## The levels whose pile is full (`Smasher.pile_limit_of`), and where the sign over each pile stands:
-## left of the face, over where things land, never past the shaft wall.
-func full_piles() -> Dictionary[int, Vector2]:
-	var full: Dictionary[int, Vector2] = {}
+## The levels whose pile is full (`Smasher.pile_limit_of`): nobody digs there until some is carried off.
+func full_piles() -> Array[int]:
+	var full: Array[int] = []
 	var limit: int = Smasher.pile_limit_of(main.crew, main.upgrades)
-	var grid: MountainGrid = main.mountain.grid
 	for level: int in main.pit.levels():
-		if main.debris.loose_on(level) < limit:
-			continue
-		var foot: float = grid.rules.face_x + grid.face(main.pit.level_row(level)) * grid.rules.cell
-		var wall: float = main.pit.left_edge(level) + PileSigns.LEFT_OF_FACE * 0.5
-		var x: float = maxf(foot - PileSigns.LEFT_OF_FACE, wall)
-		full[level] = Vector2(x, main.pit.level_y(level) - PileSigns.ABOVE_FLOOR)
+		if main.debris.loose_on(level) >= limit:
+			full.append(level)
 	return full
 
 
@@ -289,7 +279,8 @@ func flow_fix(link: Flow.Link) -> Fix:
 		Flow.Link.DIG:
 			return Fix.new(DIG_LIMIT, Menus.Page.CREW, &"smasher")
 		Flow.Link.CARRY:
-			return Fix.new(CARRY_LIMIT, Menus.Page.CREW, &"hauler")
+			var words: String = CARRY_LIMIT if full_piles().is_empty() else FULL_LIMIT
+			return Fix.new(words, Menus.Page.CREW, &"hauler")
 		Flow.Link.LIFT:
 			var lift: StringName = _first_to_buy(LIFT_NODES)
 			return Fix.new(LIFT_LIMIT % main.upgrades.tree.node(lift).title, Menus.Page.TREE, lift)

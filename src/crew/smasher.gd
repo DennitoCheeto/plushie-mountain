@@ -87,9 +87,13 @@ static func big_in_row(grid: MountainGrid, row: int) -> Vector2i:
 
 
 ## How many loose things a face's pile holds at most (spec 07 §5): the data's number, more for
-## every thing a hauler carries more than at the start (baskets, carts and the like).
+## every thing a hauler carries more than at the start (baskets, carts and the like), but never more
+## than its share of what all the open levels' piles may hold together (spec 08 §4).
 static func pile_limit_of(crew: CrewRules, crew_gear: Upgrades) -> int:
-	return crew.pile_limit + crew.pile_per_carry * (crew_gear.carry(crew.carry) - crew.carry)
+	var first_load: int = crew.carry + crew_gear.rules.cart_holds(0)
+	var more: int = maxi(0, crew_gear.carry(crew.carry) - first_load)
+	var share: int = floori(float(crew.piles_most) / Pit.levels_of(crew_gear))
+	return mini(crew.pile_limit + crew.pile_per_carry * more, share)
 
 
 ## How many more things the face of its level takes before its pile is full; a big number without
@@ -233,7 +237,8 @@ func _walk(delta: float) -> void:
 		idle_for = 0.0
 		return
 	position.y = move_toward(position.y, floor_y, 600.0 * delta)
-	if not _step_towards(stand_x(), rules.walk_speed * _walk_factor(), delta):
+	var pace: float = maxf(rules.walk_speed * _walk_factor(), _haul_speed())
+	if not _step_towards(stand_x(), pace, delta):
 		idle_for = 0.0
 		return
 	_look_left -= delta
@@ -262,8 +267,18 @@ func _at_full_face() -> void:
 		idle_for = 0.0
 		_enter(State.WINDUP)
 		return
+	if not is_way_free():
+		# More loads would only wait at the belt or the lift: it digs on as soon as there is room here.
+		# Not idle: on another level it would wait just the same (`Foreman.move_idle`).
+		idle_for = 0.0
+		_look_left = LOOK_AGAIN
+		return
 	if debris.claim(get_instance_id(), level) != null:
 		idle_for = 0.0
+		if not debris.lets_help(level, rules.helper_seconds):
+			debris.release(get_instance_id())
+			_look_left = LOOK_AGAIN
+			return
 		_enter(State.CARRY)
 		return
 	# Every thing lying here is claimed already: the haulers make room soon.
@@ -343,11 +358,16 @@ func _strike() -> void:
 ## How many things this hit knocks loose (x) and from how many rows, the aimed one upwards (y).
 ## A mega hit knocks loose several times as much, from `MEGA_ROWS` rows.
 func _plan_hit() -> Vector2i:
-	var count: int = gear.things_per_hit(rules.things_per_hit)
+	var count: float = gear.things_per_hit(rules.things_per_hit)
 	_mega = randf() < gear.mega_chance()
 	if _mega:
-		return Vector2i(count * gear.tree.rules.mega_hit_times, MEGA_ROWS)
-	return Vector2i(count, 1)
+		return Vector2i(roll(count * gear.tree.rules.mega_hit_times), MEGA_ROWS)
+	return Vector2i(roll(count), 1)
+
+
+## A whole number of things that is `count` on average: 1.3 is mostly one, three times in ten two.
+static func roll(count: float) -> int:
+	return floori(count) + int(randf() < count - floorf(count))
 
 
 ## A swing takes this many times as long as the bare numbers say.
@@ -362,6 +382,11 @@ func _walk_factor() -> float:
 
 func _travel_speed() -> float:
 	return _haul_speed() if state == State.CARRY else rules.walk_speed * _walk_factor()
+
+
+## It only helps near its face: never past a full belt all the way home, that takes minutes.
+func _goes_past() -> bool:
+	return false
 
 
 ## Carrying, it walks `smasher_carry_pace` times as fast as a hauler (and as its build allows).

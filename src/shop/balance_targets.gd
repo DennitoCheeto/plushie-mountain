@@ -13,13 +13,19 @@ const WAIT: StringName = &"wait"
 const LENGTH: StringName = &"length"
 const BOTTLENECK: StringName = &"bottleneck"
 const HIRES: StringName = &"hires"
-const ALL: Array[StringName] = [HAULERS, CREW, WALK, WAIT, LENGTH, BOTTLENECK, HIRES]
+const STEP: StringName = &"step"
+const ALL: Array[StringName] = [HAULERS, CREW, WALK, WAIT, LENGTH, BOTTLENECK, HIRES, STEP]
 
 ## The purchases that are hires.
 const HIRE_NAMES: Array[String] = ["SMASHER", "HAULER", "BIG", "GOLEM"]
+## The purchases that make haulers better.
+const HAULER_UPGRADES: Array[String] = [
+	"quick_feet", "baskets", "lanterns", "pile_pickers", "paved_road", "back_racks", "CART"
+]
 
 @export_group("Haulers per smasher")
-## To carry what one smasher knocks loose takes this many haulers, every minute of the play.
+## To carry what one smasher knocks loose takes this many haulers, every minute of the play. Minutes
+## in which the walk to the belt is too long (`walk_seconds`) are the belts' miss, not the haulers'.
 @export var haulers_least: float = 2.0
 @export var haulers_most: float = 5.0
 @export var haulers_on: bool = false
@@ -39,6 +45,11 @@ const HIRE_NAMES: Array[String] = ["SMASHER", "HAULER", "BIG", "GOLEM"]
 ## The next purchase is never further away than these seconds.
 @export var wait_seconds: float = 180.0
 @export var wait_on: bool = false
+
+@export_group("Hauler upgrades")
+## While carrying is the limit, a hauler upgrade makes the crew carry this many times as much.
+@export var step_least: float = 1.2
+@export var step_on: bool = false
 
 @export_group("The tree's length")
 ## The last node of the tree is bought after about 3 hours: between these.
@@ -69,6 +80,7 @@ func is_on(target: StringName) -> bool:
 		LENGTH: tree_on,
 		BOTTLENECK: bottleneck_on,
 		HIRES: hires_on,
+		STEP: step_on,
 	}
 	return switches[target]
 
@@ -85,6 +97,8 @@ func misses(target: StringName, model: Balance, bought: Array[Dictionary]) -> Ar
 			return _long_bottlenecks(model.bottlenecks)
 		HIRES:
 			return _wrong_hires(bought)
+		STEP:
+			return _small_steps(bought)
 	var found: Array[String] = []
 	for each: Dictionary in model.snapshots:
 		var miss: String = _miss(target, each)
@@ -137,16 +151,35 @@ func _wrong_hires(bought: Array[Dictionary]) -> Array[String]:
 	return found
 
 
+func _small_steps(bought: Array[Dictionary]) -> Array[String]:
+	var found: Array[String] = []
+	var hauling: String = Balance.Stage.keys()[Balance.Stage.HAUL]
+	for each: Dictionary in bought:
+		if (
+			each["name"] in HAULER_UPGRADES
+			and each["was"] == hauling
+			and each["carry"] < step_least
+		):
+			var line: Array = [each["at"] / 60.0, each["name"], each["carry"]]
+			found.append("%.0f min: %s makes them carry only x%.2f" % line)
+	return found
+
+
+func _too_far(now: Dictionary) -> bool:
+	return now["belt"] and now["to_belt"] > walk_seconds
+
+
 ## How one snapshot misses a target that counts every minute, or "".
 func _miss(target: StringName, now: Dictionary) -> String:
 	match target:
 		HAULERS:
-			if now["needed"] < haulers_least or now["needed"] > haulers_most:
+			var few: bool = now["needed"] < haulers_least
+			if few or (now["needed"] > haulers_most and not _too_far(now)):
 				return "one smasher needs %.1f haulers" % now["needed"]
 		CREW:
 			if now["at"] >= crew_from_minute * 60.0 and now["share"] < crew_share:
 				return "the crew does only %.0f %%" % (now["share"] * 100.0)
 		WALK:
-			if now["belt"] and now["to_belt"] > walk_seconds:
+			if _too_far(now):
 				return "%.0f s from pile to belt" % now["to_belt"]
 	return ""

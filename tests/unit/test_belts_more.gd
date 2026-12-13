@@ -80,9 +80,7 @@ func test_wider_belts_carry_two_lanes_twice_as_much() -> void:
 		arrived += _belts.take_arrived().size()
 	var belt: Belt = _belts.home_belt(0)
 	var trip: float = (_belts.home_x() - PRESS_X) / _belts.speed()
-	var way: float = _belts.speed() * STEP
-	var spacing: float = ceilf(_rules.belt_gap / way - 0.001) * way
-	var one_lane: float = (seconds - trip) * _belts.speed() / spacing
+	var one_lane: float = (seconds - trip) * _belts.speed() / _rules.belt_gap
 	assert_between(float(arrived), one_lane * 1.8, one_lane * 2.0 + 2.0, "two lanes' worth")
 	var lanes_used: Dictionary[int, bool] = {}
 	var last: Dictionary[int, float] = {}

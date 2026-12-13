@@ -33,7 +33,11 @@ func test_the_base_is_a_camp_with_a_press() -> void:
 
 func test_what_arrives_is_pressed_into_diamonds_by_its_worth() -> void:
 	var several: Callable = func() -> bool: return _loads.size() >= 3
-	assert_true(await wait_until(several, 20.0), "three loads never came home")
+	# It loads faster than the smasher digs, so it goes home with small loads.
+	_main.crew.load_seconds = 1.0
+	Engine.time_scale = 3.0
+	assert_true(await wait_until(several, 90.0), "three loads never came home")
+	Engine.time_scale = 1.0
 	assert_eq(_main.stock.diamonds, _expected)
 	assert_gt(_main.stock.diamonds, 0)
 	for cargo: Array in _loads:
@@ -72,7 +76,9 @@ func test_the_percentage_counts_only_arrivals_and_only_goes_up() -> void:
 	assert_eq(_main.percent_label.text, before, "spending does not change it")
 	var last: int = 0
 	var wrong: int = 0
-	for frame: int in 600:
+	for frame: int in 6000:
+		if frame >= 600 and last > 0:
+			break
 		await wait_process_frames(1)
 		if _main.stock.arrived < last:
 			wrong += 1

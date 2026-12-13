@@ -144,11 +144,12 @@ const BIG_DOT: float = 2.0
 ## The vehicles (spec 05 §5), drawn by `tools/art/vehicles.js` in parts that move on their own.
 ## Each part's sheet is a grid of equal cells; the anchor is the same point in every cell (the feet,
 ## a hinge, a pivot). Facing the mountain.
-## The haulers' carts: a row per cart level, two frames of the wheels turning. The anchor is the
-## pushing hauler's feet.
+## What the haulers push: the wheelbarrow, then a row per cart level, two frames of the wheels
+## turning. The anchor is the pushing hauler's feet.
 const CART: String = "res://src/art/cart.png"
 const CART_CELL: Vector2i = Vector2i(52, 22)
 const CART_FOOT: Vector2i = Vector2i(2, 21)
+const CART_ROWS: int = 3
 ## Exhaust puffs: four frames, anchored at the top of the pipe; row 1 for a turbo engine.
 const PUFF: String = "res://src/art/puff.png"
 const PUFF_CELL: Vector2i = Vector2i(20, 30)
