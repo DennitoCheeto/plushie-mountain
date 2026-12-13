@@ -241,6 +241,8 @@ The PO's late save, 20 s each, 1920x1080, vsync off, other games closed. Average
 | zooming out and in again and again | 69 fps, worst 55 ms | 69 fps, 44.0 ms, 39.3 ms |
 
 The target of spec 07 §4 is met, with little to spare at the 1-pixel stop and with the fist at zoom 1.
+Runs vary: zoom 0.75 gave 66 and 77 fps when run again (worst frames 37 and 34 ms; the 68.8 ms frame, with
+neither punching nor zooming, did not come back).
 
 What the fist cost (found by timing every `_process` and `_draw`, then the parts of a punch):
 
