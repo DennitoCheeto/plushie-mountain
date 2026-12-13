@@ -1,6 +1,7 @@
 # 08 — Fair work, the whole mountain and a clear tree
 
-Status: **DRAFT**, waiting for the product owner's choices (§3) and approval.
+Status: **choices made** (product owner, 2026-12-13: 1A, 2A, 3A, 4A, 5A if it looks good, 6A). Approved once the
+product owner merges the pull request.
 Milestone: **M3**, still before the machine age. Builds on [spec 07](07-smooth-and-fair.md): what §13 lists stays.
 Based on the [spec 07 playtest](../research/02-spec-07-playtest.md), points A, B and D. Points C and F become
 spec 09, point E spec 10 (order agreed by the product owner, 2026-12-13).
@@ -39,7 +40,8 @@ what looks wrong on the screen.
 
 ## 3. Choices for the product owner
 
-⭐ is what Claude recommends.
+**Decided (product owner, 2026-12-13): 1A, 2A, 3A, 4A, 6A**, and **5A only if it really works visually**: it is
+compared side by side with 5B first (§6). The other options stay here for the record. ⭐ is what Claude recommended.
 
 ### Choice 1: how do we end "30 haulers for 1 smasher"?
 
@@ -149,6 +151,10 @@ what looks wrong on the screen.
 
 (Written for choices 5A and 6A.)
 
+- **Side by side first:** before the new tree is built, the product owner gets both shapes to compare, one map with
+  named areas (5A) and five tabs (5B), with the real nodes, names and prices, near and zoomed far out. The product
+  owner picks. Everything below holds for both; with tabs, the area's sign becomes the tab.
+
 - **Named areas** (B1): Base, Smashing, Hauling, Crew, Your fist, each with a colour and a sign that is readable
   at every zoom.
 - **Name and price always show** (B2), at every zoom; far out, the text of neighbouring nodes never overlaps.
@@ -159,6 +165,8 @@ what looks wrong on the screen.
 - **Smoother** (B4): dragging and zooming run at 60 fps. Measured first, then fixed.
 - **Clear words** (B6): a hint names the place and the thing exactly as they are written there: "Machines > Belt
   home", not "build a belt".
+- **Room to grow:** this is only the first part of the game (§12). A new era can be added to the tree and the
+  Machines menu as data, without rebuilding either.
 - **Length:** the model's tree lasts about 3 hours, through new prices, more levels and some new nodes (stamina,
   golems, wheelbarrows). The 3-minute rule stays: the next purchase is never more than about 3 minutes away.
 - **The balance check learns to punch:** it also plays with a busy fist, because real players were faster (about 60
@@ -194,6 +202,7 @@ what looks wrong on the screen.
 - [ ] Belts can reach the far right end, the shaft the bottom; raccoons work there and the junk gets home
 - [ ] The walk from pile to belt stays under 15 seconds for a player who keeps levelling
 - [ ] Every tree node shows its name and price at every zoom without overlapping; every area has its sign
+- [ ] The product owner compared both tree shapes side by side and picked one before it was built
 - [ ] Newly opened nodes are marked until seen; the tree explains itself once and again with "?"
 - [ ] Every hint names its place and thing as written in the menu
 - [ ] The balance check's tree lasts as long as choice 6 says; no wait is over 3 minutes before that
@@ -204,32 +213,40 @@ what looks wrong on the screen.
 
 ## 10. Build order
 
-The product owner playtests only at the end of the spec. PRs with something new to watch come with a clip.
+The product owner playtests only at the end of the spec, with one exception: the tree comparison (step 2), a quick
+look at pictures. It comes early so that nothing waits for the answer. PRs with something new to watch come with a clip.
 
 1. **Quick fixes** for the eyes: cards, message, sky, road, the belt's pile.
-2. **The balance check learns** the hauler ratio, the fist, the walk to the belt and the whole mountain.
-3. **The Work page**, so we can see what the next steps change.
-4. **Fair work:** haulers, smashers, piles.
-5. **The fist's stamina.**
-6. **Golems.**
-7. **The Machines menu:** move belts, lifts and the shaft out of the tree; old saves.
-8. **Belts to the far end.**
-9. **Depths to the bottom.**
-10. **The tree:** areas, names and prices, "new", the explanation, smoothness.
-11. **Length and prices** of the tree and the machines.
-12. **Arms redrawn.**
-13. **Final speed check and old saves.**
+2. **The tree side by side:** both shapes as pictures for the product owner to pick from (§6).
+3. **The balance check learns** the hauler ratio, the fist, the walk to the belt and the whole mountain.
+4. **The Work page**, so we can see what the next steps change.
+5. **Fair work:** haulers, smashers, piles.
+6. **The fist's stamina.**
+7. **Golems.**
+8. **The Machines menu:** move belts, lifts and the shaft out of the tree; old saves.
+9. **Belts to the far end.**
+10. **Depths to the bottom.**
+11. **The tree**, in the shape picked: areas, names and prices, "new", the explanation, smoothness.
+12. **Length and prices** of the tree and the machines.
+13. **Arms redrawn.**
+14. **Final speed check and old saves.**
 
 ## 11. Not in this spec
 
 - **Spec 09:** the guided start, the Foreman's quests, book, hat and name, the red raccoons, "back to base", title
   screen, game menu, options, music and sounds (C except C8, F, #26).
 - **Spec 10:** the village and decorations (E, and the Foreman's house, C7).
+- **Eras 4, 5, 6 and beyond**, maybe into space (§12).
 - The machine age (assembly lines, cranes, planes), the story, what lies at the bottom, and the ending.
 
-## 12. Decisions
+## 12. Decisions (product owner, 2026-12-13)
 
-None yet. The product owner's choices go here.
+- The order of the next specs: 08, 09, 10.
+- **Choices (§3): 1A** fair numbers; **2A** stamina; **3A** a Machines menu paid with diamonds; **4A** 12 depths;
+  **6A** about 3 hours of things to buy.
+- **5A** one map with named areas, **but only if it really works visually**: compare it side by side with the tabs.
+- **This is only the first part of the game.** Later there can be eras 4, 5 and 6, maybe going to space. The game
+  should feel BIG in the future.
 
 ## 13. What stays
 

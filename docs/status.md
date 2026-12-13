@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-13 (spec 08 drafted)_
+_Last updated: 2026-12-13 (spec 08 choices made)_
 
 ## Where we are
 
@@ -62,8 +62,9 @@ screen, music. The PO has not said whether spec 07 counts as accepted.
 
 ## Next step
 
-1. **Spec 08 is drafted and waits for the PO's choices and approval:**
-   [08-fair-work-and-depth.md](specs/08-fair-work-and-depth.md). Then Claude makes the issues and builds it.
+1. **Spec 08** ([08-fair-work-and-depth.md](specs/08-fair-work-and-depth.md)): choices made (1A-4A, 6A; 5A only if
+   a side-by-side look convinces the PO). Approved once the PO merges its PR (#140). Then Claude makes the issues
+   (§10) and builds it; the tree comparison comes early.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).
@@ -98,6 +99,8 @@ pull, (H) gremlin tower. (G) golden things went into spec 04's finds.
 ## PO direction
 
 - **The upgrades are what matters most.**
+- **The game should become BIG** (2026-12-13): what exists up to spec 08 is only the first part. Later eras 4, 5, 6,
+  maybe into space. Keep the tree, machines and eras easy to extend; no spec yet.
 - **Direction of 2026-11-30, now in spec 04:**
   - It must feel **massive**: slow at the start, then ramping up nicely.
   - Home (village/factory) is too close to the mountain; more distance, and the player can **zoom in/out**

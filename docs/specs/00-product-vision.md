@@ -114,6 +114,8 @@ mountain, translations.
 - (2026-11-30) Diamonds, made by the gremlins' factory, are the one money. No prestige for now.
 - (2026-12-04) Pixel art in the Endesga 32 palette replaces the shape-drawn glow look. Raccoons replace the
   gremlins; the big worker is a bear, the golem stays. The base is built from junk.
+- (2026-12-13) The three eras are only the first part of the game. Later: eras 4, 5, 6, maybe into space. The
+  length in §7 holds for the first part until a later spec changes it.
 
 ## 13. Open questions
 
