@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-13 (spec 07 step 12, old saves and the final speed check, #124)_
+_Last updated: 2026-12-13 (spec 07 playtest feedback)_
 
 ## Where we are
 
@@ -52,39 +52,23 @@ _Last updated: 2026-12-13 (spec 07 step 12, old saves and the final speed check,
   quarters in the base that grow richer as you play, a "plot": help the raccoons get rich and build an
   insane city.
 
+## Spec 07 playtest (PO and a first-time player, 2026-12-13)
+
+**All feedback, numbered, with causes: [02-spec-07-playtest.md](research/02-spec-07-playtest.md).** In short:
+the whole tree was bought in about an hour; one smasher still needs far too many haulers (about 30 at the
+start); belts and levels reach only a small part of the mountain; the tree and the first minutes are unclear;
+some things look wrong (two suns, long arms, a flashing card); wanted: stats, village, decorations, title
+screen, music. The PO has not said whether spec 07 counts as accepted.
+
 ## Next step
 
-1. **Spec 07 is fully built, waiting for the PO playtest** ([07-smooth-and-fair.md](specs/07-smooth-and-fair.md), choices 1A-4A), issues
-   #113-#124, one per §14 step. Done (details in the notes):
-   - #113 speed: the PO's late save from 6 to 56-104 fps ([speed.md](notes/speed.md)); #124 brought
-     the last stops over 60. The PO's save copy lies
-     outside the repository (`Desktop/po-saves`), never committed.
-   - #114 a floor under every level, calm crew shake + slider, the belt sign high and readable.
-   - #115 the flow bar Dig > Carry > Lift > Belt > Press, the limit red, links open menus ([guide.md](notes/guide.md)).
-   - #116 pile limits per face, "PILE FULL" sign, smashers break big things or carry ([crew.md](notes/crew.md)).
-   - #117 big things crack and break, golem craters, diggers without trucks ([mountain.md](notes/mountain.md)).
-   - #118 the era 1 crank belt, motor, 2nd/3rd belts, wider belts, the junk pipe ([pit.md](notes/pit.md)).
-   - #119 top speeds in the data (walk 2.2x, climb 2x, swing 0.45); past them loads grow and hits get
-     stronger, builders run at the top too ([crew.md](notes/crew.md) "Top speeds"). Old-era tree nodes cost
-     1.5x in era 2, 2x in era 3; era 2 prices spread out. The balance check also fails if more than 3 tree
-     nodes cost 30 s of income or less at once (from the workshop on), or if from 45 min the crew knocks
-     loose under 75 % next to a busy fist ([menus.md](notes/menus.md), [pit.md](notes/pit.md) "#119").
-   - #120 the tree zooms with the wheel (crisp pixel stops) and drags; a framed box beside the node says
-     what it does now and next and its price, never covering it ([menus.md](notes/menus.md)).
-   - #121 a find that lands slides a message in at the top (picture, name, what it gives); the museum,
-     the statue counter, the message or M open the statue list; statues in two tidy rows, the back row
-     on a stone wall, the string lights moved past the garden ([finds.md](notes/finds.md)).
-   - #122 the Foreman: an old raccoon (white hard hat, clipboard) walks in bottom left with a speech
-     bubble and explains the start and each big step once; click for the next line, "Close", hides
-     while a menu is open, a settings switch; old saves are not explained again ([guide.md](notes/guide.md)).
-   - #123 crew control: "- Send one away" on each Crew card (half its last price back, it waves and walks
-     off, the first smasher and hauler stay); a Levels tab pins a number of smashers, haulers or bears to
-     a level, the rest are spread as before; pins are saved ([crew.md](notes/crew.md) "Crew control").
-   - #124 a real spec 06 save (41,930 loose things) loads and plays on ([saving.md](notes/saving.md)); the
-     fist sped up; the PO's late save runs 61-131 fps at every stop, 64 with the fist, no frame over 50 ms
-     when punching or zooming ([speed.md](notes/speed.md)).
-   **Next:** the spec 07 playtest by the PO (questions in spec §17).
-2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
+1. **The PO decides the order of the next specs.** Proposed: spec 08 work, depth and the tree (A, B, D);
+   spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
+   spec 10 the village and decorations (E). Then Claude drafts spec 08 with choices for the PO.
+2. Spec 07 ([07-smooth-and-fair.md](specs/07-smooth-and-fair.md)) is fully built, #113-#124; details in the
+   [notes](notes/README.md). The PO's late save copy lies outside the repository (`Desktop/po-saves`), never
+   committed.
+3. Later: the raccoon city / "BIG massive machine" direction.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
 (B) bomb gremlins, (C) magnet balloon, (D) conveyor belt home, (E) wrecking ball made of a gremlin, (F) moon
