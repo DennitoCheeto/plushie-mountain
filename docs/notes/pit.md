@@ -175,26 +175,59 @@
   bought at 90 min; longest wait 140 s, longest single limit 9.7 min (hauling, early era 3), at most 3 cheap
   tree nodes from the workshop on; the crew's share next to a busy fist 78 % at 45 min, 88 % at 60.
 
+# Targets and the whole mountain (#143, spec 08 §4-§6)
+
+- **Targets:** `data/balance_targets.tres` (`BalanceTargets`, src/shop) holds what a whole play must keep to,
+  each with a switch (`..._on`). `test_balance_targets` plays the model twice to 100 %, without the fist and
+  with a busy one (`Balance.busy_fist`), prints every purchase and every minute, and fails when a target
+  that is **on** is missed, or one that is **off** is met by both plays (then switch it on, so it stays met).
+
+  | Target | Wanted | Today (no fist) | Expected from |
+  |---|---|---|---|
+  | `haulers` | 2-5 per smasher, every minute | 27 at the start, 6-9 with the first belts, 97 when all is bought | #145, #149 |
+  | `crew` | at least 75 % next to a busy fist from 30 min | 39 % at 30 min, 78 % from 42 | #145, #146 |
+  | `walk` | pile to belt at most 15 s once a belt runs | met until 61 min, then up to 155 s | #149 |
+  | `wait` | next purchase within 3 min | 298 s for the junk pipe, the last one | #152 |
+  | `length` | the tree lasts 2.5-3.5 hours | 2.1 | #152 |
+  | `bottleneck` | no single one over 10 min | hauling, 36-123 min | #149, #152 |
+  | `hires` | the last 20 cost 20-60 s of income | up to 88 s | #152 |
+
+- **The last three were green before #143, because the model was wrong:** it let the mountain grow endlessly tall,
+  so the faces hardly moved back. Now `_columns_back` knows the real shape (600 tall after the first 31
+  columns, a triangle at the far end). Checked against the PO's late spec 06 save: 227,096 things gone, the real
+  faces 432 columns back; the model now says 352, before it said about 149. The numbers were not retuned: the
+  steps above replace them anyway.
+- **What it shows now:** everything is bought after 123 min with 25 % gone; the 6 levels are dug out after
+  283 min at 53 %; 100 % would take 668 min. Past the levels' reach (`reach_end_at`) a whole play goes on as
+  if there were a deeper level at the far end: the real crew would stand still there until #150.
+- **The busy fist hardly makes the model faster** (122 min): carrying is the limit, so it only frees the smashers
+  to carry. The first-time player needed about an hour, half of the model's time, so something real is still
+  missing in it. Not found yet: statues are not counted, and cheapest-first is not how people buy. Look at it with
+  the Work page's real numbers (#144) before #152 sets the final prices.
+- **Measures** in each `snapshot`: `needed` (`haulers_per_smasher`: without trucks and helping smashers),
+  `share` (`crew_share`), `to_belt` (`walk_to_belt`: one way, on the level where it is longest), `gone`.
+- `play` works prices out only after `Upgrades.changed`, and takes 5-second steps once nothing is left to buy.
+
 # Balance (#95, spec 06 §6)
 
 - **Stages:** `Balance` (src/shop/balance.gd) sends every thing through four stages (`Balance.Stage`):
   DIG (`smash_rate`), HAUL (`haul_rate`: haulers' round trips per level, `trip_seconds(level)`, trucks take
-  the ground's share), LIFT (`lift_rate`: the lifts, or haulers climbing the ladders before there is one)
+  the ground's share), LIFT (`_lift_rate`: the lifts, or haulers climbing the ladders before there is one)
   and BELT (`belt_rate`: the belts home, and in era 3 one along each level). Every level gives the same
   share; `rates()` turns each stage into what it lets through for the whole quarry, `flow()` is the
   slowest, and `income()` pays the press for that. It builds its own `Pit`, `Lifts` and `Belts` (no grid)
   so it uses the game's own formulas (`Lifts.speed`, `Belts.per_second`, `Pit.most_ladders` ...).
 - **Faces move back:** `removed` counts what was carried; `face_back()` is how far the faces moved back
-  for it: the mountain keeps its slope (`max_step`, a mean of `max_step - 1 + critical_percent`), so the
-  ground gives up `hill * s²` things for `s` columns, and every open level below a full column more. The
-  walk grows unless a belt starts near the shaft.
+  for it: the mountain keeps its slope (`max_step`, a mean of `max_step - 1 + critical_percent`), and every
+  open level below gives a full column more (the shape since #143: "Targets" above). The walk grows unless a
+  belt starts near the shaft.
 - **Smashers** count only as many as the faces have room for (`GuideRules.crowd_per_row` per row they
   reach, per level): the "too little room" hint.
 - **The rule:** `single_bottleneck()` is the slowest stage, or -1 while the next one is within
   `SHARED_MARGIN` (10%) of it (then fixing one only moves the limit). `play` records the stretches
   (`bottlenecks`, from the first belt home on; before it hauling is the limit) and a `snapshot` every
-  minute (rates, limit, income, crew, levels, how far back, the walk). `test_balance` checks the longest
-  stretch, the late hires and the ramp of §6 with them.
+  minute (rates, limit, income, crew, levels, how far back, the walk). `test_balance` checks the ramp of
+  §6 with them, `test_balance_targets` the longest stretch and the late hires.
 - **What #95 tuned** (the model first, then the data): the first lift was weaker than the ladders it
   replaced (8 things a trip: 1/s against 25/s), so buying it cut the income from 48 to 8 a second. Now: a
   platform of 40 (Bigger platform +30/+90/+210), 400 px/s (Fast winch ×2/×4/×6), 0.5 s a stop; belts 216

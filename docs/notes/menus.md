@@ -23,11 +23,10 @@
   `_on_delivered` and ticks it in `_process`).
 - **Balance check:** `Balance` (src/shop) models the economy and plays a player who always buys the
   cheapest next thing. Since #95 it knows the quarry (stages, bottlenecks, the faces moving back): see
-  [pit.md](pit.md) "Balance". `test_balance` fails if any wait is over 3 minutes, one stage is the single
-  bottleneck for over 10 minutes, one of the last 20 hires costs under 20 or over 60 s of income, the ramp
-  of spec 06 §6 is missed, era 1 does not fit 8-20 minutes, era 2 (workshop to factory) 15-40, or era 3
-  (bought out, crew of 200) 20-90; run it with `-glog=2` to see the whole timeline with the limit after
-  each purchase. `test_09_road` checks that the model's round trip (58 s) matches a real hauler (56 s).
+  [pit.md](pit.md) "Balance". `test_balance` fails if the ramp of spec 06 §6 is missed, era 1 does not fit
+  8-20 minutes, era 2 (workshop to factory) 15-40, or era 3 (bought out, crew of 200) 20-90. What a whole play
+  has to keep to is in `test_balance_targets`, which prints the whole timeline: [pit.md](pit.md) "Targets".
+  `test_09_road` checks that the model's round trip (58 s) matches a real hauler (56 s).
   Hires grow by 1.15 each (1.3 made 200 gremlins unreachable) and by `hire_era_factors` per era; the room
   (tents, huts, flats) is what caps the crew.
 - **Era prices (#119, spec 07 §7):** `SkillTree.price()` is the data price times

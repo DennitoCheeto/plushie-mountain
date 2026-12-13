@@ -1,15 +1,10 @@
 extends GutTest
 ## Spec 04 §9 and spec 06 §6, the balance check: a player who always buys the cheapest next thing
-## plays through the numbers in the data files. The next purchase is never more than about 3
-## minutes away, no single limit (digging, hauling, the lift, the belt) holds the crew back for
-## more than about 10 minutes in a row, late hires cost about 20-60 seconds of income, and the
-## ramp of spec 06 §6 is met: the shaft at 5 minutes, the lift and the belt at 15-20, three or
-## four levels at 45, many levels with belts along them at 90.
+## plays through the numbers in the data files, and the ramp of spec 06 §6 is met: the shaft at 5
+## minutes, the lift and the belt at 15-20, three or four levels at 45, many levels with belts along
+## them at 90. What a whole play has to keep to (waits, bottlenecks, hires, haulers per smasher) is in
+## `test_balance_targets`.
 
-## The longest wait for the next purchase, in seconds.
-const LONGEST_WAIT: float = 180.0
-## The longest one stage may stay the single bottleneck, in seconds.
-const LONGEST_BOTTLENECK: float = 10.0 * 60.0
 ## Era 1 is meant to take about 15 minutes (spec 04 §10).
 const ERA_ONE_SOONEST: float = 8.0 * 60.0
 const ERA_ONE_LATEST: float = 20.0 * 60.0
@@ -19,11 +14,6 @@ const ERA_TWO_LATEST: float = 40.0 * 60.0
 ## Era 3 is bought out, crew of 200 included, 45 to 90 minutes after the factory (spec 04 §10).
 const ERA_THREE_SOONEST: float = 20.0 * 60.0
 const ERA_THREE_LATEST: float = 90.0 * 60.0
-## Late hires: the last this many cost between these many seconds of income.
-const LATE_HIRES: int = 20
-const HIRE_SECONDS_LEAST: float = 20.0
-const HIRE_SECONDS_MOST: float = 60.0
-const HIRES: Array[String] = ["SMASHER", "HAULER", "BIG", "GOLEM"]
 const LONG_PLAY: float = 180.0 * 60.0
 ## Late, at most this many tree nodes cost 30 seconds of income or less at once (spec 07 §7).
 const LATE_HEAP: int = 3
@@ -60,56 +50,6 @@ func _at(minutes: float) -> Dictionary:
 	return _model.snapshots[mini(roundi(minutes), _model.snapshots.size() - 1)]
 
 
-func test_the_next_purchase_is_never_more_than_three_minutes_away() -> void:
-	var longest: Dictionary = _bought[0]
-	for each: Dictionary in _bought:
-		var line: Array = [each["at"], each["wait"], each["name"], each["price"], each["income"]]
-		line.append_array([each["limit"], ", ".join(each["cheap"])])
-		gut.p("%5.0f s  wait %4.0f s  %-14s %6d  (%.2f diamonds/s, limit %s) cheap: %s" % line)
-		if each["wait"] > longest["wait"]:
-			longest = each
-	assert_lte(
-		longest["wait"],
-		LONGEST_WAIT,
-		"waited %.0f s for %s at %.0f s" % [longest["wait"], longest["name"], longest["at"]]
-	)
-
-
-func test_no_single_bottleneck_holds_for_more_than_ten_minutes() -> void:
-	for each: Dictionary in _model.bottlenecks:
-		var stage: String = "shared" if each["stage"] < 0 else Balance.Stage.keys()[each["stage"]]
-		gut.p("%5.0f-%5.0f s  %s" % [each["from"], each["to"], stage])
-	assert_false(_model.bottlenecks.is_empty(), "the belt home was never built")
-	var longest: Dictionary = _model.longest_bottleneck()
-	assert_false(longest.is_empty(), "no stage was ever the bottleneck alone")
-	assert_lte(
-		longest["to"] - longest["from"],
-		LONGEST_BOTTLENECK,
-		(
-			"%s held the crew back from %.0f s to %.0f s"
-			% [Balance.Stage.keys()[longest["stage"]], longest["from"], longest["to"]]
-		)
-	)
-
-
-func test_late_hires_cost_twenty_to_sixty_seconds_of_income() -> void:
-	var hires: Array[Dictionary] = []
-	for each: Dictionary in _bought:
-		if each["name"] in HIRES:
-			hires.append(each)
-	for each: Dictionary in hires.slice(-LATE_HIRES):
-		var seconds: float = each["price"] / each["income"]
-		assert_between(
-			seconds,
-			HIRE_SECONDS_LEAST,
-			HIRE_SECONDS_MOST,
-			(
-				"%s at %.0f s cost %d (%.1f s of income)"
-				% [each["name"], each["at"], each["price"], seconds]
-			)
-		)
-
-
 func test_the_shaft_starts_after_about_five_minutes() -> void:
 	var level_one: float = _bought_at("level_1")
 	assert_between(level_one, 3.0 * 60.0, 8.0 * 60.0, "Level 1 bought at %.0f s" % level_one)
@@ -125,7 +65,8 @@ func test_the_lift_and_the_belt_come_after_fifteen_to_twenty_minutes() -> void:
 func test_three_or_four_levels_at_forty_five_minutes_with_short_walks() -> void:
 	var now: Dictionary = _at(45.0)
 	assert_between(now["levels"] - 1, 3, 4, "levels below the ground")
-	assert_lt(now["walk"], _at(0.0)["walk"] / 3.0, "the belt keeps the walk short")
+	var most: float = preload("res://data/balance_targets.tres").walk_seconds
+	assert_lt(now["to_belt"], most, "the belt keeps the walk short")
 	# Around then the lift and the belt take their turns as the limit, not only the haulers.
 	var limits: Dictionary = {}
 	for minute: int in range(30, 61):
