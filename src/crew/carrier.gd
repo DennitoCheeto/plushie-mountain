@@ -20,6 +20,8 @@ const LOAD_STEP: float = 26.0
 ## How long it stands at the press tipping its load in, in seconds (a raccoon).
 const DROP_SECONDS: float = 0.3
 const LOAD_SCALE: float = 0.62
+## A bigger load than this is drawn no higher: what is on top covers the rest.
+const PAWS_SHOWN: int = 8
 
 ## Where loose things lie; without it, it never carries.
 var debris: Debris
@@ -29,6 +31,14 @@ var rules: CrewRules
 var _load: Node2D = Node2D.new()
 var _carried: Array[MeshInstance2D] = []
 var _drop_left: float = 0.0
+## True while it stands at the pile and loads, thing by thing (`CrewRules.load_seconds`), and the
+## things it may take by now (less than one between two).
+var _loading: bool = false
+var _load_due: float = 0.0
+## The belts it walked past with this load, and whether the lift too, because no more may wait there
+## (`PitRules.waiting_most`): it goes on to the next belt, up the ladders or all the way home.
+var _past_belts: Array[Belt] = []
+var _past_lift: bool = false
 ## True while the load it lets go of goes onto a belt or a lift stop (it sets it down), not into
 ## the press (it tips it in).
 var _setting: bool = false
@@ -67,6 +77,16 @@ func is_dropping() -> bool:
 	return _drop_left > 0.0
 
 
+## True while it stands at the pile and loads.
+func is_loading() -> bool:
+	return _loading
+
+
+## Things it loads a second: a hauler's whole load in `CrewRules.load_seconds`, however big.
+func _loads_per_second() -> float:
+	return gear.carry(rules.carry) / maxf(rules.load_seconds, 0.01)
+
+
 func _carrying() -> bool:
 	return carried() > 0
 
@@ -86,6 +106,7 @@ func _haul(delta: float) -> Haul:
 	var waiting: MeshInstance2D = null
 	if carried() < capacity():
 		waiting = debris.claim(get_instance_id(), goal)
+	_loading = _loading and waiting != null
 	if waiting != null:
 		if _travel(goal, delta):
 			_fetch(waiting.position.x, delta)
@@ -96,7 +117,7 @@ func _haul(delta: float) -> Haul:
 		belts.note(goal)
 	# Below the ground with a lift there: the load goes on the lift. Else up the shaft first:
 	# home is on the ground. A belt end nearer than either takes it.
-	if goal > 0 and lifts != null and lifts.reaches(goal):
+	if goal > 0 and lifts != null and lifts.reaches(goal) and not _past_lift:
 		if _travel(goal, delta):
 			_leave_load(lifts.drop_x(), delta)
 	elif _travel(0, delta):
@@ -120,12 +141,23 @@ func _holds_ahead() -> bool:
 	return true
 
 
+## Walks to the thing it claimed, then stands there and loads what lies within reach, thing by
+## thing. With nothing left in reach it walks on to the next.
 func _fetch(at: float, delta: float) -> void:
-	if not _step_towards(at, _haul_speed(), delta):
+	if not _loading:
+		if not _step_towards(at, _haul_speed(), delta):
+			return
+		_loading = true
+		_load_due = 0.0
+	_load_due += _loads_per_second() * delta
+	var now: int = mini(floori(_load_due), capacity() - carried())
+	if now <= 0:
 		return
-	var room: int = capacity() - carried()
-	for node: MeshInstance2D in debris.take(position.x, rules.pickup_reach, room, level):
+	_load_due -= now
+	var taken: Array[MeshInstance2D] = debris.take(position.x, rules.pickup_reach, now, level)
+	for node: MeshInstance2D in taken:
 		_carry(node)
+	_loading = taken.size() == now and carried() < capacity()
 	if carried() >= capacity():
 		debris.release(get_instance_id())
 
@@ -139,22 +171,50 @@ func _go_home(delta: float) -> void:
 		node.queue_free()
 	_carried.clear()
 	_drop_left = DROP_SECONDS
+	_forget_way()
 	_setting = false
 	dropped_off.emit(kinds.size())
 	delivered.emit(kinds)
 
 
 ## Takes its load to the end of the nearest belt on its level if that is nearer than `other_x`
-## (home on the ground, the lift stop below); else home or to the lift stop.
+## (home on the ground, the lift stop below); else home or to the lift stop. Where it finds no room it
+## keeps its load and goes on.
 func _leave_load(other_x: float, delta: float) -> void:
-	var belt: Belt = belts.nearest(level, position.x) if belts != null else null
+	var belt: Belt = belts.nearest(level, position.x, _past_belts) if belts != null else null
 	if belt != null and absf(belt.right - position.x) < absf(other_x - position.x):
-		if _step_towards(belt.right, _haul_speed(), delta):
+		if not _step_towards(belt.right, _haul_speed(), delta):
+			return
+		if belts.is_full(belt):
+			if _goes_past():
+				_past_belts.append(belt)
+		else:
 			belts.put(belt, _hand_over())
 	elif level == 0:
 		_go_home(delta)
 	elif _step_towards(lifts.drop_x(), _haul_speed(), delta):
-		lifts.drop(level, _hand_over())
+		if lifts.takes(level):
+			lifts.drop(level, _hand_over())
+		elif _goes_past():
+			_past_lift = true
+
+
+## With no room at a belt or lift stop it goes on with its load; else it waits there for room.
+func _goes_past() -> bool:
+	return true
+
+
+## True when there is room where it would leave a load from here: at the nearest belt, else the lift.
+func is_way_free() -> bool:
+	var belt: Belt = belts.nearest(level, position.x) if belts != null else null
+	if belt != null:
+		return not belts.is_full(belt)
+	return level == 0 or lifts == null or not lifts.reaches(level) or lifts.takes(level)
+
+
+func _forget_way() -> void:
+	_past_belts.clear()
+	_past_lift = false
 
 
 ## Lets go of everything it carries (to leave it at a lift stop or a belt) and tips it out.
@@ -165,6 +225,7 @@ func _hand_over() -> Array:
 		things.append(node)
 	_carried.clear()
 	_drop_left = DROP_SECONDS
+	_forget_way()
 	_setting = true
 	dropped_off.emit(things.size())
 	return things
@@ -179,6 +240,8 @@ func _carry(node: MeshInstance2D) -> void:
 
 ## Where the next carried thing goes (`place` things are already there): stacked in its paws.
 func _spot_in_load(place: int) -> Vector2:
+	if place >= PAWS_SHOWN:
+		place = PAWS_SHOWN - 1 - place % 3
 	return Vector2(randf_range(-6.0, 6.0), -LOAD_AT - place * LOAD_STEP)
 
 
@@ -193,4 +256,6 @@ func _was_bonked() -> void:
 		node.position = at
 		debris.throw(node)
 	_carried.clear()
+	_loading = false
+	_forget_way()
 	_drop_left = 0.0

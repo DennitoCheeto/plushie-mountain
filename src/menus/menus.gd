@@ -329,7 +329,7 @@ func _build_vehicles() -> Control:
 	row.add_theme_constant_override("separation", 22)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var kinds: Array[Array] = [
-		[&"cart", "Carts", "Every hauler pushes a cart and carries far more."],
+		[&"cart", "Carts", "Every hauler swaps its wheelbarrow for a cart and carries far more."],
 		[&"truck", "Junk truck", "Drives the road with a big load. More trucks drive as a convoy."],
 		[&"catapult", "Catapult", "Flings a daredevil raccoon high up the mountain: avalanches!"],
 		[&"digger", "Digger", "Scoops into a truck, or drives its bucket to a belt itself."],

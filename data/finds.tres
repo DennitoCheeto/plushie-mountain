@@ -40,8 +40,8 @@ script = ExtResource("2")
 id = &"gnome"
 title = "A garden gnome"
 effect = &"hit_things"
-values = Array[float]([1.0])
-hints = Array[String](["Every hit knocks loose 1 more thing."])
+values = Array[float]([1.15])
+hints = Array[String](["Every hit knocks loose 15% more."])
 
 [sub_resource type="Resource" id="umbrella"]
 script = ExtResource("2")
@@ -72,8 +72,8 @@ script = ExtResource("2")
 id = &"toothbrush"
 title = "A toothbrush"
 effect = &"carry"
-values = Array[float]([1.0])
-hints = Array[String](["Haulers carry 1 more thing."])
+values = Array[float]([1.15])
+hints = Array[String](["Haulers carry 15% more."])
 
 [sub_resource type="Resource" id="trophy"]
 script = ExtResource("2")

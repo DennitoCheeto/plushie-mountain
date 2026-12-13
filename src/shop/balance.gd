@@ -20,8 +20,6 @@ enum Stage { DIG, HAUL, LIFT, BELT }
 const PIT_RULES: PitRules = preload("res://data/pit_rules.tres")
 const GUIDE_RULES: GuideRules = preload("res://data/guide_rules.tres")
 
-## Seconds a hauler spends at the pile per thing it picks up (stepping from thing to thing).
-const PICKUP_SECONDS: float = 0.6
 ## Share of the time a smasher really smashes (bonks, walking back to its spot).
 const SMASH_SHARE: float = 0.8
 ## The pile lies about this far from the work face, towards home.
@@ -207,7 +205,7 @@ func _level_belt_end(level: int) -> float:
 ## load and, from below, climbing or the walk to the lift. A load the lift brings up while there
 ## is no belt home is carried home again by a hauler on the ground: that walk counts too.
 func trip_seconds(level: int = 0) -> float:
-	var pickup: float = carried() * PICKUP_SECONDS
+	var pickup: float = crew.load_seconds
 	var from: float = pile_x()
 	var belt_end: float = _level_belt_end(level)
 	if not is_nan(belt_end):
@@ -219,9 +217,16 @@ func trip_seconds(level: int = 0) -> float:
 		if not has_home_belt():
 			trip += _walk(lifts.left(0), home_drop_x()) + pickup
 		return trip
-	var shaft: float = (pit.shaft_left() + pit.shaft_right()) / 2.0
-	var climb: float = 2.0 * level * pit.spacing() / pit.climb_speed()
-	return _walk(from, shaft) + climb + _walk(shaft, home_drop_x()) + pickup
+	return _walk(from, _shaft_x()) + _climb(level) + _walk(_shaft_x(), home_drop_x()) + pickup
+
+
+func _shaft_x() -> float:
+	return (pit.shaft_left() + pit.shaft_right()) / 2.0
+
+
+## Up the ladders from `level` and down again, in seconds.
+func _climb(level: int) -> float:
+	return 2.0 * level * pit.spacing() / pit.climb_speed()
 
 
 ## The walk from the pile to where its loads are left, one way, in seconds, on the level where it is
@@ -243,10 +248,15 @@ func walk_to_belt() -> float:
 ## How many haulers it takes to carry what one smasher knocks loose (spec 08 §4), without the help
 ## of trucks and spare smashers.
 func haulers_per_smasher() -> float:
+	return _one_smasher_rate() * _mean_trip() / carried()
+
+
+## A hauler's round trip, the mean over the levels.
+func _mean_trip() -> float:
 	var trips: float = 0.0
 	for level: int in levels():
-		trips += trip_seconds(level) / carried()
-	return _one_smasher_rate() * trips / levels()
+		trips += trip_seconds(level)
+	return trips / levels()
 
 
 ## Things all haulers and trucks bring to the press, the lift or a belt per second. Every level
@@ -260,8 +270,13 @@ func haul_rate() -> float:
 	if crew_dug <= 0.0 or alone >= dug:
 		return alone
 	var needed: float = maxf(alone - (dug - crew_dug), 0.0) / crew_dug
-	var spare: float = smashers() * (1.0 - needed) * crew.smasher_carry_pace
+	var spare: float = smashers() * (1.0 - needed) * _smasher_carries()
 	return minf(_haul_rate(haulers() + spare), dug)
+
+
+## What a smasher carries next to a hauler: only its paws full, and walking slower.
+func _smasher_carries() -> float:
+	return crew.smasher_carry_pace * gear.carry(crew.carry, false) / carried()
 
 
 func _haul_rate(carriers: float) -> float:
@@ -309,8 +324,13 @@ func _lift_rate() -> float:
 	if has_lift():
 		var trip: float = 2.0 * depth / lifts.speed() + 2.0 * pit.rules.lift_stop_seconds
 		return lifts.most() * lifts.load_limit() / trip
+	return _ladder_rate()
+
+
+## Things a second that come up on haulers' backs, when every ladder is full.
+func _ladder_rate() -> float:
 	var climbers: int = pit.most_ladders() * pit.rules.ladder_climbers
-	return climbers * carried() / (2.0 * depth / pit.climb_speed())
+	return climbers * carried() / _climb(levels()) * 2.0
 
 
 ## Things a second the lifts (or ladders) and the junk pipe (era 3) let up the shaft, the whole
@@ -370,9 +390,16 @@ func dig_rate() -> float:
 
 ## How many things a second each stage could let through to the press, the whole quarry counted:
 ## the lift only carries the levels below, the belt home not what the trucks bring.
+## When one of them takes less than the haulers bring, loads wait there until no more may
+## (`PitRules.waiting_most`), and the rest goes past it on foot: up the ladders, or all the way home.
 func rates() -> Dictionary[Stage, float]:
 	var count: int = levels()
+	var hauled: float = haul_rate()
+	var short: float = _mean_trip()
 	var lifted: float = _up_the_shaft_rate()
+	if has_lift() and hauled > lifted:
+		var climbed: float = (hauled - lifted) * short / (short + _climb(1) * count / 2.0)
+		lifted += minf(climbed, _ladder_rate() * count / maxi(count - 1, 1))
 	var belted: float = belt_rate()
 	if is_finite(belted) and has_home_belt():
 		# The trucks bring the ground's share home past the belt, as far as they can.
@@ -381,9 +408,11 @@ func rates() -> Dictionary[Stage, float]:
 			belted += trucks
 		else:
 			belted = belted * count / (count - 1)
+		if hauled > belted:
+			belted += (hauled - belted) * short / (short + _walk(home_drop_x(), crew.home_x))
 	return {
 		Stage.DIG: dig_rate(),
-		Stage.HAUL: haul_rate(),
+		Stage.HAUL: hauled,
 		Stage.LIFT: lifted,
 		Stage.BELT: belted,
 	}
@@ -508,9 +537,10 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 		if cheapest != "" and money >= next[cheapest]:
 			stock.diamonds = floori(money)
 			var price: int = next[cheapest]
+			var before: Dictionary[Stage, float] = rates()
 			_buy(cheapest, stock)
 			money -= price
-			bought.append(_purchase(cheapest, price, time, time - last))
+			bought.append(_purchase(cheapest, price, time, time - last, before))
 			if not cheapest in Upgrades.Item.keys():
 				tree_done_at = time
 			last = time
@@ -542,7 +572,9 @@ func _cheapest_of(next: Dictionary[String, int]) -> String:
 
 
 ## One line of what `play` gives back.
-func _purchase(name: String, price: int, time: float, wait: float) -> Dictionary:
+func _purchase(
+	name: String, price: int, time: float, wait: float, before: Dictionary[Stage, float]
+) -> Dictionary:
 	return {
 		"at": time,
 		"name": name,
@@ -551,6 +583,8 @@ func _purchase(name: String, price: int, time: float, wait: float) -> Dictionary
 		"income": income(),
 		"limit": Stage.keys()[bottleneck()],
 		"cheap": _cheap_nodes(PACE_SECONDS),
+		"was": Stage.keys()[_slowest_of(before)],
+		"carry": rates()[Stage.HAUL] / before[Stage.HAUL],
 	}
 
 
@@ -568,7 +602,7 @@ func _note_gone(time: float, all: float) -> void:
 
 
 ## How the yard stands now: {"at", "rates" (`rates`), "limit" (a `Stage`), "income", "crew",
-## "levels", "back" (`face_back`), "walk" (seconds a hauler on the ground walks per
+## "smashers", "haulers", "levels", "back" (`face_back`), "walk" (seconds a hauler on the ground walks per
 ## trip, without picking up), "share" (`crew_share`), "cheap" (how many `_cheap_nodes`), "needed"
 ## (`haulers_per_smasher`), "to_belt" (`walk_to_belt`), "belt" (a belt home runs), "gone" (the share
 ## of the whole mountain that is home, 0 to 1)}.
@@ -579,9 +613,11 @@ func snapshot(time: float) -> Dictionary:
 		"limit": bottleneck(),
 		"income": income(),
 		"crew": gear.gremlins(),
+		"smashers": smashers(),
+		"haulers": haulers(),
 		"levels": levels(),
 		"back": face_back(),
-		"walk": trip_seconds(0) - carried() * PICKUP_SECONDS,
+		"walk": trip_seconds(0) - crew.load_seconds,
 		"share": crew_share(),
 		"cheap": _cheap_nodes(PACE_SECONDS).size(),
 		"needed": haulers_per_smasher(),

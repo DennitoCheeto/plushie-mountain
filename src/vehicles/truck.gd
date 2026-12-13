@@ -216,7 +216,8 @@ func _process(delta: float) -> void:
 	_animate(delta)
 
 
-## At the pile: drive to what has lain longest, and throw in what lies within reach of the bed.
+## At the pile: drive to what has lain longest on the ground (it cannot reach into the
+## pit), and throw in what lies within reach of the bed.
 func _work(delta: float) -> void:
 	lane = 1
 	scale = Vector2.ONE
@@ -224,7 +225,7 @@ func _work(delta: float) -> void:
 		_leave()
 		return
 	var target: float = front_x() - 200.0
-	var oldest: MeshInstance2D = debris.oldest_lying()
+	var oldest: MeshInstance2D = debris.oldest_on(0)
 	var digger: Digger = _digger()
 	if digger != null:
 		# Its bed right under where the digger tips its bucket.

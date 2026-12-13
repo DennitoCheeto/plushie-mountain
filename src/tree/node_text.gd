@@ -56,11 +56,11 @@ static func value(each: SkillNode, level: int) -> String:
 		&"room":
 			return "room for %d more raccoons" % roundi(v)
 		&"hit_things":
-			return "%s per hit" % things(v)
+			return "a hit knocks loose %s as much" % times(v)
 		&"mega":
 			return "%s of hits are mega hits" % percent(v)
 		&"carry":
-			return "%s per load" % things(v)
+			return "a load is %s as big" % times(v)
 		&"fist":
 			return "the punch circle %d wider" % roundi(v)
 		&"big_hit":

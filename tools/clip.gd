@@ -267,6 +267,8 @@ func _on_frame() -> void:
 	_frame += 1
 	if (_mode == "crew" or _mode == "screen") and _follow != "smasher":
 		_main.look_at_point(_followed().position + _look)
+	# The crew at work, not the Foreman's bubble in front of it.
+	_main.hud.visible = _mode != "crew"
 	if _frame < WARMUP_FRAMES:
 		return
 	var recording: int = _frame - WARMUP_FRAMES

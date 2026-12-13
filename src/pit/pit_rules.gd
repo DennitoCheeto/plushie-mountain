@@ -36,6 +36,12 @@ extends Resource
 @export var lift_build_seconds: float = 25.0
 @export var stop_build_seconds: float = 8.0
 
+@export_group("Piles on the way home")
+## So many things wait at the start of the belts home, at the start of a belt along a level and at a
+## lift stop at most (#145). Past that the haulers pass it by: they take their loads home on foot, or
+## up the ladders; a lift stands at the top until there is room for its load.
+@export var waiting_most: int = 400
+
 @export_group("Belts")
 ## Room for this many belts home side by side (each next one runs on longer legs above the one
 ## before).

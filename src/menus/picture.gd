@@ -91,7 +91,7 @@ func _parts() -> Array[Sprite2D]:
 		&"golem":
 			parts = [_big(PixelArt.golem_sheet)]
 		&"cart":
-			parts = [PixelArt.part(PixelArt.CART, PixelArt.CART_CELL, PixelArt.CART_FOOT, 2, 2)]
+			parts = [_cart()]
 		&"truck":
 			parts = _truck()
 		&"catapult":
@@ -111,6 +111,15 @@ func _big(sheet: PixelArt.Sheet) -> Sprite2D:
 	var picture: Sprite2D = Gremlin.picture_of(sheet)
 	picture.frame = sheet.frame(0, PixelArt.Anim.IDLE, 0)
 	return picture
+
+
+## The first cart that is for sale (the row above it is the wheelbarrow everyone has).
+func _cart() -> Sprite2D:
+	var cart: Sprite2D = PixelArt.part(
+		PixelArt.CART, PixelArt.CART_CELL, PixelArt.CART_FOOT, 2, PixelArt.CART_ROWS
+	)
+	cart.frame = cart.hframes
+	return cart
 
 
 func _truck() -> Array[Sprite2D]:

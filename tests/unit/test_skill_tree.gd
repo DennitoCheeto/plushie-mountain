@@ -103,12 +103,12 @@ func test_every_level_is_a_real_step() -> void:
 
 func test_factors_multiply_and_bonuses_add_up() -> void:
 	assert_eq(_tree.factor(&"walk"), 1.0)
-	assert_eq(_tree.bonus(&"carry"), 0.0)
+	assert_eq(_tree.factor(&"carry"), 1.0)
 	_tree.buy(&"quick_feet", _stock)
 	_tree.buy(&"quick_feet", _stock)
 	assert_eq(_tree.factor(&"walk"), _tree.node(&"quick_feet").values[1])
 	_tree.buy(&"baskets", _stock)
-	assert_eq(_tree.bonus(&"carry"), _tree.node(&"baskets").values[0])
+	assert_eq(_tree.factor(&"carry"), _tree.node(&"baskets").values[0])
 	assert_eq(_tree.levels_of(&"walk"), 2)
 
 

@@ -43,7 +43,12 @@ func _init(new_rules: PitRules, new_mountain: MountainRules, new_gear: Upgrades)
 ## How many levels are open, the ground included: one more for every level node that stands
 ## (the tree's `levels` bonus).
 func levels() -> int:
-	return 1 + roundi(gear.tree.bonus(&"levels"))
+	return levels_of(gear)
+
+
+## The same for whoever holds only the `Upgrades`.
+static func levels_of(upgrades: Upgrades) -> int:
+	return 1 + roundi(upgrades.tree.bonus(&"levels"))
 
 
 ## The row a level's floor lies on: the crew stands on the things below it and digs from it up.

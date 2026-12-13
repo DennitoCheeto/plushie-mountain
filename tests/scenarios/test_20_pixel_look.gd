@@ -61,7 +61,7 @@ func test_a_hauler_walks_with_a_load_in_the_carry_pictures_facing_its_way() -> v
 	hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	var carried_left: int = 0
 	var walked_empty: int = 0
-	for i: int in 1200:
+	for i: int in 3000:
 		await wait_process_frames(1)
 		var before: float = hauler.position.x
 		hauler._process(1.0 / 60.0)
@@ -71,10 +71,10 @@ func test_a_hauler_walks_with_a_load_in_the_carry_pictures_facing_its_way() -> v
 			continue
 		assert_eq(hauler._sprite.flip_h, moved < 0.0, "it faces the way it walks")
 		if hauler.carried() > 0:
-			assert_eq(hauler.anim(), PixelArt.Anim.CARRY)
+			assert_eq(hauler.anim(), PixelArt.Anim.PUSH)
 			carried_left += int(moved < 0.0)
 		else:
-			assert_eq(hauler.anim(), PixelArt.Anim.WALK)
+			assert_eq(hauler.anim(), PixelArt.Anim.PUSH, "the empty wheelbarrow")
 			walked_empty += 1
 		if carried_left > 30 and walked_empty > 3:
 			break

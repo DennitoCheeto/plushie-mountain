@@ -1,8 +1,8 @@
 extends GutTest
-## Spec 07 §5 (#116): full piles stop digging. Each face has a pile limit; once its pile is full a
-## small sign says so, and the smashers there break big things in reach or carry a load like a
-## hauler until there is room. When carrying is the limit, one more hauler raises the carry number
-## and shrinks the pile. Piles and the loads smashers carry are saved.
+## Spec 07 §5 (#116): full piles stop digging. Each face has a pile limit; once its pile is full the
+## heap shows it and the flow bar says so (spec 08 §4), and the smashers there break big things in
+## reach or carry a load like a hauler until there is room. When carrying is the limit, one more hauler
+## raises the carry number and shrinks the pile. Piles and the loads smashers carry are saved.
 
 const PATH: String = "user://test_40_piles.dat"
 const RICH: int = 10_000_000
@@ -46,9 +46,10 @@ func test_a_full_face_stops_digging_and_its_smasher_carries_a_load_home() -> voi
 		idle_most[0] = maxf(idle_most[0], smasher.idle_for)
 	get_tree().process_frame.connect(track)
 	Engine.time_scale = 4.0
-	var full: Callable = func() -> bool: return _main.guide.pile_signs.is_full(0)
+	var full: Callable = func() -> bool: return _main.guide.full_piles().has(0)
 	assert_true(await wait_until(full, 30.0), "the pile never filled")
-	var board: Rect2 = _main.guide.pile_signs.boards[0]
+	_main.guide._show_flow(0.0)
+	assert_eq(_main.guide.flow_fix(Flow.Link.CARRY).text, Guide.FULL_LIMIT, "the flow bar says it")
 	var arrived: int = _main.stock.arrived
 	var home: Callable = func() -> bool: return _main.stock.arrived > arrived
 	assert_true(await wait_until(home, 30.0), "the smasher never carried a load home")
@@ -57,17 +58,15 @@ func test_a_full_face_stops_digging_and_its_smasher_carries_a_load_home() -> voi
 	assert_gt(carried_most[0], 0, "the smasher carried")
 	assert_lte(carried_most[0], smasher.capacity(), "a load like a hauler's, in its paws")
 	assert_lt(idle_most[0], Guide.RULES.idle_seconds, "it never stood idle")
-	assert_lt(board.end.y, Main.RULES.ground_y, "the sign stands above the ground")
-	var foot: float = _main.smasher.stand_x() + Main.CREW.stand_off
-	assert_lt(board.get_center().x, foot, "left of the face, over the pile")
-	# Room again: the sign goes and the smasher swings again.
+	# Room again: the smasher swings again.
 	_main.hauler.process_mode = Node.PROCESS_MODE_INHERIT
 	_main.crew.pile_limit = 1000
 	var dug: int = _main.loosened
 	var swinging: Callable = func() -> bool: return _main.loosened > dug
 	assert_true(await wait_until(swinging, 30.0), "it never dug again")
 	await wait_seconds(0.6)
-	assert_false(_main.guide.pile_signs.is_full(0), "the sign is gone")
+	assert_false(_main.guide.full_piles().has(0), "no longer full")
+	assert_eq(_main.guide.flow_fix(Flow.Link.CARRY).text, Guide.CARRY_LIMIT)
 
 
 func test_at_a_full_face_a_smasher_breaks_big_things_first() -> void:

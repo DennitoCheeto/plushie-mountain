@@ -10,7 +10,9 @@ const BRANCHES: Array[StringName] = [&"start", &"base", &"smash", &"haul", &"cre
 const FACTORS: Array[StringName] = [
 	&"press",
 	&"tool",
+	&"hit_things",
 	&"walk",
+	&"carry",
 	&"helmet",
 	&"daze",
 	&"hire_price",
@@ -26,9 +28,7 @@ const FACTORS: Array[StringName] = [
 const BONUSES: Array[StringName] = [
 	&"none",
 	&"room",
-	&"hit_things",
 	&"mega",
-	&"carry",
 	&"fist",
 	&"era",
 	&"big_hit",

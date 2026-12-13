@@ -125,6 +125,14 @@ func test_take_gives_the_oldest_within_reach_on_its_level_only() -> void:
 		node.free()
 
 
+func test_the_oldest_of_a_level_is_told_apart_from_the_oldest_of_all() -> void:
+	assert_null(_debris.oldest_on(0))
+	var old: MeshInstance2D = _laid(Vector2(130, GROUND))
+	_laid(Vector2(100, GROUND))
+	assert_eq(_debris.oldest_on(0), old)
+	assert_null(_debris.oldest_on(1), "nothing lies on level 1")
+
+
 func test_take_oldest_hands_over_the_oldest_no_hauler_goes_for() -> void:
 	var first: MeshInstance2D = _laid(Vector2(100, GROUND))
 	var second: MeshInstance2D = _laid(Vector2(100, GROUND))
@@ -152,6 +160,30 @@ func test_loose_things_wait_outside_the_scene_and_go_with_the_debris() -> void:
 	_debris.free()
 	assert_false(is_instance_valid(lying), "freed with the debris")
 	assert_false(is_instance_valid(flying))
+
+
+## Spec 08 §4 (#145): a pile is a heap you can see grow: what lies on top is drawn higher, what comes
+## down lands on it, and the things themselves stay on the floor where the haulers find them.
+func test_a_pile_grows_into_a_heap_and_sinks_again() -> void:
+	var here: Array[MeshInstance2D] = []
+	var last: float = 0.0
+	assert_eq(_debris.heap_height(300.0, 0), 0.0)
+	for count: int in Debris.SHOWN_PER_SPOT:
+		here.append(_laid(Vector2(300, GROUND)))
+		var height: float = _debris.heap_height(300.0, 0)
+		assert_gte(height, last, "it never sinks while things come")
+		last = height
+	assert_gt(last, 100.0, "higher than a raccoon's knees")
+	assert_eq(_debris.heap_height(300.0, 1), 0.0, "not on another level")
+	assert_eq(_debris.heap_height(900.0, 0), 0.0, "not elsewhere")
+	for node: MeshInstance2D in here:
+		assert_eq(node.position.y, GROUND, "the thing itself lies on the floor")
+	for i: int in 3:
+		here.append(_laid(Vector2(300, GROUND)))
+	assert_eq(_debris.heap_height(300.0, 0), last, "the rest is hidden in it")
+	for node: MeshInstance2D in _debris.take(300.0, 20.0, 12, 0):
+		node.free()
+	assert_lt(_debris.heap_height(300.0, 0), last, "carried off, it sinks")
 
 
 func _laid(at: Vector2) -> MeshInstance2D:

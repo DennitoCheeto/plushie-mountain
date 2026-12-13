@@ -350,13 +350,13 @@ func _dump() -> void:
 	_carried.clear()
 
 
-## Where it digs: its bucket over what has lain longest, but never into the mountain; each digger
-## further back than the one before.
+## Where it digs: its bucket over what has lain longest on the ground, but never into the
+## mountain; each digger further back than the one before.
 func _spot() -> float:
 	var grid: MountainGrid = mountain.grid
 	var foot: float = grid.rules.face_x + grid.face(0) * grid.rules.cell
 	var dig_at: float = foot - 60.0
-	var oldest: MeshInstance2D = debris.oldest_lying()
+	var oldest: MeshInstance2D = debris.oldest_on(0)
 	if oldest != null:
 		dig_at = minf(oldest.position.x, dig_at)
 	return dig_at - dig_spot() - maxi(0, diggers.find(self)) * APART

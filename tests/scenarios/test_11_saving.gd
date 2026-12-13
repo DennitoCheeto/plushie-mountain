@@ -63,11 +63,14 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 		assert_true(first.buy(item))
 	# Dig a while, until things lie around and a hauler is carrying some.
 	var busy: Callable = func() -> bool:
-		return first.debris.lying_count() >= 2 and _carrying(first) > 0 and first.stock.arrived > 0
+		return first.debris.lying_on(0) >= 2 and _carrying(first) > 0 and first.stock.arrived > 0
 	assert_true(await wait_until(busy, 30.0), "the crew never got busy")
-	# A truck has something in its bed.
-	var oldest: MeshInstance2D = first.debris.oldest_lying()
+	# A truck has something in its bed (besides what it may have loaded by itself). The oldest thing
+	# of all may lie in the pit, where a truck cannot reach.
+	var oldest: MeshInstance2D = first.debris.oldest_on(0)
+	var bed: int = first.trucks[1].carried()
 	first.trucks[1].fill(first.debris.take(oldest.position.x, 1.0, 1))
+	assert_eq(first.trucks[1].carried(), bed + 1, "one more lies in the bed")
 	# A smasher works on level 1, a hauler is on its way down there, and a second ladder goes up.
 	first.smashers[2].put_on(1)
 	first.haulers[1].goal = 1
@@ -205,7 +208,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.daredevils.size(), 1, "with its gremlin")
 	var level: Upgrades.Item = Upgrades.Item.CATAPULT_LEVEL
 	assert_eq(second.upgrades.level(level), first.upgrades.level(level), "and its level")
-	assert_eq(second.trucks[1].carried(), 1, "with what was in the bed")
+	assert_eq(second.trucks[1].carried(), bed + 1, "with what was in the bed")
 	assert_eq(second.trucks[0].bed(), first.trucks[0].bed(), "and their level")
 	assert_almost_eq(second.bigs[0].spread, first.bigs[0].spread, 0.01)
 	assert_almost_eq(second.golems[0].spread, first.golems[0].spread, 0.01)

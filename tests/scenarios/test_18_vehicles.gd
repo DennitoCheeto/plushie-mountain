@@ -98,6 +98,32 @@ func test_a_truck_loads_the_pile_drives_home_and_tips_it_into_the_press() -> voi
 	assert_almost_eq(back, press, 3.0, "the back of the bed is over the press")
 
 
+## Fair work (#145): trucks and diggers work on the ground. What has lain longest may lie down in the
+## pit; they do not stand above it while the pile on the ground waits.
+func test_what_lies_in_the_pit_does_not_call_the_vehicles_away() -> void:
+	_main.upgrades.tree.load_save({"workshop": 1, "factory": 1, "level_1": 1})
+	_main._show_base()
+	var cell: Vector2i = Vector2i(930, _grid.height(930) - 1)
+	var deep: MeshInstance2D = _main.mountain.copy_of(cell)
+	assert_true(_main.mountain.remove(cell, true))
+	deep.position = Vector2(
+		_grid.rules.face_x - 1500.0, _main.debris.ground_y + _main.pit.spacing()
+	)
+	_main.debris.lay(deep)
+	assert_eq(_main.debris.lying_on(1), 1, "it lies on level 1")
+	await _pile(20)
+	assert_eq(_main.debris.oldest_lying(), deep, "longer than all on the ground")
+	assert_true(_main.buy(Upgrades.Item.TRUCK))
+	var truck: Truck = _main.trucks[0]
+	truck.position.x = truck.front_x() - 200.0
+	var loaded: Callable = func() -> bool: return truck.carried() >= 3
+	assert_true(await wait_until(loaded, 20.0), "the truck loads the pile on the ground")
+	assert_true(_main.buy(Upgrades.Item.DIGGER))
+	var digger: Digger = _main.diggers[0]
+	var digs_at: float = digger._spot() + digger.dig_spot()
+	assert_gt(digs_at, deep.position.x + 500.0, "the digger goes to the pile on the ground")
+
+
 func test_several_trucks_drive_as_a_convoy() -> void:
 	_factory()
 	for i: int in 3:

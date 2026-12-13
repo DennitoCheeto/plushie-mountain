@@ -96,13 +96,15 @@ func test_a_play_that_misses_a_target_is_caught() -> void:
 		"at": 3600.0, "needed": 3.0, "share": 0.8, "belt": true, "to_belt": 10.0
 	}
 	var bad: Dictionary[StringName, Array] = {
-		BalanceTargets.HAULERS: [{"needed": 1.9}, {"needed": 5.1}],
+		BalanceTargets.HAULERS:
+		[{"needed": 1.9}, {"needed": 5.1}, {"needed": 5.1, "belt": false, "to_belt": 60.0}],
 		BalanceTargets.CREW: [{"share": 0.74}, {"share": 0.1, "at": 30.0 * 60.0}],
 		BalanceTargets.WALK: [{"to_belt": 15.5}],
 	}
 	var fine: Dictionary[StringName, Dictionary] = {
 		BalanceTargets.CREW: {"share": 0.1, "at": 29.0 * 60.0},
 		BalanceTargets.WALK: {"belt": false, "to_belt": 60.0},
+		BalanceTargets.HAULERS: {"needed": 5.1, "to_belt": 15.5},
 	}
 	var model: Balance = _new_model()
 	for target: StringName in bad:
@@ -134,6 +136,23 @@ func test_a_play_with_the_wrong_pace_is_caught() -> void:
 		model.bottlenecks = [{"stage": stretch[0], "from": 0.0, "to": stretch[1]}]
 		var found: int = TARGETS.misses(BalanceTargets.BOTTLENECK, model, []).size()
 		assert_eq(found, stretch[2], "stage %d for %.0f s" % [stretch[0], stretch[1]])
+
+
+func test_a_hauler_upgrade_that_hardly_helps_is_caught() -> void:
+	var model: Balance = _new_model()
+	var good: Dictionary = {"at": 60.0, "name": "baskets", "was": "HAUL", "carry": 1.21}
+	var bought: Array[Dictionary] = [good]
+	for fine: Dictionary in [{"name": "lift"}, {"was": "BELT"}]:
+		bought.append(good.merged({"carry": 1.0}, true).merged(fine, true))
+	assert_eq(TARGETS.misses(BalanceTargets.STEP, model, bought).size(), 0)
+	bought.append(good.merged({"carry": 1.19}, true))
+	assert_eq(TARGETS.misses(BalanceTargets.STEP, model, bought).size(), 1)
+	var names: Array[String] = []
+	for each: Dictionary in _plays["no fist"]["bought"]:
+		if each["was"] == "HAUL":
+			names.append(each["name"])
+	for name: String in ["quick_feet", "baskets", "paved_road", "back_racks"]:
+		assert_has(names, name, "bought while carrying was the limit")
 
 
 func test_the_model_counts_the_real_mountain() -> void:

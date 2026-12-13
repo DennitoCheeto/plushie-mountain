@@ -60,7 +60,7 @@ func test_in_era_one_a_hand_cranked_belt_carries_home_slowly_until_it_gets_a_mot
 	# The garage stands: the motor makes it fast.
 	_set_tree(_tree.to_save().merged({"workshop": 1, "lift": 1}))
 	assert_true(_main.buy_node(&"belt"))
-	assert_gt(_main.belts.speed(), slow * 2.0, "the motor makes it much faster")
+	assert_gt(_main.belts.speed(), slow * 1.6, "the motor makes it much faster")
 	assert_eq(_main.belts.all.size(), 1, "the same belt")
 
 

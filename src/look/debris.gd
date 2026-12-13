@@ -18,10 +18,13 @@ const CLAIMED: StringName = &"claimed_by"
 const KIND: StringName = &"kind"
 ## Set on a lying drawing to the level of the pit it lies on (0: the ground).
 const LEVEL: StringName = &"level"
-## The ground is split into spots this wide; only the oldest few things in each spot are drawn, the
-## rest lie hidden underneath. A big pile then costs no more to draw than a small one.
+## The ground is split into spots this wide. The oldest `FLAT` things of a spot are drawn on the
+## ground, each one after them `RISE` higher: a pile is a heap you can see grow (spec 08 §4). Only the
+## oldest `SHOWN_PER_SPOT` are drawn, the rest lie hidden: a big pile costs little more than a small one.
 const SPOT: float = 24.0
-const SHOWN_PER_SPOT: int = 4
+const SHOWN_PER_SPOT: int = 16
+const FLAT: int = 2
+const RISE: float = 16.0
 ## Set on a lying drawing: when it came to rest (counts up), so that "oldest first" holds across
 ## spots and levels.
 const ORDER: StringName = &"rest_order"
@@ -75,6 +78,9 @@ var _by_level: Dictionary[int, Array] = {}
 var _next_order: int = 0
 ## Which thing each hauler (by id) is on its way to. Values may have been freed in the meantime.
 var _claims: Dictionary[int, Variant] = {}
+## Seconds it has run, and per level from when on the next smasher may help carry (`lets_help`).
+var _time: float = 0.0
+var _help_from: Dictionary[int, float] = {}
 ## What lies in each spot, oldest first.
 var _spots: Dictionary[int, Array] = {}
 ## How many things lie on each level.
@@ -180,6 +186,12 @@ func oldest_lying() -> MeshInstance2D:
 	return null if _lying.is_empty() else _lying[0]
 
 
+## The thing that has been lying on this level the longest, or null.
+func oldest_on(level: int) -> MeshInstance2D:
+	var here: Array = _by_level.get(level, [])
+	return null if here.is_empty() else here[0]
+
+
 ## How many things lie on this level of the pit (0: the ground).
 func lying_on(level: int) -> int:
 	return _on_level.get(level, 0)
@@ -219,8 +231,7 @@ func take_oldest(most: int) -> Array[MeshInstance2D]:
 	for spot: int in spots:
 		var here: Array = _spots[spot].filter(still)
 		_spots[spot] = here
-		for i: int in mini(SHOWN_PER_SPOT, here.size()):
-			_show(here[i] as MeshInstance2D)
+		_settle(here)
 	return taken
 
 
@@ -309,6 +320,15 @@ func release(who: int) -> void:
 		(mine as Node).remove_meta(CLAIMED)
 
 
+## Whether another smasher may leave its full face on this level to help carry: at most one every
+## `pause` seconds, so that they never all leave at once and find the pile empty when they come back.
+func lets_help(level: int, pause: float) -> bool:
+	if _time < _help_from.get(level, 0.0):
+		return false
+	_help_from[level] = _time + pause
+	return true
+
+
 ## Takes this one loose thing away, flying or lying (a clicked find). It is the caller's from now
 ## on. False when it is not loose here.
 func pick(node: MeshInstance2D) -> bool:
@@ -348,6 +368,7 @@ func bounce_off(node: MeshInstance2D) -> void:
 
 
 func _process(delta: float) -> void:
+	_time += delta
 	var still_flying: Array[Bit] = []
 	for bit: Bit in _flying:
 		var flying: bool = _move(bit, delta)
@@ -375,10 +396,14 @@ func _move(bit: Bit, delta: float) -> bool:
 	bit.speed.y += GRAVITY * delta
 	bit.rotation += bit.spin * delta
 	bit.size = move_toward(bit.size, LYING_SCALE, delta * 0.4)
-	var down: bool = bit.position.y > bit.floor_y and bit.speed.y > 0.0
+	var floor_y: float = bit.floor_y
+	if bit.speed.y > 0.0 and bit.position.y > bit.floor_y - rise_of(SHOWN_PER_SPOT):
+		# It comes down on the heap that lies there.
+		floor_y -= heap_height(bit.position.x, bit.level)
+	var down: bool = bit.position.y > floor_y and bit.speed.y > 0.0
 	if down and bit.position.y > before.y:
 		# It touches the ground where its way crossed it, not where a long frame overshot to.
-		var share: float = clampf((bit.floor_y - before.y) / (bit.position.y - before.y), 0.0, 1.0)
+		var share: float = clampf((floor_y - before.y) / (bit.position.y - before.y), 0.0, 1.0)
 		bit.position.x = lerpf(before.x, bit.position.x, share)
 	if bit.position.x < bit.left:
 		bit.position.x = bit.left
@@ -388,9 +413,11 @@ func _move(bit: Bit, delta: float) -> bool:
 		bit.speed.x = -absf(bit.speed.x) * 0.5
 	if not down:
 		return true
-	bit.position.y = bit.floor_y
+	bit.position.y = floor_y
 	bit.landed = true
 	if bit.speed.y * 0.35 < REST_BELOW:
+		# The thing itself lies on the floor; its drawing on the heap (`_place`).
+		bit.position.y = bit.floor_y
 		bit.size = LYING_SCALE
 		return false
 	bit.speed = Vector2(bit.speed.x * 0.6, -bit.speed.y * 0.35)
@@ -410,7 +437,7 @@ func _lie(node: MeshInstance2D) -> void:
 	var here: Array = _spots.get_or_add(_spot_of(node), [])
 	here.append(node)
 	if here.size() <= SHOWN_PER_SPOT:
-		_place(node)
+		_place(node, here.size() - 1)
 	else:
 		_unshow(node)
 
@@ -422,8 +449,27 @@ func _leave_spot(node: MeshInstance2D) -> void:
 	node.visible = true
 	var here: Array = _spots.get(_spot_of(node), [])
 	here.erase(node)
+	_settle(here)
+
+
+## The heap of a spot sinks after something was taken from it: its first things are drawn, each in its
+## place.
+func _settle(here: Array) -> void:
 	for i: int in mini(SHOWN_PER_SPOT, here.size()):
-		_show(here[i] as MeshInstance2D)
+		var node: MeshInstance2D = here[i]
+		_show(node)
+		_place(node, i)
+
+
+## How high above the floor the thing at `index` in its spot is drawn.
+static func rise_of(index: int) -> float:
+	return maxi(0, mini(index, SHOWN_PER_SPOT - 1) - FLAT + 1) * RISE
+
+
+## How high the heap at `x` on this level is: the next thing that comes down there lands on it.
+func heap_height(x: float, level: int) -> float:
+	var here: Array = _spots.get(floori(x / SPOT) * 128 + level, [])
+	return rise_of(here.size())
 
 
 ## True when this loose thing is drawn: it flies, or lies on top of its spot.
@@ -449,11 +495,15 @@ func _batch_of(node: MeshInstance2D) -> ThingBatch:
 	return _batches[key]
 
 
-## Moves the drawing of a shown thing to where the thing is now.
-func _place(node: MeshInstance2D) -> void:
+## Moves the drawing of a shown lying thing to its place in the heap: `index` in its spot. Only the
+## drawing is raised; the thing itself lies on the floor, where the haulers find it.
+func _place(node: MeshInstance2D, index: int) -> void:
 	var id: int = node.get_instance_id()
-	if _slots.has(id):
-		_batches[node.mesh.get_instance_id()].place(_slots[id], node.transform)
+	if not _slots.has(id):
+		return
+	var pose: Transform2D = node.transform
+	pose.origin.y -= rise_of(index)
+	_batches[node.mesh.get_instance_id()].place(_slots[id], pose)
 
 
 func _unshow(node: MeshInstance2D) -> void:

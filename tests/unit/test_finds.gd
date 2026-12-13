@@ -61,8 +61,8 @@ func test_statues_add_up_and_the_second_of_a_pair_is_bigger() -> void:
 	assert_eq(_statues.add(&"shoe"), 0, "there are only two")
 	assert_eq(_statues.add(&"gnome"), 1)
 	assert_eq(_statues.add(&"toothbrush"), 1)
-	assert_eq(_statues.bonus(&"hit_things"), 1.0)
-	assert_eq(_statues.bonus(&"carry"), 1.0)
+	assert_almost_eq(_statues.factor(&"hit_things"), 1.15, 0.0001)
+	assert_almost_eq(_statues.factor(&"carry"), 1.15, 0.0001)
 	assert_eq(_statues.count(), 5, "both shoes count")
 	assert_eq_deep(
 		_statues.order, [&"shoe", &"skate", &"gnome", &"toothbrush"] as Array[StringName]

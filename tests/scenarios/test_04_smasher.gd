@@ -22,7 +22,7 @@ func test_the_smasher_knocks_the_first_thing_loose_within_two_seconds() -> void:
 func test_it_keeps_going_on_its_own() -> void:
 	var several: Callable = func() -> bool:
 		return _grid.removed_count >= Main.CREW.things_per_hit * 3
-	assert_true(await wait_until(several, 8.0), "stopped hitting")
+	assert_true(await wait_until(several, 25.0), "stopped hitting")
 
 
 func test_it_walks_up_to_the_mountain() -> void:

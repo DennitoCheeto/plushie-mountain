@@ -200,8 +200,9 @@ func _hit_factor() -> float:
 	return maxf(1.0, rules.swing_top / _factor(&"tool"))
 
 
-func things_per_hit(bare: int) -> int:
-	return roundi((bare + _bonus(&"hit_things")) * _hit_factor())
+## Things a smasher's hit knocks loose on average: 1.5 is now one, now two (`Smasher.roll`).
+func things_per_hit(bare: float) -> float:
+	return bare * _factor(&"hit_things") * _hit_factor()
 
 
 ## The chance that a hit is a mega hit.
@@ -209,13 +210,12 @@ func mega_chance() -> float:
 	return _bonus(&"mega")
 
 
-## What a raccoon carries; without `with_cart`, only in its paws (a smasher helping out, spec 07 §5).
-## Walking and climbing upgrades past the top speeds make every load bigger (`load_factor`).
+## What a raccoon carries: `bare` in its paws and, for a hauler, what its wheelbarrow or cart holds;
+## without `with_cart` only the paws (a smasher helping out, spec 07 §5). Walking and climbing upgrades
+## past the top speeds make every load bigger (`_load_factor`).
 func carry(bare: int, with_cart: bool = true) -> int:
-	var cart: int = level(Item.CART)
-	cart = 0 if cart == 0 else rules.cart_extra_carry[cart - 1]
-	var load: float = bare + _bonus(&"carry") + (cart if with_cart else 0)
-	return roundi(load * _load_factor())
+	var cart: int = rules.cart_holds(level(Item.CART)) if with_cart else 0
+	return roundi((bare + cart) * _factor(&"carry") * _load_factor())
 
 
 ## Every load is this many times as big: what walking and climbing upgrades would add past their
@@ -291,8 +291,8 @@ func _hire_price(item: Item, at: int = -1) -> int:
 		Item.GOLEM: rules.golem_price,
 	}
 	var growth: Dictionary[Item, float] = {
-		Item.SMASHER: rules.hire_growth,
-		Item.HAULER: rules.hire_growth,
+		Item.SMASHER: rules.smasher_growth,
+		Item.HAULER: rules.hauler_growth,
 		Item.BIG: rules.big_gremlin_growth,
 		Item.GOLEM: rules.golem_growth,
 	}

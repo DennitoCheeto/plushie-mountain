@@ -115,6 +115,8 @@ func test_the_balance_model_knows_how_often_it_flings() -> void:
 	assert_true(_main.buy(Upgrades.Item.CATAPULT))
 	var catapult: Catapult = _main.catapults[0]
 	catapult.position.x = catapult.stand_x()
+	# Nobody carries here: without this the full pile would stop it (the test below).
+	catapult.debris = null
 	Engine.time_scale = 3.0
 	var clock: Array[float] = [0.0]
 	var tick: Callable = func() -> void: clock[0] += get_process_delta_time()
@@ -139,3 +141,23 @@ func after_each() -> void:
 func _factory() -> void:
 	_main.upgrades.tree.load_save({"workshop": 1, "factory": 1})
 	_main._show_base()
+
+
+## Spec 08 §4 (#145): with a full pile on the ground it waits, like the smashers.
+func test_it_waits_while_the_pile_is_full() -> void:
+	_factory()
+	assert_true(_main.buy(Upgrades.Item.CATAPULT))
+	var catapult: Catapult = _main.catapults[0]
+	assert_true(catapult.has_room())
+	for i: int in Smasher.pile_limit_of(_main.crew, _main.upgrades):
+		var cell: Vector2i = Vector2i(900 + i, _grid.height(900 + i) - 1)
+		var node: MeshInstance2D = _main.mountain.copy_of(cell)
+		node.position = Vector2(300.0, Main.RULES.ground_y)
+		_main.debris.lay(node)
+	assert_false(catapult.has_room(), "full")
+	catapult.position.x = catapult.stand_x()
+	watch_signals(catapult)
+	Engine.time_scale = 4.0
+	await wait_seconds(Catapult.cycle_seconds(Main.CREW, catapult.numbers()["reload"]))
+	Engine.time_scale = 1.0
+	assert_signal_not_emitted(catapult, "flung")

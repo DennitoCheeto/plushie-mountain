@@ -7,8 +7,11 @@ extends Resource
 @export_group("Hiring")
 @export var smasher_price: int = 20
 @export var hauler_price: int = 15
-## Each hire of the same job costs this many times the one before.
-@export var hire_growth: float = 1.28
+## Each hire of the same job costs this many times the one before. Haulers grow dearer about a third
+## as fast, so that whoever buys what is cheapest ends up with about three for every smasher (spec 08
+## §4).
+@export var smasher_growth: float = 1.24
+@export var hauler_growth: float = 1.08
 ## Gremlins the game starts with, the room there is at the start (the skill tree adds more), and
 ## the most there can ever be.
 @export var start_gremlins: int = 2
@@ -31,8 +34,9 @@ extends Resource
 @export_group("Vehicles")
 @export var cart_era: int = 2
 @export var cart_prices: Array[int] = [120, 600]
-## Things a hauler carries, on top of the bare number.
-@export var cart_extra_carry: Array[int] = [3, 7]
+## What a hauler pushes holds so many things, on top of what its paws carry: the wheelbarrow every
+## hauler has from the start (spec 08 §4), then the cart of level 1, 2, ...
+@export var cart_extra_carry: Array[int] = [9, 12, 17]
 
 @export_group("Trucks")
 ## Trucks are bought one at a time (a convoy grows), up to `truck_most`; each costs `truck_growth`
@@ -101,6 +105,13 @@ func builders_in(era: int) -> int:
 	if builders.is_empty():
 		return 0
 	return builders[clampi(era, 1, builders.size()) - 1]
+
+
+## Things the wheelbarrow (level 0) or the cart of this level holds.
+func cart_holds(level: int) -> int:
+	if cart_extra_carry.is_empty():
+		return 0
+	return cart_extra_carry[clampi(level, 0, cart_extra_carry.size() - 1)]
 
 
 ## The prices of the levels of a kind of vehicle (&"truck", &"digger", &"catapult").

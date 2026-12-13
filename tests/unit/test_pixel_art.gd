@@ -183,7 +183,7 @@ func test_the_bear_wears_purple_overalls() -> void:
 func test_every_vehicle_part_has_a_picture_in_every_cell() -> void:
 	var digger_rows: int = ceili(float(PixelArt.DIGGER_ANGLE_COUNT) / PixelArt.ARM_COLUMNS)
 	var parts: Array[Array] = [
-		[PixelArt.CART, PixelArt.CART_CELL, Vector2i(2, 2)],
+		[PixelArt.CART, PixelArt.CART_CELL, Vector2i(2, PixelArt.CART_ROWS)],
 		[PixelArt.PUFF, PixelArt.PUFF_CELL, Vector2i(PixelArt.PUFF_FRAMES, 2)],
 		[PixelArt.TRUCK, PixelArt.TRUCK_CELL, Vector2i(PixelArt.TRUCK_COLUMNS, 6)],
 		[
