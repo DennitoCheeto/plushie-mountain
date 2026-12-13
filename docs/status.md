@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-13 (spec 07 playtest feedback)_
+_Last updated: 2026-12-13 (spec 08 drafted)_
 
 ## Where we are
 
@@ -62,9 +62,11 @@ screen, music. The PO has not said whether spec 07 counts as accepted.
 
 ## Next step
 
-1. **The PO decides the order of the next specs.** Proposed: spec 08 work, depth and the tree (A, B, D);
+1. **Spec 08 is drafted and waits for the PO's choices and approval:**
+   [08-fair-work-and-depth.md](specs/08-fair-work-and-depth.md). Then Claude makes the issues and builds it.
+   Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
-   spec 10 the village and decorations (E). Then Claude drafts spec 08 with choices for the PO.
+   spec 10 the village and decorations (E).
 2. Spec 07 ([07-smooth-and-fair.md](specs/07-smooth-and-fair.md)) is fully built, #113-#124; details in the
    [notes](notes/README.md). The PO's late save copy lies outside the repository (`Desktop/po-saves`), never
    committed.
