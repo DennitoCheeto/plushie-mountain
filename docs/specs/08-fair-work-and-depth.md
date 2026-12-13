@@ -165,8 +165,14 @@ compared side by side with 5B first (§6). The other options stay here for the r
 - **Smoother** (B4): dragging and zooming run at 60 fps. Measured first, then fixed.
 - **Clear words** (B6): a hint names the place and the thing exactly as they are written there: "Machines > Belt
   home", not "build a belt".
-- **Room to grow:** this is only the first part of the game (§12). A new era can be added to the tree and the
-  Machines menu as data, without rebuilding either.
+- **Room to grow:** this is only the first part of the game (§12), and today each area has only 6 to 9 nodes.
+  Many more will come, so the map is built for that from the start:
+  - New nodes, whole eras and even a new area are added as data, without rebuilding the tree or the Machines menu.
+  - Each area grows outwards, away from the base, era by era. Its patch grows with it and never runs into
+    another area.
+  - The furthest zoom stops where names and prices would start to overlap. Once the map is bigger than the screen you
+    drag it; an area's sign stays in view while you are in it, and buttons with the areas' names jump to each area.
+  - A test fills every area with 40 nodes and checks all of this, also at 60 fps.
 - **Length:** the model's tree lasts about 3 hours, through new prices, more levels and some new nodes (stamina,
   golems, wheelbarrows). The 3-minute rule stays: the next purchase is never more than about 3 minutes away.
 - **The balance check learns to punch:** it also plays with a busy fist, because real players were faster (about 60
@@ -202,7 +208,9 @@ compared side by side with 5B first (§6). The other options stay here for the r
 - [ ] Belts can reach the far right end, the shaft the bottom; raccoons work there and the junk gets home
 - [ ] The walk from pile to belt stays under 15 seconds for a player who keeps levelling
 - [ ] Every tree node shows its name and price at every zoom without overlapping; every area has its sign
-- [ ] The product owner compared both tree shapes side by side and picked one before it was built
+- [x] The product owner compared both tree shapes side by side and picked one before it was built (5A)
+- [ ] With 40 test nodes in every area, the tree still has no overlapping text or areas, every area is one click
+      away, and it runs at 60 fps
 - [ ] Newly opened nodes are marked until seen; the tree explains itself once and again with "?"
 - [ ] Every hint names its place and thing as written in the menu
 - [ ] The balance check's tree lasts as long as choice 6 says; no wait is over 3 minutes before that
@@ -245,6 +253,8 @@ look at pictures. It comes early so that nothing waits for the answer. PRs with 
 - **Choices (§3): 1A** fair numbers; **2A** stamina; **3A** a Machines menu paid with diamonds; **4A** 12 depths;
   **6A** about 3 hours of things to buy.
 - **5A** one map with named areas, **but only if it really works visually**: compare it side by side with the tabs.
+  **Compared and confirmed the same day (#142): 5A.** "The visual clarity improved by miles." One condition: the tree
+  must be expandable, because there are not a lot of upgrades in each area yet (§6, "Room to grow").
 - **This is only the first part of the game.** Later there can be eras 4, 5 and 6, maybe going to space. The game
   should feel BIG in the future.
 
