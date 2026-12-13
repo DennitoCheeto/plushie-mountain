@@ -436,8 +436,9 @@ func _refresh_vehicle(kind: StringName, plural: String, full_text: String) -> vo
 	)
 
 
-## A hint points at this card (`CREW_ITEMS` key) or tree node in the menu `which` (spec 06 §7): it
-## blinks there, and opening the tree looks at that node. `Page.NONE` points at nothing.
+## A hint points at this card (`CREW_ITEMS` key) or tree node in the menu `which` (spec 06 §7): the
+## card gets an arrow, the node blinks, and opening the tree looks at that node. `Page.NONE` points
+## at nothing.
 func point_at(which: Page, key: StringName = &"") -> void:
 	if which == pointed_page and key == pointed:
 		return
@@ -455,9 +456,9 @@ func show_node(id: StringName) -> void:
 	tree_map.blinking = id
 
 
-## The card or node a hint points at blinks; the others do not.
+## The card a hint points at has an arrow, the node blinks; the others do not.
 func _show_pointed() -> void:
 	for kind: StringName in crew_cards:
-		crew_cards[kind].blinking = pointed_page == Page.CREW and pointed == kind
+		crew_cards[kind].pointed = pointed_page == Page.CREW and pointed == kind
 	if pointed_page == Page.TREE:
 		tree_map.blinking = pointed

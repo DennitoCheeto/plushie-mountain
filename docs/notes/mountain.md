@@ -65,8 +65,8 @@
   rows or more at once gets `fall_cracks` (`settle_step` fills `fell_cracked`: id -> landing column).
 - `Mountain.crack(at, hits)`: cracks it, makes it jolt, redraws it as junk when it broke (`_redraw`, shared
   with `make_find`) and emits `cracked(at, kind, broke)`. `Main._on_cracked`: a small orange flash and
-  a knock; a break is the big moment (`_on_heavy_broken`: flash, thud, shake, "Crack! The suitcase
-  broke."). The clock's big moment stays when it comes down.
+  a knock; a break is the big moment (`_on_heavy_broken`: flash, thud, shake and
+  `Effects.burst`, big chips of its own colour; no words since #141). The clock's big moment stays when it comes down.
 - **The cracks drawn:** `CrackMarks` (src/mountain/crack_marks.gd, over the thing layers) draws dark
   pixel lines from the middle of each cracked thing in view, one more line per quarter cracked
   through (`lines_for`, `pixels_of`: fixed by where it first lay). Redrawn every frame while any thing

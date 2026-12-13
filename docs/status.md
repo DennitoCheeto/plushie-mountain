@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-13 (spec 08 choices made)_
+_Last updated: 2026-12-13 (spec 08 approved, #141 built)_
 
 ## Where we are
 
@@ -26,45 +26,30 @@ _Last updated: 2026-12-13 (spec 08 choices made)_
     200 workers, lifts and belts running and slides: 70-110 fps average at every stop; the slowest 1 %
     of frames dip below 60 in avalanches, as at the end of spec 05 ([speed.md](notes/speed.md)).
 
-## Spec 05 playtest (PO, 2026-12-06): accepted
+## Earlier playtests (PO): all accepted
 
-- Looks like a real game and is fun; menus fit; smooth with a small crew. Got as far as the truck.
-- Raised then and answered by spec 06: the mountain ran out, hauling was the bottleneck, crew too cheap
-  late, stuck at heavy things, the tree needed icons, the fist was hard to aim, the walk, the base upward.
+- **Spec 05, 2026-12-06:** looks like a real game and is fun. What was raised became spec 06.
+- **Spec 06, 2026-12-08:** "feels damn amazing and cool to play"; the mountain FEELS MASSIVE; the conveyor belt
+  is AMAZING. What was raised became spec 07. Ideas still open from then: worker roles and upgrades; living
+  quarters that grow richer as you play; a plot: help the raccoons get rich and build an insane city.
 
-## Spec 06 playtest (PO, 2026-12-08): accepted
+## Spec 07 playtest (PO and a first-time player, 2026-12-13): accepted
 
-- **Loved:** "feels damn amazing and cool to play"; the mountain FEELS MASSIVE; the conveyor belt is
-  AMAZING, two belts already great; statues in front of the museum (a bit busy there).
-- **Speed (must fix first):** late game down to **10-12 fps**; lag when using the fist and when zooming.
-- **Hauling balance:** 1 smasher + 11 haulers and still "haulers can't keep up"; 32 haulers, 1 smasher,
-  3 bears and more haulers add nothing noticeable; the belt can't keep up with what is hauled.
-- **Digging:** the player's fist does most of the work, the crew too little: focus on the diggers.
-  Armchairs/big things are still super hard to break and block everything. Golems underwhelming (they
-  hop, nothing happens). The digger is useless without a free truck.
-- **Pace:** sometimes too fast (animations, movement); bought 5-10 tree nodes at once at times.
-- **Clarity:** zoom in the skill tree; a proper box for a node's text; a toast at the top when a find
-  comes home saying what it does, and a way to view the statues; belt sign hard to read (higher?);
-  too much screen shake; an onboarding raccoon mascot that explains the start and each new milestone.
-- **Bug:** underground, workers and bears walk on air (no floor drawn under them).
-- **Ideas:** belts earlier but slower; more belt upgrades, e.g. tunnels to the bottom levels; assign
-  workers to levels; fire/re-assign workers (crew space is limited); worker roles and upgrades; living
-  quarters in the base that grow richer as you play, a "plot": help the raccoons get rich and build an
-  insane city.
-
-## Spec 07 playtest (PO and a first-time player, 2026-12-13)
-
+Accepted by the PO "with the feedback and changes I proposed".
 **All feedback, numbered, with causes: [02-spec-07-playtest.md](research/02-spec-07-playtest.md).** In short:
 the whole tree was bought in about an hour; one smasher still needs far too many haulers (about 30 at the
 start); belts and levels reach only a small part of the mountain; the tree and the first minutes are unclear;
 some things look wrong (two suns, long arms, a flashing card); wanted: stats, village, decorations, title
-screen, music. The PO has not said whether spec 07 counts as accepted.
+screen, music.
 
 ## Next step
 
-1. **Spec 08** ([08-fair-work-and-depth.md](specs/08-fair-work-and-depth.md)): choices made (1A-4A, 6A; 5A only if
-   a side-by-side look convinces the PO). Approved once the PO merges its PR (#140). Then Claude makes the issues
-   (§10) and builds it; the tree comparison comes early.
+1. **Spec 08** ([08-fair-work-and-depth.md](specs/08-fair-work-and-depth.md)) is approved (PO, 2026-12-13): issues
+   #141-#154, "Fair 1" to "Fair 14", built in that order.
+   - Done: #141 quick fixes for the eyes (arrow instead of a flashing card, one sun, road levels, the belt's heap).
+   - Done: #142 the tree side by side: the PO picked 5A, one map with named areas, and it must be expandable (spec 08
+     §6 "Room to grow"); built in #151. The pictures are in a comment on #142.
+   - **Next: #143, the balance check learns.**
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

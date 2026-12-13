@@ -60,7 +60,6 @@ func _every_text() -> Array[String]:
 	for note: String in [
 		Main.BURIED_NOTE,
 		Main.TOO_HEAVY_NOTE,
-		Main.HEAVY_NOTE,
 		Main.CLOCK_NOTE,
 		Main.ERA_NOTE,
 		Main.FIND_NOTE,

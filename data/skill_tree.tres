@@ -467,7 +467,7 @@ needs = Array[StringName]([&"pile_pickers"])
 prices = Array[int]([20000, 50000])
 effect = &"walk"
 values = Array[float]([1.4, 1.9])
-hint = "The road home is paved with flattened junk: haulers already walk at their top speed, so they carry much bigger loads."
+hint = "First gravel on the road home, then flattened junk with a line down the middle: haulers already walk at their top speed, so they carry much bigger loads."
 
 [sub_resource type="Resource" id="back_racks"]
 script = ExtResource("2")

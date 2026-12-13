@@ -28,11 +28,11 @@ const BEHIND_DOTS_Z: int = -2
 const NOTE_SECONDS: float = 1.6
 const BURIED_NOTE: String = "Buried! Dig to it first."
 const TOO_HEAVY_NOTE: String = "A big thing! Every punch cracks it. A bear or a drill breaks it fast."
-## Shown where a heavy thing breaks (or comes loose whole), with a big flash in this colour.
-const HEAVY_NOTE: String = "Crack! The %s broke."
-## A crack that does not break it yet: a small flash this big.
-const CRACK_FLASH_SIZE: float = 60.0
+## A heavy thing that breaks (or comes loose whole) flashes big in this colour and bursts into this
+## many chips of its own colour. A crack that does not break it yet: a small flash this big.
 const HEAVY_FLASH: Color = Color("#ffb347")
+const HEAVY_CHIPS: int = 26
+const CRACK_FLASH_SIZE: float = 60.0
 ## The grandfather clock is down: the first big moment. The whole crew cheers this long.
 const CLOCK_NOTE: String = "The grandfather clock is down! The whole crew cheers."
 const CLOCK_CHEER_SECONDS: float = 3.5
@@ -744,13 +744,13 @@ func _on_cracked(at: Vector2, kind: ThingKind, broke: bool) -> void:
 	sounds.bump(kind.stuff, 0.6)
 
 
-## A heavy thing broke (or came loose whole): a big moment, with a flash, a thud and a word where it
-## happened.
+## A heavy thing broke (or came loose whole): a big moment: it bursts into chips with a flash and a
+## thud. No words (spec 08 §7): you see it.
 func _on_heavy_broken(kind: ThingKind, at: Vector2) -> void:
 	effects.impact(at, HEAVY_FLASH, 220.0)
+	effects.burst(at, kind.colors[0], HEAVY_CHIPS)
 	shake.kick(ScreenShake.HEAVY)
 	sounds.thud(1.0)
-	_show_note(HEAVY_NOTE % kind.id, to_screen(at) + Vector2(24, -80), NOTE_SECONDS)
 
 
 ## A short note on the screen, at `at`, for `seconds`.
@@ -926,11 +926,12 @@ func _show_counts() -> void:
 	menus.refresh()
 
 
-## The base shows what the skill tree built: a bigger press, lanterns, the buildings standing or
-## being put up, and as many builders as the era brings.
+## The base shows what the skill tree built: a bigger press, lanterns, the road, the buildings
+## standing or being put up, and as many builders as the era brings.
 func _show_base() -> void:
 	camp.press_level = upgrades.tree.built(&"press")
 	camp.lanterns = upgrades.tree.built(&"lanterns")
+	backdrop.show_road(upgrades.tree.built(&"paved_road"))
 	camp.sync(upgrades.tree)
 	while builders.size() < SHOP.builders_in(upgrades.tree.era()):
 		_add_builder()

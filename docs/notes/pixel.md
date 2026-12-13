@@ -173,10 +173,16 @@
 
 ## The dusk junkyard (`Backdrop`)
 
-- The sky strip (960 wide, its bottom row the horizon) and the star tile above it are sprites on a canvas
-  layer behind the world; the horizon is put on the world's ground line every frame, on whole screen
-  pixels. The sky's art pixels are as big as the world's at the pixel stops and 1 screen pixel further
-  out (the crane and sun dwarfed the mountain otherwise). It slides with 0.2 of the world (`PARALLAX`).
+- Four sprites on a canvas layer behind the world, back to front (#141, spec 08 §7: one sun, nothing shows
+  twice): the bands (`sky.png`, 16 wide, dithered every 4 pixels, bottom row the horizon), the stars
+  (`stars.png`, 960x540, see-through, `STARS_ABOVE` the horizon), the sun (`sun.png`, drawn once at
+  `SUN_ACROSS` of the screen) and the heaps with cranes and wires (`heaps.png`, 3840 wide: a 4K screen
+  shows no part of it twice). Only the heaps slide, with 0.2 of the world (`PARALLAX`).
+- The sun's halo lightens the dithered bands behind it, so it must lie on a multiple of `SKY_DITHER` sky pixels.
+- The horizon is put on the world's ground line every frame, on whole screen pixels. The sky's art pixels are
+  as big as the world's at the pixel stops and 1 screen pixel further out.
+- `road.png` has a strip of `ROAD_TALL` rows per road level (dirt, gravel, paved);
+  `Backdrop.show_road(level)` picks it, called by `Main._show_base` with the built level of `paved_road`.
 - The ground (`ground.png`, 70 rows) and the road (home to the foot of the mountain) are repeating
   sprites in the world; below them the darkest colour.
 

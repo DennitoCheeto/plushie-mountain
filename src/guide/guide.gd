@@ -2,8 +2,8 @@ class_name Guide
 extends Node
 ## Never stuck (spec 06 §7). Twice a second it sends smashers and bears that found nothing to hit
 ## to a level where there is something (`Foreman.move_idle`), looks whether the crew is blocked and
-## shows the hint for it (`Hints`, `HintBox`: what fixes it, an arrow at the menu, the card or
-## node blinking inside), keeps the flow bar under the counter (`Flow`, `FlowBar`) and the "Next"
+## shows the hint for it (`Hints`, `HintBox`: what fixes it, an arrow at the menu, then at the card
+## or node inside), keeps the flow bar under the counter (`Flow`, `FlowBar`) and the "Next"
 ## line under it up to date (`NextStep`), and tells the Foreman what has happened so far
 ## (`Mascot`).
 
@@ -213,9 +213,17 @@ func fix_of(problem: Hints.Problem) -> Fix:
 	return null
 
 
+## False when a hint would point at a crew card that can't be paid for now (spec 08 §7).
+func can_hire(fix: Fix) -> bool:
+	if fix.page != Menus.Page.CREW:
+		return true
+	return main.upgrades.can_buy(Menus.CREW_ITEMS[fix.key], main.stock.diamonds)
+
+
 func _show_hint(problem: Hints.Problem) -> void:
 	var fix: Fix = null if problem == Hints.Problem.NONE else fix_of(problem)
-	if fix == null:
+	# Nobody is told to hire what they can't pay for; the flow bar names the limit meanwhile.
+	if fix == null or not can_hire(fix):
 		hint_box.hide_hint()
 		main.menus.point_at(Menus.Page.NONE)
 		return

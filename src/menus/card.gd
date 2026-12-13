@@ -12,9 +12,8 @@ signal upgraded
 ## The send-away button was pressed (crew cards, spec 07 §10).
 signal sent_away
 
-## A blinking card lights up this bright, every other `BLINK_MS` milliseconds.
-const BLINK: Color = Color(1.5, 1.4, 0.8)
-const BLINK_MS: int = 250
+## The tip of a hint's arrow: this far above the buy button and from its right end.
+const ARROW_AT: Vector2 = Vector2(34.0, 8.0)
 
 var picture: Picture
 var name_label: Label
@@ -24,8 +23,10 @@ var buy_button: Button
 var upgrade_button: Button
 var away_button: Button
 var wait_label: Label
-## A hint points at this card: it blinks.
-var blinking: bool = false
+## A hint points at this card: a still arrow points down at its buy button while the next one can
+## be paid for (spec 08 §7; nothing flashes).
+var pointed: bool = false
+var arrow: Control = Control.new()
 
 
 func _init(kind: StringName, title: String, line: String) -> void:
@@ -49,6 +50,10 @@ func _init(kind: StringName, title: String, line: String) -> void:
 	buy_button = MenuStyle.button("")
 	buy_button.pressed.connect(func() -> void: chosen.emit())
 	box.add_child(buy_button)
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow.visible = false
+	arrow.draw.connect(func() -> void: MenuStyle.draw_arrow(arrow, Vector2.ZERO, true))
+	buy_button.add_child(arrow)
 	upgrade_button = MenuStyle.button("")
 	upgrade_button.pressed.connect(func() -> void: upgraded.emit())
 	upgrade_button.visible = false
@@ -120,7 +125,6 @@ func _can_pay(button: Button, can_pay: bool) -> void:
 		MenuStyle.tint(button, look)
 
 
-## Blinks (a hint points at it, spec 06 §7) until `blinking` is false again.
 func _process(_delta: float) -> void:
-	var lit: bool = blinking and int(Time.get_ticks_msec() / BLINK_MS) % 2 == 0
-	modulate = BLINK if lit else Color.WHITE
+	arrow.visible = pointed and not buy_button.disabled
+	arrow.position = Vector2(buy_button.size.x - ARROW_AT.x, -ARROW_AT.y)

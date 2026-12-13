@@ -70,7 +70,8 @@ func test_enough_punches_break_it_into_junk_that_comes_off() -> void:
 	assert_true(await wait_until(off, 10.0), "punching never broke it")
 	_button(false)
 	assert_true(_grid.broken.has(_id))
-	assert_string_contains(_main.note_label.text, "broke")
+	assert_gte(_big_chips(), Main.HEAVY_CHIPS, "it bursts")
+	assert_false(_main.note_label.text.contains("broke"), "without words (spec 08 §7)")
 
 
 func test_a_little_mallet_breaks_it_in_the_end() -> void:
@@ -115,7 +116,7 @@ func test_a_bear_breaks_it_with_a_crack() -> void:
 	var done: Callable = func() -> bool: return broke.has(_id)
 	Engine.time_scale = 2.0
 	assert_true(await wait_until(done, 30.0), "the bear never broke it")
-	assert_string_contains(_main.note_label.text, "broke")
+	assert_gte(_big_chips(), Main.HEAVY_CHIPS, "it bursts")
 	assert_has(heard, Sounds.THUD)
 
 
@@ -210,3 +211,10 @@ func _button(pressed: bool) -> void:
 	event.position = _main.to_screen(_grid.centre(_at))
 	event.pressed = pressed
 	_main._unhandled_input(event)
+
+
+## How many big chips of something that burst fly around now.
+func _big_chips() -> int:
+	var big: Callable = func(spark: Effects.Spark) -> bool:
+		return spark.pixels == Effects.BURST_PIXELS
+	return _main.effects.sparks.filter(big).size()

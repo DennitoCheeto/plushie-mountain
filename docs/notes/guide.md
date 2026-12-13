@@ -16,10 +16,13 @@
   waiting at a belt; Faster belts, else a second belt). The HEAVY hint is gone since #117: every
   raccoon cracks big things now.
 - **Pointing:** `Guide.fix_of` gives the words, the menu page and the card (`Menus.CREW_ITEMS` key) or
-  node. `Menus.point_at` makes that card blink (`Card.blinking`, modulate) or that node get a blinking
+  node. `Menus.point_at` makes that card show a still arrow over its buy button
+  while it can be paid for (`Card.pointed`, #141: cards never flash) or that node get a blinking
   gold ring (`TreeMap.blinking`), and opening the tree looks at the node. `HintBox` (top right, under the
   menu buttons) draws a bobbing pixel arrow up at the menu's button, hidden while that menu is open;
   clicking the box opens the menu.
+- A hint at a crew card shows only while the next one can be paid for (`Guide.can_hire`); the flow bar
+  names the limit meanwhile.
 - **The "Next" line** (`NextLine` under the counter, `NextStep`, pure logic): big steps are tree nodes
   with `SkillNode.opens` (eras, levels, More ladders, the lift, belts, level belts, the drill; #94 draws them
   bigger). The cheapest big step this era allows, not bought and not being built, is the goal; the line

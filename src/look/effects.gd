@@ -12,6 +12,9 @@ const DUST: Color = Color("#c0cbdc")
 ## A ring starts this far out and keeps at most this share of its pixels.
 const RING_START: float = 14.0
 const RING_KEEP: float = 0.85
+## The chips of something big that bursts: how fast the fastest fly and how many art pixels across.
+const BURST_POWER: float = 760.0
+const BURST_PIXELS: int = 3
 
 
 class Spark:
@@ -48,6 +51,16 @@ func impact(at: Vector2, color: Color, size: float, share: float = 1.0) -> void:
 	ring.size = size
 	ring.share = clampf(share, 0.25, 1.0)
 	rings.append(ring)
+
+
+## Something big burst at `at`: `count` big chips of its colour fly up and out to both sides.
+func burst(at: Vector2, color: Color, count: int) -> void:
+	var first: int = sparks.size()
+	_burst(at, PixelDots.nearest(color), count, BURST_POWER)
+	for i: int in range(first, sparks.size()):
+		var fast: float = sparks[i].speed.length()
+		sparks[i].speed = Vector2.from_angle(randf_range(-PI, 0.0)) * fast
+		sparks[i].pixels = BURST_PIXELS
 
 
 func _burst(at: Vector2, color: Color, count: int, power: float) -> void:
