@@ -41,6 +41,10 @@ static func value(each: SkillNode, level: int) -> String:
 			return "you pull things in %s of the time" % percent(v)
 		&"shockwave":
 			return "the punch circle is %s as wide" % times(v)
+		&"stamina":
+			return "you punch at full strength %s as long" % times(v)
+		&"rest":
+			return "your fist is rested in %s of the time" % percent(v)
 		&"build":
 			return "building takes %s of the time" % percent(v)
 		&"find_time":

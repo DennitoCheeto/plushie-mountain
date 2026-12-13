@@ -38,7 +38,7 @@ func test_a_click_in_the_air_next_to_the_mountain_takes_the_nearest_things() -> 
 	var point: Vector2 = _grid.centre(face) + Vector2(-0.8 * _grid.rules.cell, 0.0)
 	assert_false(_grid.is_solid(_grid.cell_at(point)), "the click is in the air")
 	await _click(point)
-	assert_between(_pulled.size(), 1, _main.upgrades.fist_most(), "one punch")
+	assert_between(_pulled.size(), 1, ceili(_main.upgrades.fist_most()), "one punch")
 	assert_eq(_pulled[0].get_meta(Mountain.THING), id, "the nearest thing first")
 	assert_ne(_grid.id_at(face), id)
 	var reach: float = _main.hands.radius() + _grid.rules.cell
@@ -51,7 +51,7 @@ func test_fist_upgrades_make_the_circle_bigger_and_take_more_per_punch() -> void
 	assert_gt(bare, 0.0, "bare hands already have a circle")
 	await _click(_grid.centre(_light_face(ROW)))
 	var bare_punch: int = _pulled.size()
-	assert_between(bare_punch, 1, Main.SHOP.hand_most)
+	assert_between(bare_punch, 1, ceili(Main.SHOP.fist_most[0]))
 	_main.stock.diamonds = RICH
 	for i: int in 3:
 		assert_true(_main.buy_node(&"strong_fist"))
@@ -59,7 +59,7 @@ func test_fist_upgrades_make_the_circle_bigger_and_take_more_per_punch() -> void
 	assert_true(await wait_until(_grid.is_settled, 5.0), "the mountain never settled")
 	_pulled.clear()
 	await _click(_grid.centre(_light_face(ROW)))
-	assert_gt(_pulled.size(), Main.SHOP.hand_most, "more things per punch")
+	assert_gt(_pulled.size(), bare_punch, "more things per punch")
 
 
 func test_a_click_on_empty_air_makes_a_small_puff_and_nothing_else() -> void:

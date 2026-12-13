@@ -18,6 +18,8 @@ const FACTORS: Array[StringName] = [
 	&"hire_price",
 	&"pull",
 	&"shockwave",
+	&"stamina",
+	&"rest",
 	&"build",
 	&"find_time",
 	&"stomp",

@@ -5,8 +5,6 @@ extends Resource
 @export var nodes: Array[SkillNode] = []
 ## A mega hit knocks loose this many times as many things as a normal hit.
 @export var mega_hit_times: int = 4
-## With the shockwave, one punch knocks loose at most this many extra things.
-@export var shockwave_most: int = 30
 ## Spec 07 §7: a node costs this many times its price in data in era 1, 2, 3, ... (the last counts
 ## for any later era), divided by the factor of its own era: a node left over from an earlier era
 ## costs more once the yard has grown, like hires do, so the tree never comes in heaps.

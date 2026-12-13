@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-13 (spec 08: #145 built)_
+_Last updated: 2026-12-13 (spec 08: #146 built)_
 
 ## Where we are
 
@@ -57,7 +57,10 @@ screen, music.
      smasher while the belt is near (until about minute 50; after that the belts are too short: #149). The crew's
      part of the hole above is closed, and full belts and lift stops send haulers on by foot ([pit.md](notes/pit.md)
      "Back-pressure"). The tree lasts 1.8 h in the model.
-   - **Next: #146, the fist's stamina.** Close the fist's part of that hole with it; check with `tools/play.gd fist=1`.
+   - Done: #146 the fist's stamina: 8 s of full punches, 6 s of rest, a bar under the pointer, three new tree nodes
+     ([crew.md](notes/crew.md) "Stamina"). Rested it is worth about 10 smashers, tired about 1, and the fist's part
+     of the hole above is closed in normal play.
+   - **Next: #147, golems** (they go down the shaft and never stand still).
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

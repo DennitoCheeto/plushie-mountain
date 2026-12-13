@@ -237,6 +237,8 @@ func _seen() -> Dictionary:
 		"press worth": _main.upgrades.press_factor(),
 		"pull": _main.hands.pull_seconds(),
 		"ring": _main.upgrades.fist_radius(),
+		"stamina": _main.hands.stamina.full_seconds(),
+		"rest": _main.hands.stamina.rest_seconds(),
 		"hire": _main.upgrades.price(Upgrades.Item.SMASHER),
 		"finds": _main.finds.seconds_between(),
 		"big hit": _main.upgrades.big_things(Main.CREW.big_things_per_hit),

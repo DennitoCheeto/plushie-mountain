@@ -90,10 +90,18 @@ extends Resource
 @export_group("Your fist")
 ## The circle around the pointer before any fist is bought, in pixels; the fist nodes add to it.
 @export var hand_radius: float = 40.0
-## The most things one punch takes before any fist is bought.
-@export var hand_most: int = 3
-## The most things one punch takes once a fist is bought (the shockwave raises it).
-@export var fist_most: int = 12
+## The things one punch takes at most with 0, 1, 2, ... levels of the nodes that make its circle wider
+## (the fists and shockwaves), on average: 1.5 is now one, now two. Rested, the fist stays worth about
+## 10 smashers (spec 08 §4).
+@export var fist_most: Array[float] = [1.0, 1.5]
+## A fist that does nothing gets this many seconds of full punches back in `rest_seconds`; the
+## stamina nodes make more of the first and less of the second.
+@export var stamina_seconds: float = 8.0
+@export var rest_seconds: float = 6.0
+## A tired fist's punch takes this many times as long and loosens this share of the things (at least
+## one): worth about one smasher.
+@export var tired_pull: float = 6.0
+@export var tired_share: float = 0.5
 
 @export_group("Builders")
 ## Pink builder gremlins at the base in era 1, 2, 3, ... They are not hired and need no room.

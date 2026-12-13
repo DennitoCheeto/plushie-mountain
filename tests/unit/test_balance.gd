@@ -308,6 +308,8 @@ func test_a_full_belt_still_lets_more_haulers_bring_more_home() -> void:
 	tree.merge({"level_1": 1, "harder_hits": 3, "workshop": 1, "bunk_huts": 5, "lift": 1})
 	model.gear.tree.load_save(tree)
 	model.busy_fist = true
+	for i: int in 8:
+		assert_true(model.gear.buy(Upgrades.Item.SMASHER, stock))
 	while model.bottleneck() != Balance.Stage.BELT:
 		if not model.gear.buy(Upgrades.Item.HAULER, stock):
 			break

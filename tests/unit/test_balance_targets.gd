@@ -32,14 +32,29 @@ func _report(name: String) -> void:
 		var buy: Array = [each["at"], each["wait"], each["name"], each["price"], each["income"]]
 		buy.append_array([each["limit"], ", ".join(each["cheap"])])
 		gut.p("%5.0f s  wait %4.0f s  %-14s %6d  (%.2f diamonds/s, limit %s) cheap: %s" % buy)
-	gut.p("--- %s: minute, haulers per smasher, crew's share, walk to belt, mountain gone" % name)
+	gut.p(
+		(
+			"--- %s: minute, haulers per smasher, crew's share, walk to belt, mountain gone, fist"
+			% name
+		)
+	)
 	for each: Dictionary in model.snapshots:
 		var minute: int = roundi(each["at"] / 60.0)
 		if each["at"] > model.bought_out_at and minute % LATE_LINES != 0:
 			continue
 		var line: Array = [minute, each["needed"], each["share"] * 100.0, each["to_belt"]]
-		line.append(each["gone"] * 100.0)
-		gut.p("%4d min  %5.1f haulers  crew %3.0f %%  walk %4.0f s  gone %5.1f %%" % line)
+		line.append_array(
+			[each["gone"] * 100.0, each["rested"], each["tired"], each["best"] * 100.0]
+		)
+		(
+			gut
+			. p(
+				(
+					"%4d min  %5.1f haulers  crew %3.0f %%  walk %4.0f s  gone %5.1f %%  fist %4.1f / %.1f (best %3.0f %%)"
+					% line
+				)
+			)
+		)
 	var ends: Dictionary[String, float] = {
 		"the tree is bought out": model.tree_done_at,
 		"nothing is left to buy": model.bought_out_at,
@@ -95,11 +110,13 @@ func test_a_play_that_misses_a_target_is_caught() -> void:
 	var good: Dictionary = {
 		"at": 3600.0, "needed": 3.0, "share": 0.8, "belt": true, "to_belt": 10.0
 	}
+	good.merge({"rested": 10.0, "tired": 1.0})
 	var bad: Dictionary[StringName, Array] = {
 		BalanceTargets.HAULERS:
 		[{"needed": 1.9}, {"needed": 5.1}, {"needed": 5.1, "belt": false, "to_belt": 60.0}],
 		BalanceTargets.CREW: [{"share": 0.74}, {"share": 0.1, "at": 30.0 * 60.0}],
 		BalanceTargets.WALK: [{"to_belt": 15.5}],
+		BalanceTargets.FIST: [{"rested": 4.0}, {"rested": 37.0}, {"tired": 0.1}, {"tired": 5.0}],
 	}
 	var fine: Dictionary[StringName, Dictionary] = {
 		BalanceTargets.CREW: {"share": 0.1, "at": 29.0 * 60.0},
@@ -226,12 +243,16 @@ func test_the_walk_to_the_belt_grows_until_the_belt_is_longer() -> void:
 
 func test_a_busy_fist_digs_and_frees_the_smashers_to_carry() -> void:
 	var model: Balance = _new_model()
-	# A crew that carries nearly all it digs.
+	# A crew that carries nearly all it digs, so that nearly every smasher has to smash.
 	var stock: Stock = Stock.new()
 	stock.diamonds = 100_000_000
-	model.gear.tree.load_save({"tents": 3, "quick_feet": 3, "baskets": 3, "workshop": 1})
-	while model.gear.buy(Upgrades.Item.HAULER, stock):
-		pass
+	model.gear.tree.load_save({"tents": 3, "quick_feet": 1})
+	for i: int in 3:
+		assert_true(model.gear.buy(Upgrades.Item.SMASHER, stock))
+	while model._haul_rate(model.haulers() + 1) < model.smash_rate():
+		if not model.gear.buy(Upgrades.Item.HAULER, stock):
+			break
+	assert_lt(model._haul_rate(model.haulers()), model.smash_rate())
 	var dug: float = model.dig_rate()
 	var hauled: float = model.haul_rate()
 	assert_eq(dug, model.smash_rate(), "without the fist only the crew digs")

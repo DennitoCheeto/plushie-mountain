@@ -13,6 +13,7 @@ pickup_reach = 60.0
 pile_limit = 60
 pile_per_carry = 8
 piles_most = 3000
+fist_extra = 1700
 smasher_carry_pace = 0.8
 helper_seconds = 4.0
 windup_seconds = 0.6

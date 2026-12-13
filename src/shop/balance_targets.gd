@@ -8,13 +8,14 @@ extends Resource
 ## The targets, as `misses` names them.
 const HAULERS: StringName = &"haulers"
 const CREW: StringName = &"crew"
+const FIST: StringName = &"fist"
 const WALK: StringName = &"walk"
 const WAIT: StringName = &"wait"
 const LENGTH: StringName = &"length"
 const BOTTLENECK: StringName = &"bottleneck"
 const HIRES: StringName = &"hires"
 const STEP: StringName = &"step"
-const ALL: Array[StringName] = [HAULERS, CREW, WALK, WAIT, LENGTH, BOTTLENECK, HIRES, STEP]
+const ALL: Array[StringName] = [HAULERS, CREW, FIST, WALK, WAIT, LENGTH, BOTTLENECK, HIRES, STEP]
 
 ## The purchases that are hires.
 const HIRE_NAMES: Array[String] = ["SMASHER", "HAULER", "BIG", "GOLEM"]
@@ -35,6 +36,14 @@ const HAULER_UPGRADES: Array[String] = [
 @export var crew_share: float = 0.75
 @export var crew_from_minute: float = 30.0
 @export var crew_on: bool = false
+
+@export_group("The fist")
+## Rested, the fist is worth about 10 smashers, tired about 1, every minute of the play: between these.
+@export var rested_least: float = 5.0
+@export var rested_most: float = 16.0
+@export var tired_least: float = 0.4
+@export var tired_most: float = 1.6
+@export var fist_on: bool = false
 
 @export_group("The walk to the belt")
 ## Once a belt home runs, the longest walk from a pile to the belt takes at most these seconds.
@@ -75,6 +84,7 @@ func is_on(target: StringName) -> bool:
 	var switches: Dictionary[StringName, bool] = {
 		HAULERS: haulers_on,
 		CREW: crew_on,
+		FIST: fist_on,
 		WALK: walk_on,
 		WAIT: wait_on,
 		LENGTH: tree_on,
@@ -179,6 +189,11 @@ func _miss(target: StringName, now: Dictionary) -> String:
 		CREW:
 			if now["at"] >= crew_from_minute * 60.0 and now["share"] < crew_share:
 				return "the crew does only %.0f %%" % (now["share"] * 100.0)
+		FIST:
+			if now["rested"] < rested_least or now["rested"] > rested_most:
+				return "a rested fist is worth %.1f smashers" % now["rested"]
+			if now["tired"] < tired_least or now["tired"] > tired_most:
+				return "a tired fist is worth %.1f smashers" % now["tired"]
 		WALK:
 			if _too_far(now):
 				return "%.0f s from pile to belt" % now["to_belt"]

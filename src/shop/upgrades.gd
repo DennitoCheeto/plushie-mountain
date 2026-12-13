@@ -249,11 +249,10 @@ func fist_radius() -> float:
 	return (rules.hand_radius + tree.bonus(&"fist")) * tree.factor(&"shockwave")
 
 
-## The most things one punch takes.
-func fist_most() -> int:
-	if has_shockwave():
-		return tree.rules.shockwave_most
-	return rules.fist_most if tree.levels_of(&"fist") > 0 else rules.hand_most
+## The most things one full punch takes, on average.
+func fist_most() -> float:
+	var wider: int = tree.levels_of(&"fist") + tree.levels_of(&"shockwave")
+	return rules.fist_most[mini(wider, rules.fist_most.size() - 1)]
 
 
 ## Things one hit of a big gremlin knocks loose.

@@ -27,6 +27,9 @@ extends Resource
 @export var pile_limit: int = 60
 @export var pile_per_carry: int = 8
 @export var piles_most: int = 3000
+## Your fist has no pile limit, but with this many things lying beyond the crew's full piles its punches
+## are weak until the haulers catch up. Together with `piles_most` it stays below `most_loose` too (#146).
+@export var fist_extra: int = 1700
 ## A smasher carrying at a full face walks this many times as fast as a hauler.
 @export var smasher_carry_pace: float = 0.8
 ## At a full face one smasher leaves to carry every this many seconds, not all at once (#145).
