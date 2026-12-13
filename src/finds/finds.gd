@@ -9,6 +9,8 @@ extends Node2D
 signal appeared(at: Vector2)
 ## The player clicked a find at `at`; it flies home now.
 signal sent_home(kind: StringName, at: Vector2)
+## The clicked find still lay in the mountain: the click took it out.
+signal dug_out
 ## A clicked find reached its pedestal.
 signal landed(kind: StringName)
 
@@ -217,6 +219,7 @@ func send_home(out: Out) -> bool:
 		if not mountain.remove(out.cell, true):
 			flyer.free()
 			return false
+		dug_out.emit()
 	elif debris.pick(out.node):
 		flyer = out.node
 	else:

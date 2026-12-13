@@ -6,6 +6,8 @@ extends RefCounted
 
 ## A truck or a digger tipped these things (the ids of their kinds) into the press.
 signal delivered(kinds: Array[StringName])
+## A `who` (&"truck", &"digger") brought this many things to the end of its way (`WorkLog`).
+signal dropped_off(count: int, who: StringName)
 ## A truck left the pile with its load.
 signal set_off(at: Vector2)
 ## A digger's bucket came out of the pile here.
@@ -134,6 +136,7 @@ func _add_truck(x: float) -> Truck:
 	truck.convoy = trucks
 	truck.diggers = diggers
 	truck.delivered.connect(delivered.emit)
+	truck.dropped_off.connect(dropped_off.emit.bind(&"truck"))
 	truck.set_off.connect(set_off.emit)
 	trucks.append(truck)
 	_place(truck, x)
@@ -147,6 +150,7 @@ func _add_digger(x: float) -> Digger:
 	digger.diggers = diggers
 	digger.scooped.connect(scooped.emit)
 	digger.delivered.connect(delivered.emit)
+	digger.dropped_off.connect(dropped_off.emit.bind(&"digger"))
 	digger.home_x = _crew.home_x
 	diggers.append(digger)
 	_place(digger, x)

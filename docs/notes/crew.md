@@ -177,8 +177,25 @@
   pinned there. `move_idle` never moves a pinned smasher or bear. Bears can be pinned only where a lift
   stops ("no lift" in the table). Saved as `"pins"`; which worker is pinned is worked out again on load
   (their saved goals make the same ones win).
-- **The Crew menu** has two tabs once Level 1 is open: Hire (the cards) and Levels (`PinTable`: a column per
+- **The Crew menu** has the tabs Hire (the cards), Work (below) and, once Level 1 is open, Levels (`PinTable`: a column per
   open level, a row per kind hired, "- n +" and how many work there now). A hint at a crew card opens Hire.
 - Test trap: GUT's output panel covers part of the screen in a test run, so a pushed click on the tab or
   table buttons lands on it; `test_47` presses those buttons (after checking they show and are enabled).
 - `test_crew_pins` (unit), `test_47_crew_control` (send away, pins stay, save and reload).
+
+## The Work page: who did what (#144, spec 08 §4)
+
+- `WorkLog` (src/crew/work_log.gd, pure counting, `Main.work`) has two lists, LOOSE and CARRIED, with a total
+  per kind (`LOOSE_KINDS`, `CARRIED_KINDS`: order and names on the page). It listens by itself:
+  `watch_worker` (called in `Main._place` for every gremlin: `knocked`, `Carrier.dropped_off`), `watch_rest`
+  (`Hands.pulled`, `Finds.dug_out`, `Fleet.knocked`, `Fleet.dropped_off`), and `tick` takes over the machines'
+  own counters (`Lifts.lifted`, `Belts.brought`, `brought_along`, `pumped`), which start at 0 with every game.
+- **Knocked loose** adds up to `MountainGrid.removed_count` at every moment (a find clicked out of the mountain is
+  the fist's). A new way to take things out of the mountain must report here; `test_49` checks the sum.
+- **Carried** counts a thing where somebody sets it down at the end of their stretch, so one thing may count for a
+  hauler, a lift and a belt: that list has no sum. A load dropped by a bonk counts for nobody.
+- The last minute comes from a copy of the totals each second (game time); it starts again with the game. "each" is
+  the last minute per head; the best is marked once two kinds have worked.
+- Saved as `"work"`; missing (older saves) = counting starts now.
+- `WorkTable` (src/menus) draws it, `CrewControl.how_many` says how many there are of each (a lift or belt counts
+  once it runs). New kind of worker or machine: add it to the `WorkLog` lists, report its work, add it to `how_many`.

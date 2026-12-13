@@ -12,6 +12,8 @@ extends Vehicle
 signal scooped(at: Vector2)
 ## It tipped these things (the ids of their kinds) into the press itself.
 signal delivered(kinds: Array[StringName])
+## It tipped this many things into a truck, onto a belt or into the press.
+signal dropped_off(count: int)
 
 enum State { WAIT, DRIVE, SCOOP, HAUL, TIP }
 ## What the bucket shows: the columns of the bucket sheet.
@@ -255,6 +257,7 @@ func _drop_off() -> bool:
 		things.append(node)
 		kinds.append(node.get_meta(Debris.KIND, &""))
 	_carried.clear()
+	dropped_off.emit(things.size())
 	if on_belt:
 		Gremlin.belts.put(belt, things)
 		return true
@@ -337,6 +340,7 @@ func _dump() -> void:
 	):
 		into = _carried.slice(0, _truck.room())
 		_truck.fill(into)
+		dropped_off.emit(into.size())
 	for node: MeshInstance2D in _carried:
 		if into.has(node):
 			continue

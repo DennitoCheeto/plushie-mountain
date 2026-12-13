@@ -21,8 +21,6 @@ const HIT_JOLT: float = 1.6
 const BIG_JOLT: float = 3.2
 ## Hired smashers wait up to this much further back, so that a big crew spreads out.
 const SMASHER_SPREAD: float = 170.0
-## Down to the last pixel stop (`PixelZoom.is_near`) the mountain is drawn thing by thing and the
-## crew in full; further out the mountain is one coarse picture and the crew square dots.
 ## Drawn before the crew's dots (Gremlin.DOT_Z), so that the dots show in front of them.
 const BEHIND_DOTS_Z: int = -2
 const NOTE_SECONDS: float = 1.6
@@ -94,6 +92,8 @@ var upgrades: Upgrades = Upgrades.new(SHOP, TREE, FINDS)
 var income: Income = Income.new()
 ## Things knocked loose in all, by hand, crew or vehicle (the flow bar, `Flow`).
 var loosened: int = 0
+## Who knocked loose and carried how much (the Work page).
+var work: WorkLog = WorkLog.new()
 var menus: Menus
 var effects: Effects
 var camp: Camp
@@ -258,8 +258,8 @@ func _ready() -> void:
 	add_child(sounds)
 	hands.grabbed.connect(func(kind: ThingKind) -> void: sounds.bump(kind.stuff, 0.3))
 	hands.pulled.connect(_on_pulled)
-	hands.buried.connect(_on_buried)
-	hands.too_heavy.connect(_on_too_heavy)
+	hands.buried.connect(_on_hand_note.bind(BURIED_NOTE))
+	hands.too_heavy.connect(_on_hand_note.bind(TOO_HEAVY_NOTE))
 	hands.punched.connect(_on_punched)
 	hands.puffed.connect(_on_puffed)
 	add_child(_ui)
@@ -286,6 +286,8 @@ func _ready() -> void:
 	menus.item_chosen.connect(buy)
 	menus.node_chosen.connect(buy_node)
 	crew_control = CrewControl.new(self, saved.get("pins", {}))
+	work.load_save(saved.get("work", {}))
+	work.watch_rest(hands, finds, fleet)
 	hud.statues_clicked.connect(menus.open.bind(Menus.Page.STATUES))
 	hud.find_toast.clicked.connect(menus.open.bind(Menus.Page.STATUES))
 	hud.add_child(menus)
@@ -326,6 +328,7 @@ func _process(delta: float) -> void:
 	pit.tick(delta)
 	lifts.tick(delta)
 	belts.tick(delta)
+	work.tick(delta, lifts, belts)
 	press_overflow()
 	mountain.grid.shaft_bottom = pit.shaft_bottom()
 	_spread_left -= delta
@@ -711,12 +714,9 @@ func _on_bonked(gremlin: Gremlin, at: Vector2) -> void:
 	shake.kick(ScreenShake.BONK)
 
 
-func _on_buried(at: Vector2) -> void:
-	_show_note(BURIED_NOTE, to_screen(at) + Vector2(24, -50), NOTE_SECONDS)
-
-
-func _on_too_heavy(at: Vector2) -> void:
-	_show_note(TOO_HEAVY_NOTE, to_screen(at) + Vector2(24, -50), NOTE_SECONDS)
+## Your fist can't take what it points at: a word about why, next to the pointer.
+func _on_hand_note(at: Vector2, note: String) -> void:
+	_show_note(note, to_screen(at) + Vector2(24, -50), NOTE_SECONDS)
 
 
 ## The grandfather clock came down: it strikes, confetti flies, the screen shakes and every gremlin
@@ -900,6 +900,7 @@ func _place(gremlin: Gremlin, x: float) -> void:
 	world.add_child(gremlin)
 	# In front of the mountain, in its lane, behind the hands and the sparks.
 	lanes.put(gremlin, Lanes.of(gremlin))
+	work.watch_worker(gremlin)
 	# Things coming down never bonk a golem.
 	if not gremlin is Golem:
 		bonks.gremlins.append(gremlin)

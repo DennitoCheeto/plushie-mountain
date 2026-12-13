@@ -29,6 +29,7 @@
   happened counts as said, so an old game is not explained from the start. Missing = on.
 - Level pins (#123): `"pins"` = `CrewPins.to_save()` (kind -> count per level); missing = nothing pinned.
   A raccoon sent away is just a lower hire level in `"upgrades"` ([crew.md](crew.md) "Crew control").
+- The Work page (#144): `"work"` = `WorkLog.to_save()` (totals per kind); missing = counting starts now.
 - Statues: `Upgrades.to_save()["statues"]`; the finds out in the world: the grid (`find_ids`) and
   `save_data()["finds"]` (how many turned up, seconds to the next) ([finds.md](finds.md)).
 - Cracks (#117): the grid saves `crack_ids` + `crack_hits` (cracked big things) and `broken` (big things

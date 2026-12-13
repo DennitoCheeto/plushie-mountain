@@ -29,6 +29,8 @@ func _init(main: Main, saved_pins: Dictionary) -> void:
 	menus.pin_changed.connect(change_pin)
 	menus.pins = pins
 	menus.crew_on_levels = crew_on_levels
+	menus.work = main.work
+	menus.how_many = how_many
 	menus.reaches = func(level: int) -> bool: return level == 0 or main.lifts.reaches(level)
 
 
@@ -86,6 +88,28 @@ func crew_of(kind: StringName) -> Array:
 		&"golem":
 			return _main.golems
 	return []
+
+
+## How many there are of each worker and machine on the Work page (`WorkLog`); a lift and a belt
+## count once they run.
+func how_many() -> Dictionary[StringName, int]:
+	var belts: Belts = _main.belts
+	var have: Dictionary[StringName, int] = {
+		&"catapult": _main.catapults.size(),
+		&"digger": _main.diggers.size(),
+		&"truck": _main.trucks.size(),
+		&"pipe": int(belts.pipe_level() >= 0),
+		&"lift": 0,
+		&"belt": 0,
+		&"level_belt": 0,
+	}
+	for kind: StringName in KIND_ITEMS:
+		have[kind] = crew_of(kind).size()
+	for lift: Lift in _main.lifts.all:
+		have[&"lift"] += int(lift.build == Pit.Build.UP)
+	for belt: Belt in belts.all:
+		have[&"belt" if belt.home else &"level_belt"] += int(belt.is_running())
+	return have
 
 
 ## How many of `kind` work on each open level (where they are going).

@@ -56,7 +56,9 @@ const VEHICLE_LEVELS: Dictionary[StringName, Upgrades.Item] = {
 	&"digger": Upgrades.Item.DIGGER_LEVEL,
 }
 ## The tabs of the Crew menu.
-const CREW_TABS: Dictionary[StringName, String] = {&"hire": "Hire", &"levels": "Levels"}
+const CREW_TABS: Dictionary[StringName, String] = {
+	&"hire": "Hire", &"levels": "Levels", &"work": "Work"
+}
 const ROOM_NODES: Array[String] = [
 	"More dens", "More dens or Trash-can bunks", "Trash-can bunks or the Fridge tower"
 ]
@@ -93,6 +95,11 @@ var crew_tab_buttons: Dictionary[StringName, Button] = {}
 ## The tab of the Crew menu shown (`CREW_TABS`).
 var crew_tab: StringName = &"hire"
 var pins: CrewPins = CrewPins.new()
+## The Work tab of the Crew menu (spec 08 §4): what it shows, and how many there are of each kind
+## (both set by `CrewControl`).
+var work_table: WorkTable
+var work: WorkLog = WorkLog.new()
+var how_many: Callable = func() -> Dictionary[StringName, int]: return {}
 var crew_on_levels: Callable = func(_kind: StringName) -> PackedInt32Array: return []
 var reaches: Callable = func(level: int) -> bool: return level == 0
 var vehicle_cards: Dictionary[StringName, Card] = {}
@@ -262,7 +269,7 @@ func _build_crew() -> Control:
 	crew_label = MenuStyle.label("")
 	crew_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(crew_label)
-	# Two tabs: hiring (the cards) and the level pins, once there is more than the ground.
+	# The tabs: hiring (the cards), the level pins once there is more than the ground, the Work page.
 	for tab: StringName in CREW_TABS:
 		var button: Button = MenuStyle.button(CREW_TABS[tab])
 		button.pressed.connect(show_crew_tab.bind(tab))
@@ -298,6 +305,9 @@ func _build_crew() -> Control:
 	pin_table.changed.connect(pin_changed.emit)
 	pin_table.visible = false
 	root.add_child(pin_table)
+	work_table = WorkTable.new()
+	work_table.visible = false
+	root.add_child(work_table)
 	return _add_page(root)
 
 
@@ -359,11 +369,11 @@ func _refresh_crew() -> void:
 			"The base is full"
 		)
 		crew_cards[kind].show_away(gear.send_away(item))
-	_refresh_pins()
+	_refresh_tabs()
 
 
-## The level pins: a column per open level, a row per kind hired.
-func _refresh_pins() -> void:
+## The tab shown. The level pins: a column per open level, a row per kind hired; the Work page.
+func _refresh_tabs() -> void:
 	var here: Dictionary[StringName, PackedInt32Array] = {}
 	var have: Dictionary[StringName, int] = {}
 	var levels: int = 1
@@ -376,21 +386,23 @@ func _refresh_pins() -> void:
 			sum += count
 		have[kind] = sum
 	# The level pins only mean something once there is more than the ground.
-	for button: Button in crew_tab_buttons.values():
-		button.visible = levels > 1
-	if levels <= 1:
+	crew_tab_buttons[&"levels"].visible = levels > 1
+	if levels <= 1 and crew_tab == &"levels":
 		crew_tab = &"hire"
 	crew_cards_row.visible = crew_tab == &"hire"
 	pin_table.visible = crew_tab == &"levels"
+	work_table.visible = crew_tab == &"work"
 	for tab: StringName in crew_tab_buttons:
 		var look: StringName = &"on" if tab == crew_tab else &"button"
 		if MenuStyle.look_of(crew_tab_buttons[tab]) != look:
 			MenuStyle.tint(crew_tab_buttons[tab], look)
 	if pin_table.visible:
 		pin_table.show_pins(levels, pins, here, have, reaches)
+	if work_table.visible:
+		work_table.show_work(work, how_many.call())
 
 
-## Shows this tab of the Crew menu (`CREW_TABS`): hiring or the level pins.
+## Shows this tab of the Crew menu (`CREW_TABS`): hiring, the level pins or the Work page.
 func show_crew_tab(tab: StringName) -> void:
 	crew_tab = tab
 	refresh()

@@ -9,6 +9,8 @@ extends Vehicle
 
 ## These things (the ids of their kinds) arrived at the base.
 signal delivered(kinds: Array[StringName])
+## It brought this many things home.
+signal dropped_off(count: int)
 ## It leaves the pile with its load (a honk).
 signal set_off(at: Vector2)
 
@@ -279,6 +281,7 @@ func _tip_load(delta: float) -> void:
 			kinds.append(node.get_meta(Debris.KIND, &""))
 			node.queue_free()
 		_carried.clear()
+		dropped_off.emit(kinds.size())
 		delivered.emit(kinds)
 	if share >= 1.0:
 		state = State.OUT
