@@ -7,6 +7,10 @@ extends Node2D
 ## ("Too heavy!"), one with only buried things says so, and a click on empty air makes a small puff.
 ## The circle shows as a ring of pixels. The held thing shakes sideways by whole art pixels and is
 ## lifted one, never turned.
+##
+## Full punches cost stamina (spec 08 §4): with too little left a punch is weak (it takes longer and
+## loosens less), and the fist rests whenever it does nothing. The bar under the pointer shows it.
+## While far too much lies around, punches are weak as well, and cost nothing.
 
 signal grabbed(kind: ThingKind)
 ## The thing is gone from the mountain. `flyer` is its drawing, now the receiver's to animate.
@@ -15,7 +19,10 @@ signal pulled(kind: ThingKind, flyer: MeshInstance2D)
 signal buried(at: Vector2)
 ## The thing pointed at is too heavy for hands: it only shakes. Said once per press.
 signal too_heavy(at: Vector2)
-## A punch knocked loose the circle of this radius around `at`.
+## From now on it punches weakly, and why: it is tired, or too much lies around. Each is said the
+## first few times only.
+signal weakened(at: Vector2, note: String)
+## A full punch knocked loose the circle of this radius around `at`.
 signal punched(at: Vector2, radius: float)
 ## A click on empty air.
 signal puffed(at: Vector2)
@@ -31,9 +38,15 @@ const RING: Color = Color("#2ce8f5")
 ## While held with nothing to take (or only something heavy), the circle is looked through again
 ## this often, for things that slide into it.
 const LOOK_AGAIN: float = 0.1
+## `weakened` says each note this often in a game.
+const NOTE_TIMES: int = 3
+const TIRED_NOTE: String = "Your fist is tired. Let go for a moment!"
+const FULL_NOTE: String = "Too much lies around! Let the haulers catch up."
 
 var mountain: Mountain
 var gear: Upgrades
+var debris: Debris
+var crew: CrewRules
 ## The mouse button is down.
 var holding: bool = false
 ## Where the mouse points, in the world.
@@ -52,6 +65,9 @@ var zoom: float = 1.0:
 			zoom = value
 			queue_redraw()
 
+var stamina: Stamina
+var bar: StaminaBar
+
 var _held: MeshInstance2D
 ## Where the held thing lies in the mountain; it shakes around this.
 var _rest: Vector2
@@ -60,11 +76,26 @@ var _complained: bool = false
 var _stuck: bool = false
 var _shaken: float = 0.0
 var _look_again: float = 0.0
+## The punch on its way is a weak one: there was too little stamina left for a full one.
+var _weak: bool = false
+## How far the punch was whose thing slid away: the next thing gets it. Else a tired fist's slow
+## punches hardly ever land where much slides.
+var _kept: float = 0.0
+## How often each note was said, and whether one was since the fist was last rested.
+var _said: Dictionary[String, int] = {}
+var _told: bool = false
 
 
-func _init(new_mountain: Mountain, new_gear: Upgrades) -> void:
+func _init(
+	new_mountain: Mountain, new_gear: Upgrades, new_debris: Debris, new_crew: CrewRules
+) -> void:
 	mountain = new_mountain
+	crew = new_crew
+	debris = new_debris
 	gear = new_gear
+	stamina = Stamina.new(gear)
+	bar = StaminaBar.new(stamina)
+	add_child(bar)
 
 
 func press(point: Vector2) -> void:
@@ -96,9 +127,33 @@ func release() -> void:
 	queue_redraw()
 
 
-## How long one pull takes with the fist bought so far.
+## How long one full pull takes with the fist bought so far.
 func pull_seconds() -> float:
 	return mountain.grid.rules.pull_seconds * gear.pull_factor()
+
+
+## How long the pull on its way takes: a weak one takes longer.
+func _this_pull() -> float:
+	return pull_seconds() * (gear.rules.tired_pull if _weak else 1.0)
+
+
+## The most things the punch on its way takes.
+func _this_most() -> int:
+	return Smasher.roll(stamina.tired_most() if _weak else gear.fist_most())
+
+
+## There is too little left for a full punch.
+func is_tired() -> bool:
+	return not stamina.is_enough(pull_seconds())
+
+
+## Far too much lies around for full punches: more than the crew's piles may hold, on all levels.
+func is_crowded() -> bool:
+	var limit: int = Smasher.pile_limit_of(crew, gear)
+	var beyond: int = 0
+	for level: int in Pit.levels_of(gear):
+		beyond += maxi(0, debris.loose_on(level) - limit)
+	return beyond >= crew.fist_extra
 
 
 ## The circle a punch takes from.
@@ -108,12 +163,22 @@ func radius() -> float:
 
 ## Every drawn frame, so the shake keeps up on fast screens too.
 func _process(delta: float) -> void:
+	_work(delta)
+	if stamina.is_full() and not holding:
+		_told = false
+	bar.show_at(pointer, zoom, is_tired() or is_crowded(), holding or not stamina.is_full())
+
+
+func _work(delta: float) -> void:
 	if target != Mountain.NONE and (_moved_away() or not _still_there()):
 		# The pointer moved on, or the thing slid away or was buried: aim again.
+		_kept = progress
 		_drop()
 		_look_again = 0.0
 	if target == Mountain.NONE:
+		stamina.rest(delta)
 		if not holding:
+			_kept = 0.0
 			return
 		# Held over nothing that can be reached: look again now and then for what slides in.
 		_look_again -= delta
@@ -121,12 +186,13 @@ func _process(delta: float) -> void:
 			_look_again = LOOK_AGAIN
 			_aim()
 		return
-	progress += delta / pull_seconds()
+	progress += delta / _this_pull()
+	stamina.punch(delta, not _weak)
 	if _stuck:
 		_shaken += delta
 		_shake(_shaken * STUCK_SPEED, STUCK_PIXELS)
 	else:
-		_shake(progress * pull_seconds() * WOBBLE_SPEED, WOBBLE_PIXELS)
+		_shake(progress * _this_pull() * WOBBLE_SPEED, WOBBLE_PIXELS)
 	if progress < 1.0:
 		return
 	_pop()
@@ -174,7 +240,9 @@ func _aim() -> void:
 func _grab(at: Vector2i) -> void:
 	target = at
 	target_id = mountain.grid.id_at(at)
-	progress = 0.0
+	_wind_up()
+	progress = _kept
+	_kept = 0.0
 	mountain.lift(target_id)
 	_held = mountain.copy_of(at)
 	_rest = _held.position
@@ -187,6 +255,19 @@ func _grab(at: Vector2i) -> void:
 		_complained = true
 		too_heavy.emit(pointer)
 	grabbed.emit(ThingLook.kind_of(mountain.grid, target_id))
+
+
+## The next punch starts: a full one while there is enough stamina for it.
+func _wind_up() -> void:
+	progress = 0.0
+	_weak = is_tired() or is_crowded()
+	if not _weak or _told:
+		return
+	_told = true
+	var note: String = TIRED_NOTE if is_tired() else FULL_NOTE
+	_said[note] = _said.get(note, 0) + 1
+	if _said[note] <= NOTE_TIMES:
+		weakened.emit(pointer, note)
 
 
 func _drop() -> void:
@@ -203,12 +284,12 @@ func _drop() -> void:
 ## The punch lands: the shaking thing comes off (a heavy one stays and shakes on), and with it what
 ## else hands can take in the circle, nearest the pointer first.
 func _pop() -> void:
+	var most: int = _this_most()
 	if _stuck:
-		progress = 0.0
-		var hits: int = mountain.grid.rules.hand_cracks
-		if not mountain.crack(target, hits):
-			if mountain.loosen(pointer, radius(), gear.fist_most(), pulled.emit) > 0:
-				punched.emit(pointer, radius())
+		if not mountain.crack(target, mountain.grid.rules.hand_cracks):
+			if mountain.loosen(pointer, radius(), most, pulled.emit) > 0:
+				_say_punched()
+			_wind_up()
 			return
 		# The punch broke it: it comes off as junk, like any light thing.
 		_stuck = false
@@ -229,5 +310,11 @@ func _pop() -> void:
 		# Never throw a thing that stays in the mountain: it would come home twice.
 		flyer.queue_free()
 		mountain.put_back()
-	punched.emit(pointer, radius())
-	mountain.loosen(pointer, radius(), gear.fist_most() - 1, pulled.emit)
+	_say_punched()
+	mountain.loosen(pointer, radius(), most - 1, pulled.emit)
+
+
+## A weak punch sends out no shockwave.
+func _say_punched() -> void:
+	if not _weak:
+		punched.emit(pointer, radius())

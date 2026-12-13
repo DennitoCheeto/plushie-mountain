@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TreeRules" load_steps=59 format=3]
+[gd_resource type="Resource" script_class="TreeRules" load_steps=62 format=3]
 
 [ext_resource type="Script" path="res://src/tree/tree_rules.gd" id="1"]
 [ext_resource type="Script" path="res://src/tree/skill_node.gd" id="2"]
@@ -165,8 +165,8 @@ spot = Vector2(-704, -176)
 needs = Array[StringName]([&"strong_fist"])
 prices = Array[int]([45, 220])
 effect = &"pull"
-values = Array[float]([0.7, 0.45])
-hint = "You pull things loose much faster."
+values = Array[float]([0.8, 0.64])
+hint = "You pull things loose a quarter faster."
 
 [sub_resource type="Resource" id="shockwave"]
 script = ExtResource("2")
@@ -176,10 +176,23 @@ title = "Shockwave"
 branch = &"you"
 spot = Vector2(-544, -400)
 needs = Array[StringName]([&"strong_fist"])
-prices = Array[int]([400])
+prices = Array[int]([500])
 effect = &"shockwave"
 values = Array[float]([1.6])
 hint = "Every punch sends out a shockwave: a much wider circle comes loose."
+
+[sub_resource type="Resource" id="deep_breath"]
+script = ExtResource("2")
+id = &"deep_breath"
+icon = &"lungs"
+title = "Deep breath"
+branch = &"you"
+spot = Vector2(-288, -560)
+needs = Array[StringName]([&"strong_fist"])
+prices = Array[int]([60, 300])
+effect = &"stamina"
+values = Array[float]([1.5, 2.0])
+hint = "More stamina: your fist punches at full strength for longer before it is tired."
 
 [sub_resource type="Resource" id="workshop"]
 script = ExtResource("2")
@@ -351,6 +364,20 @@ prices = Array[int]([18000])
 effect = &"shockwave"
 values = Array[float]([1.4])
 hint = "Every shockwave rolls on: the circle grows by almost half."
+
+[sub_resource type="Resource" id="second_wind"]
+script = ExtResource("2")
+id = &"second_wind"
+icon = &"bottle"
+title = "Second wind"
+branch = &"you"
+era = 2
+spot = Vector2(-608, -704)
+needs = Array[StringName]([&"deep_breath"])
+prices = Array[int]([7000])
+effect = &"rest"
+values = Array[float]([0.7])
+hint = "A fizzy drink from the garage: a tired fist is rested much sooner."
 
 [sub_resource type="Resource" id="sharp_eyes"]
 script = ExtResource("2")
@@ -524,6 +551,20 @@ prices = Array[int]([73000, 210000])
 effect = &"fist"
 values = Array[float]([110.0, 240.0])
 hint = "Your punch makes the mountain quake: a huge circle comes loose."
+
+[sub_resource type="Resource" id="iron_arms"]
+script = ExtResource("2")
+id = &"iron_arms"
+icon = &"dumbbell"
+title = "Iron arms"
+branch = &"you"
+era = 3
+spot = Vector2(-960, -832)
+needs = Array[StringName]([&"second_wind"])
+prices = Array[int]([62000])
+effect = &"stamina"
+values = Array[float]([1.5])
+hint = "Training with scrap from the factory: your fist stays strong half as long again."
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("2")
@@ -793,7 +834,6 @@ opens = "a pipe from the deepest level up to the belts"
 
 [resource]
 script = ExtResource("1")
-nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist"), SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6"), SubResource("ladders"), SubResource("quick_climb"), SubResource("lift"), SubResource("fast_lift"), SubResource("big_platform"), SubResource("crank_belt"), SubResource("belt"), SubResource("fast_belt"), SubResource("wide_belts"), SubResource("level_belts"), SubResource("long_belts"), SubResource("junk_pipe")])
+nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("deep_breath"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("second_wind"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist"), SubResource("iron_arms"), SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5"), SubResource("level_6"), SubResource("ladders"), SubResource("quick_climb"), SubResource("lift"), SubResource("fast_lift"), SubResource("big_platform"), SubResource("crank_belt"), SubResource("belt"), SubResource("fast_belt"), SubResource("wide_belts"), SubResource("level_belts"), SubResource("long_belts"), SubResource("junk_pipe")])
 mega_hit_times = 4
-shockwave_most = 30
 era_price_factors = Array[float]([1.0, 1.5, 2.0])

@@ -58,7 +58,7 @@ func test_a_quick_click_still_lands_its_punch_and_then_the_fist_rests() -> void:
 	await wait_seconds(HOLD)
 	assert_ne(_grid.id_at(at), id, "the punch landed")
 	var removed: int = _grid.removed_count
-	assert_between(removed, 1, _main.upgrades.fist_most(), "one punch, no more")
+	assert_between(removed, 1, ceili(_main.upgrades.fist_most()), "one punch, no more")
 	assert_eq(_main.hands.target, Mountain.NONE)
 	await wait_seconds(HOLD)
 	assert_eq(_grid.removed_count, removed, "the fist rests")

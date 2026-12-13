@@ -459,6 +459,48 @@ const ICONS = {
   ring: null,
   // Aftershock: two rings (drawn below).
   rings: null,
+  // Deep breath: puffed-up lungs.
+  lungs: [
+    '.....ss',
+    '.....ss',
+    '..LL.ss.LL',
+    '.LLKKssKKLL',
+    '.LKKKssKKKL',
+    'LKKKJssJKKKK',
+    'LKKK.ss.KKKK',
+    'KKKJ....JKKJ',
+    'KKKJ....JKKJ',
+    'KKJ......JKJ',
+    '.J........J',
+  ],
+  // Second wind: a bottle of fizzy drink.
+  bottle: [
+    '....KKK',
+    '....JJJ',
+    '....SSS',
+    '....SRS...H',
+    '...SSSSS',
+    '..SwSSSSR.H',
+    '..SwSSSSR',
+    '..wwwwwww',
+    '..wHHHHHw',
+    '..wwwwwww',
+    '..SwSSSSR',
+    '..SSSSSRR',
+    '...RRRRR',
+  ],
+  // Iron arms: a dumbbell.
+  dumbbell: [
+    '.CC......CC',
+    'CDDB....CDDB',
+    'CDBB....CDBB',
+    'CDBBCCCCCDBB',
+    'CDBBBBBBCDBB',
+    'CDBBAAAACDBB',
+    'CDBB....CDBB',
+    'CBBA....CBBA',
+    '.AA......AA',
+  ],
   // Sharp eyes: an eye.
   eye: [
     '...kkkkkk',

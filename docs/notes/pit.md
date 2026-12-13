@@ -187,9 +187,10 @@
   | `haulers` **on** | 2-5 per smasher, every minute in which `walk` is met | met | #145; the rest with #149 |
   | `step` **on** | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | x1.21-1.25 | #145 |
   | `wait` **on** | next purchase within 3 min | 175 s at most | #145 |
-  | `crew` | at least 75 % next to a busy fist from 30 min | 21 % at 30 min | #146 |
+  | `crew` **on** | at least 75 % next to a fist held down all the time, from 30 min | 94 % at 30 min | #146 |
+  | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 5.0-15.4, 0.4-1.6 | #146 |
   | `walk` | pile to belt at most 15 s once a belt runs | 16 s from minute 37, 40-100 s late | #149 |
-  | `length` | the tree lasts 2.5-3.5 hours | 1.8 | #152 |
+  | `length` | the tree lasts 2.5-3.5 hours | 1.9 | #152 |
   | `bottleneck` | no single one over 10 min | hauling, the last 23 min | #149, #152 |
   | `hires` | the last 20 cost 20-60 s of income | 9 of them 14-20 s | #152 |
 
@@ -207,10 +208,14 @@
 - **What it shows now:** everything is bought after 123 min with 25 % gone; the 6 levels are dug out after
   283 min at 53 %; 100 % would take 668 min. Past the levels' reach (`reach_end_at`) a whole play goes on as
   if there were a deeper level at the far end: the real crew would stand still there until #150.
+- **Two fists (#146):** `crew` measures against a fist held down without a break, as spec 08 §4 says: it is tired
+  nearly all the time. `busy_fist` plays the best player there can be, who lets go whenever it is tired. Next to that
+  one the crew does about 60 % at 30 minutes and 80 % and more from minute 40 on (printed as "best", no target).
 - **The busy fist hardly makes the model faster** (122 min): carrying is the limit, so it only frees the smashers
   to carry. Real players needed about an hour: see the next section.
 - **Measures** in each `snapshot`: `needed` (`haulers_per_smasher`: without trucks and helping smashers),
-  `share` (`crew_share`), `to_belt` (`walk_to_belt`: one way, on the level where it is longest), `gone`.
+  `share` (`crew_share`), `best`, `rested` and `tired` (the fist, in smashers),
+  `to_belt` (`walk_to_belt`: one way, on the level where it is longest), `gone`.
 - `play` works prices out only after `Upgrades.changed`, and takes 5-second steps once nothing is left to buy.
 
 # Why people are faster than the model: paid without being carried (#144)
@@ -234,8 +239,12 @@
     1,173 things/s pressed, 992 of them overflow; the haulers could bring about 135.
 - **The crew's part is closed (#145):** all piles together hold at most 3,000, the catapult and the golems wait for
   room, and at most `PitRules.waiting_most` (400) things wait at each belt's start, level belt and lift stop. A bot
-  playing 50 minutes without the fist: nothing is paid without being carried, in any minute. **The fist's part is
-  still open: #146.**
+  playing 50 minutes without the fist: nothing is paid without being carried, in any minute.
+- **The fist's part is closed in normal play (#146):** with stamina it knocks loose far less, and while
+  `CrewRules.fist_extra` (1,700) things lie beyond the crew's full piles, its punches are weak (`Hands.is_crowded`).
+  The bot held down (`fist=1`): nothing paid uncarried in 40 minutes, the crew does 89 % and more from minute 30.
+  With perfect rhythm (`fist=best`): once in 46 minutes (about 600 things; without `fist_extra` every minute on the
+  late save), the crew does 57-74 %. A lower `fist_extra` would close that too, but weakens the fist in era 1.
 - **What the bot says now** (real game next to the model, no fist): 60-90 % of the model's hauling up to minute 35
   and about 60 % after it, mostly because of the longer real walks (see "Targets").
 

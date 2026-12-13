@@ -41,7 +41,9 @@ var pit: Pit
 var lifts: Lifts
 var belts: Belts
 var guide: GuideRules
-## The player holds the fist down all the time as well: the smashers it stands in for carry.
+var stamina: Stamina
+## The player punches all the time as well, and lets the fist rest whenever it is tired: the
+## smashers it stands in for carry.
 var busy_fist: bool = false
 ## Things carried home so far during `play`: the quarry's faces move back by them.
 var removed: float = 0.0
@@ -84,6 +86,7 @@ func _init(
 	lifts = Lifts.new(pit)
 	belts = Belts.new(pit, lifts, null, crew.home_x)
 	guide = new_guide
+	stamina = Stamina.new(gear)
 
 
 func smashers() -> int:
@@ -469,14 +472,34 @@ func _worth_home() -> float:
 	return _mean_worth() * gear.press_factor()
 
 
-## Things a second a busy player's fist knocks loose: held down without a break, each punch taking
-## as many as it can: to compare with the crew (spec 07 §5), and what `busy_fist` adds.
-func _fist_rate() -> float:
+## Things a second a rested fist knocks loose, each punch taking as many as it can.
+func _rested_rate() -> float:
 	return gear.fist_most() / (mountain.pull_seconds * gear.pull_factor())
 
 
-## The crew's share of what is knocked loose if the player punched all the time as well.
+## Things a second a tired fist knocks loose: what is left when it is held down without a break.
+func _tired_rate() -> float:
+	return (
+		stamina.tired_most() / (mountain.pull_seconds * gear.pull_factor() * gear.rules.tired_pull)
+	)
+
+
+## Things a second the fist of the best player there can be knocks loose (`busy_fist`): full punches
+## until it is tired, then a rest until it has all its stamina back, again and again.
+func _fist_rate() -> float:
+	var full: float = stamina.full_seconds()
+	return maxf(_rested_rate() * full / (full + stamina.rest_seconds()), _tired_rate())
+
+
+## The crew's share of what is knocked loose next to a fist that is held down all the time (spec 08
+## §4).
 func crew_share() -> float:
+	var crew_dug: float = smash_rate()
+	return crew_dug / (crew_dug + _tired_rate())
+
+
+## The crew's share next to the best player there can be (`busy_fist`).
+func _share_next_to_best() -> float:
 	var crew_dug: float = smash_rate()
 	return crew_dug / (crew_dug + _fist_rate())
 
@@ -603,7 +626,8 @@ func _note_gone(time: float, all: float) -> void:
 
 ## How the yard stands now: {"at", "rates" (`rates`), "limit" (a `Stage`), "income", "crew",
 ## "smashers", "haulers", "levels", "back" (`face_back`), "walk" (seconds a hauler on the ground walks per
-## trip, without picking up), "share" (`crew_share`), "cheap" (how many `_cheap_nodes`), "needed"
+## trip, without picking up), "share" (`crew_share`), "best" (`_share_next_to_best`), "rested" and
+## "tired" (how many smashers the fist is worth), "cheap" (how many `_cheap_nodes`), "needed"
 ## (`haulers_per_smasher`), "to_belt" (`walk_to_belt`), "belt" (a belt home runs), "gone" (the share
 ## of the whole mountain that is home, 0 to 1)}.
 func snapshot(time: float) -> Dictionary:
@@ -619,6 +643,9 @@ func snapshot(time: float) -> Dictionary:
 		"back": face_back(),
 		"walk": trip_seconds(0) - crew.load_seconds,
 		"share": crew_share(),
+		"best": _share_next_to_best(),
+		"rested": _rested_rate() / _one_smasher_rate(),
+		"tired": _tired_rate() / _one_smasher_rate(),
 		"cheap": _cheap_nodes(PACE_SECONDS).size(),
 		"needed": haulers_per_smasher(),
 		"to_belt": walk_to_belt(),

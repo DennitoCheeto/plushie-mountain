@@ -4,6 +4,7 @@ extends SceneTree
 ## crew really did (the Work page's numbers) next to what the model says for the same crew.
 ##   Godot_..._console.exe --headless --path . --fixed-fps 30 -s tools/play.gd -- minutes=120 fist=1 finds=1
 ## `fist=1`: the fist is held on the ground's face all the time (0.3: for 30 % of every 20 seconds);
+## `fist=best`: it is held until it is tired, then rests until it has all its stamina back;
 ## `finds=1`: every find is clicked at once; `save=<path>`: goes on from a save (only read); `buy=0`
 ## buys nothing. Saves nothing. "overflow" is what was pressed and paid without anyone carrying it.
 ## Much faster than real time at first, slower with a big crew: run it in the background.
@@ -16,6 +17,8 @@ var _main: Main
 var _model: Balance
 var _minutes: int = 120
 var _fist: float = 0.0
+## The fist rests whenever it is tired (`fist=best`).
+var _rests: bool = false
 var _finds: bool = false
 var _buys: bool = true
 var _save: String = ""
@@ -39,7 +42,8 @@ func _initialize() -> void:
 			"minutes":
 				_minutes = pair[1].to_int()
 			"fist":
-				_fist = pair[1].to_float()
+				_rests = pair[1] == "best"
+				_fist = 1.0 if _rests else pair[1].to_float()
 			"finds":
 				_finds = pair[1] == "1"
 			"buy":
@@ -102,8 +106,12 @@ func _shop() -> void:
 
 ## Holds the fist on the ground's face, a little up the slope.
 func _punch() -> void:
-	if fmod(_time, FIST_SECONDS) >= _fist * FIST_SECONDS:
-		_main.hands.release()
+	var hands: Hands = _main.hands
+	var pause: bool = fmod(_time, FIST_SECONDS) >= _fist * FIST_SECONDS
+	if _rests:
+		pause = hands.is_tired() or (not hands.holding and not hands.stamina.is_full())
+	if pause:
+		hands.release()
 		return
 	var grid: MountainGrid = _main.mountain.grid
 	var at: Vector2 = grid.centre(Vector2i(grid.face(1), 1))

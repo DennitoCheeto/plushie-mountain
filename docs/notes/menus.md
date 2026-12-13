@@ -38,8 +38,8 @@
 - **Pace rules in the balance check (#119):** from the workshop on, at most 3 tree nodes may cost 30 s of
   income or less at once (`Balance._cheap_nodes`, each purchase's `"cheap"`): the cheapest-first player
   never saves, so this is how "5-10 nodes at once" shows. And the crew without the fist: digging is never
-  the limit, and from 45 minutes on the crew knocks loose at least 75 % even next to a busy fist held down
-  all the time (`_fist_rate`, `crew_share`). The purchase log prints the cheap nodes after each purchase.
+  the limit, and from 30 minutes on the crew knocks loose at least 75 % even next to a fist held down
+  all the time (`_tired_rate`, `crew_share`). The purchase log prints the cheap nodes after each purchase.
 - **Visible changes:** mega hits (`Smasher.mega_hit`) take from three rows and shake the screen; the
   shockwave (`Hands.punched`) shows a ring; the camp draws a bigger press per level (`Camp.press_level`) and a
   small tent per More tents level (`Camp.tents`). `test_12_menus` buys every level of every node and checks

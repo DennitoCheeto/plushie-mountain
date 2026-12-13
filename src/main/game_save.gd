@@ -41,6 +41,7 @@ static func data_of(main: Main) -> Dictionary:
 		"belts": main.belts.to_save(id_of),
 		"view": {"centre": main.camera.position, "zoom": main.camera.zoom.x},
 		"finds": main.finds.to_save(),
+		"stamina": main.hands.stamina.to_save(),
 		"settings": main.shake.to_save(),
 		"foreman": main.mascot.talk.to_save(),
 		"pins": main.crew_control.pins.to_save(),
@@ -54,6 +55,7 @@ static func data_of(main: Main) -> Dictionary:
 ## Lays down again what lay around and puts back on the haulers, vehicles, lifts and belts what
 ## they carried.
 static func load_loose(main: Main, saved: Dictionary) -> void:
+	main.hands.stamina.load_save(saved.get("stamina", {}))
 	var thing_of: Callable = GameSave.loose_thing.bind(main)
 	var loose: Dictionary = saved.get("loose", {})
 	var ids: PackedInt32Array = loose.get("ids", PackedInt32Array())

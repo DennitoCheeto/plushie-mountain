@@ -175,6 +175,8 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 		assert_true(first.mountain.remove(cell, true))
 		carrier.carry_again(held)
 	first.shake.strength = 0.4
+	# The fist is half rested (spec 08 §4).
+	first.hands.stamina.share = 0.55
 	first.mascot.talk.say(ForemanTalk.FIRST_FIND)
 	assert_true(first.crew_control.pins.change(&"smasher", 1, 1, first.smashers.size()))
 	first.zoom_to(0.5)
@@ -269,6 +271,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.smashers[0].carried(), first.smashers[0].carried(), "the smasher carries")
 	assert_eq(second.bigs[0].carried(), first.bigs[0].carried(), "and the bear")
 	assert_almost_eq(second.shake.strength, 0.4, 0.0001, "the shake slider stays")
+	assert_eq(second.hands.stamina.share, 0.55, "the fist is as rested as it was")
 	assert_true(second.mascot.talk.said.has(ForemanTalk.FIRST_FIND), "the Foreman remembers")
 	assert_eq(second.crew_control.pins.at(&"smasher", 1), 1, "the pin stays")
 	# And it plays on: the loads arrive and are worth diamonds.

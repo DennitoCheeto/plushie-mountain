@@ -23,7 +23,7 @@ func test_nothing_is_bought_at_the_start() -> void:
 	assert_eq(_gear.tool_level(), 0)
 	assert_eq(_gear.helmet_level(), 0)
 	assert_eq(_gear.fist_radius(), _rules.hand_radius, "bare hands reach a little")
-	assert_eq(_gear.fist_most(), _rules.hand_most)
+	assert_eq(_gear.fist_most(), _rules.fist_most[0])
 
 
 func test_without_enough_diamonds_nothing_changes() -> void:
@@ -167,6 +167,17 @@ func test_a_shockwave_widens_the_punch() -> void:
 	var radius: float = _gear.fist_radius()
 	assert_true(_gear.buy_node(&"shockwave", _stock))
 	assert_gt(_gear.fist_radius(), radius * 1.25)
+
+
+## Every level that widens the circle also makes a punch take more (#146).
+func test_every_wider_circle_takes_more() -> void:
+	var wider: int = 0
+	for node: SkillNode in Main.TREE.nodes:
+		if node.effect in [&"fist", &"shockwave"]:
+			wider += node.levels()
+	assert_eq(_rules.fist_most.size(), wider + 1, "a number for every level, and bare hands")
+	for i: int in wider:
+		assert_gt(_rules.fist_most[i + 1], _rules.fist_most[i], "level %d" % (i + 1))
 
 
 func test_cheaper_hires_lower_the_price() -> void:

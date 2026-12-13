@@ -84,11 +84,22 @@
   (a press while one is on its way only keeps the fist going); holding punches again and again.
   Nothing reachable in the circle: `buried` when anything lies in it (`Mountain.has_any`), else
   `puffed` (a small dust ring, `Main.PUFF_SIZE`). Held over nothing, the circle is looked through
-  again every `LOOK_AGAIN` s. Bare hands already have a circle: `hand_radius` / `hand_most` in
-  `shop_rules.tres`; Strong fist adds to the radius and lifts the most to `fist_most`, Shockwave to
-  `shockwave_most`. Trap: a thing that gets buried while it shakes must not be thrown, or it comes
+  again every `LOOK_AGAIN` s. Bare hands already have a circle (`hand_radius` in `shop_rules.tres`);
+  how many a punch takes is `ShopRules.fist_most`, by how many fist and shockwave levels are bought. Trap: a thing that gets buried while it shakes must not be thrown, or it comes
   home twice (`Hands._still_there`, and `_pop` checks `Mountain.remove`). The ring shows the circle in
   world size; its line keeps its width on screen (`Hands.zoom`), so it works at any zoom.
+- **Stamina (#146, spec 08 §4):** `Stamina` (src/mountain, `Hands.stamina`) is a share from 0 to 1: full punches
+  spend it (`stamina_seconds`, 8), a fist that does nothing gets it back (`rest_seconds`, 6). With less than one
+  punch left the next one is weak: `tired_pull` (6) times as long, `tired_share` (0.5) of the things, no shockwave
+  ring. Nodes: Deep breath and Iron arms (effect `stamina`), Second wind (`rest`). `StaminaBar` under the pointer
+  shows only while the fist is busy or not rested; the note "Your fist is tired" comes three times a game at most.
+  Far too much on the ground makes punches weak too, at no cost ([pit.md](pit.md), `fist_extra`).
+  - Trap: resting starts only after `Stamina.PAUSE` (0.3 s). The thing aimed at often slides away, and the single
+    idle frames between two punches gave a fist held down most of its strength back.
+  - Trap: a punch whose thing slid away goes on with the next thing (`Hands._kept`), else a tired fist's slow
+    punches hardly ever landed late in the game.
+  - A new fist or shockwave level needs one more number in `fist_most` (`test_upgrades` counts them), and the
+    `fist` target ([pit.md](pit.md) "Targets") says whether it is still worth about 10 smashers.
 - Measured on the product owner's PC, windowed, 40 gremlins with every upgrade, ~17 s: 145 fps (the
   screen's limit), worst frame 6.9 ms. A pile of 2000 lying things: 133 fps.
 
@@ -168,7 +179,7 @@
   (`Guide.FULL_LIMIT`, from `Guide.full_piles`). The "PILE FULL" board is gone.
 - Golems stomp loose at most the room left on the ground (`Golem.pile_room`; see "Big gremlins and junk golems").
 - The catapult waits too while the ground's pile is full (`Catapult.has_room`, #145).
-- Not limited: your fist (always yours to use; its overflow is #146).
+- Not limited: your fist (always yours to use, but it gets tired: "Stamina" above).
 - `test_40_piles`: the pile stops at the limit, the flow bar says so and the smasher carries home, a smasher
   breaks big things first, one more hauler raises the carry number and shrinks a big pile, piles and
   smasher loads survive save and reload.

@@ -165,7 +165,7 @@ func test_the_fist_works_far_out_and_its_ring_keeps_its_width_on_screen() -> voi
 	_button(screen, true)
 	await wait_seconds(_main.hands.pull_seconds() + 0.05)
 	_button(screen, false)
-	assert_gt(_grid.removed_count, 3, "one press punches a circle loose")
+	assert_gt(_grid.removed_count, 1, "one press punches a circle loose")
 	await wait_physics_frames(2)
 	var loose: int = _main.debris.count() + _main.hauler.carried() + _main.stock.arrived
 	assert_eq(loose, _grid.removed_count, "nothing may get lost")
