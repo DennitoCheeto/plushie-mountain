@@ -5,6 +5,8 @@ extends RefCounted
 
 static var _palette: Array[Color] = []
 static var _nearest: Dictionary[Color, Color] = {}
+## The directions of a ring's pixels, by how many it has (`_ring_of`).
+static var _rings: Dictionary[int, PackedVector2Array] = {}
 
 
 ## The palette colour closest to `colour` (alpha dropped).
@@ -51,13 +53,25 @@ static func ring(
 	keep: float = 1.0
 ) -> void:
 	var count: int = maxi(8, ceili(TAU * radius / pixel))
+	var directions: PackedVector2Array = _ring_of(count)
+	var size: Vector2 = Vector2.ONE * pixel
 	var last: Vector2 = Vector2.INF
 	for i: int in count:
 		# A fixed scatter (golden ratio), so the same pixels drop out frame after frame.
 		if fmod(i * 0.618034, 1.0) >= keep:
 			continue
-		var at: Vector2 = snap(centre + Vector2.from_angle(TAU * i / count) * radius, pixel)
+		var at: Vector2 = ((centre + directions[i] * radius) / pixel).floor() * pixel
 		if at == last:
 			continue
 		last = at
-		canvas.draw_rect(Rect2(at, Vector2.ONE * pixel), colour)
+		canvas.draw_rect(Rect2(at, size), colour)
+
+
+## `count` directions all the way round, kept: a punch draws a hundred rings every frame (#124).
+static func _ring_of(count: int) -> PackedVector2Array:
+	if not _rings.has(count):
+		var directions: PackedVector2Array = []
+		for i: int in count:
+			directions.append(Vector2.from_angle(TAU * i / count))
+		_rings[count] = directions
+	return _rings[count]

@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-12 (spec 07 step 11, crew control, #123)_
+_Last updated: 2026-12-13 (spec 07 step 12, old saves and the final speed check, #124)_
 
 ## Where we are
 
@@ -54,10 +54,10 @@ _Last updated: 2026-12-12 (spec 07 step 11, crew control, #123)_
 
 ## Next step
 
-1. **Spec 07 is being built** ([07-smooth-and-fair.md](specs/07-smooth-and-fair.md), choices 1A-4A), issues
+1. **Spec 07 is fully built, waiting for the PO playtest** ([07-smooth-and-fair.md](specs/07-smooth-and-fair.md), choices 1A-4A), issues
    #113-#124, one per §14 step. Done (details in the notes):
-   - #113 speed: the PO's late save from 6 to 56-104 fps ([speed.md](notes/speed.md)); the fist at zoom 1
-     (56) and the 1-pixel stop (59) are still just under 60, #124 measures again. The PO's save copy lies
+   - #113 speed: the PO's late save from 6 to 56-104 fps ([speed.md](notes/speed.md)); #124 brought
+     the last stops over 60. The PO's save copy lies
      outside the repository (`Desktop/po-saves`), never committed.
    - #114 a floor under every level, calm crew shake + slider, the belt sign high and readable.
    - #115 the flow bar Dig > Carry > Lift > Belt > Press, the limit red, links open menus ([guide.md](notes/guide.md)).
@@ -80,7 +80,10 @@ _Last updated: 2026-12-12 (spec 07 step 11, crew control, #123)_
    - #123 crew control: "- Send one away" on each Crew card (half its last price back, it waves and walks
      off, the first smasher and hauler stay); a Levels tab pins a number of smashers, haulers or bears to
      a level, the rest are spread as before; pins are saved ([crew.md](notes/crew.md) "Crew control").
-   **Next: #124** old saves and the final speed check, then the spec 07 playtest.
+   - #124 a real spec 06 save (41,930 loose things) loads and plays on ([saving.md](notes/saving.md)); the
+     fist sped up; the PO's late save runs 61-131 fps at every stop, 64 with the fist, no frame over 50 ms
+     when punching or zooming ([speed.md](notes/speed.md)).
+   **Next:** the spec 07 playtest by the PO (questions in spec §17).
 2. Later: the raccoon city / "BIG massive machine" direction, and #26 recorded sounds.
 
 Offered wild ideas, parked for the machine age (PO preferred eras, 2026-11-30): (A) giant mallet gremlin,
