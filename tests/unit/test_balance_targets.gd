@@ -1,0 +1,233 @@
+extends GutTest
+## Spec 08 §4-§6 (#143): the balance check plays the whole mountain, once without the fist and once
+## with a busy one, reports every minute what the spec asks for, and holds the targets in
+## data/balance_targets.tres that are switched on.
+
+const TARGETS: BalanceTargets = preload("res://data/balance_targets.tres")
+## Long enough to bring the whole mountain home.
+const WHOLE_PLAY: float = 60.0 * 3600.0
+## Every this many minutes one line of the report is printed once everything is bought.
+const LATE_LINES: int = 30
+
+## The whole plays, by name: {"model", "bought"}.
+var _plays: Dictionary[String, Dictionary] = {}
+
+
+func before_all() -> void:
+	for busy: bool in [false, true]:
+		var model: Balance = _new_model()
+		model.busy_fist = busy
+		var bought: Array[Dictionary] = model.play(WHOLE_PLAY, 0.25, true)
+		_plays["busy fist" if busy else "no fist"] = {"model": model, "bought": bought}
+
+
+func _new_model() -> Balance:
+	return Balance.new(Main.CREW, Main.RULES, Main.CAMP, Upgrades.new(Main.SHOP, Main.TREE))
+
+
+## Prints a play: every purchase, every minute, and when things ran out.
+func _report(name: String) -> void:
+	var model: Balance = _plays[name]["model"]
+	for each: Dictionary in _plays[name]["bought"]:
+		var buy: Array = [each["at"], each["wait"], each["name"], each["price"], each["income"]]
+		buy.append_array([each["limit"], ", ".join(each["cheap"])])
+		gut.p("%5.0f s  wait %4.0f s  %-14s %6d  (%.2f diamonds/s, limit %s) cheap: %s" % buy)
+	gut.p("--- %s: minute, haulers per smasher, crew's share, walk to belt, mountain gone" % name)
+	for each: Dictionary in model.snapshots:
+		var minute: int = roundi(each["at"] / 60.0)
+		if each["at"] > model.bought_out_at and minute % LATE_LINES != 0:
+			continue
+		var line: Array = [minute, each["needed"], each["share"] * 100.0, each["to_belt"]]
+		line.append(each["gone"] * 100.0)
+		gut.p("%4d min  %5.1f haulers  crew %3.0f %%  walk %4.0f s  gone %5.1f %%" % line)
+	var ends: Dictionary[String, float] = {
+		"the tree is bought out": model.tree_done_at,
+		"nothing is left to buy": model.bought_out_at,
+		"the open levels are dug out": model.reach_end_at,
+		"the whole mountain is gone": model.empty_at,
+	}
+	for what: String in ends:
+		var at: float = ends[what] / 60.0
+		var gone: float = _gone_at(model, ends[what]) * 100.0
+		gut.p("%s: %s after %.0f min, %.0f %% gone" % [name, what, at, gone])
+
+
+## The share of the mountain gone at about this time.
+func _gone_at(model: Balance, time: float) -> float:
+	var minute: int = clampi(floori(time / 60.0), 0, model.snapshots.size() - 1)
+	return model.snapshots[minute]["gone"] if time < model.empty_at else 1.0
+
+
+func test_the_report_has_every_minute_of_the_whole_mountain() -> void:
+	for name: String in _plays:
+		_report(name)
+		var model: Balance = _plays[name]["model"]
+		var late: int = 0
+		for i: int in model.snapshots.size():
+			late += int(absf(model.snapshots[i]["at"] - i * 60.0) > Balance.PLAY_ON_STEP)
+		assert_eq(late, 0, "%s: a snapshot every minute" % name)
+		assert_gt(model.bought_out_at, 0.0, "%s: it says when nothing is left to buy" % name)
+		assert_eq(model.bought_out_at, maxf(model.bought_out_at, model.tree_done_at))
+		assert_true(model.next_purchases().is_empty(), "%s: and nothing is" % name)
+		assert_gt(model.empty_at, model.bought_out_at, "%s: it plays on to the end" % name)
+		assert_almost_eq(model.removed, model.total(), 1.0, "%s: 100 %%" % name)
+		assert_gt(model.reach_end_at, 0.0, "%s: it says when the levels are dug out" % name)
+
+
+## The targets: those switched on must hold, the others only say how far off they are. Once both
+## plays meet one, its switch must go on, so that it stays met.
+func test_the_targets_that_are_switched_on_hold() -> void:
+	for target: StringName in BalanceTargets.ALL:
+		var missed: int = 0
+		for name: String in _plays:
+			var model: Balance = _plays[name]["model"]
+			var found: Array[String] = TARGETS.misses(target, model, _plays[name]["bought"])
+			var first: String = "met" if found.is_empty() else found[0]
+			gut.p("%s, %s: %d misses, first: %s" % [target, name, found.size(), first])
+			missed += found.size()
+			if TARGETS.is_on(target):
+				assert_eq(found.size(), 0, "%s, %s: %s" % [target, name, first])
+		if not TARGETS.is_on(target):
+			assert_gt(missed, 0, "%s is met now: switch it on in balance_targets.tres" % target)
+
+
+func test_a_play_that_misses_a_target_is_caught() -> void:
+	var good: Dictionary = {
+		"at": 3600.0, "needed": 3.0, "share": 0.8, "belt": true, "to_belt": 10.0
+	}
+	var bad: Dictionary[StringName, Array] = {
+		BalanceTargets.HAULERS: [{"needed": 1.9}, {"needed": 5.1}],
+		BalanceTargets.CREW: [{"share": 0.74}, {"share": 0.1, "at": 30.0 * 60.0}],
+		BalanceTargets.WALK: [{"to_belt": 15.5}],
+	}
+	var fine: Dictionary[StringName, Dictionary] = {
+		BalanceTargets.CREW: {"share": 0.1, "at": 29.0 * 60.0},
+		BalanceTargets.WALK: {"belt": false, "to_belt": 60.0},
+	}
+	var model: Balance = _new_model()
+	for target: StringName in bad:
+		model.snapshots = [good, good.merged(fine.get(target, {}), true)]
+		assert_eq(TARGETS.misses(target, model, []).size(), 0, "%s is met" % target)
+		for change: Dictionary in bad[target]:
+			model.snapshots = [good, good.merged(change, true)]
+			assert_eq(TARGETS.misses(target, model, []).size(), 1, "%s: %s" % [target, change])
+
+
+func test_a_play_with_the_wrong_pace_is_caught() -> void:
+	var model: Balance = _new_model()
+	var hire: Dictionary = {
+		"at": 60.0, "wait": 170.0, "name": "HAULER", "price": 300, "income": 10.0
+	}
+	var slow: Dictionary = hire.merged({"wait": 181.0}, true)
+	assert_eq(TARGETS.misses(BalanceTargets.WAIT, model, [hire]).size(), 0)
+	assert_eq(TARGETS.misses(BalanceTargets.WAIT, model, [hire, slow]).size(), 1, "a long wait")
+	assert_eq(TARGETS.misses(BalanceTargets.HIRES, model, [hire]).size(), 0)
+	for price: int in [190, 610]:
+		var wrong: Dictionary = hire.merged({"price": price}, true)
+		assert_eq(TARGETS.misses(BalanceTargets.HIRES, model, [hire, wrong]).size(), 1, "a hire")
+	for hours: float in [-1.0, 2.4, 3.6, 3.0]:
+		model.tree_done_at = hours * 3600.0
+		var found: int = TARGETS.misses(BalanceTargets.LENGTH, model, []).size()
+		assert_eq(found, 0 if hours == 3.0 else 1, "the tree lasts %.1f hours" % hours)
+	assert_eq(TARGETS.misses(BalanceTargets.BOTTLENECK, model, []).size(), 1, "no belt ever")
+	for stretch: Array in [[-1, 700.0, 0], [Balance.Stage.HAUL, 590.0, 0], [1, 610.0, 1]]:
+		model.bottlenecks = [{"stage": stretch[0], "from": 0.0, "to": stretch[1]}]
+		var found: int = TARGETS.misses(BalanceTargets.BOTTLENECK, model, []).size()
+		assert_eq(found, stretch[2], "stage %d for %.0f s" % [stretch[0], stretch[1]])
+
+
+func test_the_model_counts_the_real_mountain() -> void:
+	var model: Balance = _new_model()
+	var grid: MountainGrid = MountainGrid.new(Main.RULES)
+	assert_almost_eq(model.total(), float(grid.total), grid.total * 0.005)
+
+
+## The faces reach the far end exactly when all that the open levels reach is gone, and nothing
+## jumps on the way: each column gives what a sloped cut through the real mountain gives.
+func test_the_faces_move_back_to_the_far_end() -> void:
+	var model: Balance = _new_model()
+	var grid: MountainGrid = MountainGrid.new(Main.RULES)
+	for deep: int in [0, 6]:
+		var levels: Dictionary = {}
+		for level: int in range(1, deep + 1):
+			levels["level_%d" % level] = 1
+		model.gear.tree.load_save(levels)
+		assert_eq(model.levels(), deep + 1)
+		for columns: int in [5, 25, 40, 200, 1000, 1500, 1700]:
+			model.removed = _cut(grid, columns, deep * Main.PIT.level_rows)
+			var back: float = model.face_back() / Main.RULES.cell
+			var near: float = 3.0 + columns * 0.01
+			assert_almost_eq(back, float(columns), near, "%d levels, %d columns" % [deep, columns])
+		model.removed = model.reachable()
+		assert_almost_eq(model.face_back() / Main.RULES.cell, float(Main.RULES.columns), 0.01)
+		model.removed = model.total()
+		assert_almost_eq(model.face_back() / Main.RULES.cell, float(Main.RULES.columns), 0.01)
+
+
+## Things gone from the real mountain when its foot lies `columns` further back and the rest has slid
+## to the steepest slope, and the pit is `deep` rows deep up to there.
+func _cut(grid: MountainGrid, columns: int, deep: int) -> float:
+	var gone: float = float(columns * deep)
+	for column: int in Main.RULES.columns:
+		var slope: int = maxi(0, (column - columns) * Main.RULES.max_step)
+		gone += maxi(0, grid.height(column) - slope)
+	return gone
+
+
+func test_a_smasher_needs_as_many_haulers_as_carry_what_it_digs() -> void:
+	var model: Balance = _new_model()
+	var needed: float = model.haulers_per_smasher()
+	var dug: float = model.smash_rate()
+	assert_almost_eq(model._haul_rate(needed), dug, 0.001, "one smasher, that many haulers")
+	model.gear.tree.load_save({"baskets": 1})
+	assert_lt(model.haulers_per_smasher(), needed, "bigger baskets: fewer haulers")
+	model.gear.tree.load_save({"harder_hits": 1})
+	assert_gt(model.haulers_per_smasher(), needed, "harder hits: more haulers")
+	model.gear.tree.load_save({"level_1": 1, "level_2": 1})
+	needed = model.haulers_per_smasher()
+	assert_almost_eq(model._haul_rate(needed), model.smash_rate(), 0.001, "with levels too")
+
+
+func test_the_walk_to_the_belt_grows_until_the_belt_is_longer() -> void:
+	var model: Balance = _new_model()
+	var tree: Dictionary = {"workshop": 1, "factory": 1, "level_1": 1, "lift": 1, "belt": 1}
+	model.gear.tree.load_save(tree)
+	var near: float = model.walk_to_belt()
+	model.removed = 100_000.0
+	var far: float = model.walk_to_belt()
+	assert_gt(far, near, "the face moved back")
+	tree["level_belts"] = 1
+	model.gear.tree.load_save(tree)
+	var along: float = model.walk_to_belt()
+	assert_almost_eq(far - along, model.belts.reach() / model.walk_speed(), 1.5, "a belt's reach")
+	tree["long_belts"] = 1
+	model.gear.tree.load_save(tree)
+	assert_lt(model.walk_to_belt(), along, "a longer belt")
+
+
+func test_a_busy_fist_digs_and_frees_the_smashers_to_carry() -> void:
+	var model: Balance = _new_model()
+	# A crew that carries nearly all it digs.
+	var stock: Stock = Stock.new()
+	stock.diamonds = 100_000_000
+	model.gear.tree.load_save({"tents": 3, "quick_feet": 3, "baskets": 3, "workshop": 1})
+	while model.gear.buy(Upgrades.Item.HAULER, stock):
+		pass
+	var dug: float = model.dig_rate()
+	var hauled: float = model.haul_rate()
+	assert_eq(dug, model.smash_rate(), "without the fist only the crew digs")
+	model.busy_fist = true
+	assert_almost_eq(model.dig_rate(), dug + model._fist_rate(), 0.001)
+	assert_eq(model.rates()[Balance.Stage.DIG], model.dig_rate())
+	assert_gt(model.haul_rate(), hauled, "the smashers it stands in for carry")
+	assert_eq(model.smash_rate(), dug, "the crew itself digs no more")
+
+
+func test_a_play_stops_when_nothing_is_left_to_buy_unless_it_is_whole() -> void:
+	var model: Balance = _new_model()
+	model.gear.load_save(_plays["no fist"]["model"].gear.to_save())
+	assert_eq(model.play(3600.0).size(), 0)
+	assert_eq(model.bought_out_at, 0.0)
+	assert_eq(model.removed, 0.0, "it stopped at once")
+	model.play(3600.0, 0.25, true)
+	assert_gt(model.removed, 0.0, "it plays on")

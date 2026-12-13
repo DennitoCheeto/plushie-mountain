@@ -1,0 +1,152 @@
+class_name BalanceTargets
+extends Resource
+## What the balance check wants from a whole play of the model (spec 08 §4-§6, spec 06 §6), in
+## data/balance_targets.tres, and how a play measures up. Every target has a switch: the build step
+## that reaches it turns its check on, and from then on the tests hold it there. Until then the
+## tests only report how far off it is.
+
+## The targets, as `misses` names them.
+const HAULERS: StringName = &"haulers"
+const CREW: StringName = &"crew"
+const WALK: StringName = &"walk"
+const WAIT: StringName = &"wait"
+const LENGTH: StringName = &"length"
+const BOTTLENECK: StringName = &"bottleneck"
+const HIRES: StringName = &"hires"
+const ALL: Array[StringName] = [HAULERS, CREW, WALK, WAIT, LENGTH, BOTTLENECK, HIRES]
+
+## The purchases that are hires.
+const HIRE_NAMES: Array[String] = ["SMASHER", "HAULER", "BIG", "GOLEM"]
+
+@export_group("Haulers per smasher")
+## To carry what one smasher knocks loose takes this many haulers, every minute of the play.
+@export var haulers_least: float = 2.0
+@export var haulers_most: float = 5.0
+@export var haulers_on: bool = false
+
+@export_group("The crew next to a busy fist")
+## From this minute on the crew knocks loose at least this share, even next to a fist held down.
+@export var crew_share: float = 0.75
+@export var crew_from_minute: float = 30.0
+@export var crew_on: bool = false
+
+@export_group("The walk to the belt")
+## Once a belt home runs, the longest walk from a pile to the belt takes at most these seconds.
+@export var walk_seconds: float = 15.0
+@export var walk_on: bool = false
+
+@export_group("The next purchase")
+## The next purchase is never further away than these seconds.
+@export var wait_seconds: float = 180.0
+@export var wait_on: bool = false
+
+@export_group("The tree's length")
+## The last node of the tree is bought after about 3 hours: between these.
+@export var tree_hours_least: float = 2.5
+@export var tree_hours_most: float = 3.5
+@export var tree_on: bool = false
+
+@export_group("No single bottleneck")
+## No stage alone holds the crew back for longer than these minutes in a row (spec 06 §6).
+@export var bottleneck_minutes: float = 10.0
+@export var bottleneck_on: bool = false
+
+@export_group("Late hires")
+## The last `late_hires` hires cost between these many seconds of income (spec 06 §6).
+@export var late_hires: int = 20
+@export var hire_seconds_least: float = 20.0
+@export var hire_seconds_most: float = 60.0
+@export var hires_on: bool = false
+
+
+## The target's check is switched on.
+func is_on(target: StringName) -> bool:
+	var switches: Dictionary[StringName, bool] = {
+		HAULERS: haulers_on,
+		CREW: crew_on,
+		WALK: walk_on,
+		WAIT: wait_on,
+		LENGTH: tree_on,
+		BOTTLENECK: bottleneck_on,
+		HIRES: hires_on,
+	}
+	return switches[target]
+
+
+## Where the play `model` has behind it, with the purchases `bought` (what `Balance.play` gave
+## back), misses `target`: one line each, empty when it meets it.
+func misses(target: StringName, model: Balance, bought: Array[Dictionary]) -> Array[String]:
+	match target:
+		WAIT:
+			return _long_waits(bought)
+		LENGTH:
+			return _wrong_length(model.tree_done_at)
+		BOTTLENECK:
+			return _long_bottlenecks(model.bottlenecks)
+		HIRES:
+			return _wrong_hires(bought)
+	var found: Array[String] = []
+	for each: Dictionary in model.snapshots:
+		var miss: String = _miss(target, each)
+		if miss != "":
+			found.append("%.0f min: %s" % [each["at"] / 60.0, miss])
+	return found
+
+
+func _long_waits(bought: Array[Dictionary]) -> Array[String]:
+	var found: Array[String] = []
+	for each: Dictionary in bought:
+		if each["wait"] > wait_seconds:
+			var line: Array = [each["at"] / 60.0, each["wait"], each["name"]]
+			found.append("%.0f min: waited %.0f s for %s" % line)
+	return found
+
+
+func _wrong_length(tree_done_at: float) -> Array[String]:
+	var hours: float = tree_done_at / 3600.0
+	if tree_done_at < 0.0:
+		return ["the tree was never bought out"]
+	if hours < tree_hours_least or hours > tree_hours_most:
+		return ["the tree lasts %.1f hours" % hours]
+	return []
+
+
+func _long_bottlenecks(bottlenecks: Array[Dictionary]) -> Array[String]:
+	var found: Array[String] = []
+	if bottlenecks.is_empty():
+		found.append("the belt home was never built")
+	for each: Dictionary in bottlenecks:
+		# Two stages that share the limit (-1) are no single bottleneck.
+		if each["stage"] >= 0 and each["to"] - each["from"] > bottleneck_minutes * 60.0:
+			var line: Array = [each["from"] / 60.0, each["to"] / 60.0]
+			line.append(Balance.Stage.keys()[each["stage"]])
+			found.append("%.0f-%.0f min: only %s holds the crew back" % line)
+	return found
+
+
+func _wrong_hires(bought: Array[Dictionary]) -> Array[String]:
+	var hires: Array[Dictionary] = bought.filter(
+		func(each: Dictionary) -> bool: return each["name"] in HIRE_NAMES
+	)
+	var found: Array[String] = []
+	for each: Dictionary in hires.slice(-late_hires):
+		var seconds: float = each["price"] / each["income"]
+		if seconds < hire_seconds_least or seconds > hire_seconds_most:
+			var line: Array = [each["at"] / 60.0, each["name"], seconds]
+			found.append("%.0f min: %s cost %.0f s of income" % line)
+	return found
+
+
+## How one snapshot misses a target that counts every minute, or "".
+func _miss(target: StringName, now: Dictionary) -> String:
+	match target:
+		HAULERS:
+			if now["needed"] < haulers_least or now["needed"] > haulers_most:
+				return "one smasher needs %.1f haulers" % now["needed"]
+		CREW:
+			if now["at"] >= crew_from_minute * 60.0 and now["share"] < crew_share:
+				return "the crew does only %.0f %%" % (now["share"] * 100.0)
+		WALK:
+			if now["belt"] and now["to_belt"] > walk_seconds:
+				return "%.0f s from pile to belt" % now["to_belt"]
+	return ""
