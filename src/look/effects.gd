@@ -63,11 +63,14 @@ func _burst(at: Vector2, color: Color, count: int, power: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var left: Array[Spark] = []
 	for spark: Spark in sparks:
-		spark.speed.y += SPARK_GRAVITY * delta
-		spark.at += spark.speed * delta
 		spark.life -= delta
-	sparks = sparks.filter(func(spark: Spark) -> bool: return spark.life > 0.0)
+		if spark.life > 0.0:
+			spark.speed.y += SPARK_GRAVITY * delta
+			spark.at += spark.speed * delta
+			left.append(spark)
+	sparks = left
 	for ring: Ring in rings:
 		ring.age += delta
 	rings = rings.filter(func(ring: Ring) -> bool: return ring.age < RING_SECONDS)
@@ -84,4 +87,7 @@ func _draw() -> void:
 	for spark: Spark in sparks:
 		# A chip shrinks to one pixel before it is gone.
 		var pixels: int = spark.pixels if spark.life > 0.2 else 1
-		PixelDots.dot(self, spark.at, spark.color, pixel, pixels)
+		# As `PixelDots.dot`, written out: thousands fly under the fist (#124).
+		draw_rect(
+			Rect2((spark.at / pixel).floor() * pixel, Vector2.ONE * (pixel * pixels)), spark.color
+		)

@@ -76,3 +76,26 @@ func _loosen_one_by_one(
 		taken.append(grid.id_at(best))
 		grid.remove(best)
 	return taken
+
+
+## The circle of a punch (#124): nearest first; of two just as near the higher one first, then the
+## one further in. The engine sorts it now; this is the order it always had.
+func test_a_punch_takes_its_circle_nearest_first() -> void:
+	var mountain: Mountain = Mountain.new(MountainRules.new())
+	autofree(mountain)
+	var grid: MountainGrid = mountain.grid
+	# The middle of a cell has many cells just as near; the other point has none.
+	var aside: Vector2 = grid.centre(Vector2i(31, 4)) + Vector2(3, 5)
+	for centre: Vector2 in [grid.centre(Vector2i(20, 9)), aside]:
+		var radius: float = grid.rules.cell * 4.3
+		var expected: Array[Vector2i] = mountain._cells_in_circle(centre, radius)
+		assert_gt(expected.size(), 40)
+		var nearer: Callable = func(a: Vector2i, b: Vector2i) -> bool:
+			var to_a: float = grid.centre(a).distance_to(centre)
+			var to_b: float = grid.centre(b).distance_to(centre)
+			if to_a != to_b:
+				return to_a < to_b
+			return a.y > b.y if a.y != b.y else a.x > b.x
+		expected.sort_custom(nearer)
+		assert_eq(mountain._cells_within(centre, radius), expected)
+		assert_eq(mountain._cells_within(centre, radius), expected, "asked again, the same")

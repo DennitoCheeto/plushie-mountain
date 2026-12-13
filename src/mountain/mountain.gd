@@ -99,6 +99,9 @@ var _unfilled: Dictionary[int, int] = {}
 var _arriving: bool = false
 ## Cracks were drawn last frame.
 var _marks_shown: bool = false
+## The circle `_cells_within` last worked out (x, y: its centre, z: its radius) and its cells.
+var _circle: Vector3 = Vector3.INF
+var _circle_cells: Array[Vector2i] = []
 
 
 func _init(rules: MountainRules) -> void:
@@ -197,7 +200,7 @@ func reachable_within(centre: Vector2, radius: float) -> Array[Vector2i]:
 
 ## True when anything at all (buried too) lies within `radius` of `point`.
 func has_any(point: Vector2, radius: float) -> bool:
-	for at: Vector2i in _cells_within(point, radius):
+	for at: Vector2i in _cells_in_circle(point, radius):
 		if grid.is_solid(at):
 			return true
 	return grid.is_solid(grid.cell_at(point))
@@ -265,7 +268,7 @@ func remove(at: Vector2i, even_buried: bool = false) -> bool:
 func loosen(centre: Vector2, radius: float, most: int, each: Callable, strong: bool = false) -> int:
 	# The cells within reach, nearest first, worked out once: looking through the whole circle again
 	# for every thing taken froze the game for a moment with the quake fist.
-	var spots: Array[Vector2i] = _cells_within(centre, radius)
+	var spots: Array[Vector2i] = _cells_within(centre, radius).duplicate()
 	for taken: int in most:
 		var best: Vector2i = NONE
 		var i: int = 0
@@ -288,24 +291,36 @@ func loosen(centre: Vector2, radius: float, most: int, each: Callable, strong: b
 
 
 ## The cells whose middle lies within `radius` of `centre`, nearest first; of two just as near,
-## the one higher up first, then the one further in (as it always was).
+## the one higher up first, then the one further in (as it always was). The last circle is kept, as
+## a punch asks for the same one to aim and to loosen: read only for the caller.
 func _cells_within(centre: Vector2, radius: float) -> Array[Vector2i]:
+	var circle: Vector3 = Vector3(centre.x, centre.y, radius)
+	if circle == _circle:
+		return _circle_cells
+	# Sorted by distance, then row, then column, by the engine: a sorting function of our own was
+	# most of what a punch cost (#124).
+	var keys: PackedVector3Array = []
+	for at: Vector2i in _cells_in_circle(centre, radius):
+		keys.append(Vector3(grid.centre(at).distance_to(centre), -at.y, -at.x))
+	keys.sort()
+	var spots: Array[Vector2i] = []
+	for key: Vector3 in keys:
+		spots.append(Vector2i(roundi(-key.z), roundi(-key.y)))
+	_circle = circle
+	_circle_cells = spots
+	return spots
+
+
+## The same cells in no order that matters.
+func _cells_in_circle(centre: Vector2, radius: float) -> Array[Vector2i]:
 	var cells: int = ceili(radius / grid.rules.cell)
 	var middle: Vector2i = grid.cell_at(centre)
 	var spots: Array[Vector2i] = []
-	var distances: Dictionary[Vector2i, float] = {}
-	for row: int in range(-cells, cells + 1):
-		for column: int in range(-cells, cells + 1):
-			var at: Vector2i = middle + Vector2i(column, row)
-			var distance: float = grid.centre(at).distance_to(centre)
-			if distance <= radius:
+	for row: int in range(middle.y - cells, middle.y + cells + 1):
+		for column: int in range(middle.x - cells, middle.x + cells + 1):
+			var at: Vector2i = Vector2i(column, row)
+			if grid.centre(at).distance_to(centre) <= radius:
 				spots.append(at)
-				distances[at] = distance
-	var nearer: Callable = func(a: Vector2i, b: Vector2i) -> bool:
-		if distances[a] != distances[b]:
-			return distances[a] < distances[b]
-		return a.y > b.y if a.y != b.y else a.x > b.x
-	spots.sort_custom(nearer)
 	return spots
 
 
@@ -413,7 +428,7 @@ func spend(id: int) -> void:
 ## shakes.
 func jolt(centre: Vector2, radius: float) -> void:
 	_flush()
-	for at: Vector2i in _cells_within(centre, radius):
+	for at: Vector2i in _cells_in_circle(centre, radius):
 		var id: int = grid.id_at(at)
 		if _drawn.has(id) and not _goals.has(id) and id != _lifted:
 			_jolts[id] = 0.0

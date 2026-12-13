@@ -225,3 +225,32 @@ at zoom 1 (77 at #98).
 **Still under 60:** the fist held at zoom 1 (56) and the 1-pixel stop (59). What is left is spread over
 the crew, flying things and the fist's puffs (one per thing it takes). Spec 07 step 4 (piles stop
 growing: far fewer things in the air) and step 2 (calmer hits) cut exactly that; #124 measures again.
+
+## The end of spec 07 (#124, 2026-12-13)
+
+The PO's late save, 20 s each, 1920x1080, vsync off, other games closed. Average fps, worst frame, slowest 1 %:
+
+| 4 px (1) | 3 px (0.75) | 2 px (0.5) | 1 px (0.25) | far 0.15 | far 0.054 |
+|---|---|---|---|---|---|
+| 100 fps, 26.6 ms, 21.7 ms | 87 fps, 68.8 ms, 28.9 ms | 84 fps, 29.7 ms, 25.9 ms | 61 fps, 37.8 ms, 34.3 ms | 131 fps, 22.0 ms, 17.1 ms | 122 fps, 20.2 ms, 17.2 ms |
+
+| | before #124's fix | after (average, worst, slowest 1 %) |
+|---|---|---|
+| fist held, zoom 1 | 45 fps, worst 52 ms | 64 fps, 35.3 ms, 31.2 ms |
+| fist held, zoom 0.5 | 58 fps, worst 47 ms | 68 fps, 33.2 ms, 31.1 ms |
+| zooming out and in again and again | 69 fps, worst 55 ms | 69 fps, 44.0 ms, 39.3 ms |
+
+The target of spec 07 §4 is met, with little to spare at the 1-pixel stop and with the fist at zoom 1.
+
+What the fist cost (found by timing every `_process` and `_draw`, then the parts of a punch):
+
+- `Mountain._cells_within` sorted the circle with a sorting function in GDScript, for every aim, punch and
+  crew hit (~1.8 ms a frame). The engine sorts it now (`PackedVector3Array.sort`: distance, row, column, the
+  same order), the last circle is kept, and `jolt` and `has_any` do not sort (`_cells_in_circle`).
+- Rings worked out sine and cosine for every pixel on every frame (~100 rings under the fist): the
+  directions are kept (`PixelDots._ring_of`). Chips are moved and drawn without a call for each.
+- Nothing looks or plays differently. What is left is spread out: crew ~4 ms, flying things ~2, belts ~1,
+  mountain ~1, rings and chips ~2.
+
+**Close other games before measuring.** With World of Warcraft open in the background everything ran about a
+third slower (zoom 0.25: 38 fps instead of 61). When numbers look bad, measure an older commit next to it.
