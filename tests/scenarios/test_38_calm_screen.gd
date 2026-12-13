@@ -141,8 +141,6 @@ func test_the_belt_sign_stands_high_above_the_belts_start_and_reads_at_every_nea
 		var font_pixel: float = conveyors.sign_scale() * PixelArt.ART * stop
 		assert_gte(font_pixel, Conveyors.SIGN_SCREEN_PIXELS, "letters big enough at %.2f" % stop)
 		assert_almost_eq(board.get_center().x, belt.right, PixelArt.ART, "above the belt's start")
-		var pile_top: float = conveyors.pile_spot(belt, Conveyors.PILE_SHOWN).y - 40.0
-		assert_lt(board.end.y, pile_top, "higher than the pile")
 		assert_lt(board.end.y, conveyors.band_y(belt) - 100.0, "high above the band")
 
 

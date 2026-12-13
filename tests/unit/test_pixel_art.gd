@@ -8,16 +8,20 @@ func test_every_sheet_uses_only_the_palette_and_no_see_through_pixels() -> void:
 		var picture: Image = PixelArt.image(sheet)
 		var strangers: Dictionary[String, int] = {}
 		var half_seen: int = 0
+		# Each colour is looked at once: the sky's pictures have hundreds of thousands of pixels.
+		var counts: Dictionary[Color, int] = {}
 		for y: int in picture.get_height():
 			for x: int in picture.get_width():
 				var colour: Color = picture.get_pixel(x, y)
-				if colour.a8 == 0:
-					continue
-				if colour.a8 != 255:
-					half_seen += 1
-				var code: String = colour.to_html(false)
-				if not code in PixelArt.PALETTE:
-					strangers[code] = strangers.get(code, 0) + 1
+				counts[colour] = counts.get(colour, 0) + 1
+		for colour: Color in counts:
+			if colour.a8 == 0:
+				continue
+			if colour.a8 != 255:
+				half_seen += counts[colour]
+			var code: String = colour.to_html(false)
+			if not code in PixelArt.PALETTE:
+				strangers[code] = strangers.get(code, 0) + counts[colour]
 		assert_eq(strangers.size(), 0, "%s: colours outside Endesga 32: %s" % [sheet, strangers])
 		assert_eq(half_seen, 0, "%s: a pixel is either there or not" % sheet)
 

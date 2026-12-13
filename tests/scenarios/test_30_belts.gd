@@ -102,13 +102,13 @@ func test_a_full_belt_makes_a_growing_pile_and_its_sign_shows_how_much_it_carrie
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	assert_eq(_main.conveyors.belt_sign(), "12/s")
 	var things: Array = []
-	for i: int in Conveyors.PILE_SHOWN + 20:
+	for i: int in Conveyors.HEAP_ALL + 20:
 		things.append(_lay(Vector2(560.0, Main.RULES.ground_y)))
 		assert_true(_main.debris.pick(things[-1]))
 	_main.belts.drop_home(things)
 	await wait_process_frames(2)
 	var waiting: int = _main.belts.home_pile.size()
-	assert_gt(waiting, Conveyors.PILE_SHOWN, "a pile at its start")
+	assert_gt(waiting, Conveyors.HEAP_ALL, "a pile at its start")
 	# Spec 07 §4 (#113): drawn by the belts in batches; a pile of tens of thousands of nodes in
 	# the scene slowed every frame, so they wait outside it.
 	for node: Node2D in _main.belts.home_pile:
@@ -119,7 +119,7 @@ func test_a_full_belt_makes_a_growing_pile_and_its_sign_shows_how_much_it_carrie
 	for belt: Belt in _main.belts.all:
 		on_belts += belt.things.size()
 	var drawn: int = _main.conveyors.shown()
-	assert_eq(drawn, Conveyors.PILE_SHOWN + on_belts, "the top of it; a sign counts the rest")
+	assert_eq(drawn, Conveyors.heap_shown(waiting) + on_belts, "a heap; a sign counts them all")
 	# More comes than it carries: the pile grows.
 	await wait_seconds(0.25)
 	var more: Array = []

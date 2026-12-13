@@ -1,9 +1,10 @@
 extends GutTest
 ## Spec 06 §7 (#92): never stuck. A smasher that finds nothing it can take moves on to a level where
 ## there is something. When the crew is blocked, a hint names the fix and an arrow points at the
-## menu where it is bought; the card or node blinks when that menu opens. The hint goes away once
-## fixed and comes back only if the problem comes back. The "Next" line under the counter always
-## shows the next big step, its cost and time; clicking it opens the tree at that node.
+## menu where it is bought; inside, an arrow on the card or the blinking node shows where. The hint
+## goes away once fixed and comes back only if the problem comes back. The "Next"
+## line under the counter always shows the next big step, its cost and time; clicking it opens the
+## tree at that node.
 
 const RICH: int = 10_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).

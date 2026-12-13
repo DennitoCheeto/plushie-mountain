@@ -365,12 +365,23 @@ const SPARKLE_FRAMES: int = 4
 const SHADES: String = "res://src/art/shades.png"
 const SHADE_STEPS: int = 5
 
-## The dusk junkyard: the sky strip (its bottom row is the horizon), the stars above it, the dirt
-## ground (its top row is the ground line) and the road. Each repeats to the side.
+## The dusk junkyard: the sky's bands (their bottom row is the horizon), the stars in front of them
+## (their bottom row `STARS_ABOVE` over it), the far heaps with cranes and power lines, the dirt
+## ground (its top row is the ground line) and the road. Each repeats to the side; the heaps are so
+## wide that no screen shows them twice. The sun is there once, its bottom row `SUN_ABOVE` over
+## the horizon; its halo is dithered over the bands, so it lies on a multiple of `SKY_DITHER`.
 const SKY: String = "res://src/art/sky.png"
+const SKY_DITHER: int = 4
 const STARS: String = "res://src/art/stars.png"
+const STARS_ABOVE: int = 130
+const SUN: String = "res://src/art/sun.png"
+const SUN_ABOVE: int = 24
+const HEAPS: String = "res://src/art/heaps.png"
 const GROUND: String = "res://src/art/ground.png"
+## A strip of `ROAD_TALL` rows per level of the road, under each other: dirt, gravel, paved.
 const ROAD: String = "res://src/art/road.png"
+const ROAD_TALL: int = 14
+const ROAD_LEVELS: int = 3
 
 ## The inside of the mountain behind the things: dim junk that repeats both ways.
 const PILE: String = "res://src/art/pile.png"
@@ -574,6 +585,8 @@ const SHEETS: PackedStringArray = [
 	PILE,
 	SKY,
 	STARS,
+	SUN,
+	HEAPS,
 	GROUND,
 	ROAD,
 	FONT,

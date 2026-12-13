@@ -14,6 +14,10 @@ const BIG_SIZE: int = PixelFont.HEIGHT * 3
 const HUGE_SIZE: int = PixelFont.HEIGHT * 4
 ## Room between a frame's edge and what is in it, in screen pixels.
 const ROOM: Vector2 = Vector2(18, 8)
+## A hint's arrow, row by row from its tip: how many of its pixels wide each row is, and how many
+## screen pixels one of them is.
+const ARROW_ROWS: PackedInt32Array = [1, 3, 5, 7, 9, 3, 3, 3, 3]
+const ARROW_PIXEL: float = 4.0
 ## The colour of each skill tree branch (spec 04 §6), from the palette.
 const BRANCH_COLOURS: Dictionary[StringName, Color] = {
 	&"start": Color("#ead4aa"),
@@ -140,3 +144,16 @@ static func icon_rect(name: StringName) -> TextureRect:
 	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	made.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return made
+
+
+## Draws a hint's gold arrow with a dark edge on `canvas`, its tip at `at`, pointing up or `down`.
+static func draw_arrow(canvas: CanvasItem, at: Vector2, down: bool = false) -> void:
+	var bars: Array[Rect2] = []
+	for row: int in ARROW_ROWS.size():
+		var width: float = ARROW_ROWS[row] * ARROW_PIXEL
+		var top: float = (-(row + 1) if down else row) * ARROW_PIXEL
+		bars.append(Rect2(at + Vector2(-width / 2.0, top), Vector2(width, ARROW_PIXEL)))
+	for bar: Rect2 in bars:
+		canvas.draw_rect(bar.grow(ARROW_PIXEL), DARK)
+	for bar: Rect2 in bars:
+		canvas.draw_rect(bar, GOLD)

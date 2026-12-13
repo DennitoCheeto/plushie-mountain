@@ -32,3 +32,5 @@
   ticks), so a thing falling one cell can pass a head in one step, and a working hauler can start a new
   pressing in the middle of a test about the press. Stand the crew still and slow what must be seen (a
   copy of the rules, e.g. `gravity`) instead of hoping for short frames (#77: `test_05`, `test_25`).
+- `tools/check.sh` can mark a script ✗ with no error under it (`test_39_flow_bar`): Godot crashes while
+  quitting (exit code 139), on `main` too. The script is fine; CI does not show it.

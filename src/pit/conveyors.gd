@@ -1,11 +1,12 @@
 class_name Conveyors
 extends Node2D
 ## Draws the conveyor belts (spec 06 §5): a rubber band sliding over a wooden frame on legs, a drum
-## spinning at each end, the things riding on it and the pile waiting at its start, with a sign of
-## how many things a second it carries (a wooden board on a post high above its start, spec 07 §8)
-## and how many more wait. The second and third home belts run on longer legs above the first. A
-## wider belt shows its second lane a little behind and above the first; the hand-cranked belt
-## (era 1) has a crank turning on its start drum. The junk pipe (era 3) is a glass tube from the
+## spinning at each end, the things riding on it and behind it the heap waiting at its start (spec
+## 08 §7: it grows with what waits), with a sign of how many things a second it carries (a wooden
+## board on a post high above its start, spec 07 §8) and one beside it of how many wait. The second
+## and third home belts run on longer legs above the first. A wider belt shows its second
+## lane a little behind and above the first; the hand-cranked belt (era 1) has a crank turning on
+## its start drum. The junk pipe (era 3) is a glass tube from the
 ## deepest lift stop up and over to the home belts' pile, the junk shooting up inside it. What
 ## reaches the press is tipped in once a second (`delivered`). The things on the belts wait outside
 ## the scene; they are drawn in batches. Everything in art pixels from `tools/art/pit.js`.
@@ -22,15 +23,24 @@ const RAISE: PackedFloat32Array = [16.0, 72.0, 128.0]
 const LANE_RISE: float = 3.0
 ## A leg under the frame every this many pixels, and one at each end.
 const LEG_EVERY: float = 200.0
-## A thing on the band lies this far above the band's top; a pile lies this far above the floor.
+## A thing on the band lies this far above the band's top; a heap lies this far above the floor.
 const ON_BAND: float = 8.0
 const ON_FLOOR: float = 8.0
-## How many things of a pile are drawn (a sign counts the rest), and how they are heaped: so many
-## side by side, each this far apart, right of the belt's end.
-const PILE_SHOWN: int = 12
-const PILE_ROW: int = 4
-const PILE_STEP: Vector2 = Vector2(14.0, -12.0)
-const PILE_FROM: float = 24.0
+## The heap at a belt's start: up to `HEAP_ALL` waiting things are all drawn, of more only a share
+## that still grows (`heap_shown`), never more than `HEAP_MOST`. They lie this far apart; the heap
+## is highest `HEAP_BACK` left of the belt's start and runs out to the left, behind the belt. To the
+## right it is `HEAP_STEEP` times as steep (there are the lifts or the face), and going one row up
+## counts like going `HEAP_RISE` to the left.
+const HEAP_ALL: int = 60
+const HEAP_MOST: int = 400
+const HEAP_GROWS: float = 0.37
+const HEAP_STEP: Vector2 = Vector2(14.0, -12.0)
+const HEAP_BACK: float = 24.0
+const HEAP_STEEP: float = 3.0
+const HEAP_RISE: float = 1.4
+## From this many on, a sign says how many wait, this far left of the belt's own sign.
+const WAITING_FROM: int = 12
+const SIGN_APART: float = 8.0
 const SIGN: Color = Color("#fee761")
 ## The sign of what a belt carries: a board of wood with a darker edge on a post, its bottom this
 ## many art pixels above the band, so that the pile and the raccoons never hide it. Its letters
@@ -43,8 +53,11 @@ const SIGN_EDGE: Color = Color("#733e39")
 const SIGN_SHADOW: Color = Color("#181425")
 ## Room around the letters on the board, in font pixels.
 const SIGN_ROOM: Vector2 = Vector2(3.0, 2.0)
-## Set on a thing deep in a pile while it waits outside the scene (`_set_aside`).
+## Set on a thing in a pile while it waits outside the scene (`_set_aside`).
 const ASIDE: StringName = &"set_aside"
+
+## Where the things of a heap lie, in steps from its middle, the first to come first.
+static var _heap_places: PackedVector2Array = []
 
 var belts: Belts
 ## The part of the world in view: only that much is drawn.
@@ -60,6 +73,13 @@ var _tip_left: float = TIP_SECONDS
 ## The things on the belts are drawn in batches, one per shape (their nodes stay hidden: one draw
 ## call per thing made full belts slow).
 var _batches: Dictionary[int, ThingBatch] = {}
+## The heaps are drawn in batches of their own, behind the belts, and only when one changed
+## (`_heaps_drawn`: how many things each shows and where, by its key). The shape at each place of a
+## heap stays the same as long as the heap reaches that far, so it does not flicker while the belt
+## takes things from it.
+var _heap_batches: Dictionary[int, ThingBatch] = {}
+var _heaps_drawn: Dictionary[int, Vector3] = {}
+var _heap_shapes: Dictionary[int, Array] = {}
 
 
 func _init(new_belts: Belts) -> void:
@@ -96,10 +116,38 @@ func band_y(belt: Belt) -> float:
 	return floor_y(belt) - raise - tall
 
 
-## Where the thing at `index` of the pile at the start of `belt` lies.
-func pile_spot(belt: Belt, index: int) -> Vector2:
-	var at: Vector2 = Vector2(belt.right + PILE_FROM, floor_y(belt) - ON_FLOOR)
-	return at + Vector2(index % PILE_ROW, floori(float(index) / PILE_ROW)) * PILE_STEP
+## Where the thing at `index` of the heap at the start of `belt` lies.
+func heap_spot(belt: Belt, index: int) -> Vector2:
+	return heap_foot(belt) + heap_places()[index] * HEAP_STEP
+
+
+## The middle of the heap at the start of `belt`, on the floor.
+func heap_foot(belt: Belt) -> Vector2:
+	return Vector2(belt.right - HEAP_BACK, floor_y(belt) - ON_FLOOR)
+
+
+## How many things of a heap are drawn when `waiting` wait.
+static func heap_shown(waiting: int) -> int:
+	if waiting <= HEAP_ALL:
+		return waiting
+	return mini(roundi(HEAP_ALL * pow(float(waiting) / HEAP_ALL, HEAP_GROWS)), HEAP_MOST)
+
+
+## Where the things of a heap lie, in steps from its middle (up is positive): every row half a step
+## along from the one below, and the places in the order in which a heap grows evenly.
+static func heap_places() -> PackedVector2Array:
+	if not _heap_places.is_empty():
+		return _heap_places
+	var places: Array[Vector3] = []
+	for row: int in 40:
+		for column: int in range(-60, 20):
+			var across: float = column + 0.5 * (row % 2)
+			var cost: float = row * HEAP_RISE + (across * HEAP_STEEP if across > 0.0 else -across)
+			places.append(Vector3(across, row, cost))
+	places.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z < b.z)
+	for i: int in HEAP_MOST:
+		_heap_places.append(Vector2(places[i].x, places[i].y))
+	return _heap_places
 
 
 ## The text of a belt's sign: how many things a second it carries (spec 06 §5: the limit you can see).
@@ -118,6 +166,19 @@ func sign_scale() -> int:
 ## start, its bottom `SIGN_RISE` art pixels above the band.
 func sign_rect(belt: Belt) -> Rect2:
 	return board_rect(belt_sign(), belt.right, band_y(belt) - SIGN_RISE * PixelArt.ART)
+
+
+## How many things wait at the start of `belt`, for the sign beside its own.
+func waiting_sign(belt: Belt) -> String:
+	return "%s waiting" % Short.number(belts.pile_of(belt).size())
+
+
+## Where the sign of what waits at `belt` stands (world): left of the belt's own sign.
+func waiting_rect(belt: Belt) -> Rect2:
+	var own: Rect2 = sign_rect(belt)
+	var board: Rect2 = board_rect(waiting_sign(belt), belt.right, own.end.y)
+	board.position.x = _snap(own.position - Vector2(board.size.x + SIGN_APART, 0.0)).x
+	return board
 
 
 ## A sign's board around `text`, its middle at `middle`, its bottom at `bottom` (world).
@@ -170,21 +231,20 @@ func signed_belts() -> Array[Belt]:
 	return result
 
 
-## How many things are drawn right now: on the belts and the top of each pile, in view.
+## How many things are drawn right now: on the belts and in the heaps, in view.
 func shown() -> int:
 	var count: int = 0
-	for batch: ThingBatch in _batches.values():
+	for batch: ThingBatch in _batches.values() + _heap_batches.values():
 		count += batch.count()
 	return count
 
 
-## Draws the things on the belts and the top of the piles at their starts where they lie, in
-## batches of their shape (filled again each frame: they all move).
+## Draws the things on the belts and in the junk pipe where they are, in batches of their shape
+## (filled again each frame: they all move), and the heaps at the belts' starts.
 func _place_things() -> void:
 	for batch: ThingBatch in _batches.values():
 		batch.clear()
 	var seen: Rect2 = view.grow(80.0)
-	var piles_done: Dictionary[int, bool] = {}
 	for belt: Belt in belts.all:
 		for i: int in belt.things.size():
 			var behind: float = (
@@ -192,15 +252,8 @@ func _place_things() -> void:
 			)
 			var spot: Vector2 = Vector2(belt.left + belt.at[i], band_y(belt) - ON_BAND - behind)
 			_show(belt.things[i], spot, seen)
-		var pile: Array = belts.pile_of(belt)
-		# The home belts share one pile.
-		var key: int = -1 if belt.home else belt.level
-		if piles_done.has(key):
-			continue
-		piles_done[key] = true
-		for i: int in mini(PILE_SHOWN, pile.size()):
-			_show(pile[i], pile_spot(belt, i), seen)
-		_set_aside(pile)
+		_set_aside(belts.pile_of(belt))
+	_place_heaps(seen)
 	var paths: Dictionary[int, PackedVector2Array] = {}
 	for i: int in belts.piped.size():
 		var from: int = belts.piped_from[i]
@@ -209,12 +262,57 @@ func _place_things() -> void:
 		_show(belts.piped[i], pipe_spot(paths[from], belts.piped_at[i]), seen)
 
 
-## The things under the top of a pile wait outside the scene: a pile can grow to tens of thousands
-## when the belt is the limit, and every node in the scene costs on every frame, even hidden (spec
-## 07 §4: walking a late save's piles and keeping them in the scene cost 70 ms a frame). New things
-## join a pile at its end, so only those not yet set aside are looked at.
+## Draws the heap at each belt's start, again only when one of them changed.
+func _place_heaps(seen: Rect2) -> void:
+	var now: Dictionary[int, Vector3] = {}
+	for belt: Belt in belts.all:
+		# The home belts share one heap.
+		var key: int = -1 if belt.home else belt.level
+		var pile: Array = belts.pile_of(belt)
+		var count: int = heap_shown(pile.size())
+		if now.has(key):
+			continue
+		var shapes: Array = _heap_shapes.get_or_add(key, [])
+		for i: int in range(shapes.size(), count):
+			shapes.append((pile[i] as MeshInstance2D).mesh)
+		shapes.resize(count)
+		if count == 0:
+			continue
+		var foot: Vector2 = heap_foot(belt)
+		var reach: Vector2 = Vector2(HEAP_MOST, HEAP_MOST) * 2.0
+		if seen.intersects(Rect2(foot - reach, reach * 2.0)):
+			now[key] = Vector3(foot.x, foot.y, count)
+	if now == _heaps_drawn:
+		return
+	_heaps_drawn = now
+	for batch: ThingBatch in _heap_batches.values():
+		batch.clear()
+	for key: int in now:
+		var foot: Vector2 = Vector2(now[key].x, now[key].y)
+		for i: int in int(now[key].z):
+			var at: Vector2 = _snap(foot + heap_places()[i] * HEAP_STEP)
+			var batch: ThingBatch = _batch_of(_heap_shapes[key][i], _heap_batches)
+			batch.show_behind_parent = true
+			batch.add(i, Transform2D(0.0, Vector2.ONE * Debris.LYING_SCALE, 0.0, at))
+
+
+## The batch of this shape in `batches`, made when it is the first of its shape.
+func _batch_of(shape: ArrayMesh, batches: Dictionary[int, ThingBatch]) -> ThingBatch:
+	var key: int = shape.get_instance_id()
+	if not batches.has(key):
+		var batch: ThingBatch = ThingBatch.new(shape)
+		add_child(batch)
+		batches[key] = batch
+	return batches[key]
+
+
+## The things in a pile wait outside the scene (the heap is drawn in their shapes): a pile can grow
+## to tens of thousands when the belt is the limit, and every node in the scene costs on every
+## frame, even hidden (spec 07 §4: walking a late save's piles and keeping them in the
+## scene cost 70 ms a frame). New things join a pile at its end, so only those not yet set aside
+## are looked at.
 func _set_aside(pile: Array) -> void:
-	for i: int in range(pile.size() - 1, PILE_SHOWN - 1, -1):
+	for i: int in range(pile.size() - 1, -1, -1):
 		var node: Node = pile[i]
 		if node.has_meta(ASIDE):
 			return
@@ -246,13 +344,8 @@ func _show(node: MeshInstance2D, at: Vector2, seen: Rect2) -> void:
 		node.get_parent().remove_child(node)
 	if not seen.has_point(at):
 		return
-	var key: int = node.mesh.get_instance_id()
-	if not _batches.has(key):
-		var batch: ThingBatch = ThingBatch.new(node.mesh)
-		add_child(batch)
-		_batches[key] = batch
 	var pose: Transform2D = Transform2D(0.0, Vector2.ONE * Debris.LYING_SCALE, 0.0, at)
-	_batches[key].add(node.get_instance_id(), pose)
+	_batch_of(node.mesh, _batches).add(node.get_instance_id(), pose)
 
 
 func _draw() -> void:
@@ -322,39 +415,33 @@ func _draw_belt(belt: Belt) -> void:
 		_draw_crank(belt, top)
 
 
-## The signs in pixel letters: above each belt's start how many things a second it carries, and how
-## many things wait in its pile under the ones drawn.
+## The signs in pixel letters: above each belt's start how many things a second it carries, and
+## beside that how many wait there.
 func _draw_signs() -> void:
-	var font: Font = PixelFont.font()
 	for belt: Belt in signed_belts():
 		var board: Rect2 = sign_rect(belt)
 		var band: float = band_y(belt)
 		if not view.grow(200.0).intersects(board.merge(Rect2(belt.right, band, 1.0, 1.0))):
 			continue
-		var post_wide: float = PixelArt.POST_TILE.x * PixelArt.ART
-		var post: Rect2 = Rect2(
-			belt.right - post_wide / 2.0, board.end.y, post_wide, band - board.end.y
-		)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PixelArt.ART)
-		_tile(PixelArt.texture(PixelArt.POST), post)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_draw_post(board, band)
 		_draw_board(board, belt_sign())
+		if belts.pile_of(belt).size() >= WAITING_FROM:
+			_draw_post(waiting_rect(belt), band)
+			_draw_board(waiting_rect(belt), waiting_sign(belt))
 	var path: PackedVector2Array = belts.pipe_path()
 	if not path.is_empty() and view.grow(200.0).intersects(pipe_sign_rect(path)):
 		_draw_board(pipe_sign_rect(path), pipe_sign())
-	var small: int = PixelFont.size(int(PixelArt.ART))
-	var piles_done: Dictionary[int, bool] = {}
-	for belt: Belt in belts.all:
-		var key: int = -1 if belt.home else belt.level
-		var hidden: int = belts.pile_of(belt).size() - PILE_SHOWN
-		if not belt.is_running() or hidden <= 0 or piles_done.has(key):
-			continue
-		piles_done[key] = true
-		var spot: Vector2 = pile_spot(belt, PILE_SHOWN) + Vector2(0.0, -8.0)
-		if view.grow(200.0).has_point(spot):
-			draw_string(
-				font, _snap(spot), "+%d" % hidden, HORIZONTAL_ALIGNMENT_LEFT, -1, small, SIGN
-			)
+
+
+## The post under the middle of a sign's board, down to the belt's band.
+func _draw_post(board: Rect2, band: float) -> void:
+	var wide: float = PixelArt.POST_TILE.x * PixelArt.ART
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PixelArt.ART)
+	_tile(
+		PixelArt.texture(PixelArt.POST),
+		Rect2(board.get_center().x - wide / 2.0, board.end.y, wide, band - board.end.y)
+	)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## A sign's board of wood with `text` on it in bold pixel letters.

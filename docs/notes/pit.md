@@ -97,7 +97,9 @@
   board on a post `SIGN_RISE` art pixels above the start, one for the home belts and one per level belt
   (`signed_belts`); its letters grow at farther stops so a font pixel is at least `SIGN_SCREEN_PIXELS`
   screen pixels (`sign_scale`, `Main` sets `art_on_screen`), with a dark shadow; the rest waits in
-  the pile at its start (drawn `PILE_SHOWN`, "+N" for the rest).
+  the pile at its start, a heap behind the belt
+  (#141: `heap_shown` of them in `heap_places`, in batches filled again only when the count changes; each
+  place keeps its shape, so the heap does not flicker while the belt takes from it) and a "N waiting" sign.
 - **Home belts** start at `home_x()` (left of both lift wells, with room for the pile) and end at
   `press_x` (`crew.home_x + Camp.PRESS_X`). The builders lay them towards the press at `belt_lay_speed`
   (site: the moving end); they run once there. Both share `home_pile`. What comes off at the press

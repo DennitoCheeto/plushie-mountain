@@ -12,11 +12,9 @@ const WIDTH: float = 560.0
 const MARGIN: float = 30.0
 const GAP: float = 6.0
 ## One pixel of the arrow, in screen pixels, and how far it bobs, in its pixels.
-const PIXEL: float = 4.0
+const PIXEL: float = MenuStyle.ARROW_PIXEL
 const BOB: float = 2.0
 const BOBS: float = 3.0
-## The arrow, row by row from its tip down: how many pixels wide each row is.
-const ARROW_ROWS: PackedInt32Array = [1, 3, 5, 7, 9, 3, 3, 3, 3]
 
 var label: Label
 var panel: PanelContainer
@@ -42,14 +40,14 @@ func _init() -> void:
 
 
 ## Shows `text` under the point `at` (the bottom middle of a menu button), with the arrow pointing
-## up at it unless `with_arrow` is false (its menu is open: the card or node blinks instead).
+## up at it unless `with_arrow` is false (its menu is open: the card or node shows it instead).
 func show_hint(text: String, at: Vector2, with_arrow: bool) -> void:
 	if label.text != text:
 		label.text = text
 		panel.reset_size()
 	tip = at
 	pointing = with_arrow
-	var arrow: float = ARROW_ROWS.size() * PIXEL + BOB * PIXEL
+	var arrow: float = MenuStyle.ARROW_ROWS.size() * PIXEL + BOB * PIXEL
 	panel.position = Vector2(Main.SCREEN.x - MARGIN - panel.size.x, at.y + arrow + GAP)
 	visible = true
 	queue_redraw()
@@ -69,15 +67,7 @@ func _draw() -> void:
 	if not pointing:
 		return
 	var bob: float = roundf((sin(_time * TAU * BOBS / 2.0) * 0.5 + 0.5) * BOB) * PIXEL
-	for row: int in ARROW_ROWS.size():
-		var width: float = ARROW_ROWS[row] * PIXEL
-		var at: Vector2 = Vector2(roundf(tip.x / PIXEL) * PIXEL - width / 2.0, tip.y + row * PIXEL)
-		var bar: Rect2 = Rect2(at + Vector2(0, bob), Vector2(width, PIXEL))
-		draw_rect(bar.grow(PIXEL), MenuStyle.DARK)
-	for row: int in ARROW_ROWS.size():
-		var width: float = ARROW_ROWS[row] * PIXEL
-		var at: Vector2 = Vector2(roundf(tip.x / PIXEL) * PIXEL - width / 2.0, tip.y + row * PIXEL)
-		draw_rect(Rect2(at + Vector2(0, bob), Vector2(width, PIXEL)), MenuStyle.GOLD)
+	MenuStyle.draw_arrow(self, Vector2(roundf(tip.x / PIXEL) * PIXEL, tip.y + bob))
 
 
 func _on_input(event: InputEvent) -> void:
