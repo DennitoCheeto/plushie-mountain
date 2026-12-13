@@ -6,6 +6,8 @@ extends Gremlin
 
 ## These things (the ids of their kinds) arrived at the base.
 signal delivered(kinds: Array[StringName])
+## It brought this many things to the end of its way: the press, a belt or a lift stop.
+signal dropped_off(count: int)
 
 ## What `_haul` is doing.
 enum Haul { NONE, FETCH, HOME }
@@ -138,6 +140,7 @@ func _go_home(delta: float) -> void:
 	_carried.clear()
 	_drop_left = DROP_SECONDS
 	_setting = false
+	dropped_off.emit(kinds.size())
 	delivered.emit(kinds)
 
 
@@ -163,6 +166,7 @@ func _hand_over() -> Array:
 	_carried.clear()
 	_drop_left = DROP_SECONDS
 	_setting = true
+	dropped_off.emit(things.size())
 	return things
 
 

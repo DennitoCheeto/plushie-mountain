@@ -27,3 +27,13 @@ static func number(value: int) -> String:
 		return "%d.%d%s" % [whole, tenths % 10, SUFFIXES[step]]
 	@warning_ignore("integer_division")
 	return "%d%s" % [value / unit, SUFFIXES[step]]
+
+
+## The whole number with a comma every three digits: 2,023,170.
+static func full(value: int) -> String:
+	var digits: String = str(absi(value))
+	var text: String = ""
+	while digits.length() > 3:
+		text = "," + digits.right(3) + text
+		digits = digits.left(-3)
+	return ("-" if value < 0 else "") + digits + text

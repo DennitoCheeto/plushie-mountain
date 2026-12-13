@@ -28,6 +28,8 @@ var home_pile: Array = []
 
 ## Things the home belts have brought to the press in all (the flow bar, `Flow`).
 var brought: int = 0
+## Things the belts along the levels have brought to the shaft in all (the Work page, `WorkLog`).
+var brought_along: int = 0
 ## What shoots up the junk pipe, first sucked in first, the level each came in at and how far
 ## along the pipe from there it is.
 var piped: Array = []
@@ -436,7 +438,9 @@ func _carry(belt: Belt, delta: float) -> void:
 	if belt.home:
 		_arrived.append_array(off)
 		brought += off.size()
-	elif belt.level == 0:
+		return
+	brought_along += off.size()
+	if belt.level == 0:
 		drop_home(off)
 	else:
 		lifts.drop(belt.level, off)

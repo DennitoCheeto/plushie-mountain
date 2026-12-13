@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-13 (spec 08: #143 built)_
+_Last updated: 2026-12-13 (spec 08: #144 built)_
 
 ## Where we are
 
@@ -52,7 +52,10 @@ screen, music.
    - Done: #143 the balance check learns: targets with switches in `data/balance_targets.tres`, all still off
      ([pit.md](notes/pit.md) "Targets" says which step reaches which). Its mountain was shaped wrong, so late walks
      are far longer than it said: the tree lasts 123 min in the model, and 3 older checks wait for their step too.
-   - **Next: #144, the Work page.** Use its real numbers to find why people are twice as fast as the model.
+   - Done: #144 the Work page, a tab in the Crew menu ([crew.md](notes/crew.md)). Its numbers show why people are twice
+     as fast as the model: above 5,000 loose things the rest is pressed and **paid without being carried**. The fist
+     gets there by minute 5, late smashers do too ([pit.md](notes/pit.md) "Why people are faster").
+   - **Next: #145, fair work.** Close that hole first, or fairer haulers change little; check with `tools/play.gd`.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

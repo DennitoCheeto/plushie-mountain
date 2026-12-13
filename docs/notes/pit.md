@@ -201,12 +201,34 @@
   283 min at 53 %; 100 % would take 668 min. Past the levels' reach (`reach_end_at`) a whole play goes on as
   if there were a deeper level at the far end: the real crew would stand still there until #150.
 - **The busy fist hardly makes the model faster** (122 min): carrying is the limit, so it only frees the smashers
-  to carry. The first-time player needed about an hour, half of the model's time, so something real is still
-  missing in it. Not found yet: statues are not counted, and cheapest-first is not how people buy. Look at it with
-  the Work page's real numbers (#144) before #152 sets the final prices.
+  to carry. Real players needed about an hour: see the next section.
 - **Measures** in each `snapshot`: `needed` (`haulers_per_smasher`: without trucks and helping smashers),
   `share` (`crew_share`), `to_belt` (`walk_to_belt`: one way, on the level where it is longest), `gone`.
 - `play` works prices out only after `Upgrades.changed`, and takes 5-second steps once nothing is left to buy.
+
+# Why people are faster than the model: paid without being carried (#144)
+
+- **Measured with `tools/play.gd`**, a bot that plays the real game with the model's buying rule and prints every
+  minute what was really done next to what the model says for the same crew. First junk pipe (40,000) bought after:
+
+  | Model | Real game, no fist | Fist held 30 % of the time | Fist always held |
+  |---|---|---|---|
+  | 53 min | 42 min | 27 min | 15 min |
+
+  The last thing in the tree (junk pipe level 3): model 123 min, fist 30 % 34 min, always 22 min (finds clicked
+  in both).
+- **The cause is `Main.press_overflow`** (spec 07 §4): above `most_loose` (5,000) loose things the oldest are pressed
+  and **paid** at once, although nobody carried them. The model does not know it. Two ways in:
+  - **The fist** has no pile limit: from about minute 5 it fills the ground to 5,000, then every punch is paid
+    directly (held all the time, minute 6: 109 things/s pressed, 103 of them overflow).
+  - **Late, the smashers too, without any fist:** the pile limit per level grows with what haulers carry
+    (`pile_per_carry`). At 1,212 a level and 7 levels it is 8,484 together, more than 5,000, so the piles are
+    pressed away before they are full and the smashers never stop. On the PO's late save with everything bought:
+    1,173 things/s pressed, 992 of them overflow; the haulers could bring about 135.
+- **What it means for the next steps:** fewer haulers per smasher (#145) changes little while overflow pays, so #145
+  must close this first: all pile limits together well under `most_loose`, and the fist's things must wait for
+  haulers as well (with #146). Only then are the model's times real and can #152 set prices.
+- Early on (no overflow) the model is close: era 2 after 11 min in the real game, 13 in the model.
 
 # Balance (#95, spec 06 §6)
 
