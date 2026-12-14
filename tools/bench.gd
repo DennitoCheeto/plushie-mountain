@@ -14,9 +14,13 @@ extends SceneTree
 ## It prints how long the near view took to be drawn after each zoom (FILLED).
 ##   Godot_..._console.exe --path . --disable-vsync --resolution 1920x1080 -s tools/bench.gd --
 ##     save=C:/saves/late.dat fist=1
+## `dug=1400` starts with everything bought, the mountain dug back to that column and the belts at full
+## length (#149); it measures after `warm=60` seconds, once the belts are full.
 ## Prints the average frames per second, the worst frame, the slowest 1 % of frames, and per frame
 ## the time the game update (scripts) took and the time spent preparing and drawing the picture.
 
+## The dug mountain starts from this file, written and erased again at once.
+const DUG_PATH: String = "user://bench_dug.dat"
 const WARMUP_SECONDS: float = 3.0
 ## How long the builders may take with the quarry before measuring starts anyway.
 const PIT_WARMUP_SECONDS: float = 30.0
@@ -32,6 +36,7 @@ var _zoom: float = 1.0
 var _seconds: float = 15.0
 var _pit: bool = false
 var _save: String = ""
+var _dug: int = 0
 var _fist: bool = false
 var _zooms: bool = false
 var _fill_start: int = 0
@@ -75,6 +80,10 @@ func _initialize() -> void:
 				_seconds = pair[1].to_float()
 			"pit":
 				_pit = pair[1] == "1"
+			"dug":
+				_dug = pair[1].to_int()
+			"warm":
+				_warm = pair[1].to_float()
 			"save":
 				_save = pair[1]
 			"fist":
@@ -92,10 +101,24 @@ func _initialize() -> void:
 	# The same crew and the same hits every run, so that runs can be compared.
 	seed(1)
 	Engine.max_fps = 0
+	_start()
+	process_frame.connect(_dig_back if _dug > 0 else _setup, CONNECT_ONE_SHOT)
+
+
+func _start() -> void:
 	var scene: PackedScene = load("res://src/main/main.tscn")
 	_main = scene.instantiate()
 	_main.save_path = _save
 	root.add_child(_main)
+
+
+## Starts again near the end of a game (`DugMountain.late_game`).
+func _dig_back() -> void:
+	_save = DUG_PATH
+	var saved: Dictionary = DugMountain.late_game(_main, _dug, _gremlins)
+	SaveFile.write(DUG_PATH, saved)
+	_main.free()
+	_start()
 	process_frame.connect(_setup, CONNECT_ONE_SHOT)
 
 
@@ -103,6 +126,7 @@ func _initialize() -> void:
 func _setup() -> void:
 	# Read only: the bench never writes the player's save.
 	_main.save_path = ""
+	SaveFile.erase(DUG_PATH)
 	if _save != "":
 		_aim()
 		_start_measuring()
@@ -324,10 +348,10 @@ func _report() -> void:
 		belt_piles.append(str(belt.pile.size()))
 	print("PILES home=%d belts=%s" % [_main.belts.home_pile.size(), ", ".join(belt_piles)])
 	print("LYING per level ", ", ".join(per_level))
-	if _pit:
+	if _pit or _dug > 0:
 		var on_belts: int = 0
 		for belt: Belt in _main.belts.all:
-			on_belts += belt.things.size()
+			on_belts += belt.count()
 		print(
 			(
 				"PIT levels=%d lifts=%d belts=%d on_belts=%d quarry_runs=%s warmup_s=%.1f"

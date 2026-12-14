@@ -67,8 +67,7 @@ func test_loads_that_come_up_the_shaft_ride_the_belt_to_the_press_on_their_own()
 	for x: float in [560.0, 600.0, 640.0]:
 		_lay(Vector2(x, _main.pit.level_y(1) + 10.0))
 	var rode: Array[bool] = [false]
-	var watch: Callable = func() -> void:
-		rode[0] = rode[0] or not _main.belts.all[0].things.is_empty()
+	var watch: Callable = func() -> void: rode[0] = rode[0] or _main.belts.all[0].count() > 0
 	get_tree().process_frame.connect(watch)
 	Engine.time_scale = 4.0
 	var arrived: int = _main.stock.arrived
@@ -117,7 +116,7 @@ func test_a_full_belt_makes_a_growing_pile_and_its_sign_shows_how_much_it_carrie
 	await wait_process_frames(1)
 	var on_belts: int = 0
 	for belt: Belt in _main.belts.all:
-		on_belts += belt.things.size()
+		on_belts += belt.count()
 	var drawn: int = _main.conveyors.shown()
 	assert_eq(drawn, Conveyors.heap_shown(waiting) + on_belts, "a heap; a sign counts them all")
 	# More comes than it carries: the pile grows.
@@ -164,7 +163,7 @@ func test_in_era_three_a_hauler_below_leaves_its_load_at_the_belt_along_its_leve
 	var watch: Callable = func() -> void:
 		if below.state == Hauler.State.HOME and below.level == 1:
 			leftmost[0] = minf(leftmost[0], below.position.x)
-		on_belt[0] = on_belt[0] or not belt.things.is_empty()
+		on_belt[0] = on_belt[0] or belt.count() > 0
 	get_tree().process_frame.connect(watch)
 	Engine.time_scale = 4.0
 	var arrived: int = _main.stock.arrived

@@ -11,6 +11,14 @@ const REACH: float = 56.0
 ## Set on a drawing that has had its try.
 const SPENT: StringName = &"bonk_spent"
 
+
+## The gremlins in one strip of the ground and their heads, worked out once a frame: late in the game
+## hundreds of things fall on a hundred raccoons at one face.
+class Strip:
+	var gremlins: Array[Gremlin] = []
+	var heads: PackedVector2Array = []
+
+
 var rules: CrewRules
 var gear: Upgrades
 var gremlins: Array[Gremlin] = []
@@ -41,14 +49,18 @@ func daze_seconds() -> float:
 func _process(_delta: float) -> void:
 	# Gremlins sorted into strips of the ground, so that each falling thing only looks at the few
 	# heads below it. Checking every head against every thing was too slow for a big crew.
-	var strips: Dictionary[int, Array] = {}
+	var strips: Dictionary[int, Strip] = {}
 	# Only things between the highest head (less the reach) and the lowest one can bonk anyone.
 	var top: float = INF
 	var bottom: float = -INF
 	for gremlin: Gremlin in gremlins:
 		if gremlin.can_be_bonked():
 			var head: Vector2 = gremlin.head()
-			strips.get_or_add(_strip(head.x), []).append(gremlin)
+			var at: int = _strip(head.x)
+			if not strips.has(at):
+				strips[at] = Strip.new()
+			strips[at].gremlins.append(gremlin)
+			strips[at].heads.append(head)
 			top = minf(top, head.y - REACH)
 			bottom = maxf(bottom, head.y)
 	if strips.is_empty():
@@ -70,14 +82,18 @@ func _process(_delta: float) -> void:
 
 
 ## A gremlin that can be bonked with its head within reach below `at`, or null.
-func _head_under(at: Vector2, strips: Dictionary[int, Array]) -> Gremlin:
-	var strip: int = _strip(at.x)
-	for near: int in range(strip - 1, strip + 2):
-		for gremlin: Gremlin in strips.get(near, []):
-			var head: Vector2 = gremlin.head()
+func _head_under(at: Vector2, strips: Dictionary[int, Strip]) -> Gremlin:
+	var middle: int = _strip(at.x)
+	for near: int in range(middle - 1, middle + 2):
+		if not strips.has(near):
+			continue
+		var strip: Strip = strips[near]
+		for i: int in strip.heads.size():
+			var head: Vector2 = strip.heads[i]
 			# From above: a thing below the head does not count.
-			if gremlin.can_be_bonked() and at.y <= head.y and at.distance_to(head) <= REACH:
-				return gremlin
+			if at.y <= head.y and at.distance_to(head) <= REACH:
+				if strip.gremlins[i].can_be_bonked():
+					return strip.gremlins[i]
 	return null
 
 

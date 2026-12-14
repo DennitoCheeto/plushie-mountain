@@ -45,7 +45,7 @@ func test_in_era_one_a_hand_cranked_belt_carries_home_slowly_until_it_gets_a_mot
 	assert_false(_main.yard.level_up(&"belt"), "the motor waits for the garage")
 	var runs: Callable = func() -> bool: return _main.belts.home_running()
 	assert_true(await wait_until(runs, 5.0), "the belt was never laid")
-	assert_false(_main.belts.has_motor())
+	assert_false(_main.belts.has_motor)
 	var slow: float = _main.belts.speed()
 	# Things left at its start ride to the press and are pressed.
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
@@ -90,7 +90,7 @@ func test_the_conveyor_belt_lays_a_second_and_a_third_and_wider_belts_carry_two_
 	await wait_physics_frames(3)
 	var lanes: Dictionary[int, bool] = {}
 	for belt: Belt in _main.belts.all:
-		for lane: int in belt.lane:
+		for lane: int in belt.lanes_used():
 			lanes[lane] = true
 	assert_eq(lanes.size(), 2, "things ride in both lanes")
 

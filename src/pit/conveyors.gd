@@ -53,6 +53,12 @@ const SIGN_EDGE: Color = Color("#733e39")
 const SIGN_SHADOW: Color = Color("#181425")
 ## Room around the letters on the board, in font pixels.
 const SIGN_ROOM: Vector2 = Vector2(3.0, 2.0)
+## Beside the sign of a belt along a level that can't be made long enough (spec 08 §5): how much
+## further the face is.
+const TOO_SHORT: String = "The face is %s further on"
+## Seen from far away only every so many things on a belt are drawn, so that they are at least this many
+## view pixels apart: on a belt to the far end all of them would be a grey line, and slow.
+const APART: float = 6.0
 ## Set on a thing in a pile while it waits outside the scene (`_set_aside`).
 const ASIDE: StringName = &"set_aside"
 
@@ -192,6 +198,26 @@ func board_rect(text: String, middle: float, bottom: float) -> Rect2:
 	return Rect2(_snap(Vector2(middle - size.x / 2.0, bottom - size.y)), size)
 
 
+## How much further the face is than `belt` reaches, for the sign at its end; "" when it reaches it.
+func short_sign(belt: Belt) -> String:
+	if belt.home or belt.extending:
+		return ""
+	return short_text(belts.short_by(belt.level))
+
+
+## "The face is 800 further on"; "" when nothing is missing.
+static func short_text(missing: float) -> String:
+	return "" if missing <= 0.0 else TOO_SHORT % Short.number(roundi(missing))
+
+
+## Where that sign stands (world): right of the belt's own, towards the face.
+func short_rect(belt: Belt) -> Rect2:
+	var own: Rect2 = sign_rect(belt)
+	var board: Rect2 = board_rect(short_sign(belt), belt.right, own.end.y)
+	board.position.x = _snap(Vector2(own.end.x + SIGN_APART, 0.0)).x
+	return board
+
+
 ## The text of the junk pipe's sign: how many things a second it sucks up.
 func pipe_sign() -> String:
 	return "%d/s" % roundi(belts.pipe_rate())
@@ -246,12 +272,8 @@ func _place_things() -> void:
 		batch.clear()
 	var seen: Rect2 = view.grow(80.0)
 	for belt: Belt in belts.all:
-		for i: int in belt.things.size():
-			var behind: float = (
-				LANE_RISE * PixelArt.ART * (belt.lane[i] if i < belt.lane.size() else 0)
-			)
-			var spot: Vector2 = Vector2(belt.left + belt.at[i], band_y(belt) - ON_BAND - behind)
-			_show(belt.things[i], spot, seen)
+		for i: int in belt.lanes.size():
+			_place_lane(belt, i, seen)
 		_set_aside(belts.pile_of(belt))
 	_place_heaps(seen)
 	var paths: Dictionary[int, PackedVector2Array] = {}
@@ -260,6 +282,30 @@ func _place_things() -> void:
 		if not paths.has(from):
 			paths[from] = belts.pipe_path(from)
 		_show(belts.piped[i], pipe_spot(paths[from], belts.piped_at[i]), seen)
+
+
+## Draws what lies on one lane of a belt, where it is in view.
+func _place_lane(belt: Belt, number: int, seen: Rect2) -> void:
+	var lane: BeltLane = belt.lanes[number]
+	for i: int in range(lane.count() - 1, -1, -1):
+		# What was put on since the last frame.
+		if not _put_aside(lane.thing(i)):
+			break
+	var y: float = band_y(belt) - ON_BAND - LANE_RISE * PixelArt.ART * number
+	if y < seen.position.y or y > seen.end.y:
+		return
+	var every: int = drawn_every()
+	var first: int = lane.first_from(seen.position.x - belt.left)
+	# By their number on the lane, so that always the same ones are drawn.
+	first += posmod(-(lane.taken + first), every)
+	for i: int in range(first, lane.first_from(seen.end.x - belt.left), every):
+		_draw_at(lane.thing(i), Vector2(belt.left + lane.at(i), y))
+
+
+## Every how many things of a belt's lane one is drawn at the zoom of now (`APART`).
+func drawn_every() -> int:
+	var apart: float = belts.pit.rules.belt_gap * art_on_screen / PixelArt.ART
+	return maxi(1, ceili(APART / maxf(apart, 0.001)))
 
 
 ## Draws the heap at each belt's start, again only when one of them changed.
@@ -313,12 +359,18 @@ func _batch_of(shape: ArrayMesh, batches: Dictionary[int, ThingBatch]) -> ThingB
 ## are looked at.
 func _set_aside(pile: Array) -> void:
 	for i: int in range(pile.size() - 1, -1, -1):
-		var node: Node = pile[i]
-		if node.has_meta(ASIDE):
+		if not _put_aside(pile[i]):
 			return
-		node.set_meta(ASIDE, true)
-		if node.get_parent() != null:
-			node.get_parent().remove_child(node)
+
+
+## Takes a thing out of the scene; false when it already waits outside it.
+func _put_aside(node: Node) -> bool:
+	if node.has_meta(ASIDE):
+		return false
+	node.set_meta(ASIDE, true)
+	if node.get_parent() != null:
+		node.get_parent().remove_child(node)
+	return true
 
 
 ## What rides and waits outside the scene is freed with the belts.
@@ -328,7 +380,7 @@ func _notification(what: int) -> void:
 	var piles: Array = [belts.home_pile, belts.piped]
 	for belt: Belt in belts.all:
 		piles.append(belt.pile)
-		piles.append(belt.things)
+		piles.append(belt.things())
 	for pile: Array in piles:
 		for node: Variant in pile:
 			if is_instance_valid(node) and (node as Node).get_parent() == null:
@@ -342,8 +394,11 @@ func _show(node: MeshInstance2D, at: Vector2, seen: Rect2) -> void:
 	node.remove_meta(ASIDE)
 	if node.get_parent() != null:
 		node.get_parent().remove_child(node)
-	if not seen.has_point(at):
-		return
+	if seen.has_point(at):
+		_draw_at(node, at)
+
+
+func _draw_at(node: MeshInstance2D, at: Vector2) -> void:
 	var pose: Transform2D = Transform2D(0.0, Vector2.ONE * Debris.LYING_SCALE, 0.0, at)
 	_batch_of(node.mesh, _batches).add(node.get_instance_id(), pose)
 
@@ -406,12 +461,7 @@ func _draw_belt(belt: Belt) -> void:
 		var at: Vector2 = _snap(Vector2(x - cell.x * PixelArt.ART / 2.0, top))
 		var picture: Rect2 = Rect2(spin * cell.x, 0.0, cell.x, cell.y)
 		draw_texture_rect_region(drum, Rect2(at / PixelArt.ART, cell), picture)
-	if (
-		belt.home
-		and not belts.has_motor()
-		and belt.right >= from - 40.0
-		and belt.right <= to + 40.0
-	):
+	if belt.home and not belts.has_motor and belt.right >= from - 40.0 and belt.right <= to + 40.0:
 		_draw_crank(belt, top)
 
 
@@ -428,6 +478,9 @@ func _draw_signs() -> void:
 		if belts.pile_of(belt).size() >= WAITING_FROM:
 			_draw_post(waiting_rect(belt), band)
 			_draw_board(waiting_rect(belt), waiting_sign(belt))
+		if not short_sign(belt).is_empty():
+			_draw_post(short_rect(belt), floor_y(belt))
+			_draw_board(short_rect(belt), short_sign(belt))
 	var path: PackedVector2Array = belts.pipe_path()
 	if not path.is_empty() and view.grow(200.0).intersects(pipe_sign_rect(path)):
 		_draw_board(pipe_sign_rect(path), pipe_sign())

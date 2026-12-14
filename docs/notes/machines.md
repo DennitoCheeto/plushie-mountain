@@ -23,6 +23,8 @@
 - **The cards:** `MachinesPage` (a scrolling grid, three in a row; nine cards fit without scrolling,
   `test_53`) and `MachineCard`: picture, level, "Now: ...", "Next: ...", one button. Locked ones say "Needs
   Shaft, level 1" or "Opens in era 2: Garage".
+- **What the yard has to say** (#149): `MachinesPage.note_of` (set by `MachineYard`) adds a line to a card, so far "The face is
+  800 further on" for the depth belts.
 - **Clicking in the yard** (`MachineYard`, src/main): `machine_at(point)` finds vehicles, pipe, belts, lifts and
   ladders, shaft, front to back, and `Menus.show_machine(id)` marks its card gold. A find and the shrine come
   first, and so does **the fist: where it can take something, the click is a punch**. Carts are not clickable

@@ -33,6 +33,8 @@ const SHARED_MARGIN: float = 0.1
 const PACE_SECONDS: float = 30.0
 ## With nothing left to buy or build, `play` takes steps this long, in seconds.
 const PLAY_ON_STEP: float = 5.0
+## The slope at the faces follows what the crew carried home over about this long, in seconds.
+const SLIDE_SECONDS: float = 60.0
 ## A golem packs one bundle this many stomps long: walking along the pile to the next one, too.
 const STOMPS_A_BUNDLE: float = 2.0
 
@@ -50,6 +52,9 @@ var stamina: Stamina
 var busy_fist: bool = false
 ## Things carried home so far during `play`: the quarry's faces move back by them.
 var removed: float = 0.0
+## Things a second carried home lately during `play` (over `SLIDE_SECONDS`): as many have to slide down
+## to the faces, and the more they are, the steeper the mountain stands there (`_slope`).
+var sliding: float = 0.0
 ## When each building last stood during `play`, by node id, and each depth, by its step's, in seconds.
 var finished_at: Dictionary[String, float] = {}
 ## Each stretch of `play` with one bottleneck, oldest first: {"stage" (`single_bottleneck`: a
@@ -71,9 +76,9 @@ var first_golem: float = -1.0
 
 ## Set when something was bought or built: prices and what is open may have changed.
 var _prices_changed: bool = true
-## The last `face_back`, and the things removed and the rows below the ground it is for.
+## The last `face_back`, and the things removed, the rows below the ground and the slope it is for.
 var _back: float = 0.0
-var _back_for: Vector2 = Vector2(-1.0, -1.0)
+var _back_for: Vector3 = Vector3(-1.0, -1.0, -1.0)
 
 
 func _init(
@@ -141,20 +146,30 @@ func _deep_rows() -> float:
 
 ## How far the quarry's faces have moved back, in world units: at most to the mountain's far end.
 func face_back() -> float:
-	var wanted: Vector2 = Vector2(removed, _deep_rows())
+	var wanted: Vector3 = Vector3(removed, _deep_rows(), _slope())
 	if wanted != _back_for:
 		_back_for = wanted
-		_back = _columns_back(removed, wanted.y) * mountain.cell
+		_back = _columns_back(removed, wanted.y, wanted.z) * mountain.cell
 	return _back
 
 
+## How steep the mountain stands above the faces while the crew digs, in rows a column (the mean from
+## the foot to the top). Left alone it settles at `max_step`; but a column only lets go of half of
+## what it stands too tall every `slide_seconds` (`MountainGrid.settle_step`), so to bring down
+## `sliding` things a second it stands steeper, most at the foot, where all of them come by.
+func _slope() -> float:
+	var rest: float = mountain.max_step
+	var hill: float = sliding * mountain.rows / (mountain.rows + _deep_rows())
+	var steeper: float = 2.0 * mountain.slide_seconds * hill / rest
+	return rest if steeper < 0.001 else rest * steeper / log(1.0 + steeper)
+
+
 ## How many columns the faces move back for `gone` things with `deep` rows of the pit open. The
-## mountain slides to a slope of `max_step` rows a column, its untouched side is a little less steep,
+## mountain stands at a slope of `steep` rows a column (`_slope`), its untouched side is less steep,
 ## so taking things from its foot moves the whole slope back: at first a small wedge, then, once the
 ## slope reaches the top, the mountain's full height a column, and at the far side what is left is a
 ## triangle. Below the ground every column gives `deep`.
-func _columns_back(gone: float, deep: float) -> float:
-	var steep: float = mountain.max_step
+func _columns_back(gone: float, deep: float, steep: float) -> float:
 	var mean: float = _mean_rise()
 	var tall: float = mountain.rows
 	# The wedge holds wedge * s² things after `s` columns, until the slope reaches the top.
@@ -186,6 +201,11 @@ func carried() -> int:
 	return gear.carry(crew.carry)
 
 
+## Seconds one hauler loads per trip.
+func _load_seconds() -> float:
+	return crew.load_seconds * gear.load_time
+
+
 func has_home_belt() -> bool:
 	return belts.most() > 0
 
@@ -214,7 +234,7 @@ func _level_belt_end(level: int) -> float:
 ## load and, from below, climbing or the walk to the lift. A load the lift brings up while there
 ## is no belt home is carried home again by a hauler on the ground: that walk counts too.
 func trip_seconds(level: int = 0) -> float:
-	var pickup: float = crew.load_seconds
+	var pickup: float = _load_seconds()
 	var from: float = pile_x()
 	var belt_end: float = _level_belt_end(level)
 	if not is_nan(belt_end):
@@ -301,7 +321,7 @@ func _smasher_carries() -> float:
 ## `packed`: the share of their loads that are bundles.
 func _haul_rate(carriers: float, packed: float = 0.0) -> float:
 	var count: int = levels()
-	var saved: float = crew.load_seconds * packed
+	var saved: float = _load_seconds() * packed
 	var ground: float = (trip_seconds(0) - saved) / carried()
 	var trucks: float = truck_rate()
 	if count == 1:
@@ -619,6 +639,7 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			var brought: float = minf(now.values().min() * step, all - removed)
 			money += brought * _worth_home()
 			removed += brought
+			sliding = lerpf(sliding, brought / step, 1.0 - exp(-step / SLIDE_SECONDS))
 			_note_gone(time, all)
 		if bought_out_at < 0.0:
 			_note_bottleneck(time, now)
@@ -685,7 +706,7 @@ func snapshot(time: float) -> Dictionary:
 		"haulers": haulers(),
 		"levels": levels(),
 		"back": face_back(),
-		"walk": trip_seconds(0) - crew.load_seconds,
+		"walk": trip_seconds(0) - _load_seconds(),
 		"share": crew_share(),
 		"best": _share_next_to_best(),
 		"rested": _rested_rate() / _one_smasher_rate(),

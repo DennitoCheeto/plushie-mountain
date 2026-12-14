@@ -84,9 +84,10 @@ func is_loading() -> bool:
 	return _loading
 
 
-## Things it loads a second: a hauler's whole load in `CrewRules.load_seconds`, however big.
+## Things it loads a second: a hauler's whole load in `CrewRules.load_seconds`, however big (carts
+## take longer).
 func _loads_per_second() -> float:
-	return gear.carry(rules.carry) / maxf(rules.load_seconds, 0.01)
+	return gear.carry(rules.carry) / maxf(rules.load_seconds * gear.load_time, 0.01)
 
 
 func _carrying() -> bool:
@@ -269,7 +270,8 @@ func _forget_way() -> void:
 func _hand_over() -> Array:
 	var things: Array = []
 	for node: MeshInstance2D in _carried:
-		_load.remove_child(node)
+		if node.get_parent() == _load:
+			_load.remove_child(node)
 		things.append(node)
 	_unpack()
 	_drop_left = DROP_SECONDS
@@ -279,11 +281,28 @@ func _hand_over() -> Array:
 	return things
 
 
+## Takes a thing up. What lies under the top of a big load is not seen: it waits outside the scene, as
+## late in the game a crew carries twenty thousand things (#149).
 func _carry(node: MeshInstance2D) -> void:
-	_load.add_child(node)
+	if carried() < _most_shown():
+		_load.add_child(node)
 	node.position = _spot_in_load(carried())
 	node.scale = Vector2.ONE * LOAD_SCALE
 	_carried.append(node)
+
+
+## How many things of its load are drawn.
+func _most_shown() -> int:
+	return PAWS_SHOWN
+
+
+## What it carries outside the scene is freed with it.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	for node: Variant in _carried:
+		if is_instance_valid(node) and (node as Node).get_parent() == null:
+			(node as Node).free()
 
 
 ## Where the next carried thing goes (`place` things are already there): stacked in its paws.
@@ -300,7 +319,8 @@ func _was_bonked() -> void:
 	debris.release(get_instance_id())
 	for node: MeshInstance2D in _carried:
 		var at: Vector2 = position + _load.position + node.position * _load.scale
-		_load.remove_child(node)
+		if node.get_parent() == _load:
+			_load.remove_child(node)
 		node.position = at
 	var fallen: Array[MeshInstance2D] = _carried.duplicate()
 	_unpack()

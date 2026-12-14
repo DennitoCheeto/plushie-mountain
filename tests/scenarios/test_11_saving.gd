@@ -123,7 +123,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	first.belts.drop_home(for_belt)
 	for i: int in 3:
 		first.belts.tick(0.5)
-	assert_has(Array(belt.lane), 1, "something rides in the second lane")
+	assert_has(Array(belt.lanes_used()), 1, "something rides in the second lane")
 	# The junk pipe has two things on their way up, from level 1 (spec 07 §6, #118).
 	GearKit.add(first.upgrades, &"level_belts")
 	GearKit.add(first.upgrades, &"junk_pipe")
@@ -243,10 +243,10 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.bigs[0].level, 1, "the bear is still below")
 	assert_eq(second.belts.all.size(), 1, "the belt is back")
 	assert_true(second.belts.home_running(), "and runs")
-	var on_belt: int = first.belts.all[0].things.size()
-	assert_eq(second.belts.all[0].things.size(), on_belt, "with what was on it")
-	assert_eq(second.belts.all[0].at, first.belts.all[0].at, "where it was")
-	assert_eq(second.belts.all[0].lane, first.belts.all[0].lane, "in its lane")
+	var on_belt: int = first.belts.all[0].count()
+	assert_eq(second.belts.all[0].count(), on_belt, "with what was on it")
+	assert_eq(second.belts.all[0].spots(), first.belts.all[0].spots(), "where it was")
+	assert_eq(second.belts.all[0].lanes_used(), first.belts.all[0].lanes_used(), "in its lane")
 	assert_eq(second.belts.home_pile.size(), 6 - on_belt, "and what waited at its start")
 	assert_eq(second.belts.piped.size(), 2, "what shot up the pipe")
 	assert_eq(second.belts.piped_at, first.belts.piped_at, "as far up as it was")

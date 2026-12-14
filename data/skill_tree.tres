@@ -477,9 +477,9 @@ branch = &"smash"
 era = 3
 spot = Vector2(2112, -176)
 needs = Array[StringName]([&"drill"])
-prices = Array[int]([170000, 270000])
+prices = Array[int]([82000, 148000])
 effect = &"hit_things"
-values = Array[float]([1.25, 1.57])
+values = Array[float]([1.45, 1.95])
 hint = "A jackhammer shakes the whole row: every hit knocks a quarter more loose."
 
 [sub_resource type="Resource" id="paved_road"]
@@ -505,7 +505,7 @@ branch = &"haul"
 era = 3
 spot = Vector2(2112, 736)
 needs = Array[StringName]([&"paved_road"])
-prices = Array[int]([85000, 240000])
+prices = Array[int]([92000, 240000])
 effect = &"carry"
 values = Array[float]([1.25, 1.57])
 hint = "Haulers strap a rack on their backs: every load is a quarter bigger."

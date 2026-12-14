@@ -20,10 +20,8 @@ var extending: bool = false
 ## The world x of its ends.
 var left: float = 0.0
 var right: float = 0.0
-## What lies on it, first put on first, how far each is from the left end and in which lane.
-var things: Array = []
-var at: PackedFloat32Array = []
-var lane: PackedByteArray = []
+## What lies on it, side by side.
+var lanes: Array[BeltLane] = []
 ## What waits at its right end for room on the belt, first dropped first (the home belts share
 ## `Belts.home_pile` instead).
 var pile: Array = []
@@ -35,6 +33,48 @@ func length() -> float:
 	return right - left
 
 
+## How many things lie on it.
+func count() -> int:
+	var all: int = 0
+	for each: BeltLane in lanes:
+		all += each.count()
+	return all
+
+
+## What lies on it, lane by lane, the one nearest the left end first. Slow on a long belt, as `spots`
+## and `lanes_used`: for saving and tests.
+func things() -> Array:
+	var all: Array = []
+	for each: BeltLane in lanes:
+		all.append_array(each.things())
+	return all
+
+
+## How far each of `things` is from the left end.
+func spots() -> PackedFloat32Array:
+	var all: PackedFloat32Array = []
+	for each: BeltLane in lanes:
+		all.append_array(each.spots())
+	return all
+
+
+## The lane each of `things` lies in.
+func lanes_used() -> PackedByteArray:
+	var all: PackedByteArray = []
+	for i: int in lanes.size():
+		var one: PackedByteArray = []
+		one.resize(lanes[i].count())
+		one.fill(i)
+		all.append_array(one)
+	return all
+
+
+## Lays a thing on it, `at` from the left end, behind the others of its lane.
+func put(thing: Variant, at: float, lane: int = 0) -> void:
+	_need_lanes(lane + 1)
+	lanes[lane].put(thing, at)
+
+
 ## True while things go on and come off it.
 func is_running() -> bool:
 	return build == Pit.Build.UP
@@ -43,37 +83,25 @@ func is_running() -> bool:
 ## Moves what lies on it `step` pixels to the left. What reaches the left end comes off when
 ## `can_unload` (it is returned), else it waits there and the rest of its lane close up behind it,
 ## never nearer than `gap`. Then the next things of `from` (the pile at its right end) go on, as many
-## into each of the `lanes` as it made room for at the right end: a fast belt is as full after a long
+## into each lane as it made room for at the right end: a fast belt is as full after a long
 ## frame as after short ones.
-func advance(step: float, gap: float, can_unload: bool, from: Array, lanes: int = 1) -> Array:
+func advance(step: float, gap: float, can_unload: bool, from: Array, lane_count: int = 1) -> Array:
+	_need_lanes(lane_count)
 	var off: Array = []
-	for i: int in at.size():
-		at[i] -= step
-	if can_unload:
-		var i: int = 0
-		while i < at.size():
-			if at[i] <= 0.0:
-				off.append(things.pop_at(i))
-				at.remove_at(i)
-				lane.remove_at(i)
-			else:
-				i += 1
-	# The last thing of each lane so far, as it closes up.
-	var last: PackedFloat32Array = []
-	last.resize(maxi(lanes, 1))
-	last.fill(-INF)
-	for i: int in at.size():
-		var each: int = mini(lane[i], last.size() - 1)
-		at[i] = maxf(at[i], 0.0 if last[each] == -INF else last[each] + gap)
-		last[each] = at[i]
-	for each: int in last.size():
+	for each: BeltLane in lanes:
+		each.move(step, gap, can_unload, off)
+	for i: int in lane_count:
+		var lane: BeltLane = lanes[i]
 		# Right behind the one before if that just made room, else at the very end.
-		var next: float = last[each] + gap
+		var next: float = -INF if lane.count() == 0 else lane.at(lane.count() - 1) + gap
 		if next <= length() - step:
 			next = length()
 		while next <= length() and not from.is_empty():
-			things.append(from.pop_front())
-			at.append(next)
-			lane.append(each)
+			lane.put(from.pop_front(), next)
 			next += gap
 	return off
+
+
+func _need_lanes(wanted: int) -> void:
+	while lanes.size() < wanted:
+		lanes.append(BeltLane.new())

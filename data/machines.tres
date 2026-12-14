@@ -237,7 +237,7 @@ script = ExtResource("3")
 id = &"rollers_3"
 title = "Turbo belts"
 era = 3
-price = 70700
+price = 89000
 effect = &"belt_speed"
 value = 3.0
 
@@ -255,8 +255,8 @@ opens = "a third belt home"
 script = ExtResource("3")
 id = &"along"
 title = "Depth belts"
-era = 3
-price = 51000
+era = 2
+price = 20000
 effect = &"depth_belts"
 value = 1.0
 opens = "belts along every depth of the pit"
@@ -266,18 +266,153 @@ script = ExtResource("3")
 id = &"longer_1"
 title = "Longer belts"
 era = 3
-price = 60000
+price = 43000
 effect = &"belt_reach"
-value = 5000.0
+value = 4000.0
 
 [sub_resource type="Resource" id="longer_2"]
 script = ExtResource("3")
 id = &"longer_2"
 title = "Even longer belts"
 era = 3
-price = 130000
+price = 57000
 effect = &"belt_reach"
-value = 10000.0
+value = 8000.0
+
+[sub_resource type="Resource" id="longer_3"]
+script = ExtResource("3")
+id = &"longer_3"
+title = "Really long belts"
+era = 3
+price = 72000
+effect = &"belt_reach"
+value = 12000.0
+
+[sub_resource type="Resource" id="longer_4"]
+script = ExtResource("3")
+id = &"longer_4"
+title = "Silly long belts"
+era = 3
+price = 100000
+effect = &"belt_reach"
+value = 16000.0
+
+[sub_resource type="Resource" id="longer_5"]
+script = ExtResource("3")
+id = &"longer_5"
+title = "Absurdly long belts"
+era = 3
+price = 118000
+effect = &"belt_reach"
+value = 20000.0
+
+[sub_resource type="Resource" id="longer_6"]
+script = ExtResource("3")
+id = &"longer_6"
+title = "Marathon belts"
+era = 3
+price = 145000
+effect = &"belt_reach"
+value = 24000.0
+
+[sub_resource type="Resource" id="longer_7"]
+script = ExtResource("3")
+id = &"longer_7"
+title = "Past the hilltop"
+era = 3
+price = 160000
+effect = &"belt_reach"
+value = 28000.0
+
+[sub_resource type="Resource" id="longer_8"]
+script = ExtResource("3")
+id = &"longer_8"
+title = "Halfway there"
+era = 3
+price = 175000
+effect = &"belt_reach"
+value = 32000.0
+
+[sub_resource type="Resource" id="longer_9"]
+script = ExtResource("3")
+id = &"longer_9"
+title = "Over the hump"
+era = 3
+price = 195000
+effect = &"belt_reach"
+value = 36000.0
+
+[sub_resource type="Resource" id="longer_10"]
+script = ExtResource("3")
+id = &"longer_10"
+title = "Belts for miles"
+era = 3
+price = 215000
+effect = &"belt_reach"
+value = 40000.0
+
+[sub_resource type="Resource" id="longer_11"]
+script = ExtResource("3")
+id = &"longer_11"
+title = "Never-ending belts"
+era = 3
+price = 222000
+effect = &"belt_reach"
+value = 44000.0
+
+[sub_resource type="Resource" id="longer_12"]
+script = ExtResource("3")
+id = &"longer_12"
+title = "Ultra marathon belts"
+era = 3
+price = 227000
+effect = &"belt_reach"
+value = 48000.0
+
+[sub_resource type="Resource" id="longer_13"]
+script = ExtResource("3")
+id = &"longer_13"
+title = "Beyond the horizon"
+era = 3
+price = 238000
+effect = &"belt_reach"
+value = 52000.0
+
+[sub_resource type="Resource" id="longer_14"]
+script = ExtResource("3")
+id = &"longer_14"
+title = "Out of sight"
+era = 3
+price = 255000
+effect = &"belt_reach"
+value = 56000.0
+
+[sub_resource type="Resource" id="longer_15"]
+script = ExtResource("3")
+id = &"longer_15"
+title = "Almost there"
+era = 3
+price = 280000
+effect = &"belt_reach"
+value = 60000.0
+
+[sub_resource type="Resource" id="longer_16"]
+script = ExtResource("3")
+id = &"longer_16"
+title = "One last stretch"
+era = 3
+price = 330000
+effect = &"belt_reach"
+value = 64000.0
+
+[sub_resource type="Resource" id="longer_17"]
+script = ExtResource("3")
+id = &"longer_17"
+title = "The far end"
+era = 3
+price = 380000
+effect = &"belt_reach"
+value = 68600.0
 
 [sub_resource type="Resource" id="pipe_1"]
 script = ExtResource("3")
@@ -340,7 +475,7 @@ title = "Depth belts"
 line = "Carry junk from the work face to the shaft, on every depth."
 picture = &"level_belts"
 needs = Dictionary[StringName, int]({&"belt": 2})
-steps = Array[ExtResource("3")]([SubResource("along"), SubResource("longer_1"), SubResource("longer_2")])
+steps = Array[ExtResource("3")]([SubResource("along"), SubResource("longer_1"), SubResource("longer_2"), SubResource("longer_3"), SubResource("longer_4"), SubResource("longer_5"), SubResource("longer_6"), SubResource("longer_7"), SubResource("longer_8"), SubResource("longer_9"), SubResource("longer_10"), SubResource("longer_11"), SubResource("longer_12"), SubResource("longer_13"), SubResource("longer_14"), SubResource("longer_15"), SubResource("longer_16"), SubResource("longer_17")])
 
 [sub_resource type="Resource" id="m_pipe"]
 script = ExtResource("2")

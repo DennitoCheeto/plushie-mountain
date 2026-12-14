@@ -7,9 +7,13 @@ extends SceneTree
 ## `fist=best`: it is held until it is tired, then rests until it has all its stamina back;
 ## `finds=1`: every find is clicked at once; `save=<path>`: goes on from a save (only read); `buy=0`
 ## buys nothing. Saves nothing. "overflow" is what was pressed and paid without anyone carrying it.
+## `dug=1700`: starts with the mountain dug back to that column, every machine level and node bought and
+## a crew of `crew=200` at the face (what a long game looks like near its end).
 ## Much faster than real time at first, slower with a big crew: run it in the background.
 
 const MINUTE: float = 60.0
+## The dug mountain starts from this file, written and erased again at once.
+const DUG_PATH: String = "user://play_dug.dat"
 ## The fist is held for its share of every this many seconds.
 const FIST_SECONDS: float = 20.0
 
@@ -22,6 +26,8 @@ var _rests: bool = false
 var _finds: bool = false
 var _buys: bool = true
 var _save: String = ""
+var _dug: int = 0
+var _crew: int = 200
 var _time: float = 0.0
 var _minute: int = 0
 var _spent: int = 0
@@ -48,13 +54,31 @@ func _initialize() -> void:
 				_finds = pair[1] == "1"
 			"buy":
 				_buys = pair[1] == "1"
+			"dug":
+				_dug = pair[1].to_int()
+			"crew":
+				_crew = pair[1].to_int()
 			"save":
 				_save = pair[1]
 	seed(1)
+	_start()
+	process_frame.connect(_dig_back if _dug > 0 else _setup, CONNECT_ONE_SHOT)
+
+
+func _start() -> void:
 	var scene: PackedScene = load("res://src/main/main.tscn")
 	_main = scene.instantiate()
 	_main.save_path = _save
 	root.add_child(_main)
+
+
+## Starts again with everything bought, the mountain dug back and the crew at its face.
+func _dig_back() -> void:
+	_main.save_path = ""
+	_save = DUG_PATH
+	SaveFile.write(DUG_PATH, DugMountain.late_game(_main, _dug, _crew))
+	_main.free()
+	_start()
 	process_frame.connect(_setup, CONNECT_ONE_SHOT)
 
 
@@ -62,6 +86,7 @@ func _initialize() -> void:
 func _setup() -> void:
 	# Read only: the bot never writes a save.
 	_main.save_path = ""
+	SaveFile.erase(DUG_PATH)
 	_model = Balance.new(_main.crew, Main.RULES, Main.CAMP, _main.upgrades)
 	_model.busy_fist = _fist > 0.0
 	_pressed = _main.stock.arrived
@@ -138,6 +163,7 @@ func _report() -> void:
 	var work: WorkLog = _main.work
 	var earned: int = _main.stock.diamonds + _spent
 	_model.removed = _main.stock.arrived
+	_model.sliding = (_main.stock.arrived - _pressed) / MINUTE
 	var rates: Dictionary[Balance.Stage, float] = _model.rates()
 	var limit: Balance.Stage = _model.bottleneck()
 	print(
@@ -181,9 +207,20 @@ func _report() -> void:
 	var who: PackedStringArray = []
 	for kind: StringName in WorkLog.LOOSE_KINDS:
 		who.append("%s %.1f" % [kind, work.last_minute(loose, kind) / MINUTE])
+	var grid: MountainGrid = _main.mountain.grid
+	var columns: PackedStringArray = []
+	for level: int in _main.pit.levels():
+		columns.append(str(grid.face(_main.pit.level_row(level))))
+	var backs: Array = [", ".join(columns), _model.face_back() / grid.rules.cell]
+	backs.append_array([_model.walk_to_belt(), _main.belts.most_short])
+	print("    faces at columns %s, model %.0f | model walks %.0f s, belts %.0f short" % backs)
 	var limit_each: int = Smasher.pile_limit_of(_main.crew, _main.upgrades)
 	var room: Array = [", ".join(who), limit_each, limit_each * _main.pit.levels()]
 	room.append(_main.mountain.grid.rules.most_loose)
+	var walking: int = 0
+	for hauler: Hauler in _main.haulers:
+		walking += int(hauler.goal != hauler.level)
+	print("    haulers on their way to another level: %d" % walking)
 	print("    loose a second: %s | a pile takes %d, all %d, pressed over %d" % room)
 	_pressed = _main.stock.arrived
 	_earned = earned

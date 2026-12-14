@@ -50,6 +50,9 @@
   back racks **multiply** the load (they used to add things), so a late upgrade counts as much as an early one.
 - **Loading takes `load_seconds` (14), however big the load is**, thing by thing (`Carrier._fetch`,
   `is_loading`): a load twice as big brings home twice as much. With a time per thing, big loads hardly helped.
+  A handcart takes 1.2 times as long, a wagon 1.55 (`ShopRules.cart_load_times`, #149): they still load more a second.
+- **Only the top of a load is in the scene** (`Carrier._most_shown`, #149): the rest of `_carried` waits outside it and is
+  freed with the carrier. A late crew carries 20,000 things; moving them all halved the frame rate.
 - A hauler fetches the thing that has lain longest, fills up and walks home (`home_x`, about three
   screens left of the mountain since #45: ~28 s one way). With nothing to fetch it waits at `wait_x`, at the
   foot of the mountain. Tests about hauling or buying swap in `Main.crew` with a short road before the scene

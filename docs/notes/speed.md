@@ -262,3 +262,20 @@ third slower (zoom 0.25: 38 fps instead of 61). When numbers look bad, measure a
 The PO's late save at zoom 1, 15 s, runs of both versions in turn: before #147 93 fps, slowest 1 % 20 ms; after it
 102 fps, 15.6 ms. The gain is `MountainGrid.settle_step`, which no longer forgets every row's face when something
 slides. Packing a bundle takes its things out of the pile's lists all at once (one by one took up to 9 ms).
+
+## Belts at full length (#149, 2026-12-14)
+
+`tools/bench.gd -- dug=1400 gremlins=200 warm=50 seconds=10`: everything bought, seven belts of about 58,000 px full of
+things, 200 raccoons whose face keeps coming down. 1920x1080, vsync off. Average fps, slowest 1 %:
+
+| | 4 px (1) | 3 px (0.75) | 2 px (0.5) | 1 px (0.25) | far 0.15 | far 0.054 |
+|---|---|---|---|---|---|---|
+| before the fixes below | 45 fps, 65 ms | | 42, 62 ms | 37, 66 ms | 87, 37 ms | 63, 44 ms |
+| after, 26,000 things on the belts | 83 fps, 23 ms | 78, 22 ms | 72, 24 ms | 56, 34 ms | 107, 17 ms | 76, 22 ms |
+
+- **The belts were not it:** `Belts.tick`, `Conveyors` and `Shaft` take about 1 ms together (2.5 ms from far away), and the same
+  crew at column 100 was as slow. It was what the crew carries: see [crew.md](crew.md), "Only the top of a load".
+- `Shaft`: posts are thinned out from far away (`post_every`), a full pile at a lift stop is not gone through every
+  frame, the dug-out columns are not counted anew. `Bonks` works out each head once a frame.
+- The 1-pixel stop stays at 56 in this worst case (a whole face falling); the PO's late save runs 157 fps at zoom 1 and
+  106 there.

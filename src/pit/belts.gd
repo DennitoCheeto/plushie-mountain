@@ -16,6 +16,9 @@ extends RefCounted
 ## Pure logic: what lies on a belt is whatever the caller dropped (the game drops drawings of
 ## things). `Main` runs it; `Conveyors` draws it.
 
+## A saved belt has at most this many lanes.
+const MOST_LANES: int = 4
+
 var pit: Pit
 var lifts: Lifts
 var grid: MountainGrid
@@ -29,6 +32,21 @@ var home_pile: Array = []
 var home_full: bool:
 	get:
 		return home_pile.size() >= pit.rules.waiting_most
+
+## True once the belts have a motor (the Conveyor belt, era 2); before, the one belt is cranked by
+## hand and runs at `belt_crank_factor` of the speed.
+var has_motor: bool:
+	get:
+		return pit.gear.machines.bonus(&"belts") > 0.0
+## How much further the face is than the belt along it reaches, on the level where that is most
+## (`short_by`); 0 while every belt along a level reaches its face.
+var most_short: float:
+	get:
+		var most_missing: float = 0.0
+		for belt: Belt in all:
+			if not belt.home and belt.is_running():
+				most_missing = maxf(most_missing, short_by(belt.level))
+		return most_missing
 
 ## Things the home belts have brought to the press in all (the flow bar, `Flow`).
 var brought: int = 0
@@ -66,12 +84,6 @@ func most() -> int:
 	return mini(count, pit.rules.belt_spots)
 
 
-## True once the belts have a motor (the Conveyor belt, era 2); before, the one belt is cranked by
-## hand and runs at `belt_crank_factor` of the speed.
-func has_motor() -> bool:
-	return pit.gear.machines.bonus(&"belts") > 0.0
-
-
 ## How many lanes every belt has side by side (Wider belts: two).
 func lanes() -> int:
 	return 1 + roundi(pit.gear.machines.bonus(&"belt_lanes"))
@@ -85,7 +97,7 @@ func along_levels() -> bool:
 ## How fast the belts run, in pixels per second (the `belt_speed` factor: Faster belts; slower
 ## while cranked by hand).
 func speed() -> float:
-	var crank: float = 1.0 if has_motor() else pit.rules.belt_crank_factor
+	var crank: float = 1.0 if has_motor else pit.rules.belt_crank_factor
 	return pit.rules.belt_speed * pit.gear.machines.factor(&"belt_speed") * crank
 
 
@@ -151,7 +163,7 @@ func pipe_length(level: int = -1) -> float:
 	return total
 
 
-## How far a belt along a level reaches from the shaft (the `belt_reach` bonus: Longer belts).
+## How far a belt along a level reaches from its left end (the `belt_reach` bonus: Longer belts).
 func reach() -> float:
 	return pit.rules.belt_reach + pit.gear.machines.bonus(&"belt_reach")
 
@@ -170,8 +182,19 @@ func level_left(level: int) -> float:
 
 ## How long a belt along `level` should be: to a little before the face, at most `reach`.
 func wanted(level: int) -> float:
-	var to: float = pit.face_x(grid, level) - pit.rules.belt_face_gap
-	return clampf(to - level_left(level), 0.0, reach())
+	return clampf(_to_face(level), 0.0, reach())
+
+
+## How much further the face of `level` is than a belt along it reaches now: 0 when it reaches it, or
+## so nearly that the builders would not lengthen it (`belt_extend_at`).
+func short_by(level: int) -> float:
+	var missing: float = _to_face(level) - reach()
+	return missing if missing >= pit.rules.belt_extend_at else 0.0
+
+
+## How long a belt along `level` has to be to end a little before the face.
+func _to_face(level: int) -> float:
+	return pit.face_x(grid, level) - pit.rules.belt_face_gap - level_left(level)
 
 
 ## The home belt in `spot`, or null.
@@ -286,7 +309,7 @@ func tick(delta: float) -> void:
 			_lay_home(belt, lay)
 		else:
 			_lay_along(belt, lay, delta)
-		if belt.is_running() or not belt.things.is_empty():
+		if belt.is_running() or belt.count() > 0:
 			_carry(belt, delta)
 	_pump(delta)
 	_worked.clear()
@@ -311,10 +334,10 @@ func to_save(id_of: Callable) -> Dictionary:
 					belt.left,
 					belt.right,
 					belt.unused,
-					Lifts.ids_of(belt.things, id_of),
-					belt.at.duplicate(),
+					Lifts.ids_of(belt.things(), id_of),
+					belt.spots(),
 					Lifts.ids_of(belt.pile, id_of),
-					belt.lane.duplicate(),
+					belt.lanes_used(),
 				]
 			)
 		)
@@ -359,9 +382,8 @@ func load_save(data: Dictionary, thing_of: Callable) -> void:
 		for i: int in mini(ids.size(), spots.size()):
 			var thing: Variant = thing_of.call(ids[i])
 			if thing != null:
-				belt.things.append(thing)
-				belt.at.append(clampf(spots[i], 0.0, belt.length()))
-				belt.lane.append(lanes_of[i] if i < lanes_of.size() else 0)
+				var lane: int = mini(lanes_of[i], MOST_LANES - 1) if i < lanes_of.size() else 0
+				belt.put(thing, clampf(spots[i], 0.0, belt.length()), lane)
 		belt.pile = Lifts.things_of(values[9], thing_of)
 		all.append(belt)
 
@@ -420,7 +442,7 @@ func _lay_along(belt: Belt, lay: float, delta: float) -> void:
 			if belt.right <= belt.left:
 				all.erase(belt)
 			return
-	if idle and belt.things.is_empty() and belt.pile.is_empty():
+	if idle and belt.count() == 0 and belt.pile.is_empty():
 		belt.build = Pit.Build.TAKING_DOWN
 		return
 	var goal: float = wanted(belt.level)

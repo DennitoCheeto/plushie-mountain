@@ -124,9 +124,7 @@ func test_a_digger_without_a_truck_tips_its_bucket_onto_the_nearest_belt() -> vo
 	assert_eq(digger.drop_x(), belt.right, "the belt is nearer than the press")
 	var on_belt: Array[bool] = [false]
 	var watch: Callable = func() -> void:
-		on_belt[0] = (
-			on_belt[0] or not _main.belts.home_pile.is_empty() or not belt.things.is_empty()
-		)
+		on_belt[0] = (on_belt[0] or not _main.belts.home_pile.is_empty() or belt.count() > 0)
 	get_tree().process_frame.connect(watch)
 	Engine.time_scale = 3.0
 	var tipped: Callable = func() -> bool: return on_belt[0]

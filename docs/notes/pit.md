@@ -94,8 +94,8 @@ machine level.
   "Conveyor belt" (`belts` bonus: 1, then a second, era 2, after The lift), "Faster belts"
   (`belt_speed` factor), "Belts along the levels" (`level_belts` bonus, era 3), "Longer belts"
   (`belt_reach` bonus, pixels).
-- **A belt** carries to the left: things go on at `right`, come off at `left`. `at` holds each thing's
-  distance from the left end; `Belt.advance` moves them, lets the first off if it can unload, closes the
+- **A belt** carries to the left: things go on at `right`, come off at `left`. Each lane is a `BeltLane` (#149,
+  "Belts to the far end" below); `Belt.advance` moves them, lets the first off if it can unload, closes the
   rest up never nearer than `belt_gap`, and puts the next of its pile on once there is room. So a belt
   carries at most `speed() / belt_gap` things a second (`per_second`, the "3/s" sign: since #114 a wooden
   board on a post `SIGN_RISE` art pixels above the start, one for the home belts and one per level belt
@@ -129,7 +129,7 @@ machine level.
 # Belts earlier, wider, more, and the junk pipe (#118, spec 07 §6)
 
 - **Era 1, the hand-cranked belt** (`crank_belt` node and bonus, needs Ladders, 400): one belt home, laid
-  like any home belt, at `belt_crank_factor` (0.6 since #145) of the speed: 10.7 things a second. `Belts.has_motor()`
+  like any home belt, at `belt_crank_factor` (0.6 since #145) of the speed: 10.7 things a second. `Belts.has_motor`
   is false until the Conveyor belt; `Conveyors._draw_crank` turns a crank (`beltcrank`, 4 pictures) on its
   start drum.
 - **Era 2, the Conveyor belt** (`belt`, `belts` bonus 1/2/3) is now the motor (full speed), then a second
@@ -187,30 +187,32 @@ machine level.
 
   | Target | Wanted | Today (no fist) | Expected from |
   |---|---|---|---|
-  | `haulers` **on** | 2-5 per smasher, every minute in which `walk` is met | met | #145; the rest with #149 |
+  | `haulers` **on** | 2-5 per smasher, every minute in which `walk` is met (now every one) | met | #145, #149 |
   | `step` **on** | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | x1.21-1.25 | #145 |
   | `wait` **on** | next purchase within 3 min | 175 s at most | #145 |
   | `crew` **on** | at least 75 % next to a fist held down all the time, from 30 min | 94 % at 30 min | #146 |
   | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 5.0-15.4, 0.4-1.6 | #146 |
   | `golem` **on** | the first golem is worth 1-2 times the smashers its price would hire | met | #147 |
-  | `walk` | pile to belt at most 15 s once a belt runs | 16 s from minute 37, 40-100 s late | #149 |
-  | `length` | the tree lasts 2.5-3.5 hours | 1.7 (#147: golems pack and cost less) | #152 |
-  | `bottleneck` | no single one over 10 min | hauling, the last 21 min; next to a busy fist also the belt, 18-31 min | #149, #152 |
+  | `walk` **on** | pile to belt at most 15 s once a belt runs | met | #149 |
+  | `length` | the tree lasts 2.5-3.5 hours | 1.4 (#149: short walks, more income) | #152 |
+  | `bottleneck` | no single one over 10 min | the lift, from about minute 47 on | #150, #152 |
   | `hires` | the last 20 cost 20-60 s of income | 17 of them, from 11 s (golems are cheaper) | #152 |
 
-- **Haulers need a short walk:** from about minute 50 the face is further away than the belts along the levels
-  reach, and one smasher needs 5-7 haulers at 60 minutes, 11-17 at the end. Those minutes are the belts' miss
-  (`BalanceTargets._too_far`), so once #149 switches `walk` on, `haulers` holds for every minute.
-- **The real faces are further back than the model says** (measured in #145 with `tools/play.gd` at minutes 36 and
-  46: 316 columns against 224). Digging is faster than the slides, so the slope at the face stands at 10-18 rows
-  a column, not the model's `max_step` (3). Real walks are 30-40 % longer: look at this in #149.
+- **Haulers need a short walk:** without belts up to the face one smasher needed 11-17 haulers late. Since #149 the
+  belts follow the face, so `haulers` holds for every minute (`BalanceTargets._too_far` has nothing to excuse).
+- **The slope at the face (#149):** digging is faster than the slides, so the mountain stands at 10-18 rows a column
+  there, not at `max_step` (3), and the faces are further back than a mountain at rest would say. A column lets go
+  of half of what it stands too tall every `slide_seconds`, so `Balance._slope` gets steeper with what is carried
+  home (`sliding`): with `q = 2 * slide_seconds * things a second / max_step`, the mean is `max_step * q / ln(1 + q)`.
+  Next to the bot: minute 33 real 137-149 columns, model 143; minute 46 real 318-329, model 299 (224 before).
 - **Length, bottleneck and hires were green before #143, because the model was wrong:** it let the mountain grow endlessly tall,
   so the faces hardly moved back. Now `_columns_back` knows the real shape (600 tall after the first 31
   columns, a triangle at the far end). Checked against the PO's late spec 06 save: 227,096 things gone, the real
   faces 432 columns back; the model now says 352, before it said about 149. The numbers were not retuned: the
   steps above replace them anyway.
-- **What it shows now:** everything is bought after 123 min with 25 % gone; the 6 levels are dug out after
-  283 min at 53 %; 100 % would take 668 min. Past the levels' reach (`reach_end_at`) a whole play goes on as
+- **What it shows now (#149):** everything is bought after 96 min, the 6 levels are dug out after about 92 min and
+  the whole mountain would be gone after 2 hours (before #149: 252 min). That is far too short: #152 sets the
+  length. Past the levels' reach (`reach_end_at`) a whole play goes on as
   if there were a deeper level at the far end: the real crew would stand still there until #150.
 - **Two fists (#146):** `crew` measures against a fist held down without a break, as spec 08 §4 says: it is tired
   nearly all the time. `busy_fist` plays the best player there can be, who lets go whenever it is tired. Next to that
@@ -263,7 +265,25 @@ machine level.
 - **A belt carries what its sign says at any frame rate:** `Belt.advance` puts on as many things as it made room for.
   Before, at most one per lane and frame: a fast belt at 30 fps carried 15 a second instead of 27.
 - **Numbers:** belts 320 px/s (216), the hand crank 0.6 of it (else a fair crew earned less with the belt than
-  without), lift platform 88, belts along the levels reach 2,000 and 7,000 / 12,000 with Longer belts.
+  without), lift platform 88. How far belts reach: the next section.
+
+# Belts to the far end (#149, spec 08 §5)
+
+- **Reach:** Depth belts come in era 2 now and reach 4,000; 17 more levels (era 3) add 4,000 each, the last one ends
+  at column 1,800 (`belt_reach` in `machines.tres`). Steps of 4,000 because a player who buys each when the model does
+  then never walks over 15 s, and a smasher always keeps at least 2 haulers busy. Old saves keep their levels and reach further.
+- **Too short:** `Belts.short_by(level)`, `most_short`. A sign at the belt's end (`Conveyors.short_sign`) and the
+  Depth belts card (`MachineYard.note_of` through `MachinesPage.note_of`) say "The face is 800 further on".
+- **`BeltLane`** holds thousands of things without touching each one every frame: they all move as one (`run`), only the
+  ones closed up before a full outlet are kept apart. `test_far_belts` compares it with moving every thing.
+  `Conveyors` finds what is in view by binary search and from far away draws every n-th thing (`drawn_every`).
+- **Never loop over things on a belt each frame** (`Belt.things()`, `spots()` are for saving and tests).
+- **Trying it:** `DugMountain` (tests/) digs the mountain back to a column; `late_game` makes a save near the end of a
+  game. `tools/play.gd -- dug=1400 buy=0` and `tools/bench.gd -- dug=1400 warm=50` start from it. Seen there: 200
+  raccoons dig from column 1,400 to the end and everything rides home; the lift is the limit, and 10-40 of 149
+  haulers are walking between depths at any time (minutes each way): look at `Foreman.spread` in #150.
+- **Tuned with it:** wagons take longer to load (`cart_load_times`) and hold more, or a smasher would need under 2
+  haulers next to a belt; Jackhammers cost 82,000 / 148,000 and hit harder.
 
 # Balance (#95, spec 06 §6)
 
@@ -275,7 +295,7 @@ machine level.
   slowest, and `income()` pays the press for that. It builds its own `Pit`, `Lifts` and `Belts` (no grid)
   so it uses the game's own formulas (`Lifts.speed`, `Belts.per_second`, `Pit.most_ladders` ...).
 - **Faces move back:** `removed` counts what was carried; `face_back()` is how far the faces moved back
-  for it: the mountain keeps its slope (`max_step`, a mean of `max_step - 1 + critical_percent`), and every
+  for it: the mountain keeps its slope (`_slope`, "Targets" above), and every
   open level below gives a full column more (the shape since #143: "Targets" above). The walk grows unless a
   belt starts near the shaft.
 - **Smashers** count only as many as the faces have room for (`GuideRules.crowd_per_row` per row they

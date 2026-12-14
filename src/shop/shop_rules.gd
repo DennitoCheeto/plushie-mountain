@@ -37,6 +37,9 @@ extends Resource
 ## What a hauler pushes holds so many things, on top of what its paws carry: the wheelbarrow every
 ## hauler has from the start (spec 08 §4), then the cart of level 1, 2, ...
 @export var cart_extra_carry: Array[int] = [9, 12, 17]
+## Filling it takes this many times as long as the wheelbarrow (`CrewRules.load_seconds`): a wagon
+## holds far more, so loading stays worth hands even when the belt is close (#149).
+@export var cart_load_times: Array[float] = [1.0, 1.0, 1.0]
 
 @export_group("Trucks")
 ## Trucks are bought one at a time (a convoy grows), up to `truck_most`; each costs `truck_growth`
@@ -120,6 +123,13 @@ func cart_holds(level: int) -> int:
 	if cart_extra_carry.is_empty():
 		return 0
 	return cart_extra_carry[clampi(level, 0, cart_extra_carry.size() - 1)]
+
+
+## Loading a full cart of `level` takes this many times as long as a wheelbarrow.
+func cart_load_time(level: int) -> float:
+	if cart_load_times.is_empty():
+		return 1.0
+	return cart_load_times[clampi(level, 0, cart_load_times.size() - 1)]
 
 
 ## The prices of the levels of a kind of vehicle (&"truck", &"digger", &"catapult").

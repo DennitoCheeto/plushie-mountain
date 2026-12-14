@@ -47,6 +47,10 @@ var tree: SkillTree
 var machines: Machines
 ## The finds that came home: their statues help the whole crew, on top of the tree.
 var statues: Statues
+## A hauler loads what it pushes full in this many times the time a wheelbarrow takes.
+var load_time: float:
+	get:
+		return rules.cart_load_time(level(Item.CART))
 
 var _levels: Array[int] = []
 

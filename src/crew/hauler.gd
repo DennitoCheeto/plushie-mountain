@@ -115,6 +115,10 @@ func _hold_load() -> void:
 		_load.position.x = -_facing * (CART_LOAD_AT.x + CART_STEP.x)
 
 
+func _most_shown() -> int:
+	return CART_SHOWN
+
+
 func _spot_in_load(place: int) -> Vector2:
 	if place >= CART_SHOWN:
 		place = CART_SHOWN - CART_ROW + place % CART_ROW

@@ -13,6 +13,8 @@ extends Node2D
 const PLANK_BELOW: float = 4.0
 ## A post every this many columns, under a walkway that has air below it.
 const POST_EVERY: int = 3
+## From far away there are fewer posts: at most this many across the view.
+const POSTS_IN_VIEW: int = 160
 ## The inside of the shaft: a little lighter than the deep ground around it, so that it reads as
 ## a hole lined with timber.
 const HOLE: Color = Color("#262b44")
@@ -43,6 +45,8 @@ var debris: Debris
 var view: Rect2 = Rect2(0, 0, 1920, 1080)
 ## Per level, from where to where (world x) its floor was drawn last time; for the tests.
 var _floors: Dictionary[int, Vector2] = {}
+## How many columns from the shaft on were dug out below the ground when last looked.
+var _dug: int = 0
 
 
 func _init(new_pit: Pit, new_lifts: Lifts, new_grid: MountainGrid) -> void:
@@ -65,10 +69,13 @@ func walkway(level: int) -> Vector2:
 	var face: int = grid.face(row)
 	var to: float = grid.rules.face_x + face * grid.rules.cell
 	if level == 0:
-		var dug: int = 0
-		while dug < face and grid.height(dug) < 0:
-			dug += 1
-		to = grid.rules.face_x + dug * grid.rules.cell
+		# From where it was last time: late in the game more than a thousand columns are dug out.
+		_dug = mini(_dug, face)
+		while _dug > 0 and grid.height(_dug - 1) >= 0:
+			_dug -= 1
+		while _dug < face and grid.height(_dug) < 0:
+			_dug += 1
+		to = grid.rules.face_x + _dug * grid.rules.cell
 	return Vector2(pit.shaft_left(), maxf(to, pit.shaft_right()))
 
 
@@ -141,12 +148,15 @@ func lift_sign(lift: Lift) -> String:
 func _place_things() -> void:
 	for level: int in lifts.piles:
 		var pile: Array = lifts.piles[level]
-		for i: int in pile.size():
+		# New things lie at the end: the rest of a full pile is held already.
+		for i: int in range(pile.size() - 1, -1, -1):
+			if (pile[i] as Node2D).get_parent() == self:
+				break
+			_hold(pile[i])
+		for i: int in mini(pile.size(), PILE_SHOWN):
 			var node: Node2D = pile[i]
-			_hold(node)
-			if i < PILE_SHOWN:
-				node.visible = true
-				node.position = pile_spot(level, i)
+			node.visible = true
+			node.position = pile_spot(level, i)
 	for lift: Lift in lifts.all:
 		for i: int in lift.load.size():
 			var node: Node2D = lift.load[i]
@@ -159,6 +169,7 @@ func _place_things() -> void:
 func _hold(node: Node2D) -> void:
 	if node.get_parent() == self:
 		return
+	node.remove_meta(Conveyors.ASIDE)
 	if node.get_parent() != null:
 		node.get_parent().remove_child(node)
 	node.scale = Vector2.ONE * Debris.LYING_SCALE
@@ -280,15 +291,20 @@ func _draw_walkway(level: int) -> void:
 	var below: float = packed + (PixelArt.FLOOR_TILE.y - 1) * PixelArt.ART
 	var first: int = maxi(0, floori((from - grid.rules.face_x) / grid.rules.cell))
 	var last: int = floori((to - grid.rules.face_x) / grid.rules.cell)
-	for column: int in range(first - first % POST_EVERY, last):
-		if column % POST_EVERY != 0:
-			continue
+	var every: int = post_every()
+	for column: int in range(first - first % every, last, every):
 		var surface: float = grid.rules.ground_y - grid.height(column) * grid.rules.cell
 		if surface <= below:
 			continue
 		var x: float = grid.rules.face_x + (column + 0.5) * grid.rules.cell
 		x -= PixelArt.POST_TILE.x * PixelArt.ART / 2.0
 		_tile(post, Rect2(x, below, PixelArt.POST_TILE.x * PixelArt.ART, surface - below))
+
+
+## Every how many columns a post stands in the view of now (`POSTS_IN_VIEW`).
+func post_every() -> int:
+	var columns: float = view.size.x / grid.rules.cell
+	return POST_EVERY * maxi(1, ceili(columns / POST_EVERY / POSTS_IN_VIEW))
 
 
 ## A repeating tile over a world rectangle, on whole art pixels.

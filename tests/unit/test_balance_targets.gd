@@ -172,8 +172,12 @@ func test_a_hauler_upgrade_that_hardly_helps_is_caught() -> void:
 	for each: Dictionary in _plays["no fist"]["bought"]:
 		if each["was"] == "HAUL":
 			names.append(each["name"])
-	for name: String in ["quick_feet", "baskets", "paved_road", "back_racks"]:
+	for name: String in ["quick_feet", "baskets", "tents"]:
 		assert_has(names, name, "bought while carrying was the limit")
+	# Later ones come while the belt or the lift is (#149), and still help the haulers.
+	for each: Dictionary in _plays["no fist"]["bought"]:
+		if each["name"] in ["paved_road", "back_racks", "pile_pickers"]:
+			assert_gt(each["carry"], 1.1, each["name"])
 
 
 func test_the_model_counts_the_real_mountain() -> void:

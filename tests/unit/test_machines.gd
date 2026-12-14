@@ -87,7 +87,8 @@ func test_machines_open_with_what_they_need_and_with_their_era() -> void:
 	_gear.tree.set_level(&"workshop", 1)
 	assert_true(_gear.machines.level_up(&"belt", _stock))
 	assert_true(_machines.missing(&"depth_belts").is_empty())
-	assert_false(_machines.is_open(&"depth_belts"), "era 3")
+	assert_true(_gear.machines.level_up(&"depth_belts", _stock), "era 2 since #149")
+	assert_false(_machines.is_open(&"depth_belts"), "longer ones wait for era 3")
 
 
 func test_every_machine_can_be_levelled_to_its_end() -> void:
@@ -101,7 +102,7 @@ func test_every_machine_can_be_levelled_to_its_end() -> void:
 		assert_eq(_machines.price(id), -1, id)
 		assert_false(_gear.machines.level_up(id, _stock), id)
 		assert_eq(MachineText.next(_machines, id), "", id)
-	assert_eq(bought, 32, "what the 18 nodes of the tree had")
+	assert_eq(bought, 47, "what the 18 nodes of the tree had (32) and 15 more belts (#149)")
 
 
 func test_a_depth_works_only_once_it_is_dug_and_quick_builders_dig_faster() -> void:
