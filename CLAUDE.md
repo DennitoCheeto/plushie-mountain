@@ -44,6 +44,9 @@ Commit with the GitHub `noreply` address (set in the repo's local git config).
 
 - **Godot 4.7.2** (standard build), **GDScript with static typing everywhere** (untyped declarations are errors).
 - Tests: **GUT 9.7.1** (`addons/gut/`), run headless.
+- **Never open the game's window on the product owner's screen** while testing: it covers what they are doing.
+  Tests run `--headless`; clips, screenshots and speed checks run through `tools/hidden.ps1`
+  ([tooling.md](docs/notes/tooling.md)).
 - Target: Windows desktop. The exe is built in CI from Linux.
 - Local Godot: `%USERPROFILE%\Tools\Godot\Godot_v4.7.2-stable_win64_console.exe`.
 - No purchased assets. Art is drawn in code; sounds are generated or CC0 (list them in `docs/art/credits.md`).

@@ -15,7 +15,13 @@
 - In scenario tests, call `main._unhandled_input(event)`: clicks pushed into the viewport can be swallowed by
   the GUT runner's own window.
 - Screenshots and speed: a scratch `extends SceneTree` script (typed code only) that instantiates
-  `main.tscn`, run with `-s <script>` without `--headless`, saving `root.get_texture().get_image()`.
+  `main.tscn`, run with `-s <script>` through `tools/hidden.ps1` (next line), saving `root.get_texture().get_image()`.
+- **Anything that needs a window runs through `tools/hidden.ps1`**, never with Godot directly. A 1920x1080
+  window fills the product owner's main screen and takes the keyboard. The script opens it on a separate
+  Windows desktop that nobody sees; the game draws as usual there, without sound. Same options as Godot, from
+  Git Bash: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/hidden.ps1 --path . -s <script> -- ...`.
+  Output and exit code come through, and stopping the script stops the game. Only a playtest opens a
+  visible window.
 - Scenario tests about your own hands stand the gremlin still (`smasher.process_mode`), or it takes things too.
 - `tools/play.gd` plays the real game headless, much faster than real time, and compares it with the balance
   model: [pit.md](pit.md) "Why people are faster".
