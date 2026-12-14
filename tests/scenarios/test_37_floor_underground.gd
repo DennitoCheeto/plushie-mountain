@@ -78,11 +78,11 @@ func test_everyone_standing_below_the_ground_stands_on_a_drawn_floor() -> void:
 ## Levels 1 to `count` open, with ladders, as if bought and dug long ago.
 func _open(count: int) -> void:
 	var tree: SkillTree = _main.upgrades.tree
-	var levels: Dictionary = tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels.merge({"tents": 3, "big_mallet": 1, "ladders": 1}, true)
 	for i: int in count:
 		levels["level_%d" % (i + 1)] = 1
-	tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
 
 

@@ -11,11 +11,11 @@
 - **Hints** (`Hints`, pure logic): a problem shows after it lasted `hint_seconds` without a break, goes
   the moment it is gone, and comes back only after lasting that long again. One at a time, in
   `Hints.Problem` order: CROWDED (more smashers than `crowd_per_row` per workable row
-  and a Level node left this era; points at the cheapest), HAULING (a face's pile at least
+  and the shaft has a level left this era; points at its card), HAULING (a face's pile at least
   `pile_full_share` of its limit, `Smasher.pile_limit_of`, #116; Crew > Hauler), BELT_FULL (`belt_pile` things
   waiting at a belt; Faster belts, else a second belt). The HEAVY hint is gone since #117: every
   raccoon cracks big things now.
-- **Pointing:** `Guide.fix_of` gives the words, the menu page and the card (`Menus.CREW_ITEMS` key) or
+- **Pointing:** `Guide.fix_of` gives the words, the menu page and the card (`Menus.CREW_ITEMS` key or machine) or
   node. `Menus.point_at` makes that card show a still arrow over its buy button
   while it can be paid for (`Card.pointed`, #141: cards never flash) or that node get a blinking
   gold ring (`TreeMap.blinking`), and opening the tree looks at the node. `HintBox` (top right, under the
@@ -24,10 +24,10 @@
 - A hint at a crew card shows only while the next one can be paid for (`Guide.can_hire`); the flow bar
   names the limit meanwhile.
 - **The "Next" line** (`NextLine` under the counter, `NextStep`, pure logic): big steps are tree nodes
-  with `SkillNode.opens` (eras, levels, More ladders, the lift, belts, level belts, the drill; #94 draws them
+  and machine levels with `opens` (eras, depths, More ladders, the lift, belts, depth belts, the drill; #94 draws them
   bigger). The cheapest big step this era allows, not bought and not being built, is the goal; the line
-  names it, or the open node on its way (`toward`: "on the way to Level 1"). With none left, the cheapest
-  node. Price, wait (`Income.wait_text`) and what it opens. Clicking it: `Menus.show_node`.
+  names it, or the open node on its way (`toward`: "on the way to Depth 1"). With none left, the cheapest
+  node. Price, wait (`Income.wait_text`) and what it opens. Clicking it: `Menus.show_node` or `show_machine`.
 - Texts use only letters of the pixel font (`PixelFont.can_write`; `>` for arrows), checked in
   `test_guide`. Tests shorten `hint_seconds` on a copy of the rules (`test_31_never_stuck`); a level full
   of heavy things is made by swapping `mountain.grid.rules` for a copy with `heavy_per_mille = 1000`.
@@ -63,8 +63,8 @@
 - **Moments**, in the order he explains them when several are new at once (`Guide.happened`):
   `start` (three lines: punch, hire, haul home for diamonds), `era_N` for each era from 2 (the
   building's name and its `opens` words from the tree), `kind_*` when the first of a kind
-  (`ForemanTalk.KINDS`: bear, cart, golem, truck, digger, catapult) is hired or bought, the tree nodes
-  of `ForemanTalk.NODES` once they stand (ladders, lift, crank belt, motor belt, level belts, junk
+  (`ForemanTalk.KINDS`: bear, cart, golem, truck, digger, catapult) is hired or bought, the machine
+  levels of `ForemanTalk.MACHINES` once they stand (ladders, lift, crank belt, motor belt, level belts, junk
   pipe), `level_N` for each open level, `first_find` (`Finds.spawned > 0`) and `full_pile` (a face's
   pile is full now, `Guide.full_piles`). The guide hands the list to `Mascot.look` every look.
 - **Once each:** a moment counts as said when its last line is clicked away, "Close" is pressed or he

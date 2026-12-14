@@ -93,11 +93,14 @@ func _shop() -> void:
 		if name == "" or _main.stock.diamonds < next[name]:
 			return
 		var before: int = _main.stock.diamonds
-		var done: bool = (
-			_main.buy(Upgrades.Item[name])
-			if name in Upgrades.Item.keys()
-			else _main.buy_node(StringName(name))
-		)
+		var done: bool = false
+		var machine: StringName = _main.upgrades.machines.machine_of(name)
+		if name in Upgrades.Item.keys():
+			done = _main.buy(Upgrades.Item[name])
+		elif machine != &"":
+			done = _main.yard.level_up(machine)
+		else:
+			done = _main.buy_node(StringName(name))
 		if not done:
 			return
 		_spent += before - _main.stock.diamonds

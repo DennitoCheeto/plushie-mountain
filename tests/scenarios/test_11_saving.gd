@@ -15,6 +15,8 @@ const SPEC_04_SAVE: String = "res://tests/data/spec04_save.dat"
 const SPEC_05_SAVE: String = "res://tests/data/spec05_save.dat"
 ## Written by the spec 06 game (#124), see the test that loads it.
 const SPEC_06_SAVE: String = "res://tests/data/spec06_save.dat"
+## Written by the spec 07 game (#148), see the test that loads it.
+const SPEC_07_SAVE: String = "res://tests/data/spec07_save.dat"
 
 
 func before_each() -> void:
@@ -44,10 +46,10 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	for id: StringName in [&"big_mallet", &"helmets", &"tents", &"tents", &"press"]:
 		assert_true(first.buy_node(id))
 	# A big gremlin and a golem: their eras stand (as if built long ago).
-	var levels: Dictionary = first.upgrades.tree.to_save()
+	var levels: Dictionary = GearKit.bought(first.upgrades)
 	# Level 1 of the pit is dug, level 2 is being dug (spec 06, #89).
 	levels.merge({"workshop": 1, "factory": 1, "big_mallet": 1, "level_1": 1})
-	first.upgrades.tree.load_save(levels)
+	GearKit.give(first.upgrades, levels)
 	first._show_base()
 	assert_true(first.buy(Upgrades.Item.BIG))
 	assert_true(first.buy(Upgrades.Item.GOLEM))
@@ -74,8 +76,8 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	# A smasher works on level 1, a hauler is on its way down there, and a second ladder goes up.
 	first.smashers[2].put_on(1)
 	first.haulers[1].goal = 1
-	assert_true(first.buy_node(&"level_2"))
-	assert_true(first.buy_node(&"ladders"))
+	GearKit.add(first.upgrades, &"level_2")
+	GearKit.add(first.upgrades, &"ladders")
 	first.pit.enter(1)
 	first.pit.enter(2)
 	first.pit.enter(3)
@@ -85,7 +87,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(first.pit.ladders.size(), 2)
 	# A lift runs between the ground and level 1, half way down with a load, more waits at level
 	# 1's stop, and the bear works on level 1 (spec 06 §5, #90).
-	assert_true(first.buy_node(&"lift"))
+	GearKit.add(first.upgrades, &"lift")
 	first.lifts.tick(0.0)
 	var lift: Lift = first.lifts.all[0]
 	lift.build = Pit.Build.UP
@@ -103,8 +105,8 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	first.lifts.drop(1, on_lift.slice(2))
 	first.bigs[0].put_on(1)
 	# A belt runs home with things on it and more waiting at its start (spec 06 §5, #91).
-	assert_true(first.buy_node(&"crank_belt"))
-	assert_true(first.buy_node(&"belt"))
+	GearKit.add(first.upgrades, &"crank_belt")
+	GearKit.add(first.upgrades, &"belt")
 	first.belts.tick(0.0)
 	var belt: Belt = first.belts.all[0]
 	belt.build = Pit.Build.UP
@@ -117,14 +119,14 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 		for_belt.append(first.mountain.copy_of(top_cell))
 		assert_true(first.mountain.remove(top_cell, true))
 	# Wider belts: things ride in both lanes (spec 07 §6, #118).
-	assert_true(first.buy_node(&"wide_belts"))
+	GearKit.add(first.upgrades, &"wide_belts")
 	first.belts.drop_home(for_belt)
 	for i: int in 3:
 		first.belts.tick(0.5)
 	assert_has(Array(belt.lane), 1, "something rides in the second lane")
 	# The junk pipe has two things on their way up, from level 1 (spec 07 §6, #118).
-	first.upgrades.tree.set_level(&"level_belts", 1)
-	first.upgrades.tree.set_level(&"junk_pipe", 1)
+	GearKit.add(first.upgrades, &"level_belts")
+	GearKit.add(first.upgrades, &"junk_pipe")
 	for column: int in range(910, 912):
 		var top_cell: Vector2i = Vector2i(column, first.mountain.grid.height(column) - 1)
 		first.belts.piped.append(first.mountain.copy_of(top_cell))
@@ -331,7 +333,7 @@ func test_start_over_asks_first_then_resets_everything() -> void:
 	assert_eq(second.haulers.size(), 1)
 	for item: Upgrades.Item in Upgrades.Item.values():
 		assert_eq(second.upgrades.level(item), 0)
-	assert_eq_deep(second.upgrades.tree.to_save(), {})
+	assert_eq_deep(GearKit.bought(second.upgrades), {})
 
 
 ## Spec 05 §12 (#77): a save written by the spec 04 game (before the pixel art; made with its code
@@ -400,8 +402,9 @@ func test_a_save_from_spec_06_loads_and_plays_on() -> void:
 	assert_eq(first.belts.all.size(), 2)
 	var tree: Dictionary = old["upgrades"]["tree"]
 	for id: String in tree:
-		assert_eq(first.upgrades.tree.level(StringName(id)), int(tree[id]), "the tree stays: " + id)
-	assert_eq(first.upgrades.tree.level(&"crank_belt"), 1, "the belt brings the new crank belt")
+		var bought: int = GearKit.bought(first.upgrades).get(id, 0)
+		assert_eq(bought, int(tree[id]), "the tree stays, part of it as machines: " + id)
+	assert_true(first.upgrades.machines.owns(&"crank"), "the belt brings the new crank belt")
 	# The extra loose things went to the press and count; the newest stay, and so do finds.
 	var ids: PackedInt32Array = old["loose"]["ids"]
 	var kept: int = Debris.press_goal(Main.RULES.most_loose)
@@ -430,6 +433,60 @@ func test_a_save_from_spec_06_loads_and_plays_on() -> void:
 	await _plays_on_and_loads_again(first)
 
 
+## Spec 08 §5 (#148): a save written by the spec 07 game (made with its code at 8e8bca2, played on
+## from the spec 06 save with every kind of belt, lift and pipe bought in the tree and Level 6 half
+## dug) loads: what was bought in the tree is machine levels now, nothing is lost or given away.
+func test_a_save_from_spec_07_has_its_belts_and_lifts_as_machines() -> void:
+	var old: Dictionary = SaveFile.read(SPEC_07_SAVE)
+	assert_false(old.is_empty(), "the spec 07 save can be read")
+	assert_false((old["upgrades"] as Dictionary).has("machines"))
+	assert_true(SaveFile.write(PATH, old))
+	var first: Main = _start(false)
+	var now: Dictionary = first.save_data()
+	for key: String in ["mountain", "stock", "finds", "pins", "foreman", "settings"]:
+		assert_eq_deep(now[key], old[key])
+	_tree_became_machines(old["upgrades"], now["upgrades"])
+	var machines: Machines = first.upgrades.machines
+	assert_eq(machines.level(&"shaft"), 6)
+	assert_eq(machines.unbuilt(&"shaft"), 1, "the sixth depth is still being dug")
+	assert_almost_eq(machines.progress(&"shaft"), _dug_share(old), 0.001, "from where it was")
+	assert_eq(machines.bonus(&"belts"), 3.0)
+	assert_eq(machines.bonus(&"lifts"), 2.0)
+	assert_eq(machines.level(&"depth_belts"), 2)
+	assert_eq(machines.level(&"pipe"), 1)
+	assert_eq(first.pit.levels(), 6, "the ground and five depths")
+	assert_eq(first.belts.all.size(), (old["belts"]["belts"] as Array).size())
+	assert_eq(first.lifts.all.size(), (old["lifts"]["lifts"] as Array).size())
+	first.upgrades.machines.tick(1000.0)
+	assert_eq(first.pit.levels(), 7, "and the builders finish it")
+	await _plays_on_and_loads_again(first)
+
+
+## How much of the depth in an old save's "building" list is dug.
+func _dug_share(old: Dictionary) -> float:
+	var job: Array = old["upgrades"]["building"][0]
+	assert_eq(job[0], "level_6")
+	var machines: Machines = Upgrades.new(Main.SHOP, Main.TREE).machines
+	return 1.0 - float(job[1]) / machines.step_named(&"depth_6").build_seconds
+
+
+## The saved upgrades are the same, but the nodes that moved to the Machines menu (#148) are
+## levels of machines: as many as there were in the tree.
+func _tree_became_machines(old: Dictionary, now: Dictionary) -> void:
+	var upgrades: Dictionary = now.duplicate(true)
+	var bought: Array = upgrades["machines"]["bought"]
+	upgrades.erase("machines")
+	upgrades.erase("building")
+	var wanted: Dictionary = old.duplicate(true)
+	wanted.erase("building")
+	var moved: int = 0
+	for node: StringName in Machines.OLD_NODES:
+		moved += int(wanted["tree"].get(String(node), 0))
+		wanted["tree"].erase(String(node))
+	assert_eq_deep(upgrades, wanted)
+	assert_eq(bought.size(), moved, "no level of the pit is lost")
+
+
 ## Loads `old`, a save from before the pit, and checks what every such save keeps.
 func _old_save_loads(old: Dictionary) -> Main:
 	assert_false(old.is_empty(), "the old save can be read")
@@ -448,8 +505,9 @@ func _old_save_loads(old: Dictionary) -> Main:
 	assert_gte(first.stock.diamonds, int(old["stock"]["diamonds"]), "and pays")
 	var with_ids: Array[String] = ["loose", "loads", "truck_loads", "digger_loads"]
 	for key: String in old:
-		if key not in ["version", "mountain", "stock"] and key not in with_ids:
+		if key not in ["version", "mountain", "stock", "upgrades"] and key not in with_ids:
 			assert_eq_deep(now.get(key), old[key])
+	_tree_became_machines(old["upgrades"], now["upgrades"])
 	var removed: int = old["mountain"]["removed"]
 	assert_eq(grid.removed_count, removed, "what was removed still counts")
 	assert_eq(grid.count(), grid.total - removed, "the big mountain without what was dug")

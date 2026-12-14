@@ -77,7 +77,7 @@ func test_below_the_ground_nothing_lands_past_the_face() -> void:
 	var gear: Upgrades = Upgrades.new(
 		preload("res://data/shop_rules.tres"), preload("res://data/skill_tree.tres")
 	)
-	gear.tree.set_level(&"level_1", 1)
+	GearKit.give(gear, {"level_1": 1})
 	var pit: Pit = Pit.new(preload("res://data/pit_rules.tres"), rules, gear)
 	var grid: MountainGrid = MountainGrid.new(rules)
 	grid.shaft_bottom = pit.shaft_bottom()

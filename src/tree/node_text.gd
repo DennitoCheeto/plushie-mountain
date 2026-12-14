@@ -51,12 +51,6 @@ static func value(each: SkillNode, level: int) -> String:
 			return "the next find in %s of the time" % percent(v)
 		&"stomp":
 			return "a stomp shakes %s as wide" % times(v)
-		&"climb":
-			return "climbing %s as fast" % times(v)
-		&"lift_speed":
-			return "lifts move %s as fast" % times(v)
-		&"belt_speed":
-			return "belts run %s as fast" % times(v)
 		&"room":
 			return "room for %d more raccoons" % roundi(v)
 		&"hit_things":
@@ -69,28 +63,8 @@ static func value(each: SkillNode, level: int) -> String:
 			return "the punch circle %d wider" % roundi(v)
 		&"big_hit":
 			return "%s per bear hit" % things(v)
-		&"ladders":
-			return "up to %d more ladders in the shaft" % roundi(v)
-		&"lifts":
-			return counted(v, "lift")
-		&"lift_load":
-			return "%s per lift trip" % things(v)
-		&"belts":
-			return counted(v, "belt") + " home"
-		&"belt_reach":
-			return "level belts reach %s further" % Short.number(roundi(v))
-		&"pipe":
-			return "the pipe sucks up %d things a second" % roundi(v)
 		&"era":
 			return "era %d: %s" % [each.era + 1, SkillTree.ERA_NAMES[each.era + 1]]
-		&"levels":
-			return "%s is dug" % each.title
-		&"crank_belt":
-			return "a hand-cranked belt home"
-		&"level_belts":
-			return "belts along every level"
-		&"belt_lanes":
-			return "two lanes on every belt"
 	return each.hint
 
 

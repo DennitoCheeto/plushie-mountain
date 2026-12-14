@@ -89,7 +89,7 @@ func test_pinned_raccoons_stay_on_their_level_and_the_rest_are_spread() -> void:
 		assert_true(_main.buy(Upgrades.Item.SMASHER))
 	_main.menus.open(Menus.Page.CREW)
 	await wait_process_frames(2)
-	await _press(_main.menus.crew_tab_buttons[&"levels"])
+	await _press(_main.menus.crew_tab_buttons[&"depths"])
 	await wait_process_frames(2)
 	var table: PinTable = _main.menus.pin_table
 	assert_true(table.visible, "the Levels tab shows the pins")
@@ -173,15 +173,15 @@ func _start(rich: bool = true) -> Main:
 	main.bonks.rules.bonk_chance = 0.0
 	if rich:
 		main.stock.diamonds = RICH
-	main._spread_left = 1e9
+	main.spread_left = 1e9
 	return main
 
 
 ## Level 1 and 2 are open, with room for a bigger crew.
 func _open_levels() -> void:
-	var levels: Dictionary = _main.upgrades.tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels.merge({"tents": 3, "big_mallet": 1, "level_1": 1, "level_2": 1}, true)
-	_main.upgrades.tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
 
 

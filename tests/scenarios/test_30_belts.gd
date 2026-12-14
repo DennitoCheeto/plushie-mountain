@@ -30,7 +30,7 @@ func before_each() -> void:
 	rules.stop_build_seconds = 1.0
 	rules.belt_lay_speed = 600.0
 	_main.pit.rules = rules
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	await wait_physics_frames(2)
 
 
@@ -41,7 +41,7 @@ func after_each() -> void:
 func test_the_builders_lay_a_belt_from_the_top_of_the_shaft_to_the_press() -> void:
 	await _lift_standing()
 	assert_eq(_main.belts.most(), 0)
-	assert_true(_main.buy_node(&"crank_belt"))
+	GearKit.add(_main.upgrades, &"crank_belt")
 	await wait_process_frames(2)
 	assert_eq(_main.belts.all.size(), 1, "the builders start the belt")
 	var belt: Belt = _main.belts.all[0]
@@ -129,15 +129,15 @@ func test_a_full_belt_makes_a_growing_pile_and_its_sign_shows_how_much_it_carrie
 	_main.belts.drop_home(more)
 	await wait_process_frames(1)
 	assert_gt(_main.belts.home_pile.size(), waiting, "it grows")
-	assert_true(_main.buy_node(&"fast_belt"))
+	GearKit.add(_main.upgrades, &"fast_belt")
 	assert_eq(_main.conveyors.belt_sign(), "26.7/s", "a faster belt carries more")
 
 
 func test_in_era_three_a_hauler_below_leaves_its_load_at_the_belt_along_its_level() -> void:
 	await _belt_standing()
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels.merge({"factory": 1, "level_belts": 1}, true)
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	# The face of level 1 has moved away from the shaft.
 	var grid: MountainGrid = _main.mountain.grid
@@ -177,18 +177,18 @@ func test_in_era_three_a_hauler_below_leaves_its_load_at_the_belt_along_its_leve
 
 ## The tree with level 1 standing (as if dug long ago), the garage and ladders too.
 func _open() -> void:
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels.merge({"tents": 3, "workshop": 1, "big_mallet": 1, "ladders": 1, "level_1": 1}, true)
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
 
 
 ## Level 1 open and a lift running in the shaft.
 func _lift_standing() -> void:
 	_open()
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels["lift"] = 1
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	var up: Callable = func() -> bool: return _main.lifts.reaches(1)
 	assert_true(await wait_until(up, 5.0), "the lift never ran")
 
@@ -196,8 +196,8 @@ func _lift_standing() -> void:
 ## A lift and a belt home running.
 func _belt_standing() -> void:
 	await _lift_standing()
-	assert_true(_main.buy_node(&"crank_belt"))
-	assert_true(_main.buy_node(&"belt"))
+	GearKit.add(_main.upgrades, &"crank_belt")
+	GearKit.add(_main.upgrades, &"belt")
 	var runs: Callable = func() -> bool: return _main.belts.home_running()
 	assert_true(await wait_until(runs, 5.0), "the belt never ran")
 

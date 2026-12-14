@@ -94,7 +94,7 @@ func test_he_never_covers_a_button_and_hides_while_a_menu_is_open() -> void:
 func test_he_comes_back_once_for_each_big_step() -> void:
 	await _send_off()
 	var tree: SkillTree = _main.upgrades.tree
-	tree.load_save({"workshop": 1})
+	GearKit.give(_main.upgrades, {"workshop": 1})
 	_main._show_base()
 	assert_true(await _talking_about(ForemanTalk.era_moment(2)), "a new era")
 	assert_string_contains(_mascot.line_label.text, "garage")
@@ -113,8 +113,9 @@ func test_the_guide_knows_every_big_step_he_explains() -> void:
 	var tree: SkillTree = _main.upgrades.tree
 	assert_eq(_main.guide.happened(false), [ForemanTalk.START] as Array[StringName])
 	(
-		tree
-		. load_save(
+		GearKit
+		. give(
+			_main.upgrades,
 			{
 				"workshop": 1,
 				"factory": 1,
@@ -147,7 +148,7 @@ func test_the_guide_knows_every_big_step_he_explains() -> void:
 		ForemanTalk.FULL_PILE
 	]
 	wanted.append_array(ForemanTalk.KINDS.values())
-	wanted.append_array(ForemanTalk.NODES)
+	wanted.append_array(ForemanTalk.MACHINES.values())
 	for each: StringName in wanted:
 		assert_has(seen, each)
 	assert_eq(seen.size(), wanted.size(), "nothing else")
@@ -167,7 +168,7 @@ func test_the_settings_switch_turns_him_off_and_it_survives_closing() -> void:
 	assert_eq(_mascot.state, Mascot.State.AWAY, "he leaves at once")
 	assert_false(_mascot.picture.visible)
 	assert_false(_mascot.bubble.visible)
-	_main.upgrades.tree.load_save({"workshop": 1})
+	GearKit.give(_main.upgrades, {"workshop": 1})
 	_main.guide.look(0.0)
 	await wait_physics_frames(2)
 	assert_eq(_mascot.state, Mascot.State.AWAY, "off: no more explaining")
@@ -203,7 +204,7 @@ func test_a_game_from_before_him_is_not_explained_from_the_start() -> void:
 	assert_eq(first.mascot.state, Mascot.State.AWAY, "he knows this player")
 	assert_true(first.mascot.talk.has_said(ForemanTalk.START))
 	assert_true(first.mascot.talk.has_said(ForemanTalk.era_moment(2)), "the era it stood in")
-	first.upgrades.tree.load_save(first.upgrades.tree.to_save().merged({"level_1": 1}))
+	GearKit.give(first.upgrades, GearKit.bought(first.upgrades).merged({"level_1": 1}))
 	first._show_base()
 	var main_before: Main = _main
 	_main = first

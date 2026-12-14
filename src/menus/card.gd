@@ -1,9 +1,9 @@
 class_name Card
 extends PanelContainer
-## One card in the Crew or Vehicles menu: a picture, the name, one line on what it does, how many
-## there are, and a button that buys the next one. A vehicle card has a second button for the next
-## level of every vehicle of its kind. Locked cards are dark and say which era opens them. A button
-## that can be paid for now is green.
+## One card in the Crew menu: a picture, the name, one line on what it does, how many there are, and a
+## button that buys the next one. The Machines menu's cards (`MachineCard`) are laid out wider, and
+## a vehicle has a second button for the next level of every vehicle of its kind. Locked cards are
+## dark and say what opens them. A button that can be paid for now is green.
 
 ## The buy button was pressed.
 signal chosen
@@ -30,26 +30,13 @@ var arrow: Control = Control.new()
 
 
 func _init(kind: StringName, title: String, line: String) -> void:
-	custom_minimum_size = Vector2(320, 0)
 	size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	add_theme_stylebox_override("panel", MenuStyle.frame(&"card", Vector2(18, 16)))
-	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	add_child(box)
-	picture = Picture.new(kind)
-	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(picture)
 	name_label = MenuStyle.label(title, MenuStyle.BIG_SIZE)
-	box.add_child(name_label)
 	line_label = MenuStyle.label(line, MenuStyle.TEXT_SIZE, MenuStyle.GREY)
 	line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line_label.custom_minimum_size = Vector2(288, 66)
-	box.add_child(line_label)
 	count_label = MenuStyle.label("")
-	box.add_child(count_label)
 	buy_button = MenuStyle.button("")
 	buy_button.pressed.connect(func() -> void: chosen.emit())
-	box.add_child(buy_button)
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	arrow.visible = false
 	arrow.draw.connect(func() -> void: MenuStyle.draw_arrow(arrow, Vector2.ZERO, true))
@@ -57,24 +44,44 @@ func _init(kind: StringName, title: String, line: String) -> void:
 	upgrade_button = MenuStyle.button("")
 	upgrade_button.pressed.connect(func() -> void: upgraded.emit())
 	upgrade_button.visible = false
-	box.add_child(upgrade_button)
 	away_button = MenuStyle.button("")
 	away_button.pressed.connect(func() -> void: sent_away.emit())
 	away_button.visible = false
-	box.add_child(away_button)
 	wait_label = MenuStyle.label("", MenuStyle.TEXT_SIZE, MenuStyle.GREY)
-	box.add_child(wait_label)
+	_lay_out(kind)
+
+
+## Puts the parts on the card: here all under each other, below a big picture.
+func _lay_out(kind: StringName) -> void:
+	custom_minimum_size = Vector2(320, 0)
+	add_theme_stylebox_override("panel", MenuStyle.frame(&"card", Vector2(18, 16)))
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	add_child(box)
+	picture = Picture.new(kind)
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	line_label.custom_minimum_size = Vector2(288, 66)
+	var parts: Array[Control] = [
+		picture, name_label, line_label, count_label, buy_button, upgrade_button, away_button
+	]
+	for part: Control in parts + ([wait_label] as Array[Control]):
+		box.add_child(part)
 
 
 ## A dark silhouette with the era that opens it.
 func show_locked(era: int) -> void:
+	show_closed("Opens in era %d: %s" % [era, SkillTree.ERA_NAMES[era]])
+
+
+## A dark silhouette with what opens it.
+func show_closed(why: String) -> void:
 	picture.lit = false
 	name_label.modulate = Color(1, 1, 1, 0.5)
 	count_label.text = ""
 	buy_button.visible = false
 	upgrade_button.visible = false
 	away_button.visible = false
-	wait_label.text = "Opens in era %d: %s" % [era, SkillTree.ERA_NAMES[era]]
+	wait_label.text = why
 
 
 ## What it costs now and how long until it can be paid. `price` -1: nothing more to buy, with

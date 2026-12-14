@@ -1,6 +1,6 @@
 class_name Lifts
 extends RefCounted
-## The lifts in the shaft (spec 06 §5). Once the tree has one, the builders hang it in a well next to
+## The lifts in the shaft (spec 06 §5). Once one is bought, the builders hang it in a well next to
 ## the ladders with a stop at every level (`Lift`), and put up a new stop for every new level.
 ## Haulers below drop their loads at their level's stop (`drop`); a lift fetches them, carries at most
 ## `load_limit` per trip up and tips them out at the top (`take_unloaded`). Bears ride it
@@ -31,19 +31,19 @@ func _init(new_pit: Pit) -> void:
 	pit = new_pit
 
 
-## How many lifts the tree allows (the `lifts` bonus: The lift, and a second one).
+## How many lifts were bought (the `lifts` bonus: The lift, and a second one).
 func most() -> int:
-	return mini(roundi(pit.gear.tree.bonus(&"lifts")), pit.rules.lift_spots)
+	return mini(roundi(pit.gear.machines.bonus(&"lifts")), pit.rules.lift_spots)
 
 
 ## How many things a platform carries per trip (the `lift_load` bonus: Bigger platform).
 func load_limit() -> int:
-	return pit.rules.lift_load + roundi(pit.gear.tree.bonus(&"lift_load"))
+	return pit.rules.lift_load + roundi(pit.gear.machines.bonus(&"lift_load"))
 
 
 ## How fast the lifts go, in pixels per second (the `lift_speed` factor: Fast winch).
 func speed() -> float:
-	return pit.rules.lift_speed * pit.gear.tree.factor(&"lift_speed")
+	return pit.rules.lift_speed * pit.gear.machines.factor(&"lift_speed")
 
 
 ## The world x of a lift well's left side: the first is dug right next to the ladders, the next
@@ -126,7 +126,7 @@ func got_off(who: int) -> int:
 	return level
 
 
-## The builders put up the lifts the tree allows once there is a shaft, and a stop on each for every
+## The builders put up the lifts that were bought once there is a shaft, and a stop on each for every
 ## new level; the lifts run their trips.
 func tick(delta: float) -> void:
 	if pit.levels() > 1 or pit.digging() >= 0.0:

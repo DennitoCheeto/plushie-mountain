@@ -1,6 +1,6 @@
 class_name Belts
 extends RefCounted
-## The conveyor belts (spec 06 §5). Once the tree has one, the builders lay a home belt on the
+## The conveyor belts (spec 06 §5). Once one is bought, the builders lay a home belt on the
 ## ground from the top of the shaft to the press (`home_x` to `press_x`), and a second one beside
 ## it. Whatever comes up the shaft (`drop_home`) and whatever the ground's haulers leave at its end
 ## rides home on its own; at the press it comes off (`take_arrived`). A belt carries at most
@@ -57,11 +57,11 @@ func _init(new_pit: Pit, new_lifts: Lifts, new_grid: MountainGrid, new_press_x: 
 	press_x = new_press_x
 
 
-## How many home belts the tree allows: the hand-cranked belt (era 1), or the Conveyor belt's
+## How many home belts were bought: the hand-cranked belt (era 1), or the Conveyor belt's
 ## levels (the `belts` bonus: one with a motor, a second, a third).
 func most() -> int:
-	var count: int = roundi(pit.gear.tree.bonus(&"belts"))
-	if pit.gear.tree.bonus(&"crank_belt") > 0.0:
+	var count: int = roundi(pit.gear.machines.bonus(&"belts"))
+	if pit.gear.machines.bonus(&"crank_belt") > 0.0:
 		count = maxi(count, 1)
 	return mini(count, pit.rules.belt_spots)
 
@@ -69,24 +69,24 @@ func most() -> int:
 ## True once the belts have a motor (the Conveyor belt, era 2); before, the one belt is cranked by
 ## hand and runs at `belt_crank_factor` of the speed.
 func has_motor() -> bool:
-	return pit.gear.tree.bonus(&"belts") > 0.0
+	return pit.gear.machines.bonus(&"belts") > 0.0
 
 
 ## How many lanes every belt has side by side (Wider belts: two).
 func lanes() -> int:
-	return 1 + roundi(pit.gear.tree.bonus(&"belt_lanes"))
+	return 1 + roundi(pit.gear.machines.bonus(&"belt_lanes"))
 
 
-## True once the tree has belts along the levels (era 3).
+## True once there are belts along the levels (era 3).
 func along_levels() -> bool:
-	return pit.gear.tree.bonus(&"level_belts") > 0.0
+	return pit.gear.machines.bonus(&"depth_belts") > 0.0
 
 
 ## How fast the belts run, in pixels per second (the `belt_speed` factor: Faster belts; slower
 ## while cranked by hand).
 func speed() -> float:
 	var crank: float = 1.0 if has_motor() else pit.rules.belt_crank_factor
-	return pit.rules.belt_speed * pit.gear.tree.factor(&"belt_speed") * crank
+	return pit.rules.belt_speed * pit.gear.machines.factor(&"belt_speed") * crank
 
 
 ## How many things one belt carries a second, all its lanes: the limit you can see on its sign.
@@ -104,7 +104,7 @@ func home_per_second() -> float:
 
 ## How many things the junk pipe sucks up a second (the `pipe` bonus; 0: there is none).
 func pipe_rate() -> float:
-	return pit.gear.tree.bonus(&"pipe")
+	return pit.gear.machines.bonus(&"pipe")
 
 
 ## The deepest level the junk pipe sucks from: the deepest the lifts stop at (what waits at a stop
@@ -153,7 +153,7 @@ func pipe_length(level: int = -1) -> float:
 
 ## How far a belt along a level reaches from the shaft (the `belt_reach` bonus: Longer belts).
 func reach() -> float:
-	return pit.rules.belt_reach + pit.gear.tree.bonus(&"belt_reach")
+	return pit.rules.belt_reach + pit.gear.machines.bonus(&"belt_reach")
 
 
 ## The world x where the home belts start: on the ground left of every lift well, with room for the
@@ -267,7 +267,7 @@ func sites() -> Array[Vector2]:
 	return spots
 
 
-## The builders lay the belts the tree allows and the belts along the levels the haulers need; the
+## The builders lay the belts that were bought and the belts along the levels the haulers need; the
 ## belts carry what lies on them.
 func tick(delta: float) -> void:
 	while all.filter(func(belt: Belt) -> bool: return belt.home).size() < most():

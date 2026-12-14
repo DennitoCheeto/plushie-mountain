@@ -247,30 +247,33 @@ func test_every_node_has_an_icon_and_every_big_step_a_picture_of_what_it_opens()
 		assert_has(names, String(node.icon), node.id + " has a picture")
 
 
-## Spec 06 §8: eras, new levels, ladders, lifts and belts are milestone nodes (bears, golems and
-## vehicles come with the eras); the small steps on the way are not.
-func test_eras_levels_ladders_lifts_and_belts_are_milestones() -> void:
-	var big: Array[StringName] = [&"era", &"levels", &"ladders", &"lifts", &"belts", &"level_belts"]
+## Spec 06 §8: the eras are milestone nodes (bears, golems and vehicles come with them); the small
+## steps on the way are not.
+func test_eras_are_milestones() -> void:
 	for node: SkillNode in TREE.nodes:
-		if node.effect in big:
+		if node.effect == &"era":
 			assert_true(node.is_milestone(), node.id + " is a milestone")
-	for id: StringName in [&"workshop", &"factory", &"level_1", &"ladders", &"lift", &"belt"]:
+	for id: StringName in [&"workshop", &"factory", &"drill"]:
 		assert_true(_tree.node(id).is_milestone(), id)
-	for id: StringName in [&"big_mallet", &"quick_feet", &"fast_lift", &"fast_belt", &"tents"]:
+	for id: StringName in [&"big_mallet", &"quick_feet", &"tents"]:
 		assert_false(_tree.node(id).is_milestone(), id)
 
 
+## Spec 08 §5 (#148): the shaft, the lift, the belts and the pipe are levelled in the Machines menu.
+func test_the_machines_are_not_in_the_tree_any_more() -> void:
+	for id: StringName in Machines.OLD_NODES:
+		assert_null(_tree.node(id), id)
+
+
 func test_a_node_opens_its_neighbours_and_an_era_every_node_of_the_next_era() -> void:
-	var after_level_1: Array[StringName] = _tree.opened_by(&"level_1")
-	assert_has(after_level_1, &"level_2")
-	assert_has(after_level_1, &"ladders")
-	assert_does_not_have(after_level_1, &"level_3")
+	var after_hits: Array[StringName] = _tree.opened_by(&"harder_hits")
+	assert_has(after_hits, &"mega_hit")
+	assert_has(after_hits, &"pickaxe")
+	assert_does_not_have(after_hits, &"chunk_hits")
 	var after_garage: Array[StringName] = _tree.opened_by(&"workshop")
 	for node: SkillNode in TREE.nodes:
 		if node.era == 2:
 			assert_has(after_garage, node.id, "the garage opens " + node.id)
 		elif not &"workshop" in node.needs:
 			assert_does_not_have(after_garage, node.id)
-	assert_eq(
-		_tree.opened_by(&"long_belts"), [] as Array[StringName], "the last node opens nothing"
-	)
+	assert_eq(_tree.opened_by(&"iron_arms"), [] as Array[StringName], "the last node opens nothing")

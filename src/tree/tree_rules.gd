@@ -16,3 +16,8 @@ func era_price_factor(era: int) -> float:
 	if era_price_factors.is_empty():
 		return 1.0
 	return era_price_factors[clampi(era - 1, 0, era_price_factors.size() - 1)]
+
+
+## How many times dearer something from era `own` is in era `now`; never cheaper.
+func era_growth(own: int, now: int) -> float:
+	return maxf(1.0, era_price_factor(now) / era_price_factor(own))

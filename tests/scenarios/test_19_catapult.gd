@@ -1,5 +1,5 @@
 extends GutTest
-## Spec 04 (#29): the gremlin catapult can be bought in the Vehicles menu once the factory stands,
+## Spec 04 (#29): the gremlin catapult can be bought in the Machines menu once the factory stands,
 ## and flings its daredevil gremlin high up the mountain. Where it lands it blasts a crater: the
 ## things pour down to the foot, and the slope starts sliding. Its levels show.
 
@@ -30,8 +30,8 @@ func before_each() -> void:
 
 func test_the_catapult_waits_for_the_factory_and_brings_its_own_gremlin() -> void:
 	assert_false(_main.buy(Upgrades.Item.CATAPULT), "not before the factory")
-	_main.menus.open(Menus.Page.VEHICLES)
-	var card: Card = _main.menus.vehicle_cards[&"catapult"]
+	_main.menus.open(Menus.Page.MACHINES)
+	var card: Card = _main.menus.machines_page.cards[&"catapult"]
 	assert_false(card.picture.lit)
 	_factory()
 	_main.menus.refresh()

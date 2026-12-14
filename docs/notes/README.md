@@ -11,8 +11,9 @@ Traps already solved and how each system works. Read the file for an area before
 | [speed.md](speed.md) | anything that draws a lot, or the frame rate; how to run the speed check |
 | [saving.md](saving.md) | anything that must survive closing the game; start over |
 | [guide.md](guide.md) | idle workers moving on, the hints when the crew is blocked, the "Next" line, the flow bar, the Foreman (mascot) |
-| [menus.md](menus.md) | the Crew, Skill tree and Vehicles menus, the tree data, prices, the balance check |
+| [menus.md](menus.md) | the Crew, Skill tree and Machines menus, the tree data, prices, the balance check |
+| [machines.md](machines.md) | the Machines menu, machine levels, "Depth" wording, clicking machines, old pit nodes in saves |
 | [base.md](base.md) | buildings, builders, eras, the base layout |
 | [finds.md](finds.md) | finds in the mountain, statues and their bonuses, the shrine garden, worship |
-| [vehicles.md](vehicles.md) | trucks, the convoy, diggers, the Vehicles menu |
+| [vehicles.md](vehicles.md) | trucks, the convoy, diggers, catapult |
 | [pixel.md](pixel.md) | pixel art: the drawing tool, sheets, raccoon frames, zoom stops, clips for PRs |

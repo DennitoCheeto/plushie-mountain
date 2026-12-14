@@ -39,8 +39,6 @@ const CLOCK_CONFETTI: int = 5
 const ERA_NOTE: String = "The %s is built! Era %d: every branch of the skill tree grows."
 const ERA_NOTE_AT: Vector2 = Vector2(420, 200)
 const ERA_NOTE_SECONDS: float = 6.0
-## Shown when the shaft reaches a new level of the pit.
-const LEVEL_NOTE: String = "Level %d is open! The crew spreads out over the quarry."
 ## Shown when a find turns up (when one comes home, `FindToast` says so).
 const FIND_NOTE: String = "Something sparkles in the mountain! Click it to send it home."
 ## Moving the view with the keys, in screen pixels per second.
@@ -60,8 +58,8 @@ const SHOCKWAVE: Color = Color("#ffd23f")
 ## How wide the puff of a click on empty air grows.
 const PUFF_SIZE: float = 18.0
 const HELP: String = (
-	"Hold left mouse on a thing to knock it loose  ·  C crew  ·  T skill tree  ·  V vehicles  ·  "
-	+ "M statues\n"
+	"Hold left mouse on a thing to knock it loose  ·  C crew  ·  T skill tree  ·  M machines (or click one)  ·  "
+	+ "S statues\n"
 	+ "Wheel zoom  ·  right mouse or A/D move  ·  F3 speed  ·  F11 fullscreen  ·  Esc quit"
 )
 
@@ -76,6 +74,8 @@ var haulers: Array[Hauler] = []
 ## The big gremlins and the junk golems (never bonked, so not in `bonks.gremlins`).
 var bigs: Array[BigGremlin] = []
 var golems: Array[Golem] = []
+## Levelling the machines up and clicking them (spec 08 §5).
+var yard: MachineYard
 ## Sending raccoons away and pinning them to levels (spec 07 §10).
 var crew_control: CrewControl
 ## The pink builders of the base; they are not hired and need no room.
@@ -144,11 +144,11 @@ var backdrop: Backdrop
 var lanes: Lanes
 ## How much the world shakes; the settings' slider sets its strength (spec 07 choice 4A).
 var shake: ScreenShake = ScreenShake.new()
+## Seconds until the crew is spread over the depths again.
+var spread_left: float = 0.0
 var _ui: CanvasLayer = CanvasLayer.new()
 var _note_left: float = 0.0
 var _menu_refresh_left: float = 0.0
-## Seconds until the crew is spread over the levels again.
-var _spread_left: float = 0.0
 ## The right mouse button is held: moving the mouse drags the view.
 var _dragging: bool = false
 var _pan_left: bool = false
@@ -195,7 +195,7 @@ func _ready() -> void:
 	Gremlin.pit = pit
 	lifts = Lifts.new(pit)
 	Gremlin.lifts = lifts
-	_spread_left = PIT.spread_seconds
+	spread_left = PIT.spread_seconds
 	mountain.grid.shaft_bottom = pit.shaft_bottom()
 	mountain.view = view_rect()
 	world.add_child(mountain)
@@ -286,6 +286,7 @@ func _ready() -> void:
 	mascot.blocked = menus.is_open
 	menus.item_chosen.connect(buy)
 	menus.node_chosen.connect(buy_node)
+	yard = MachineYard.new(self)
 	crew_control = CrewControl.new(self, saved.get("pins", {}))
 	work.load_save(saved.get("work", {}))
 	work.watch_rest(hands, finds, fleet)
@@ -325,6 +326,7 @@ func _process(delta: float) -> void:
 		fps_label.text = "%d fps" % Engine.get_frames_per_second()
 	income.tick(delta)
 	upgrades.tree.tick(delta)
+	upgrades.machines.tick(delta)
 	camp.sync(upgrades.tree)
 	pit.tick(delta)
 	lifts.tick(delta)
@@ -332,9 +334,9 @@ func _process(delta: float) -> void:
 	work.tick(delta, lifts, belts)
 	press_overflow()
 	mountain.grid.shaft_bottom = pit.shaft_bottom()
-	_spread_left -= delta
-	if _spread_left <= 0.0:
-		_spread_left = PIT.spread_seconds
+	spread_left -= delta
+	if spread_left <= 0.0:
+		spread_left = PIT.spread_seconds
 		spread_crew()
 	_send_builders()
 	_menu_refresh_left -= delta
@@ -396,6 +398,8 @@ func _on_mouse_button(click: InputEventMouseButton) -> void:
 			# A click on the museum or its statues shows the statue list.
 			if click.pressed and shrine.contains(to_world(click.position)):
 				menus.open(Menus.Page.STATUES)
+				return
+			if click.pressed and yard.click(to_world(click.position)):
 				return
 			if click.pressed:
 				hands.press(to_world(click.position))
@@ -963,11 +967,6 @@ func _on_built(id: StringName) -> void:
 		var era: int = upgrades.tree.era()
 		_show_note(ERA_NOTE % [SkillTree.ERA_NAMES[era], era], ERA_NOTE_AT, ERA_NOTE_SECONDS)
 		sounds.cheer(Sounds.DONE)
-	elif each.effect == &"levels":
-		mountain.grid.shaft_bottom = pit.shaft_bottom()
-		_show_note(LEVEL_NOTE % (pit.levels() - 1), ERA_NOTE_AT, ERA_NOTE_SECONDS)
-		sounds.cheer(Sounds.DONE)
-		_spread_left = 0.0
 	else:
 		sounds.bump(ThingKind.Stuff.WOOD, 1.0)
 	_show_counts()

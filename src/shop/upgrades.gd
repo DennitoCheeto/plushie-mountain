@@ -1,12 +1,12 @@
 class_name Upgrades
 extends RefCounted
-## Everything the player has bought: hires and vehicles (the Crew and Vehicles menus) and the skill
-## tree. Gremlins and your hands read what it all does from here.
+## Everything the player has bought: hires and vehicles (the Crew and Machines menus), the machines of
+## the pit and the skill tree. Gremlins and your hands read what it all does from here.
 
 ## Something was bought, in a menu or in the tree.
 signal changed
 
-## What the Crew and Vehicles menus sell.
+## The hires and vehicles the Crew and Machines menus sell.
 enum Item {
 	SMASHER,
 	HAULER,
@@ -38,8 +38,13 @@ const OLD_ITEMS: Dictionary[String, StringName] = {
 	"TOOL": &"big_mallet", "HELMET": &"helmets", "FIST": &"strong_fist"
 }
 
+## The machines of the pit and the vehicles, and their levels.
+const MACHINES: MachineRules = preload("res://data/machines.tres")
+
 var rules: ShopRules
 var tree: SkillTree
+## The shaft, the lift, the belts and the junk pipe with their levels.
+var machines: Machines
 ## The finds that came home: their statues help the whole crew, on top of the tree.
 var statues: Statues
 
@@ -49,10 +54,11 @@ var _levels: Array[int] = []
 func _init(new_rules: ShopRules, tree_rules: TreeRules, find_rules: FindRules = null) -> void:
 	rules = new_rules
 	tree = SkillTree.new(tree_rules)
+	machines = Machines.new(MACHINES, tree)
 	statues = Statues.new(find_rules)
 	statues.added.connect(func(_kind: StringName) -> void: changed.emit())
-	tree.bought.connect(func(_id: StringName) -> void: changed.emit())
-	tree.finished.connect(func(_id: StringName) -> void: changed.emit())
+	for news: Signal in [tree.bought, tree.finished, machines.leveled, machines.finished]:
+		news.connect(func(_id: StringName) -> void: changed.emit())
 	_levels.resize(Item.size())
 	_levels.fill(0)
 
@@ -222,7 +228,7 @@ func carry(bare: int, with_cart: bool = true) -> int:
 ## top speeds (1 below them).
 func _load_factor() -> float:
 	var walk: float = maxf(1.0, _factor(&"walk") / rules.walk_top)
-	return walk * maxf(1.0, tree.factor(&"climb") / rules.climb_top)
+	return walk * maxf(1.0, machines.factor(&"climb") / rules.climb_top)
 
 
 ## Haulers walk this many times as fast, up to the top speed (`ShopRules.walk_top`).
@@ -314,11 +320,14 @@ func _vehicle_price(item: Item) -> int:
 	return rules.cart_prices[level(item)]
 
 
-## The level of every item, by its name, and the tree by node id, so that adding items or nodes
-## later keeps old saves working.
+## The level of every item, by its name, the tree by node id and the machines by step id, so that
+## adding items, nodes or steps later keeps old saves working.
 func to_save() -> Dictionary:
 	var saved: Dictionary = {
-		"tree": tree.to_save(), "building": tree.jobs_to_save(), "statues": statues.to_save()
+		"tree": tree.to_save(),
+		"building": tree.jobs_to_save(),
+		"machines": machines.to_save(),
+		"statues": statues.to_save(),
 	}
 	for name: String in Item.keys():
 		saved[name] = level(Item[name])
@@ -327,7 +336,8 @@ func to_save() -> Dictionary:
 
 ## Takes over levels saved by `to_save`; unknown names are skipped, and no level goes past the last
 ## one or past the most gremlins there can be. A save from before the tree gets its tools, helmets
-## and fist as the nodes that replaced them.
+## and fist as the nodes that replaced them; one from before the Machines menu (#148) its ladders,
+## lifts, belts and depths as machine levels.
 func load_save(data: Dictionary) -> void:
 	_levels.fill(0)
 	statues.load_save(data.get("statues", {}))
@@ -340,6 +350,10 @@ func load_save(data: Dictionary) -> void:
 			wanted = mini(wanted, _most(item))
 		_levels[item] = wanted
 	var saved_tree: Dictionary = data.get("tree", {})
+	if data.has("machines"):
+		machines.load_save(data["machines"])
+	else:
+		machines.load_old(saved_tree, data.get("building", []))
 	if data.has("tree"):
 		tree.load_save(saved_tree)
 		tree.load_jobs(data.get("building", []))

@@ -3,12 +3,15 @@ extends RefCounted
 ## The quarry in the pit (spec 06 §4, §5): the levels the crew works on, the shaft that joins them
 ## and the ladders in it. Level 0 is the ground; each level bought in the tree lies `level_rows`
 ## deeper and opens once the builders have dug the shaft down to it. The builders put up another
-## ladder when raccoons have to wait for one, up to as many as the tree allows, and take down one
+## ladder when raccoons have to wait for one, up to as many as `most_ladders`, and take down one
 ## nobody climbs any more (never the first). The lifts beside the ladders are `Lifts`. No drawing
 ## here (`Shaft` draws it).
 
 ## A ladder is standing, being put up, or being taken down.
 enum Build { UP, PUTTING_UP, TAKING_DOWN }
+
+## The machine whose levels dig the shaft deeper (data/machines.tres).
+const SHAFT: StringName = &"shaft"
 
 
 ## One ladder in the shaft, from the ground down to the deepest open level.
@@ -48,7 +51,7 @@ func levels() -> int:
 
 ## The same for whoever holds only the `Upgrades`.
 static func levels_of(upgrades: Upgrades) -> int:
-	return 1 + roundi(upgrades.tree.bonus(&"levels"))
+	return 1 + roundi(upgrades.machines.bonus(&"depths"))
 
 
 ## The row a level's floor lies on: the crew stands on the things below it and digs from it up.
@@ -115,10 +118,7 @@ func face_x(grid: MountainGrid, level: int) -> float:
 
 ## How far the shaft is dug towards the next level (0..1), or -1 when nobody digs.
 func digging() -> float:
-	for id: StringName in gear.tree.ids():
-		if gear.tree.node(id).effect == &"levels" and gear.tree.unbuilt(id) > 0:
-			return gear.tree.progress(id)[0]
-	return -1.0
+	return gear.machines.progress(SHAFT)
 
 
 ## True while the builders have work at the shaft: digging it deeper, a ladder going up or down.
@@ -131,9 +131,9 @@ func needs_builders() -> bool:
 	return false
 
 
-## How many ladders the tree allows at once (the `ladders` bonus: More ladders).
+## How many ladders may stand at once (the `ladders` bonus: More ladders).
 func most_ladders() -> int:
-	return mini(1 + roundi(gear.tree.bonus(&"ladders")), rules.ladder_spots)
+	return mini(1 + roundi(gear.machines.bonus(&"ladders")), rules.ladder_spots)
 
 
 ## The world x of a ladder spot.
@@ -145,7 +145,7 @@ func spot_x(spot: int) -> float:
 ## Raccoons climb this fast, in pixels per second (the `climb` factor: Quick climbing), never faster
 ## than the top speed (`ShopRules.climb_top`, spec 07 §7; past it their loads grow instead).
 func climb_speed() -> float:
-	return rules.climb_speed * minf(gear.tree.factor(&"climb"), gear.rules.climb_top)
+	return rules.climb_speed * minf(gear.machines.factor(&"climb"), gear.rules.climb_top)
 
 
 ## Ladders standing (not being put up or taken down).

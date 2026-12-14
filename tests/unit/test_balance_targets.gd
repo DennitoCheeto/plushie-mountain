@@ -191,7 +191,7 @@ func test_the_faces_move_back_to_the_far_end() -> void:
 		var levels: Dictionary = {}
 		for level: int in range(1, deep + 1):
 			levels["level_%d" % level] = 1
-		model.gear.tree.load_save(levels)
+		GearKit.give(model.gear, levels)
 		assert_eq(model.levels(), deep + 1)
 		for columns: int in [5, 25, 40, 200, 1000, 1500, 1700]:
 			model.removed = _cut(grid, columns, deep * Main.PIT.level_rows)
@@ -219,11 +219,11 @@ func test_a_smasher_needs_as_many_haulers_as_carry_what_it_digs() -> void:
 	var needed: float = model.haulers_per_smasher()
 	var dug: float = model.smash_rate()
 	assert_almost_eq(model._haul_rate(needed), dug, 0.001, "one smasher, that many haulers")
-	model.gear.tree.load_save({"baskets": 1})
+	GearKit.give(model.gear, {"baskets": 1})
 	assert_lt(model.haulers_per_smasher(), needed, "bigger baskets: fewer haulers")
-	model.gear.tree.load_save({"harder_hits": 1})
+	GearKit.give(model.gear, {"harder_hits": 1})
 	assert_gt(model.haulers_per_smasher(), needed, "harder hits: more haulers")
-	model.gear.tree.load_save({"level_1": 1, "level_2": 1})
+	GearKit.give(model.gear, {"level_1": 1, "level_2": 1})
 	needed = model.haulers_per_smasher()
 	assert_almost_eq(model._haul_rate(needed), model.smash_rate(), 0.001, "with levels too")
 
@@ -231,17 +231,17 @@ func test_a_smasher_needs_as_many_haulers_as_carry_what_it_digs() -> void:
 func test_the_walk_to_the_belt_grows_until_the_belt_is_longer() -> void:
 	var model: Balance = _new_model()
 	var tree: Dictionary = {"workshop": 1, "factory": 1, "level_1": 1, "lift": 1, "belt": 1}
-	model.gear.tree.load_save(tree)
+	GearKit.give(model.gear, tree)
 	var near: float = model.walk_to_belt()
 	model.removed = 100_000.0
 	var far: float = model.walk_to_belt()
 	assert_gt(far, near, "the face moved back")
 	tree["level_belts"] = 1
-	model.gear.tree.load_save(tree)
+	GearKit.give(model.gear, tree)
 	var along: float = model.walk_to_belt()
 	assert_almost_eq(far - along, model.belts.reach() / model.walk_speed(), 1.5, "a belt's reach")
 	tree["long_belts"] = 1
-	model.gear.tree.load_save(tree)
+	GearKit.give(model.gear, tree)
 	assert_lt(model.walk_to_belt(), along, "a longer belt")
 
 
@@ -250,7 +250,7 @@ func test_a_busy_fist_digs_and_frees_the_smashers_to_carry() -> void:
 	# A crew that carries nearly all it digs, so that nearly every smasher has to smash.
 	var stock: Stock = Stock.new()
 	stock.diamonds = 100_000_000
-	model.gear.tree.load_save({"tents": 3, "quick_feet": 1})
+	GearKit.give(model.gear, {"tents": 3, "quick_feet": 1})
 	for i: int in 3:
 		assert_true(model.gear.buy(Upgrades.Item.SMASHER, stock))
 	while model._haul_rate(model.haulers() + 1) < model.smash_rate():

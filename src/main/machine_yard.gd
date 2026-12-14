@@ -1,0 +1,111 @@
+class_name MachineYard
+extends RefCounted
+## The machines in the yard (spec 08 §5): levels them up from the Machines menu, says when the shaft
+## reaches a new depth, and opens a machine's card when it is clicked.
+
+## Shown when the shaft reaches a new depth of the pit.
+const DEPTH_NOTE: String = "Depth %d is open! The crew spreads out over the quarry."
+## A click this close to the middle of the junk pipe hits it, and this far above and below the band
+## of a belt, in world pixels.
+const PIPE_REACH: float = 28.0
+const BELT_REACH: float = 30.0
+## The card of the machines the pit is made of.
+const LIFT: StringName = &"lift"
+const BELT: StringName = &"belt"
+const DEPTH_BELTS: StringName = &"depth_belts"
+const PIPE: StringName = &"pipe"
+
+var _main: Main
+
+
+func _init(main: Main) -> void:
+	_main = main
+	main.menus.machine_chosen.connect(level_up)
+	main.upgrades.machines.finished.connect(_on_finished)
+
+
+## Buys the next level of a machine if the diamonds are there.
+func level_up(id: StringName) -> bool:
+	if not _main.upgrades.machines.level_up(id, _main.stock):
+		return false
+	_main.sounds.bump(ThingKind.Stuff.METAL, 0.8)
+	_main._show_counts()
+	return true
+
+
+## The shaft reached a new depth: the crew spreads out at once.
+func _on_finished(id: StringName) -> void:
+	if id == Pit.SHAFT:
+		var pit: Pit = _main.pit
+		_main.mountain.grid.shaft_bottom = pit.shaft_bottom()
+		_main._show_note(DEPTH_NOTE % (pit.levels() - 1), Main.ERA_NOTE_AT, Main.ERA_NOTE_SECONDS)
+		_main.sounds.cheer(Sounds.DONE)
+		_main.spread_left = 0.0
+	_main._show_counts()
+
+
+## A click at this world point: opens the card of the machine there. False when there is none, or when
+## the fist can take something there: digging always comes first.
+func click(point: Vector2) -> bool:
+	var id: StringName = machine_at(point)
+	if id == &"" or _main.mountain.aim(point, _main.hands.radius()) != Mountain.NONE:
+		return false
+	_main.menus.show_machine(id)
+	return true
+
+
+## The machine at this world point, what is drawn in front first; &"" for none.
+func machine_at(point: Vector2) -> StringName:
+	var vehicle: StringName = _vehicle_at(point)
+	if vehicle != &"":
+		return vehicle
+	var path: PackedVector2Array = _main.belts.pipe_path()
+	for i: int in range(1, path.size()):
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(point, path[i - 1], path[i])
+		if near.distance_to(point) <= PIPE_REACH:
+			return PIPE
+	for belt: Belt in _main.belts.all:
+		var off: float = absf(point.y - _main.conveyors.band_y(belt))
+		if point.x >= belt.left and point.x <= belt.right and off <= BELT_REACH:
+			return BELT if belt.home else DEPTH_BELTS
+	return _in_the_shaft(point)
+
+
+func _vehicle_at(point: Vector2) -> StringName:
+	var kinds: Array[Array] = [
+		[&"truck", _main.trucks, PixelArt.TRUCK_CELL, PixelArt.TRUCK_FOOT],
+		[&"digger", _main.diggers, PixelArt.DIGGER_CELL, PixelArt.DIGGER_FOOT],
+		[&"catapult", _main.catapults, PixelArt.CATAPULT_CELL, PixelArt.CATAPULT_FOOT],
+	]
+	for kind: Array in kinds:
+		var size: Vector2 = Vector2(kind[2] as Vector2i) * PixelArt.ART
+		var foot: Vector2 = Vector2(kind[3] as Vector2i) * PixelArt.ART
+		for vehicle: Node2D in kind[1]:
+			if Rect2(vehicle.position - foot, size).has_point(point):
+				return kind[0]
+	return &""
+
+
+## The lifts in their wells and the ladders are one card, the rest of the shaft the other.
+func _in_the_shaft(point: Vector2) -> StringName:
+	var pit: Pit = _main.pit
+	if not _main.shaft.is_dug():
+		return &""
+	var ground: float = pit.level_y(0)
+	for lift: Lift in _main.lifts.all:
+		var top: float = ground - PixelArt.LIFT_FRAME_CELL.y * PixelArt.ART
+		var left: float = _main.lifts.left(lift.spot)
+		var deep: float = _main.shaft.lift_bottom(lift) - top
+		if Rect2(left, top, pit.rules.lift_width, deep).has_point(point):
+			return LIFT
+	var lengths: PackedFloat32Array = _main.shaft.ladder_lengths()
+	for i: int in pit.ladders.size():
+		var off: float = absf(point.x - pit.spot_x(pit.ladders[i].spot))
+		var top: float = ground - Shaft.LADDER_ABOVE
+		if off <= PixelArt.LADDER_TILE.x * PixelArt.ART / 2.0 and point.y >= top:
+			if point.y <= top + lengths[i]:
+				return LIFT
+	var frame: float = ground - PixelArt.HEADFRAME_CELL.y * PixelArt.ART
+	var width: float = pit.shaft_right() - pit.shaft_left()
+	var hole: Rect2 = Rect2(pit.shaft_left(), frame, width, pit.shaft_y() - frame)
+	return Pit.SHAFT if hole.has_point(point) else &""

@@ -88,8 +88,10 @@ func test_the_workshop_is_built_and_opens_the_next_tier_in_every_branch() -> voi
 	for id: StringName in path:
 		assert_true(_main.buy_node(id), id)
 	assert_eq(_tree.era(), 1, "the builders put it up first")
-	_main.menus.open(Menus.Page.VEHICLES)
-	assert_false(_main.menus.vehicle_cards[&"cart"].picture.lit, "carts wait for the workshop")
+	_main.menus.open(Menus.Page.MACHINES)
+	assert_false(
+		_main.menus.machines_page.cards[&"cart"].picture.lit, "carts wait for the workshop"
+	)
 	var workshop: BuildSite = _main.camp.sites_being_built().back()
 	assert_eq(workshop.kind, &"garage")
 	assert_lt(workshop.position.x, Camp.TENT_X, "left of the tent, at the far end of the base")
@@ -118,8 +120,8 @@ func test_the_workshop_is_built_and_opens_the_next_tier_in_every_branch() -> voi
 		if _tree.is_open(id):
 			open_branches[_tree.node(id).branch] = true
 	assert_eq(open_branches.size(), 5, "every branch opened its next tier")
-	_main.menus.open(Menus.Page.VEHICLES)
-	assert_true(_main.menus.vehicle_cards[&"cart"].picture.lit, "carts can be bought now")
+	_main.menus.open(Menus.Page.MACHINES)
+	assert_true(_main.menus.machines_page.cards[&"cart"].picture.lit, "carts can be bought now")
 
 
 func test_bunk_huts_raise_the_crew_limit() -> void:

@@ -108,12 +108,15 @@ func _setup() -> void:
 		_start_measuring()
 		return
 	_main.stock.diamonds = 1_000_000_000
-	# Every node of the tree, as if built long ago, and all vehicle levels.
+	# Every node of the tree and machine level, as if built long ago, and all vehicle levels.
 	var tree: SkillTree = _main.upgrades.tree
 	var levels: Dictionary = {}
 	for id: StringName in tree.ids():
 		levels[String(id)] = tree.node(id).levels()
 	tree.load_save(levels)
+	for id: StringName in _main.upgrades.machines.ids():
+		while _main.upgrades.machines.level_up(id, _main.stock):
+			_main.upgrades.machines.tick(1000.0)
 	_main._show_base()
 	if _pit:
 		_open_pit()

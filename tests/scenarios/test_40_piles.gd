@@ -75,7 +75,7 @@ func test_at_a_full_face_a_smasher_breaks_big_things_first() -> void:
 		_lay(Vector2(200.0 + i * 10.0, Main.RULES.ground_y + 10.0))
 	assert_eq(_main.debris.loose_on(0), LIMIT, "full")
 	_heavy_on_the_ground()
-	_main.upgrades.tree.load_save(DRILL)
+	GearKit.give(_main.upgrades, DRILL)
 	var smasher: Smasher = _main.smasher
 	var big_ones: Array[StringName] = []
 	smasher.knocked.connect(
@@ -149,7 +149,7 @@ func _start() -> Main:
 	main.bonks.rules = Main.CREW.duplicate()
 	main.bonks.rules.bonk_chance = 0.0
 	main.stock.diamonds = RICH
-	main._spread_left = 1e9
+	main.spread_left = 1e9
 	return main
 
 

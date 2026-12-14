@@ -33,9 +33,9 @@ func before_each() -> void:
 	_main.bonks.rules = Main.CREW.duplicate()
 	_main.bonks.rules.bonk_chance = 0.0
 	_main.stock.diamonds = RICH
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	await wait_physics_frames(2)
-	_main.upgrades.tree.load_save(FAST)
+	GearKit.give(_main.upgrades, FAST)
 	_main.upgrades.changed.emit()
 
 

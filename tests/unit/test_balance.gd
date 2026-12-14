@@ -49,13 +49,13 @@ func _at(minutes: float) -> Dictionary:
 
 
 func test_the_shaft_starts_after_about_five_minutes() -> void:
-	var level_one: float = _bought_at("level_1")
-	assert_between(level_one, 3.0 * 60.0, 8.0 * 60.0, "Level 1 bought at %.0f s" % level_one)
+	var level_one: float = _bought_at("depth_1")
+	assert_between(level_one, 3.0 * 60.0, 8.0 * 60.0, "Depth 1 bought at %.0f s" % level_one)
 
 
 func test_the_lift_and_the_belt_come_after_fifteen_to_twenty_minutes() -> void:
-	assert_lt(_model.finished_at.get("level_1", INF), 15.0 * 60.0, "Level 1 is worked")
-	for name: String in ["lift", "belt"]:
+	assert_lt(_model.finished_at.get("depth_1", INF), 15.0 * 60.0, "Level 1 is worked")
+	for name: String in ["lift_1", "motor"]:
 		var at: float = _bought_at(name)
 		assert_between(at, 15.0 * 60.0, 22.0 * 60.0, "%s bought at %.0f s" % [name, at])
 
@@ -76,7 +76,7 @@ func test_three_or_four_levels_at_forty_five_minutes_with_short_walks() -> void:
 func test_many_levels_with_belts_along_them_at_ninety_minutes() -> void:
 	var now: Dictionary = _at(90.0)
 	assert_gte(now["levels"] - 1, 5, "levels below the ground")
-	assert_between(_bought_at("level_belts"), 0.0, 90.0 * 60.0, "belts along the levels")
+	assert_between(_bought_at("along"), 0.0, 90.0 * 60.0, "belts along the levels")
 	assert_gte(now["crew"], 160, "the crew nears 200")
 
 
@@ -111,9 +111,9 @@ func test_everything_of_era_three_can_be_bought_up_to_a_crew_of_200() -> void:
 func test_hires_cost_more_in_later_eras() -> void:
 	var gear: Upgrades = Upgrades.new(Main.SHOP, Main.TREE)
 	var first: int = gear.price(Upgrades.Item.HAULER)
-	gear.tree.load_save({"workshop": 1})
+	GearKit.give(gear, {"workshop": 1})
 	var second: int = gear.price(Upgrades.Item.HAULER)
-	gear.tree.load_save({"workshop": 1, "factory": 1})
+	GearKit.give(gear, {"workshop": 1, "factory": 1})
 	var third: int = gear.price(Upgrades.Item.HAULER)
 	assert_gt(second, first, "era 2")
 	assert_gt(third, second, "era 3")
@@ -155,23 +155,23 @@ func test_the_faces_move_back_as_things_are_carried_away() -> void:
 	var back: float = model.face_back()
 	assert_gt(back, 0.0)
 	assert_gt(model.trip_seconds(), trip, "a longer walk")
-	model.gear.tree.load_save({"level_1": 1, "level_2": 1})
+	GearKit.give(model.gear, {"level_1": 1, "level_2": 1})
 	assert_lt(model.face_back(), back, "levels below give whole columns: the faces move back less")
 
 
 func test_a_belt_home_shortens_the_walk_and_is_a_limit() -> void:
 	var model: Balance = _new_model()
-	model.gear.tree.load_save({"workshop": 1, "level_1": 1})
+	GearKit.give(model.gear, {"workshop": 1, "level_1": 1})
 	var walk: float = model.trip_seconds(0)
 	assert_eq(model.belt_rate(), INF, "no belt yet")
-	model.gear.tree.load_save({"workshop": 1, "level_1": 1, "belt": 1})
+	GearKit.give(model.gear, {"workshop": 1, "level_1": 1, "belt": 1})
 	assert_lt(model.trip_seconds(0), walk * 0.5, "the belt starts by the shaft")
 	assert_almost_eq(model.belt_rate(), model.belts.per_second(), 0.001)
 
 
 func test_the_lift_carries_more_than_the_ladders_it_replaces() -> void:
 	# Haulers below stop climbing once a lift stands: it must carry more than they did.
-	var bought: float = _bought_at("lift")
+	var bought: float = _bought_at("lift_1")
 	assert_gt(bought, 0.0, "the lift was bought")
 	var before: Dictionary = _at(floorf(bought / Balance.SNAPSHOT_SECONDS))
 	var after: Dictionary = _at(ceilf(bought / Balance.SNAPSHOT_SECONDS))
@@ -185,7 +185,7 @@ func test_the_lift_carries_more_than_the_ladders_it_replaces() -> void:
 
 func test_a_bottleneck_shared_by_two_stages_is_no_single_one() -> void:
 	var model: Balance = _new_model()
-	model.gear.tree.load_save({"workshop": 1, "level_1": 1, "belt": 1, "lift": 1})
+	GearKit.give(model.gear, {"workshop": 1, "level_1": 1, "belt": 1, "lift": 1})
 	var all: Dictionary[Balance.Stage, float] = model.rates()
 	var slowest: Balance.Stage = model.bottleneck()
 	var next: float = INF
@@ -201,7 +201,7 @@ func test_trucks_and_diggers_bring_much_more_home() -> void:
 	var model: Balance = _new_model()
 	var stock: Stock = Stock.new()
 	stock.diamonds = 100_000_000
-	model.gear.tree.load_save({"workshop": 1, "factory": 1})
+	GearKit.give(model.gear, {"workshop": 1, "factory": 1})
 	var haul: float = model.haul_rate()
 	assert_true(model.gear.buy(Upgrades.Item.TRUCK, stock))
 	assert_gt(model.haul_rate(), haul * 1.25, "a truck is a big step")
@@ -214,7 +214,7 @@ func test_a_catapult_knocks_much_more_loose() -> void:
 	var model: Balance = _new_model()
 	var stock: Stock = Stock.new()
 	stock.diamonds = 100_000_000
-	model.gear.tree.load_save({"workshop": 1, "factory": 1})
+	GearKit.give(model.gear, {"workshop": 1, "factory": 1})
 	var smash: float = model.smash_rate()
 	assert_true(model.gear.buy(Upgrades.Item.CATAPULT, stock))
 	assert_gt(model.smash_rate(), smash * 1.25, "a catapult is a big step")
@@ -244,24 +244,24 @@ func test_smashers_whose_digging_is_not_needed_carry_too() -> void:
 ## pipe carries up the shaft with the lifts.
 func test_belts_come_early_wider_belts_double_and_the_pipe_helps_the_lift() -> void:
 	var model: Balance = _new_model()
-	model.gear.tree.load_save({"level_1": 1, "ladders": 1})
+	GearKit.give(model.gear, {"level_1": 1, "ladders": 1})
 	var walk: float = model.trip_seconds(0)
-	model.gear.tree.load_save({"level_1": 1, "ladders": 1, "crank_belt": 1})
+	GearKit.give(model.gear, {"level_1": 1, "ladders": 1, "crank_belt": 1})
 	assert_lt(model.trip_seconds(0), walk * 0.5, "the crank belt starts by the shaft")
 	var cranked: float = model.belt_rate()
-	model.gear.tree.load_save({"workshop": 1, "level_1": 1, "lift": 1, "belt": 1})
+	GearKit.give(model.gear, {"workshop": 1, "level_1": 1, "lift": 1, "belt": 1})
 	assert_gt(model.belt_rate(), cranked * 1.6, "the motor makes it much faster")
 	var narrow: float = model.belt_rate()
-	model.gear.tree.load_save({"workshop": 1, "level_1": 1, "lift": 1, "belt": 1, "wide_belts": 1})
+	GearKit.give(model.gear, {"workshop": 1, "level_1": 1, "lift": 1, "belt": 1, "wide_belts": 1})
 	assert_almost_eq(model.belt_rate(), narrow * 2.0, 0.001, "two lanes")
 	var tree: Dictionary = {"workshop": 1, "factory": 1, "level_1": 1, "level_2": 1, "lift": 1}
-	model.gear.tree.load_save(tree)
+	GearKit.give(model.gear, tree)
 	var lifted: float = model.rates()[Balance.Stage.LIFT]
 	tree["junk_pipe"] = 1
-	model.gear.tree.load_save(tree)
+	GearKit.give(model.gear, tree)
 	assert_gt(model.rates()[Balance.Stage.LIFT], lifted * 1.25, "the pipe carries up too")
-	assert_true(_bought_at("junk_pipe") > 0.0, "the pipe is bought in the play")
-	assert_lt(_bought_at("crank_belt"), _model.finished_at.get("workshop", INF), "era 1")
+	assert_true(_bought_at("pipe_1") > 0.0, "the pipe is bought in the play")
+	assert_lt(_bought_at("crank"), _model.finished_at.get("workshop", INF), "era 1")
 
 
 ## Spec 07 §7 (#119): late in the game (from the workshop on) no more than about 3 tree nodes come
@@ -306,7 +306,7 @@ func test_a_full_belt_still_lets_more_haulers_bring_more_home() -> void:
 	stock.diamonds = 100_000_000
 	var tree: Dictionary = {"tents": 3, "baskets": 3, "quick_feet": 3, "crank_belt": 1}
 	tree.merge({"level_1": 1, "harder_hits": 3, "workshop": 1, "bunk_huts": 5, "lift": 1})
-	model.gear.tree.load_save(tree)
+	GearKit.give(model.gear, tree)
 	model.busy_fist = true
 	for i: int in 8:
 		assert_true(model.gear.buy(Upgrades.Item.SMASHER, stock))

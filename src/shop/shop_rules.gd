@@ -1,6 +1,6 @@
 class_name ShopRules
 extends Resource
-## Prices of the Crew and Vehicles menus (data/shop_rules.tres). In the lists, the first number is
+## Prices of the Crew and Machines menus (data/shop_rules.tres). In the lists, the first number is
 ## for level 1, the second for level 2, and so on; the number of prices is the number of levels.
 ## What the skill tree does is in data/skill_tree.tres.
 

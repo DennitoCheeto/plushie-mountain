@@ -30,7 +30,7 @@ func before_each() -> void:
 	rules.stop_build_seconds = 1.0
 	rules.belt_lay_speed = 600.0
 	_main.pit.rules = rules
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	await wait_physics_frames(2)
 
 
@@ -41,9 +41,8 @@ func after_each() -> void:
 func test_in_era_one_a_hand_cranked_belt_carries_home_slowly_until_it_gets_a_motor() -> void:
 	_set_tree({"big_mallet": 1, "level_1": 1, "ladders": 1})
 	assert_eq(_tree.era(), 1)
-	assert_true(_tree.is_open(&"crank_belt"), "the crank belt can be bought in era 1")
-	assert_false(_tree.is_open(&"belt"), "the motor waits for the garage")
-	assert_true(_main.buy_node(&"crank_belt"))
+	assert_true(_main.yard.level_up(&"belt"), "the crank belt can be bought in era 1")
+	assert_false(_main.yard.level_up(&"belt"), "the motor waits for the garage")
 	var runs: Callable = func() -> bool: return _main.belts.home_running()
 	assert_true(await wait_until(runs, 5.0), "the belt was never laid")
 	assert_false(_main.belts.has_motor())
@@ -58,8 +57,8 @@ func test_in_era_one_a_hand_cranked_belt_carries_home_slowly_until_it_gets_a_mot
 	assert_true(await wait_until(home, 30.0), "they never came home")
 	Engine.time_scale = 1.0
 	# The garage stands: the motor makes it fast.
-	_set_tree(_tree.to_save().merged({"workshop": 1, "lift": 1}))
-	assert_true(_main.buy_node(&"belt"))
+	_set_tree(GearKit.bought(_main.upgrades).merged({"workshop": 1, "lift": 1}))
+	assert_true(_main.yard.level_up(&"belt"))
 	assert_gt(_main.belts.speed(), slow * 1.6, "the motor makes it much faster")
 	assert_eq(_main.belts.all.size(), 1, "the same belt")
 
@@ -69,7 +68,7 @@ func test_the_conveyor_belt_lays_a_second_and_a_third_and_wider_belts_carry_two_
 		{"big_mallet": 1, "level_1": 1, "ladders": 1, "crank_belt": 1, "workshop": 1, "lift": 1}
 	)
 	for i: int in 3:
-		assert_true(_main.buy_node(&"belt"))
+		GearKit.add(_main.upgrades, &"belt")
 	var three: Callable = func() -> bool:
 		return (
 			_main.belts.all.filter(func(belt: Belt) -> bool: return belt.is_running()).size() == 3
@@ -80,7 +79,7 @@ func test_the_conveyor_belt_lays_a_second_and_a_third_and_wider_belts_carry_two_
 		heights[_main.conveyors.band_y(belt)] = true
 	assert_eq(heights.size(), 3, "each on its own legs")
 	var one: float = _main.belts.home_per_second()
-	assert_true(_main.buy_node(&"wide_belts"))
+	GearKit.add(_main.upgrades, &"wide_belts")
 	assert_almost_eq(_main.belts.home_per_second(), 2.0 * one, 0.001, "two lanes carry twice")
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
@@ -115,7 +114,7 @@ func test_the_junk_pipe_brings_what_waits_below_up_past_the_lift_to_the_press() 
 		return _main.lifts.reaches(2) and _main.belts.home_running()
 	assert_true(await wait_until(ready, 10.0), "the lift and the belt never ran")
 	assert_eq(_main.belts.pipe_level(), -1, "no pipe yet")
-	assert_true(_main.buy_node(&"junk_pipe"))
+	GearKit.add(_main.upgrades, &"junk_pipe")
 	assert_eq(_main.belts.pipe_level(), 2, "from the deepest stop")
 	# The lift stands still: what goes up, goes up the pipe.
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
@@ -143,8 +142,8 @@ func test_the_flow_bar_shows_how_much_the_belts_can_carry() -> void:
 	_set_tree(
 		{"big_mallet": 1, "level_1": 1, "ladders": 1, "crank_belt": 1, "workshop": 1, "lift": 1}
 	)
-	assert_true(_main.buy_node(&"belt"))
-	assert_true(_main.buy_node(&"belt"))
+	GearKit.add(_main.upgrades, &"belt")
+	GearKit.add(_main.upgrades, &"belt")
 	var runs: Callable = func() -> bool:
 		return (
 			_main.belts.all.filter(func(belt: Belt) -> bool: return belt.is_running()).size() == 2
@@ -157,7 +156,7 @@ func test_the_flow_bar_shows_how_much_the_belts_can_carry() -> void:
 
 
 func _set_tree(levels: Dictionary) -> void:
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 
 
 ## A drawing of a thing out of the mountain (from the top of a column far out).

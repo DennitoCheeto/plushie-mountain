@@ -84,10 +84,10 @@ func test_hits_and_loads_grow_by_shares() -> void:
 	for start: Dictionary in [{}, {"CART": 2}]:
 		_gear.load_save(start)
 		var plain: int = _gear.carry(30)
-		_gear.tree.load_save({"baskets": 1})
+		GearKit.give(_gear, {"baskets": 1})
 		var baskets: float = _gear.tree.node(&"baskets").values[0]
 		assert_almost_eq(float(_gear.carry(30)), plain * baskets, 0.51)
-	_gear.tree.load_save({"harder_hits": 1})
+	GearKit.give(_gear, {"harder_hits": 1})
 	var harder: float = _gear.tree.node(&"harder_hits").values[0]
 	assert_almost_eq(_gear.things_per_hit(2.0), 2.0 * harder, 0.0001)
 
@@ -115,7 +115,7 @@ func test_all_piles_together_stay_well_under_what_may_lie_around() -> void:
 		if level > 0:
 			tree["level_%d" % level] = 1
 		_gear.load_save({"CART": 2})
-		_gear.tree.load_save(tree)
+		GearKit.give(_gear, tree)
 		assert_eq(Pit.levels_of(_gear), level + 1)
 		var all: int = Smasher.pile_limit_of(Main.CREW, _gear) * Pit.levels_of(_gear)
 		assert_lte(all, roundi(Main.RULES.most_loose * 0.7), "%d levels" % level)
@@ -287,10 +287,10 @@ func test_big_gremlins_and_golems_wait_for_their_eras_and_take_room() -> void:
 		assert_false(_gear.buy(item, _stock))
 	assert_eq(_gear.era_of(Upgrades.Item.BIG), _rules.big_gremlin_era)
 	assert_eq(_gear.era_of(Upgrades.Item.GOLEM), _rules.golem_era)
-	_gear.tree.load_save({"workshop": 1})
+	GearKit.give(_gear, {"workshop": 1})
 	assert_true(_gear.buy(Upgrades.Item.BIG, _stock), "the workshop opens big gremlins")
 	assert_false(_gear.buy(Upgrades.Item.GOLEM, _stock), "golems wait for the factory")
-	_gear.tree.load_save({"workshop": 1, "factory": 1})
+	GearKit.give(_gear, {"workshop": 1, "factory": 1})
 	assert_true(_gear.buy(Upgrades.Item.GOLEM, _stock))
 	assert_eq(_gear.gremlins(), _rules.start_gremlins + 2, "each takes room")
 	while _gear.buy(Upgrades.Item.GOLEM, _stock):
@@ -301,7 +301,7 @@ func test_big_gremlins_and_golems_wait_for_their_eras_and_take_room() -> void:
 
 func test_big_gremlins_and_golems_cost_more_each_time() -> void:
 	_stock.diamonds = RICH
-	_gear.tree.load_save({"workshop": 1, "factory": 1, "tents": 3})
+	GearKit.give(_gear, {"workshop": 1, "factory": 1, "tents": 3})
 	for item: Upgrades.Item in [Upgrades.Item.BIG, Upgrades.Item.GOLEM]:
 		var first: int = _gear.price(item)
 		assert_true(_gear.buy(item, _stock))
@@ -312,7 +312,7 @@ func test_big_gremlins_and_golems_cost_more_each_time() -> void:
 
 func test_big_gremlins_and_golems_are_saved_by_name() -> void:
 	_stock.diamonds = RICH
-	_gear.tree.load_save({"workshop": 1, "factory": 1, "tents": 3})
+	GearKit.give(_gear, {"workshop": 1, "factory": 1, "tents": 3})
 	assert_true(_gear.buy(Upgrades.Item.BIG, _stock))
 	assert_true(_gear.buy(Upgrades.Item.GOLEM, _stock))
 	assert_true(_gear.buy(Upgrades.Item.GOLEM, _stock))
@@ -329,7 +329,7 @@ func test_big_gremlins_and_golems_are_saved_by_name() -> void:
 func test_heavy_hitters_make_bigger_chunks() -> void:
 	var bare: int = Main.CREW.big_things_per_hit
 	assert_eq(_gear.big_things(bare), bare)
-	_gear.tree.load_save({"heavy_hitters": 1})
+	GearKit.give(_gear, {"heavy_hitters": 1})
 	assert_gt(_gear.big_things(bare), bare)
 
 
@@ -337,9 +337,9 @@ func test_trucks_and_diggers_wait_for_the_factory_and_levels_for_a_vehicle() -> 
 	_stock.diamonds = RICH
 	for item: Upgrades.Item in Upgrades.VEHICLE_LEVELS.keys() + [Upgrades.Item.TRUCK]:
 		assert_false(Upgrades.is_hire(item))
-	_gear.tree.load_save({"workshop": 1})
+	GearKit.give(_gear, {"workshop": 1})
 	assert_false(_gear.buy(Upgrades.Item.TRUCK, _stock), "trucks wait for the factory")
-	_gear.tree.load_save({"workshop": 1, "factory": 1})
+	GearKit.give(_gear, {"workshop": 1, "factory": 1})
 	assert_true(_gear.is_open(Upgrades.Item.DIGGER), "a digger works without a truck (spec 07 §6)")
 	assert_false(_gear.is_open(Upgrades.Item.TRUCK_LEVEL), "levels need a truck")
 	var crew: int = _gear.gremlins()
@@ -352,7 +352,7 @@ func test_trucks_and_diggers_wait_for_the_factory_and_levels_for_a_vehicle() -> 
 
 func test_each_truck_costs_more_up_to_a_full_convoy() -> void:
 	_stock.diamonds = RICH * 100
-	_gear.tree.load_save({"workshop": 1, "factory": 1})
+	GearKit.give(_gear, {"workshop": 1, "factory": 1})
 	var last: int = 0
 	for i: int in _rules.truck_most:
 		assert_gt(_gear.price(Upgrades.Item.TRUCK), last)
@@ -364,7 +364,7 @@ func test_each_truck_costs_more_up_to_a_full_convoy() -> void:
 
 func test_every_vehicle_level_makes_them_better() -> void:
 	_stock.diamonds = RICH * 100
-	_gear.tree.load_save({"workshop": 1, "factory": 1})
+	GearKit.give(_gear, {"workshop": 1, "factory": 1})
 	assert_true(_gear.buy(Upgrades.Item.TRUCK, _stock))
 	assert_true(_gear.buy(Upgrades.Item.DIGGER, _stock))
 	assert_eq(
@@ -409,7 +409,7 @@ func test_vehicles_are_saved_by_name_and_clamped() -> void:
 func test_catapults_wait_for_the_factory_cost_more_each_and_level_up() -> void:
 	_stock.diamonds = RICH * 100
 	assert_false(_gear.buy(Upgrades.Item.CATAPULT, _stock), "not before the factory")
-	_gear.tree.load_save({"workshop": 1, "factory": 1})
+	GearKit.give(_gear, {"workshop": 1, "factory": 1})
 	assert_false(_gear.is_open(Upgrades.Item.CATAPULT_LEVEL), "levels need a catapult")
 	var last: int = 0
 	for i: int in _rules.catapult_most:

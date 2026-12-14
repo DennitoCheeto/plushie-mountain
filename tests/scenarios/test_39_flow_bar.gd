@@ -29,7 +29,7 @@ func before_each() -> void:
 	_main.stock.diamonds = RICH
 	_guide.rules = Guide.RULES.duplicate()
 	_guide.hints.rules = _guide.rules
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	# Quick builders, so that a test does not wait for a lift.
 	var rules: PitRules = Main.PIT.duplicate()
 	rules.lift_build_seconds = 1.0
@@ -107,8 +107,8 @@ func test_the_limit_is_red_and_its_line_says_what_to_buy() -> void:
 	assert_eq(_guide.flow_limit, Flow.Link.LIFT)
 	assert_true(_is_red(Flow.Link.LIFT), "lift is red")
 	assert_false(_is_red(Flow.Link.CARRY))
-	assert_string_contains(_bar.hint_label.text, "The lift is the limit: buy Fast winch")
-	assert_eq(_guide.flow_fix(Flow.Link.BELT).key, &"crank_belt", "the belt: buy one first")
+	assert_string_contains(_bar.hint_label.text, "level up Machines > Ladders and lift")
+	assert_eq(_guide.flow_fix(Flow.Link.BELT).key, &"belt", "the belt: its card")
 
 
 func test_clicking_a_link_opens_the_menu_that_makes_it_faster() -> void:
@@ -121,8 +121,8 @@ func test_clicking_a_link_opens_the_menu_that_makes_it_faster() -> void:
 	_main.menus.close()
 	_open(1)
 	_click(Flow.Link.LIFT)
-	assert_eq(_main.menus.page, Menus.Page.TREE, "lift: the tree")
-	assert_eq(_main.menus.tree_map.blinking, &"lift", "at the lift")
+	assert_eq(_main.menus.page, Menus.Page.MACHINES, "lift: the machines")
+	assert_true(_main.menus.machines_page.cards[&"lift"].picked, "at the lift")
 	_main.menus.close()
 	_click(Flow.Link.PRESS)
 	assert_eq(_main.menus.page, Menus.Page.TREE, "press: the tree")
@@ -151,11 +151,11 @@ func _click(link: Flow.Link) -> void:
 
 ## Levels 1..`count` open, with the garage, the shaft and its ladder.
 func _open(count: int) -> void:
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels.merge({"tents": 3, "workshop": 1, "big_mallet": 1, "ladders": 1}, true)
 	for i: int in count:
 		levels["level_%d" % (i + 1)] = 1
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
 
 
@@ -163,9 +163,9 @@ func _open(count: int) -> void:
 func _lift_standing() -> void:
 	if _main.pit.levels() < 2:
 		_open(1)
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels["lift"] = 1
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	var up: Callable = func() -> bool: return _main.lifts.reaches(_main.pit.levels() - 1)
 	assert_true(await wait_until(up, 5.0), "the lift never ran")
 

@@ -31,7 +31,7 @@ func before_each() -> void:
 	_guide.rules = Guide.RULES.duplicate()
 	_guide.rules.hint_seconds = 1.0
 	_guide.hints.rules = _guide.rules
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	await wait_physics_frames(2)
 
 
@@ -73,19 +73,20 @@ func test_a_hint_goes_away_once_fixed_and_comes_back_only_if_the_problem_does() 
 	assert_true(await wait_until(shown, 15.0), "it came back with the problem")
 
 
-func test_crowded_faces_point_at_the_next_level_in_the_tree() -> void:
+func test_crowded_faces_point_at_the_shaft_in_the_machines_menu() -> void:
 	_guide.rules.crowd_per_row = 0.1
 	Engine.time_scale = 4.0
 	var shown: Callable = func() -> bool: return _guide.hint_box.visible
 	assert_true(await wait_until(shown, 10.0), "no hint")
-	assert_string_contains(_guide.hint_box.label.text, "Level 1")
-	var tree: Rect2 = _main.menus.bar_buttons[Menus.Page.TREE].get_global_rect()
-	assert_between(_guide.hint_box.tip.x, tree.position.x, tree.end.x, "at the Tree button")
-	_main.menus.open(Menus.Page.TREE)
+	assert_string_contains(_guide.hint_box.label.text, "Dig Depth 1 in Machines > Shaft")
+	var button: Rect2 = _main.menus.bar_buttons[Menus.Page.MACHINES].get_global_rect()
+	assert_between(_guide.hint_box.tip.x, button.position.x, button.end.x, "at its button")
+	_main.menus.open(Menus.Page.MACHINES)
 	await wait_process_frames(1)
-	assert_eq(_main.menus.tree_map.blinking, &"level_1", "Level 1 blinks")
-	var middle: Vector2 = _main.menus.tree_map.size / 2.0
-	assert_eq(_main.menus.tree_map.spot_of(&"level_1"), middle, "the tree opens at it")
+	var card: MachineCard = _main.menus.machines_page.cards[&"shaft"]
+	assert_true(card.picked, "the shaft's card is marked")
+	assert_true(card.pointed and card.arrow.visible, "an arrow at its button")
+	assert_false(_main.menus.machines_page.cards[&"truck"].picked, "no other")
 
 
 func test_things_piling_up_point_at_the_haulers() -> void:
@@ -100,34 +101,30 @@ func test_things_piling_up_point_at_the_haulers() -> void:
 	assert_eq(_main.menus.pointed, &"hauler")
 
 
-func test_a_full_belt_points_at_faster_belts() -> void:
+func test_a_full_belt_points_at_the_belt_home() -> void:
 	_era_2()
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels.merge({"ladders": 1, "lift": 1, "belt": 1}, true)
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_guide.rules.belt_pile = 0
 	var fix: Guide.Fix = _guide.fix_of(Hints.Problem.BELT_FULL)
-	assert_string_contains(fix.text, "Faster belts")
-	assert_eq(fix.page, Menus.Page.TREE)
-	assert_eq(fix.key, &"fast_belt")
+	assert_string_contains(fix.text, "Machines > Belt home")
+	assert_eq(fix.page, Menus.Page.MACHINES)
+	assert_eq(fix.key, &"belt")
 
 
-func test_the_next_line_shows_the_next_big_step_and_opens_the_tree_there() -> void:
+func test_the_next_line_shows_the_next_big_step_and_opens_its_menu_there() -> void:
 	# Nothing comes home during the test: the wait says so once the diamonds are gone.
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	await wait_seconds(0.6)
 	var line: NextLine = _guide.next_line
 	assert_true(line.visible, "always there")
-	assert_string_contains(line.text(), "Next: Big mallets")
-	assert_string_contains(line.text(), "on the way to Level 1")
 	assert_string_contains(line.text(), "now", "it can be paid now")
 	var counter: Rect2 = _main.percent_label.get_parent().get_global_rect()
 	assert_gt(line.position.y, counter.position.y, "under the counter")
-	assert_true(_main.buy_node(&"big_mallet"))
-	await wait_seconds(0.6)
-	assert_string_contains(line.text(), "Next: Level 1")
-	assert_string_contains(line.text(), Short.number(_tree.price(&"level_1")))
-	assert_string_contains(line.text(), "opens level 1 of the pit")
+	assert_string_contains(line.text(), "Next: Machines > Shaft")
+	assert_string_contains(line.text(), Short.number(_main.upgrades.machines.price(&"shaft")))
+	assert_string_contains(line.text(), "opens Depth 1 of the pit")
 	_main.stock.diamonds = 0
 	await wait_seconds(0.6)
 	assert_string_contains(line.text(), "once haulers bring things home", "how long until")
@@ -136,10 +133,20 @@ func test_the_next_line_shows_the_next_big_step_and_opens_the_tree_there() -> vo
 	click.pressed = true
 	line._gui_input(click)
 	await wait_process_frames(1)
-	assert_eq(_main.menus.page, Menus.Page.TREE, "the tree opens")
-	assert_eq(_main.menus.tree_map.blinking, &"level_1")
+	assert_eq(_main.menus.page, Menus.Page.MACHINES, "the Machines menu opens")
+	assert_true(_main.menus.machines_page.cards[&"shaft"].picked, "at the shaft's card")
+	# Once the shaft is dug as deep as this era goes, a tree node is next: the tree opens there.
+	_open_level_1()
+	GearKit.add(_main.upgrades, &"level_2")
+	GearKit.add(_main.upgrades, &"ladders")
+	GearKit.add(_main.upgrades, &"crank_belt")
+	await wait_seconds(0.6)
+	assert_string_contains(line.text(), "on the way to The garage")
+	line._gui_input(click)
+	await wait_process_frames(1)
+	assert_eq(_main.menus.page, Menus.Page.TREE)
 	var middle: Vector2 = _main.menus.tree_map.size / 2.0
-	assert_eq(_main.menus.tree_map.spot_of(&"level_1"), middle, "at that node")
+	assert_eq(_main.menus.tree_map.spot_of(_guide.next_id), middle, "at that node")
 
 
 func test_every_hint_and_the_line_use_letters_the_font_has() -> void:
@@ -149,17 +156,17 @@ func test_every_hint_and_the_line_use_letters_the_font_has() -> void:
 
 ## Level 1 is open, with its shaft.
 func _open_level_1() -> void:
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels.merge({"tents": 3, "big_mallet": 1, "level_1": 1}, true)
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
 
 
 ## The garage stands: bears can be hired.
 func _era_2() -> void:
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels.merge({"tents": 3, "press": 1, "workshop": 1}, true)
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 
 
 ## A thing out of the mountain, lying at `at`.

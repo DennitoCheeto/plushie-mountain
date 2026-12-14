@@ -1,7 +1,8 @@
 class_name NextLine
 extends PanelContainer
-## The "Next" line under the counter (spec 06 §7): the next big step of the skill tree, what it
-## costs and how long until it can be paid, and what it opens. Clicking it opens the tree there.
+## The "Next" line under the counter (spec 06 §7): the next big step of the skill tree or the
+## machines, what it costs and how long until it can be paid, and what it opens. Clicking it opens
+## the menu there.
 
 ## The line was clicked.
 signal clicked

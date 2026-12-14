@@ -24,16 +24,15 @@ func test_only_the_ground_is_open_until_a_level_is_dug() -> void:
 	assert_eq(_pit.levels(), 1)
 	assert_eq(_pit.shaft_bottom(), 0, "no shaft yet")
 	assert_lt(_pit.digging(), 0.0)
-	assert_true(_gear.buy_node(&"big_mallet", _stock))
-	assert_true(_gear.buy_node(&"level_1", _stock))
+	assert_true(_gear.machines.level_up(&"shaft", _stock))
 	assert_eq(_pit.levels(), 1, "bought, but the shaft is not dug yet")
 	assert_eq(_pit.digging(), 0.0)
 	assert_true(_pit.needs_builders())
-	var seconds: float = _gear.tree.node(&"level_1").build_seconds
-	_gear.tree.tick(seconds / 2.0)
+	var seconds: float = _gear.machines.step_named(&"depth_1").build_seconds
+	_gear.machines.tick(seconds / 2.0)
 	assert_almost_eq(_pit.digging(), 0.5, 0.001)
 	assert_almost_eq(_pit.shaft_y(), _pit.level_y(0) + _pit.spacing() / 2.0, 0.01, "half way down")
-	_gear.tree.tick(seconds / 2.0)
+	_gear.machines.tick(seconds / 2.0)
 	assert_eq(_pit.levels(), 2)
 	assert_eq(_pit.shaft_bottom(), -_rules().level_rows)
 	assert_lt(_pit.digging(), 0.0)
@@ -121,7 +120,7 @@ func test_builders_put_up_another_ladder_when_the_crew_waits_and_take_it_down_un
 	assert_true(is_nan(_pit.enter(3)))
 	_pit.tick(0.1)
 	assert_eq(_pit.ladders.size(), 1, "only one ladder is allowed before More ladders")
-	assert_true(_gear.buy_node(&"ladders", _stock))
+	GearKit.add(_gear, &"ladders")
 	assert_eq(_pit.most_ladders(), 2)
 	assert_true(is_nan(_pit.enter(3)))
 	_pit.tick(0.1)
@@ -143,15 +142,14 @@ func test_builders_put_up_another_ladder_when_the_crew_waits_and_take_it_down_un
 	assert_eq(_pit.ladders[0].build, Pit.Build.UP)
 
 
-func test_the_tree_allows_more_ladders_and_quicker_climbing() -> void:
+func test_the_lift_card_allows_more_ladders_and_quicker_climbing() -> void:
 	var slow: float = _pit.climb_speed()
 	assert_eq(slow, _rules().climb_speed)
-	assert_true(_gear.buy_node(&"big_mallet", _stock))
-	assert_true(_gear.buy_node(&"level_1", _stock))
-	assert_true(_gear.buy_node(&"ladders", _stock))
-	assert_true(_gear.buy_node(&"ladders", _stock))
+	GearKit.add(_gear, &"level_1")
+	GearKit.add(_gear, &"ladders")
+	GearKit.add(_gear, &"ladders")
 	assert_eq(_pit.most_ladders(), 3)
-	assert_true(_gear.buy_node(&"quick_climb", _stock))
+	GearKit.add(_gear, &"quick_climb")
 	assert_gt(_pit.climb_speed(), slow * 1.25)
 
 
@@ -191,7 +189,7 @@ func test_a_level_where_nothing_can_be_taken_has_no_work() -> void:
 
 func test_the_ladders_are_saved() -> void:
 	_open_levels(1)
-	assert_true(_gear.buy_node(&"ladders", _stock))
+	GearKit.add(_gear, &"ladders")
 	_pit.tick(0.1)
 	_pit.enter(1)
 	_pit.enter(2)
@@ -211,7 +209,7 @@ func _open_levels(count: int) -> void:
 	var levels: Dictionary = {}
 	for i: int in count:
 		levels["level_%d" % (i + 1)] = 1
-	_gear.tree.load_save(levels)
+	GearKit.give(_gear, levels)
 
 
 func _rules() -> PitRules:
