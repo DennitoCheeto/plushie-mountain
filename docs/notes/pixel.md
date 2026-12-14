@@ -254,7 +254,7 @@
 ## Clips for pull requests (spec 05 §7)
 
 ```
-Godot_..._console.exe --path . --resolution 1920x1080 --fixed-fps 20 -s tools/clip.gd -- mode=crew out=<dir>
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/hidden.ps1 --path . --resolution 1920x1080 --fixed-fps 20 -s tools/clip.gd -- mode=crew out=<dir>
 node tools/art/gif.js <dir> crew.gif 1 5        # mode=zoom: shrink 3
 ```
 

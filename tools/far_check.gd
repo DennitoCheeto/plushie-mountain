@@ -3,7 +3,7 @@ extends SceneTree
 ## real graphics card (the tests run headless, without one). Run it with a window after changing
 ## the shader, the far colours or `MountainGrid.noise_of`:
 ##
-##   Godot_v4.7.2-stable_win64_console.exe --path . -s tools/far_check.gd
+##   tools/hidden.ps1 --path . -s tools/far_check.gd
 ##
 ## It draws the whole mountain and pit at one screen pixel per cell, where the shader shows flat
 ## colour (a lump's light at its middle: `LIT`), and compares random cells.

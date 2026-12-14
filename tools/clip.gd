@@ -1,7 +1,7 @@
 extends SceneTree
 ## Records a short clip from the real game (spec 05 §7: each PR with animations shows one), as PNG
 ## frames that `tools/art/gif.js` turns into a GIF. Run it with a window, at a fixed frame rate:
-##   Godot_..._console.exe --path . --resolution 1920x1080 --fixed-fps 20 -s tools/clip.gd -- mode=crew out=<folder>
+##   tools/hidden.ps1 --path . --resolution 1920x1080 --fixed-fps 20 -s tools/clip.gd -- mode=crew out=<folder>
 ## Modes:
 ##   crew  a small crew at work up close, cut out around the smasher (`crop`, default 640x360)
 ##   zoom  the whole screen while the wheel zooms out stop by stop and back in

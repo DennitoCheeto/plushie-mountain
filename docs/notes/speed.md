@@ -3,10 +3,12 @@
 ## How to measure
 
 `tools/bench.gd` plays the game with a big crew, every upgrade bought and a slide kept going, the view
-following the face of the mountain. Run it with a window and vsync off (headless measures only the scripts):
+following the face of the mountain. Run it with a hidden window (`tools/hidden.ps1`, [tooling.md](tooling.md)) and
+vsync off (headless measures only the scripts). Hidden and visible runs were never compared: compare hidden runs
+only with hidden ones, not with the older numbers below.
 
 ```
-Godot_v4.7.2-stable_win64_console.exe --path . --disable-vsync --resolution 1920x1080 -s tools/bench.gd -- gremlins=200 zoom=0.25 seconds=15
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/hidden.ps1 --path . --disable-vsync --resolution 1920x1080 -s tools/bench.gd -- gremlins=200 zoom=0.25 seconds=15
 ```
 
 Since #70 pass `--resolution 1920x1080`: the default window is 1600x900, where the zoom stops are 0.9, 0.6
@@ -182,7 +184,7 @@ plays a crew it builds itself; the real game had grown things the bench never ma
 can play a real save (read only, never written back):
 
 ```
-Godot_..._console.exe --path . --disable-vsync --resolution 1920x1080 -s tools/bench.gd -- save=C:/saves/late.dat
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/hidden.ps1 --path . --disable-vsync --resolution 1920x1080 -s tools/bench.gd -- save=C:/saves/late.dat
 ```
 
 with `fist=1` (the fist held on the face and moved along it) and `zooms=1` (stepping the zoom out and in
