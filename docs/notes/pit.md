@@ -11,7 +11,7 @@ machine level.
   lying there lie on the shaft's deck. An empty column never slides (`_slide_target`): before, an
   empty apron column next to a dug-out pit column would have tried to slide nothing.
 - **Levels** (`Pit`, src/pit, pure logic): level 0 is the ground, level k's floor is row
-  `-k * PitRules.level_rows` (12). `levels()` = 1 + `Upgrades.levels_open()` (the built `levels`
+  `-k * PitRules.level_rows` (12), from depth 7 on 88 rows apart ([below](#giant-depths-150-spec-08-5)). `levels()` = 1 + `Upgrades.levels_open()` (the built `levels`
   bonus). Each level of the shaft is a building (`build_seconds`): buying it is a builder
   job, and while it runs the shaft shows dug that far (`digging`, `shaft_y`). `Main` copies
   `pit.shaft_bottom()` into the grid every frame. `level_y`, `level_at` (nearest floor),
@@ -144,7 +144,7 @@ machine level.
   its side, over the lift frames (`pipe_rise`) and down over the home belts' pile (`pipe_path(level)`; every
   level above has a short intake). While a home belt runs it sucks `pipe_rate` a second, each from the lift
   stop where most wait (`_fullest_stop`), so it carries past the lifts from every level. Things shoot up at
-  `pipe_speed` (`piped`, `piped_from`, `piped_at`), drawn in front of the tube; at the mouth they join
+  `pipe_speed` (`streams`: one `BeltLane` per stop since #150, all in it move as one), drawn in front of the tube; at the mouth they join
   `home_pile` (`pumped` counts them; the flow bar's Lift link counts them with the lifts). Its sign
   (`pipe_sign`) hangs where it bends over. Art: `pipe`, `pipeside` in `tools/art/pit.js`.
 - **Flow bar:** the Belt link reads "Belt 8/s of 24": what all running home belts can carry
@@ -194,8 +194,8 @@ machine level.
   | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 5.0-15.4, 0.4-1.6 | #146 |
   | `golem` **on** | the first golem is worth 1-2 times the smashers its price would hire | met | #147 |
   | `walk` **on** | pile to belt at most 15 s once a belt runs | met | #149 |
-  | `length` | the tree lasts 2.5-3.5 hours | 1.4 (#149: short walks, more income) | #152 |
-  | `bottleneck` | no single one over 10 min | the lift, from about minute 47 on | #150, #152 |
+  | `length` | the tree lasts 2.5-3.5 hours | 1.4 (#149: short walks, more income; #150 the same) | #152 |
+  | `bottleneck` | no single one over 10 min | the lift, from minute 46 to 105 | #152 |
   | `hires` | the last 20 cost 20-60 s of income | 17 of them, from 11 s (golems are cheaper) | #152 |
 
 - **Haulers need a short walk:** without belts up to the face one smasher needed 11-17 haulers late. Since #149 the
@@ -210,10 +210,9 @@ machine level.
   columns, a triangle at the far end). Checked against the PO's late spec 06 save: 227,096 things gone, the real
   faces 432 columns back; the model now says 352, before it said about 149. The numbers were not retuned: the
   steps above replace them anyway.
-- **What it shows now (#149):** everything is bought after 96 min, the 6 levels are dug out after about 92 min and
-  the whole mountain would be gone after 2 hours (before #149: 252 min). That is far too short: #152 sets the
-  length. Past the levels' reach (`reach_end_at`) a whole play goes on as
-  if there were a deeper level at the far end: the real crew would stand still there until #150.
+- **What it shows now (#150):** everything is bought after 105 min, the whole mountain is gone after 117 min (118
+  before #150). That is far too short: #152 sets the length. The next depth can always be bought before the open
+  ones are dug out (`test_giant_depths`), so the crew never stands still.
 - **Two fists (#146):** `crew` measures against a fist held down without a break, as spec 08 §4 says: it is tired
   nearly all the time. `busy_fist` plays the best player there can be, who lets go whenever it is tired. Next to that
   one the crew does about 60 % at 30 minutes and 80 % and more from minute 40 on (printed as "best", no target).
@@ -280,10 +279,33 @@ machine level.
 - **Never loop over things on a belt each frame** (`Belt.things()`, `spots()` are for saving and tests).
 - **Trying it:** `DugMountain` (tests/) digs the mountain back to a column; `late_game` makes a save near the end of a
   game. `tools/play.gd -- dug=1400 buy=0` and `tools/bench.gd -- dug=1400 warm=50` start from it. Seen there: 200
-  raccoons dig from column 1,400 to the end and everything rides home; the lift is the limit, and 10-40 of 149
-  haulers are walking between depths at any time (minutes each way): look at `Foreman.spread` in #150.
+  raccoons dig from column 1,400 to the end and everything rides home; the lift is the limit. 10-40 of 149
+  haulers were walking between depths at any time (minutes each way); `spread_slack` (#150) makes it fewer.
 - **Tuned with it:** wagons take longer to load (`cart_load_times`) and hold more, or a smasher would need under 2
   haulers next to a belt; Jackhammers cost 82,000 / 148,000 and hit harder.
+
+# Giant depths (#150, spec 08 §5)
+
+- **`Depths`** (src/pit/depths.gd) is the geometry, `Pit` asks it: depths 1-6 lie `level_rows` (12) apart, from
+  `giant_from` (7) on `giant_rows` (88), so depth 12's floor is row -600, the bottom (`is_bottom`). `y_of` turns a
+  place in levels (2.5 = half way from depth 2 to 3) into pixels, `levels_down` the other way. **Never multiply a
+  level by a height**: use `level_row`, `level_y`, `spacing(level)`.
+- **The wall above a giant floor** is 88 rows; the crew reaches the lowest rows and the rest slides down, as on the
+  small depths. The wall is a slope, so a thing knocked loose high up lies to the right of the face below:
+  `Debris.throw` lets it roll down to in front of the face of the floor it lands on (`DOWN_THE_SLOPE`).
+- **Riding:** a raccoon without a load takes the lift for ways of `ride_rows` (40) and more, `raccoons_a_rider` (8)
+  stand where one bear does (`Gremlin._rides`, `_ride`; `Lifts.call_lift(..., small)`). Shorter ways, and with a load
+  past a full lift stop, it climbs. `Lift.at` is still in levels, but the lift moves in pixels, as fast everywhere.
+- **Ladders** hold `ladder_climbers` per `ladder_rows` (72) of height (`Pit.climbers_each`): else two raccoons would
+  block a ladder to the bottom for minutes.
+- **Spreading:** `spread_slack` (0.2, once a giant depth is open: `Depths.slack`): a level that lacks no more than a fifth of its share gets nobody, so
+  few are on the minutes-long way. The bot with 200 at column 40 and 1,000: all 13 faces move, 310-440 things a
+  second come home (model 451), 11-27 of 149 haulers between depths.
+- **Prices:** depths 7-12 cost 190,000 to 850,000; with them two winches, a platform and two pipe levels, because
+  a trip from the bottom is eight times as long as from depth 6.
+- **Only the top of a load is drawn:** the biggest platform holds 408 things; `Shaft.LOAD_SHOWN` (56) and
+  `PILE_SHOWN` are in the scene, the rest wait outside it (`Shaft._set_aside`). Speed: [speed.md](speed.md).
+- **Trying it:** `tools/bench.gd -- dug=700 warm=40 level=12 zoom=0.25 shot=<png>` looks at the bottom.
 
 # Balance (#95, spec 06 §6)
 

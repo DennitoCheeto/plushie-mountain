@@ -112,6 +112,9 @@ var _climb_way: float = 0.0
 var _blink: float = 1.0
 var _rig: Node2D
 var _dot: Sprite2D
+## True from stepping onto a lift until stepping off it, and while it called one and waits.
+var _on_lift: bool = false
+var _called: bool = false
 var _drawn_look: Look = Look.NEAR
 var _drawn_helmet: int = 0
 ## Seconds of cheering left; it stops working meanwhile.
@@ -279,7 +282,7 @@ func is_bonked() -> bool:
 
 
 func can_be_bonked() -> bool:
-	return bonk_state == Bonk.NONE and _grace_left <= 0.0 and not is_climbing()
+	return bonk_state == Bonk.NONE and _grace_left <= 0.0 and not is_climbing() and not _on_lift
 
 
 ## True from getting onto a ladder in the shaft until stepping off it.
@@ -302,10 +305,20 @@ func put_on(on: int) -> void:
 
 
 ## Goes to level `to`: along its level to the shaft, onto a ladder (waiting while every ladder is
-## full), up or down it, and off again. True once it stands on that level.
+## full), up or down it, and off again; a long way it goes by lift (`_rides`). True once it stands on
+## that level.
 func _travel(to: int, delta: float) -> bool:
-	if pit == null or (level == to and not is_climbing()):
+	_see_lift()
+	if pit == null or (level == to and not is_climbing() and not _on_lift):
+		_stop_waiting()
 		return true
+	if _rides(to):
+		return _ride(to, delta)
+	_stop_waiting()
+	return _climb_to(to, delta)
+
+
+func _climb_to(to: int, delta: float) -> bool:
 	if not is_climbing():
 		if not _step_towards((pit.shaft_left() + pit.shaft_right()) / 2.0, _travel_speed(), delta):
 			return false
@@ -328,6 +341,68 @@ func _travel(to: int, delta: float) -> bool:
 	level = to
 	floor_y = goal_y
 	return true
+
+
+## True when it takes the lift to level `to`: a long way, without a load, and a lift stops at both ends
+## (`PitRules.ride_rows`). On a lift or a ladder it stays there until it steps off.
+func _rides(to: int) -> bool:
+	if lifts == null or is_climbing():
+		return false
+	if _on_lift:
+		return true
+	var way: int = absi(pit.level_row(to) - pit.level_row(level))
+	var long: bool = way >= pit.rules.ride_rows and not _carrying()
+	return long and lifts.reaches(level) and lifts.reaches(to)
+
+
+## Goes to level `to` by lift (spec 06 §5): it walks to the lift stop on its level, waits there for a
+## lift, rides it with the platform and steps off where it stops. True once it stands on that level.
+func _ride(to: int, delta: float) -> bool:
+	var me: int = get_instance_id()
+	var off: int = lifts.got_off(me)
+	if off >= 0:
+		_on_lift = false
+		_called = false
+		level = off
+		floor_y = floor_of(level)
+		position.y = floor_y
+		return level == to
+	var lift: Lift = lifts.lift_of(me)
+	if lift != null:
+		_on_lift = true
+		hop = 0.0
+		var spot: float = lifts.middle(lift.spot) + _ride_at()
+		position.x = move_toward(position.x, spot, _travel_speed() * delta)
+		floor_y = lifts.floor_y(lift) + walk_depth
+		position.y = floor_y
+		return false
+	if _step_towards(lifts.drop_x(), _travel_speed(), delta):
+		lifts.call_lift(me, level, to, _is_small_rider())
+		_called = true
+	return false
+
+
+## A lift it called may have taken it along meanwhile (while it lay bonked, or was sent elsewhere).
+func _see_lift() -> void:
+	if _called and lifts != null and lifts.took(get_instance_id()):
+		_on_lift = true
+
+
+## It waits for no lift any more.
+func _stop_waiting() -> void:
+	if _called and lifts != null:
+		lifts.cancel(get_instance_id())
+	_called = false
+
+
+## Many raccoons fit on a platform in the place of one bear, side by side.
+func _is_small_rider() -> bool:
+	return true
+
+
+## Where on the platform it stands, seen from the middle.
+func _ride_at() -> float:
+	return (get_instance_id() % 7 - 3) * 16.0
 
 
 ## How fast it walks to the shaft.
@@ -388,7 +463,7 @@ func _eases() -> bool:
 
 ## True while it rides a lift.
 func is_riding() -> bool:
-	return false
+	return _on_lift
 
 
 ## True while it climbs a ladder (not only walks to it).

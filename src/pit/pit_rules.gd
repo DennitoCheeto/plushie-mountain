@@ -6,12 +6,18 @@ extends Resource
 @export_group("Levels")
 ## A new level lies this many rows below the one before (level 0 is the ground).
 @export var level_rows: int = 12
+## From this depth on they are giants (spec 08 §5, choice 4A), each this many rows below the one before;
+## 0: there are none.
+@export var giant_from: int = 0
+@export var giant_rows: int = 12
 
 @export_group("Ladders")
 ## Raccoons climb this fast, in pixels per second, before the tree makes them quicker.
 @export var climb_speed: float = 110.0
-## This many raccoons fit on one ladder at once; the others wait at the shaft.
+## This many raccoons fit on one ladder at once; the others wait at the shaft. A ladder longer than
+## `ladder_rows` holds more, by its length.
 @export var ladder_climbers: int = 2
+@export var ladder_rows: int = 72
 ## The shaft has room for this many ladders side by side.
 @export var ladder_spots: int = 3
 ## The builders put up a ladder in this many seconds, and take one down in half the time.
@@ -26,8 +32,11 @@ extends Resource
 @export var lift_spots: int = 2
 ## A platform carries this many things per trip before the tree makes it bigger.
 @export var lift_load: int = 8
-## This many riders (bears) fit on a platform at once.
+## This many riders (bears) fit on a platform at once, and this many raccoons in the place of one.
 @export var lift_riders: int = 1
+@export var raccoons_a_rider: int = 8
+## A raccoon without a load rides the lift to a depth at least this many rows away; else it climbs.
+@export var ride_rows: int = 40
 ## A lift goes up and down this fast, in pixels per second, before the tree makes it faster.
 @export var lift_speed: float = 180.0
 ## It stands this long at every stop, loading and unloading.
@@ -76,5 +85,8 @@ extends Resource
 ## `spread_moves` smashers and as many haulers.
 @export var spread_seconds: float = 4.0
 @export var spread_moves: int = 2
+## A depth gets more workers only once it lacks more than this share of those it should have: the way
+## between two giant depths is long, so nobody is sent back and forth (`Depths.slack`).
+@export var spread_slack: float = 0.2
 ## A level's haulers follow what lies there, plus this many for each smasher that works there.
 @export var haul_per_smasher: float = 2.0

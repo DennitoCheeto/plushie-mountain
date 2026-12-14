@@ -1,7 +1,7 @@
 extends SceneTree
 ## Speed check (#44): the game with a big crew, every upgrade and a slide, measured over a few
-## seconds. Run it with a window (not headless), vsync off:
-##   Godot_..._console.exe --path . --disable-vsync -s tools/bench.gd -- gremlins=200 zoom=1 seconds=15
+## seconds. Run it from Git Bash in a hidden window (not headless), vsync off:
+##   powershell -NoProfile -ExecutionPolicy Bypass -File tools/hidden.ps1 --path . --disable-vsync -s tools/bench.gd -- gremlins=200 zoom=1 seconds=15
 ## Add `trucks=8 diggers=4 catapults=3` for vehicles (trucks start along the road), `bigs=33 golems=21`
 ## for the big kinds (counted in `gremlins`). The crew the balance check ends with (spec 04):
 ##   gremlins=200 bigs=33 golems=21 trucks=8 diggers=4 catapults=3
@@ -12,10 +12,11 @@ extends SceneTree
 ## from it and nothing is added; the file is only read, never written. `fist=1` holds the fist on the
 ## face and moves it along, `zooms=1` steps the zoom out and in again and again (instead of `zoom`).
 ## It prints how long the near view took to be drawn after each zoom (FILLED).
-##   Godot_..._console.exe --path . --disable-vsync --resolution 1920x1080 -s tools/bench.gd --
+##   powershell -NoProfile -ExecutionPolicy Bypass -File tools/hidden.ps1 --path . --disable-vsync --resolution 1920x1080 -s tools/bench.gd --
 ##     save=C:/saves/late.dat fist=1
 ## `dug=1400` starts with everything bought, the mountain dug back to that column and the belts at full
 ## length (#149); it measures after `warm=60` seconds, once the belts are full.
+## `level=12`: the view follows the face of that depth instead of the ground's (#150).
 ## Prints the average frames per second, the worst frame, the slowest 1 % of frames, and per frame
 ## the time the game update (scripts) took and the time spent preparing and drawing the picture.
 
@@ -41,6 +42,7 @@ var _fist: bool = false
 var _zooms: bool = false
 var _fill_start: int = 0
 var _warm: float = WARMUP_SECONDS
+var _level: int = 0
 var _shot: String = ""
 var _hide: String = ""
 var _off: String = ""
@@ -82,6 +84,8 @@ func _initialize() -> void:
 				_pit = pair[1] == "1"
 			"dug":
 				_dug = pair[1].to_int()
+			"level":
+				_level = pair[1].to_int()
 			"warm":
 				_warm = pair[1].to_float()
 			"save":
@@ -261,11 +265,11 @@ func _on_update_done() -> void:
 ## The view follows the face of the mountain, which sits a third of the way across the screen.
 func _aim() -> void:
 	var grid: MountainGrid = _main.mountain.grid
-	var face_x: float = grid.rules.face_x + grid.face(0) * grid.rules.cell
+	var face_x: float = _main.pit.face_x(grid, _level)
 	var size: Vector2 = Main.SCREEN / _zoom
 	_main.zoom_to(_zoom)
 	_main.look_at_point(
-		Vector2(face_x + size.x * 0.2, grid.rules.ground_y + 120.0 / _zoom - size.y / 2.0)
+		Vector2(face_x + size.x * 0.2, _main.pit.level_y(_level) + 120.0 / _zoom - size.y / 2.0)
 	)
 
 

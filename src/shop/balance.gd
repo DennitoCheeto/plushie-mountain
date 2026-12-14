@@ -141,7 +141,7 @@ func reachable() -> float:
 
 ## How many rows of the pit lie above the deepest open level's floor.
 func _deep_rows() -> float:
-	return (levels() - 1) * pit.rules.level_rows
+	return -pit.shaft_bottom()
 
 
 ## How far the quarry's faces have moved back, in world units: at most to the mountain's far end.
@@ -255,7 +255,7 @@ func _shaft_x() -> float:
 
 ## Up the ladders from `level` and down again, in seconds.
 func _climb(level: int) -> float:
-	return 2.0 * level * pit.spacing() / pit.climb_speed()
+	return 2.0 * pit.depths.below(level) / pit.climb_speed()
 
 
 ## The walk from the pile to where its loads are left, one way, in seconds, on the level where it is
@@ -361,17 +361,21 @@ func truck_rate() -> float:
 func _lift_rate() -> float:
 	if levels() == 1:
 		return INF
-	var depth: float = pit.spacing() * levels() / 2.0
 	if has_lift():
-		var trip: float = 2.0 * depth / lifts.speed() + 2.0 * pit.rules.lift_stop_seconds
+		var trip: float = 2.0 * pit.mean_depth() / lifts.speed() + 2.0 * pit.rules.lift_stop_seconds
 		return lifts.most() * lifts.load_limit() / trip
 	return _ladder_rate()
 
 
 ## Things a second that come up on haulers' backs, when every ladder is full.
 func _ladder_rate() -> float:
-	var climbers: int = pit.most_ladders() * pit.rules.ladder_climbers
-	return climbers * carried() / _climb(levels()) * 2.0
+	var climbers: int = pit.most_ladders() * pit.climbers_each()
+	return climbers * carried() / _mean_climb()
+
+
+## Up the ladders and down again, in seconds: the mean over the levels below the ground.
+func _mean_climb() -> float:
+	return 2.0 * pit.mean_depth() / pit.climb_speed()
 
 
 ## Things a second the lifts (or ladders) and the junk pipe (era 3) let up the shaft, the whole
@@ -457,7 +461,7 @@ func rates() -> Dictionary[Stage, float]:
 	var short: float = _mean_trip()
 	var lifted: float = _up_the_shaft_rate()
 	if has_lift() and hauled > lifted:
-		var climbed: float = (hauled - lifted) * short / (short + _climb(1) * count / 2.0)
+		var climbed: float = (hauled - lifted) * short / (short + _mean_climb())
 		lifted += minf(climbed, _ladder_rate() * count / maxi(count - 1, 1))
 	var belted: float = belt_rate()
 	if is_finite(belted) and has_home_belt():

@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-14 (spec 08: #149 built)_
+_Last updated: 2026-12-14 (spec 08: #150 built)_
 
 ## Where we are
 
@@ -66,8 +66,10 @@ screen, music.
      its card, the pit's places are "Depth 1" and so on, old saves keep everything ([machines.md](notes/machines.md)).
    - Done: #149 belts to the far end: 18 levels of Depth belts, the last one reaches the last column; a belt that is too
      short says how much further the face is; `walk` is switched on ([pit.md](notes/pit.md) "Belts to the far end"). The
-     game got shorter (tree 1.4 h in the model, the lift is the limit): #150 and #152 answer that.
-   - **Next: #150, depths to the bottom.**
+     game got shorter (tree 1.4 h in the model, the lift is the limit): #152 answers that.
+   - Done: #150 depths to the bottom: depths 7-12 are giant (88 rows each) and the last floor is the bottom of the pit;
+     raccoons ride the lift on long ways; 65-104 fps at the bottom ([pit.md](notes/pit.md) "Giant depths").
+   - **Next: #151, the tree as one map with named areas (5A).**
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

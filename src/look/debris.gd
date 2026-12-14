@@ -35,6 +35,8 @@ const LIFTED: StringName = &"lifted"
 const PRESS_DOWN_TO: float = 0.9
 ## Bundles stand this far below the floor line, in front of the heap.
 const BUNDLE_BELOW: float = 24.0
+## What comes loose up the slope over a deep level lands at most this far in front of its face.
+const DOWN_THE_SLOPE: float = 220.0
 
 
 class Bit:
@@ -120,6 +122,11 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	bit.left = _left_of(bit.level)
 	bit.right = INF if pit == null else maxf(pit.right_edge(grid, bit.level), bit.left)
 	bit.floor_y = _floor_of(bit.level) + randf_range(0.0, 30.0)
+	if bit.position.x > bit.right:
+		# Loose high up the slope over a deep level's face: it tumbles down to the foot of that face.
+		if is_nan(land_x):
+			land_x = bit.right - randf_range(SPOT, DOWN_THE_SLOPE)
+		bit.right = INF
 	if not is_nan(land_x):
 		land_x = maxf(land_x, bit.left + SPOT)
 		var drop: float = maxf(0.0, bit.floor_y - bit.position.y)

@@ -68,6 +68,72 @@ value = 6.0
 opens = "opens Depth 6 of the pit"
 build_seconds = 70.0
 
+[sub_resource type="Resource" id="depth_7"]
+script = ExtResource("3")
+id = &"depth_7"
+title = "Depth 7"
+era = 3
+price = 190000
+effect = &"depths"
+value = 7.0
+opens = "opens Depth 7, the first giant one"
+build_seconds = 80.0
+
+[sub_resource type="Resource" id="depth_8"]
+script = ExtResource("3")
+id = &"depth_8"
+title = "Depth 8"
+era = 3
+price = 270000
+effect = &"depths"
+value = 8.0
+opens = "opens Depth 8, a giant one"
+build_seconds = 90.0
+
+[sub_resource type="Resource" id="depth_9"]
+script = ExtResource("3")
+id = &"depth_9"
+title = "Depth 9"
+era = 3
+price = 345000
+effect = &"depths"
+value = 9.0
+opens = "opens Depth 9, a giant one"
+build_seconds = 100.0
+
+[sub_resource type="Resource" id="depth_10"]
+script = ExtResource("3")
+id = &"depth_10"
+title = "Depth 10"
+era = 3
+price = 450000
+effect = &"depths"
+value = 10.0
+opens = "opens Depth 10, a giant one"
+build_seconds = 110.0
+
+[sub_resource type="Resource" id="depth_11"]
+script = ExtResource("3")
+id = &"depth_11"
+title = "Depth 11"
+era = 3
+price = 620000
+effect = &"depths"
+value = 11.0
+opens = "opens Depth 11, a giant one"
+build_seconds = 120.0
+
+[sub_resource type="Resource" id="depth_12"]
+script = ExtResource("3")
+id = &"depth_12"
+title = "Depth 12"
+era = 3
+price = 850000
+effect = &"depths"
+value = 12.0
+opens = "opens Depth 12, the very bottom of the pit"
+build_seconds = 130.0
+
 [sub_resource type="Resource" id="ladders_1"]
 script = ExtResource("3")
 id = &"ladders_1"
@@ -167,6 +233,15 @@ price = 103000
 effect = &"lift_speed"
 value = 6.0
 
+[sub_resource type="Resource" id="winch_4"]
+script = ExtResource("3")
+id = &"winch_4"
+title = "Rocket winch"
+era = 3
+price = 200000
+effect = &"lift_speed"
+value = 8.0
+
 [sub_resource type="Resource" id="platform_3"]
 script = ExtResource("3")
 id = &"platform_3"
@@ -175,6 +250,24 @@ era = 3
 price = 240000
 effect = &"lift_load"
 value = 210.0
+
+[sub_resource type="Resource" id="platform_4"]
+script = ExtResource("3")
+id = &"platform_4"
+title = "Monster platform"
+era = 3
+price = 400000
+effect = &"lift_load"
+value = 320.0
+
+[sub_resource type="Resource" id="winch_5"]
+script = ExtResource("3")
+id = &"winch_5"
+title = "Lightning winch"
+era = 3
+price = 480000
+effect = &"lift_speed"
+value = 10.0
 
 [sub_resource type="Resource" id="crank"]
 script = ExtResource("3")
@@ -442,13 +535,31 @@ price = 410000
 effect = &"pipe"
 value = 150.0
 
+[sub_resource type="Resource" id="pipe_4"]
+script = ExtResource("3")
+id = &"pipe_4"
+title = "Twin pump"
+era = 3
+price = 560000
+effect = &"pipe"
+value = 200.0
+
+[sub_resource type="Resource" id="pipe_5"]
+script = ExtResource("3")
+id = &"pipe_5"
+title = "Hurricane pump"
+era = 3
+price = 750000
+effect = &"pipe"
+value = 260.0
+
 [sub_resource type="Resource" id="m_shaft"]
 script = ExtResource("2")
 id = &"shaft"
 title = "Shaft"
 line = "The builders dig it down to the next depth of the pit: more to dig at once."
 picture = &"level"
-steps = Array[ExtResource("3")]([SubResource("depth_1"), SubResource("depth_2"), SubResource("depth_3"), SubResource("depth_4"), SubResource("depth_5"), SubResource("depth_6")])
+steps = Array[ExtResource("3")]([SubResource("depth_1"), SubResource("depth_2"), SubResource("depth_3"), SubResource("depth_4"), SubResource("depth_5"), SubResource("depth_6"), SubResource("depth_7"), SubResource("depth_8"), SubResource("depth_9"), SubResource("depth_10"), SubResource("depth_11"), SubResource("depth_12")])
 
 [sub_resource type="Resource" id="m_lift"]
 script = ExtResource("2")
@@ -457,7 +568,7 @@ title = "Ladders and lift"
 line = "Takes raccoons, bears and junk up and down the shaft."
 picture = &"lift"
 needs = Dictionary[StringName, int]({&"shaft": 1})
-steps = Array[ExtResource("3")]([SubResource("ladders_1"), SubResource("climb_1"), SubResource("climb_2"), SubResource("lift_1"), SubResource("winch_1"), SubResource("platform_1"), SubResource("ladders_2"), SubResource("platform_2"), SubResource("winch_2"), SubResource("lift_2"), SubResource("winch_3"), SubResource("platform_3")])
+steps = Array[ExtResource("3")]([SubResource("ladders_1"), SubResource("climb_1"), SubResource("climb_2"), SubResource("lift_1"), SubResource("winch_1"), SubResource("platform_1"), SubResource("ladders_2"), SubResource("platform_2"), SubResource("winch_2"), SubResource("lift_2"), SubResource("winch_3"), SubResource("winch_4"), SubResource("platform_3"), SubResource("platform_4"), SubResource("winch_5")])
 
 [sub_resource type="Resource" id="m_belt"]
 script = ExtResource("2")
@@ -484,7 +595,7 @@ title = "Junk pipe"
 line = "Sucks junk from the lift stops straight up to the belts home."
 picture = &"pipe"
 needs = Dictionary[StringName, int]({&"depth_belts": 1})
-steps = Array[ExtResource("3")]([SubResource("pipe_1"), SubResource("pipe_2"), SubResource("pipe_3")])
+steps = Array[ExtResource("3")]([SubResource("pipe_1"), SubResource("pipe_2"), SubResource("pipe_3"), SubResource("pipe_4"), SubResource("pipe_5")])
 
 [sub_resource type="Resource" id="m_cart"]
 script = ExtResource("2")

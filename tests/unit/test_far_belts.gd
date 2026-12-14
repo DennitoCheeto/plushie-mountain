@@ -74,7 +74,7 @@ func test_a_lane_finds_the_first_thing_from_a_place_on() -> void:
 
 func test_all_levels_together_reach_the_far_end_on_every_depth() -> void:
 	_everything()
-	DugMountain.dig(_grid, MOUNTAIN.columns, _pit.levels() * PIT.level_rows)
+	DugMountain.dig(_grid, MOUNTAIN.columns, -_pit.shaft_bottom())
 	for level: int in _pit.levels():
 		assert_eq(_grid.face(_pit.level_row(level)), MOUNTAIN.columns, "all dug out")
 		assert_eq(_belts.short_by(level), 0.0, "depth %d" % level)

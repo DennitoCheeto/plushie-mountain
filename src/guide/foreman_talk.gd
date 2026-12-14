@@ -111,6 +111,11 @@ const ERA_TREE: String = "New nodes are open in the Skill tree (T). Have a look!
 const LEVEL_LINE: String = "Depth %d of the pit is open!"
 const LEVEL_MORE: String = "The crew climbs down the ladders and digs there too."
 const LEVEL_DEEP: String = "The deeper, the more junk: send your crew down."
+const LEVEL_GIANT: String = "A giant one, seven times as tall as the others! The crew rides the lift down."
+const LEVEL_BOTTOM: String = "That's the very bottom, boss! Nothing under it but bare ground."
+
+## The depth whose floor is the bottom of the pit.
+const LAST_LEVEL: int = 12
 
 ## False: he stays away (the settings switch). What happens meanwhile is not explained later.
 var on: bool = true
@@ -162,8 +167,17 @@ static func lines(moment: StringName, tree: SkillTree = null) -> PackedStringArr
 		return _era_lines(int(name.trim_prefix("era_")), tree)
 	if name.begins_with("level_"):
 		var level: int = int(name.trim_prefix("level_"))
-		return PackedStringArray([LEVEL_LINE % level, LEVEL_DEEP if level > 1 else LEVEL_MORE])
+		return PackedStringArray([LEVEL_LINE % level, _level_line(level)])
 	return PackedStringArray()
+
+
+static func _level_line(level: int) -> String:
+	var pit: PitRules = Balance.PIT_RULES
+	if level == 1:
+		return LEVEL_MORE
+	if level < pit.giant_from:
+		return LEVEL_DEEP
+	return LEVEL_BOTTOM if level == LAST_LEVEL else LEVEL_GIANT
 
 
 static func _era_lines(era: int, tree: SkillTree) -> PackedStringArray:

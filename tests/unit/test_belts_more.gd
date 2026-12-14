@@ -114,7 +114,11 @@ func test_the_junk_pipe_sucks_from_every_lift_stop_up_to_the_home_pile() -> void
 	_run(2.0 * _rules.stop_build_seconds)
 	assert_true(_lifts.reaches(2), "the lift stops at level 2")
 	assert_eq(_belts.pipe_level(), 2, "the pipe starts at the deepest stop")
-	assert_gt(_belts.pipe_length(2), _belts.pipe_length(1), "level 1 feeds in higher up")
+	assert_gt(
+		BeltLane.length_of(_belts.pipe_path(2)),
+		BeltLane.length_of(_belts.pipe_path(1)),
+		"level 1 feeds in higher up"
+	)
 	var path: PackedVector2Array = _belts.pipe_path()
 	assert_eq(path[0], Vector2(_lifts.drop_x(), _pit.level_y(2) - MOUNTAIN.cell), "at the stop")
 	assert_lt(path[path.size() - 2].y, _pit.level_y(0), "over the lift frames")
@@ -227,3 +231,22 @@ func test_a_save_from_before_the_crank_belt_counts_it_as_bought() -> void:
 	assert_eq(GearKit.level(_gear, &"belt"), 2)
 	_set_tree({"level_1": 1, "lift": 1})
 	assert_false(_gear.machines.owns(&"crank"), "no belt, no crank")
+
+
+## What the pipe sucks in at the bottom of a deep pit comes out in order, after the time the way takes
+## (spec 08 §5: thousands are on their way at once, moved as one stream per stop).
+func test_things_go_up_the_pipe_in_order_and_in_time() -> void:
+	for i: int in 3:
+		_belts.suck_in(i, 1, 90.0 - 30.0 * i)
+	_belts.suck_in(9, 2, 0.0)
+	assert_eq(_belts.piped.size(), 4)
+	var way: float = BeltLane.length_of(_belts.pipe_path(1))
+	if way <= 0.0:
+		fail_test("no pipe path")
+		return
+	var seconds: float = (way - 75.0) / _rules.pipe_speed
+	_belts.tick(seconds)
+	assert_eq(_belts.home_pile, [0], "only the first is up")
+	_belts.tick(60.0 / _rules.pipe_speed)
+	assert_eq(_belts.home_pile, [0, 1, 2], "then the two behind it")
+	assert_eq(_belts.piped, [9], "the one from further down is still on its way")

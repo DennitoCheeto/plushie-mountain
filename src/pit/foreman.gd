@@ -39,11 +39,12 @@ static func spread(
 	spread_golems(pit, golems, pit.rules.spread_moves)
 	if smashers.is_empty():
 		return
+	var slack: float = pit.depths.slack(levels)
 	var work: PackedFloat32Array = []
 	for level: int in levels:
 		work.append(pit.work_at(grid, level, reach_rows))
 	var wanted: PackedInt32Array = _spread_with_pins(
-		smashers, work, pins.of(&"smasher", levels), pit.rules.spread_moves
+		smashers, work, pins.of(&"smasher", levels), pit.rules.spread_moves, slack
 	)
 	# A bear and a golem count as smashers here: what they knock loose needs haulers too.
 	for bear: BigGremlin in bigs:
@@ -53,13 +54,17 @@ static func spread(
 	var haul: PackedFloat32Array = []
 	for level: int in levels:
 		haul.append(debris.lying_on(level) + pit.rules.haul_per_smasher * wanted[level])
-	_spread_with_pins(haulers, haul, pins.of(&"hauler", levels), pit.rules.spread_moves)
+	_spread_with_pins(haulers, haul, pins.of(&"hauler", levels), pit.rules.spread_moves, slack)
 
 
 ## Pins `pinned` of `workers` to each level (`pin`), then spreads the others by `weights` so that,
 ## with the pinned ones, each level gets its share. Gives how many work on each level then.
 static func _spread_with_pins(
-	workers: Array, weights: PackedFloat32Array, pinned: PackedInt32Array, most: int
+	workers: Array,
+	weights: PackedFloat32Array,
+	pinned: PackedInt32Array,
+	most: int,
+	slack: float = 0.0
 ) -> PackedInt32Array:
 	var levels: int = weights.size()
 	pin(workers, pinned)
@@ -78,7 +83,7 @@ static func _spread_with_pins(
 		still.append(maxf(0.0, target[level] - there[level]))
 		any = any or still[level] > 0.0
 	var wanted: PackedInt32Array = Pit.share(still if any else weights, free.size())
-	send_to_levels(free, wanted, most)
+	send_to_levels(free, wanted, most, slack)
 	for level: int in levels:
 		wanted[level] += there[level]
 	return wanted
@@ -219,15 +224,18 @@ static func _spread_bears(
 
 
 ## Sends up to `most` workers to other levels so that as many work on each as `wanted` says. The
-## last hired go first (the first smasher and hauler stay where they are as long as they can).
-static func send_to_levels(workers: Array, wanted: PackedInt32Array, most: int) -> void:
+## last hired go first (the first smasher and hauler stay where they are as long as they can). A level
+## that lacks no more than `slack` of its share gets nobody.
+static func send_to_levels(
+	workers: Array, wanted: PackedInt32Array, most: int, slack: float = 0.0
+) -> void:
 	var now: PackedInt32Array = []
 	now.resize(wanted.size())
 	now.fill(0)
 	for worker: Gremlin in workers:
 		worker.goal = mini(worker.goal, wanted.size() - 1)
 		now[worker.goal] += 1
-	for move: Vector2i in Pit.moves(now, wanted, most):
+	for move: Vector2i in Pit.moves(now, wanted, most, slack):
 		for i: int in range(workers.size() - 1, -1, -1):
 			var worker: Gremlin = workers[i]
 			if worker.goal == move.x:

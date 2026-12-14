@@ -5,8 +5,11 @@
 [resource]
 script = ExtResource("1")
 level_rows = 12
+giant_from = 7
+giant_rows = 88
 climb_speed = 110.0
 ladder_climbers = 2
+ladder_rows = 72
 ladder_spots = 3
 ladder_build_seconds = 12.0
 ladder_idle_seconds = 45.0
@@ -14,6 +17,8 @@ lift_width = 160.0
 lift_spots = 2
 lift_load = 88
 lift_riders = 1
+raccoons_a_rider = 8
+ride_rows = 40
 lift_speed = 400.0
 lift_stop_seconds = 0.5
 lift_build_seconds = 25.0
@@ -33,4 +38,5 @@ pipe_speed = 700.0
 pipe_rise = 220.0
 spread_seconds = 4.0
 spread_moves = 2
+spread_slack = 0.2
 haul_per_smasher = 2.0

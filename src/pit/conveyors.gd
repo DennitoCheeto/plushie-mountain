@@ -229,19 +229,6 @@ func pipe_sign_rect(path: PackedVector2Array) -> Rect2:
 	return board_rect(pipe_sign(), bend.x, bend.y - PixelArt.PIPE_TILE.x * PixelArt.ART)
 
 
-## Where a thing `along` pixels up the junk pipe is: on its `path` (`Belts.pipe_path`).
-static func pipe_spot(path: PackedVector2Array, along: float) -> Vector2:
-	if path.is_empty():
-		return Vector2.ZERO
-	var left: float = maxf(along, 0.0)
-	for i: int in range(1, path.size()):
-		var piece: float = path[i - 1].distance_to(path[i])
-		if left <= piece:
-			return path[i - 1].move_toward(path[i], left)
-		left -= piece
-	return path[path.size() - 1]
-
-
 ## The belts that show a sign: one for the home belts (the highest that runs, as they share their
 ## pile), one per belt along a level.
 func signed_belts() -> Array[Belt]:
@@ -276,12 +263,36 @@ func _place_things() -> void:
 			_place_lane(belt, i, seen)
 		_set_aside(belts.pile_of(belt))
 	_place_heaps(seen)
-	var paths: Dictionary[int, PackedVector2Array] = {}
-	for i: int in belts.piped.size():
-		var from: int = belts.piped_from[i]
-		if not paths.has(from):
-			paths[from] = belts.pipe_path(from)
-		_show(belts.piped[i], pipe_spot(paths[from], belts.piped_at[i]), seen)
+	for level: int in belts.streams:
+		_place_stream(belts.streams[level], belts.pipe_path(level), seen)
+
+
+## Draws what shoots up the junk pipe along `path`, where it is in view; from far away only every so
+## many, as on a belt.
+func _place_stream(stream: BeltLane, path: PackedVector2Array, seen: Rect2) -> void:
+	for i: int in range(stream.count() - 1, -1, -1):
+		if not _put_aside(stream.thing(i)):
+			break
+	var length: float = BeltLane.length_of(path)
+	var apart: float = belts.pit.rules.pipe_speed / maxf(belts.pipe_rate(), 1.0)
+	var every: int = every_apart(apart)
+	var along: float = 0.0
+	for i: int in range(1, path.size()):
+		var from: Vector2 = path[i - 1]
+		var piece: float = from.distance_to(path[i])
+		var way: Vector2 = from.direction_to(path[i])
+		# The part of this piece in view (every piece is upright or flat).
+		var part: Rect2 = Rect2(from, Vector2.ZERO).expand(path[i]).grow(1.0).intersection(seen)
+		if part.has_area():
+			var one: float = (part.position - from).dot(way)
+			var two: float = (part.end - from).dot(way)
+			var near: float = along + clampf(minf(one, two), 0.0, piece)
+			var far: float = along + clampf(maxf(one, two), 0.0, piece)
+			var first: int = stream.first_from(length - far)
+			first += posmod(-(stream.taken + first), every)
+			for k: int in range(first, stream.first_from(length - near), every):
+				_draw_at(stream.thing(k), from + way * (length - stream.at(k) - along))
+		along += piece
 
 
 ## Draws what lies on one lane of a belt, where it is in view.
@@ -304,8 +315,12 @@ func _place_lane(belt: Belt, number: int, seen: Rect2) -> void:
 
 ## Every how many things of a belt's lane one is drawn at the zoom of now (`APART`).
 func drawn_every() -> int:
-	var apart: float = belts.pit.rules.belt_gap * art_on_screen / PixelArt.ART
-	return maxi(1, ceili(APART / maxf(apart, 0.001)))
+	return every_apart(belts.pit.rules.belt_gap)
+
+
+## Every how many things one is drawn at the zoom of now, when they are `apart` world pixels apart.
+func every_apart(apart: float) -> int:
+	return maxi(1, ceili(APART / maxf(apart * art_on_screen / PixelArt.ART, 0.001)))
 
 
 ## Draws the heap at each belt's start, again only when one of them changed.
@@ -385,17 +400,6 @@ func _notification(what: int) -> void:
 		for node: Variant in pile:
 			if is_instance_valid(node) and (node as Node).get_parent() == null:
 				(node as Node).free()
-
-
-## Takes a thing over from whoever drew it (a hauler's paws, the shaft): its node waits outside the
-## scene (nothing reads where it is), and it is drawn at `at` in the batch of its shape when that is
-## in `seen`.
-func _show(node: MeshInstance2D, at: Vector2, seen: Rect2) -> void:
-	node.remove_meta(ASIDE)
-	if node.get_parent() != null:
-		node.get_parent().remove_child(node)
-	if seen.has_point(at):
-		_draw_at(node, at)
 
 
 func _draw_at(node: MeshInstance2D, at: Vector2) -> void:
