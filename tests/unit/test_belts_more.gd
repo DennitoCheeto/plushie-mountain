@@ -37,7 +37,7 @@ func test_the_hand_cranked_belt_comes_in_era_one_slow_and_a_motor_makes_it_fast(
 	_set_tree({"level_1": 1, "ladders": 1, "crank_belt": 1})
 	assert_eq(_gear.tree.era(), 1)
 	assert_eq(_belts.most(), 1, "one belt home")
-	assert_false(_belts.has_motor(), "turned by hand")
+	assert_false(_belts.has_motor, "turned by hand")
 	var full: float = _rules.belt_speed
 	assert_almost_eq(_belts.speed(), full * _rules.belt_crank_factor, 0.001, "slow")
 	_run((_belts.home_x() - PRESS_X) / _rules.belt_lay_speed + STEP)
@@ -49,7 +49,7 @@ func test_the_hand_cranked_belt_comes_in_era_one_slow_and_a_motor_makes_it_fast(
 		arrived.append_array(_belts.take_arrived())
 	assert_eq(arrived, [1, 2], "it carries to the press")
 	_set_tree({"level_1": 1, "ladders": 1, "crank_belt": 1, "lift": 1, "belt": 1})
-	assert_true(_belts.has_motor())
+	assert_true(_belts.has_motor)
 	assert_almost_eq(_belts.speed(), full, 0.001, "full speed with the motor")
 	assert_eq(_belts.most(), 1, "still the one belt")
 	assert_eq(_belts.all.size(), 1)
@@ -84,11 +84,13 @@ func test_wider_belts_carry_two_lanes_twice_as_much() -> void:
 	assert_between(float(arrived), one_lane * 1.8, one_lane * 2.0 + 2.0, "two lanes' worth")
 	var lanes_used: Dictionary[int, bool] = {}
 	var last: Dictionary[int, float] = {}
-	for i: int in belt.things.size():
-		lanes_used[belt.lane[i]] = true
-		if last.has(belt.lane[i]):
-			assert_gte(belt.at[i] - last[belt.lane[i]], _rules.belt_gap - 0.001, "a gap per lane")
-		last[belt.lane[i]] = belt.at[i]
+	var lanes: PackedByteArray = belt.lanes_used()
+	var spots: PackedFloat32Array = belt.spots()
+	for i: int in belt.count():
+		lanes_used[lanes[i]] = true
+		if last.has(lanes[i]):
+			assert_gte(spots[i] - last[lanes[i]], _rules.belt_gap - 0.001, "a gap per lane")
+		last[lanes[i]] = spots[i]
 	assert_eq(lanes_used.size(), 2, "both lanes carry")
 
 
@@ -98,11 +100,11 @@ func test_two_lanes_take_two_things_at_once_and_close_up_each_on_its_own() -> vo
 	belt.right = 300.0
 	var pile: Array = [1, 2, 3, 4, 5]
 	belt.advance(0.0, 30.0, false, pile, 2)
-	assert_eq(belt.things, [1, 2], "one into each lane")
-	assert_eq(belt.lane, PackedByteArray([0, 1]))
+	assert_eq(belt.things(), [1, 2], "one into each lane")
+	assert_eq(belt.lanes_used(), PackedByteArray([0, 1]))
 	for i: int in 400:
 		belt.advance(2.0, 30.0, false, pile, 2)
-	assert_eq(belt.at, PackedFloat32Array([0.0, 0.0, 30.0, 30.0, 60.0]), "closed up per lane")
+	assert_eq(belt.spots(), PackedFloat32Array([0.0, 30.0, 60.0, 0.0, 30.0]), "closed up per lane")
 	assert_eq(belt.advance(2.0, 30.0, true, pile, 2), [1, 2], "both fronts come off")
 
 
@@ -176,7 +178,7 @@ func test_the_pipe_and_both_lanes_are_saved() -> void:
 	for i: int in 8:
 		_belts.tick(STEP)
 	assert_gt(_belts.piped.size(), 0, "something is in the pipe")
-	assert_has(Array(_belts.home_belt(0).lane), 1, "something in the second lane")
+	assert_has(Array(_belts.home_belt(0).lanes_used()), 1, "something in the second lane")
 	var to_id: Callable = func(thing: Variant) -> int: return thing
 	var saved: Dictionary = _belts.to_save(to_id)
 	var loaded: Belts = Belts.new(_pit, _lifts, _grid, PRESS_X)
@@ -184,7 +186,7 @@ func test_the_pipe_and_both_lanes_are_saved() -> void:
 	assert_eq(loaded.piped, _belts.piped, "what is in the pipe")
 	assert_eq(loaded.piped_at, _belts.piped_at, "and how far up")
 	assert_eq(loaded.piped_from, _belts.piped_from, "and where it came in")
-	assert_eq(loaded.home_belt(0).lane, _belts.home_belt(0).lane, "the lanes")
+	assert_eq(loaded.home_belt(0).lanes_used(), _belts.home_belt(0).lanes_used(), "the lanes")
 	assert_eq(loaded.to_save(to_id), saved)
 	# A save from before #118: belts without lanes, no pipe.
 	var old: Dictionary = saved.duplicate(true)
@@ -196,8 +198,8 @@ func test_the_pipe_and_both_lanes_are_saved() -> void:
 	var again: Belts = Belts.new(_pit, _lifts, _grid, PRESS_X)
 	again.load_save(old, func(id: int) -> Variant: return id)
 	assert_eq(again.all.size(), _belts.all.size(), "the belts load")
-	assert_eq(again.home_belt(0).things, _belts.home_belt(0).things, "with what lies on them")
-	assert_eq(Array(again.home_belt(0).lane).filter(_is_one), [], "all in the first lane")
+	assert_eq(again.home_belt(0).things(), _belts.home_belt(0).things(), "with what lies on them")
+	assert_eq(Array(again.home_belt(0).lanes_used()).filter(_is_one), [], "all in the first lane")
 	assert_eq(again.piped.size(), 0, "no pipe")
 
 

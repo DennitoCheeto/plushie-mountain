@@ -252,7 +252,7 @@ func _texts(list: WorkLog.List, kind: StringName) -> Array[String]:
 func _on_belts() -> int:
 	var count: int = _main.belts.home_pile.size()
 	for belt: Belt in _main.belts.all:
-		count += belt.things.size()
+		count += belt.count()
 	return count
 
 

@@ -94,10 +94,9 @@ func test_a_full_belt_carries_its_limit_and_the_rest_waits_in_a_growing_pile() -
 	assert_gt(last_waiting, 30, "a growing pile at its start")
 	assert_eq(last_waiting, most_waiting, "it only grows")
 	for belt: Belt in _belts.all:
-		for i: int in range(1, belt.at.size()):
-			assert_gte(
-				belt.at[i] - belt.at[i - 1], _rules.belt_gap - 0.001, "never closer than a gap"
-			)
+		var spots: PackedFloat32Array = belt.spots()
+		for i: int in range(1, spots.size()):
+			assert_gte(spots[i] - spots[i - 1], _rules.belt_gap - 0.001, "never closer than a gap")
 
 
 func test_a_belt_that_cannot_unload_stops_and_the_things_close_up() -> void:
@@ -107,8 +106,8 @@ func test_a_belt_that_cannot_unload_stops_and_the_things_close_up() -> void:
 	var pile: Array = [1, 2, 3, 4]
 	for i: int in 400:
 		assert_eq(belt.advance(2.0, 30.0, false, pile), [], "nothing comes off")
-	assert_eq(belt.things, [1, 2, 3, 4])
-	assert_eq(belt.at, PackedFloat32Array([0.0, 30.0, 60.0, 90.0]), "closed up at its end")
+	assert_eq(belt.things(), [1, 2, 3, 4])
+	assert_eq(belt.spots(), PackedFloat32Array([0.0, 30.0, 60.0, 90.0]), "closed up at its end")
 	assert_eq(belt.advance(2.0, 30.0, true, pile), [1], "the first comes off once it can")
 
 
@@ -123,8 +122,8 @@ func test_a_second_belt_and_faster_belts_carry_more() -> void:
 	assert_eq(_belts.home_belt(1).right, _belts.home_x())
 	_belts.drop_home(range(40))
 	_run(STEP * 3.0)
-	assert_gt(_belts.home_belt(0).things.size(), 0, "both take from the pile at their start")
-	assert_gt(_belts.home_belt(1).things.size(), 0)
+	assert_gt(_belts.home_belt(0).count(), 0, "both take from the pile at their start")
+	assert_gt(_belts.home_belt(1).count(), 0)
 
 
 func test_era_three_puts_a_belt_where_haulers_work_and_lengthens_it_as_the_face_moves_on() -> void:
@@ -147,14 +146,14 @@ func test_era_three_puts_a_belt_where_haulers_work_and_lengthens_it_as_the_face_
 	assert_almost_eq(belt.right, end, 0.01, "to a little before the face")
 	assert_false(_belts.needs_builders())
 	# The face moves on: the builders follow it, at most as far as the belt reaches.
-	_dig(1, face + 60)
+	_dig(1, face + 120)
 	_work(1, STEP)
 	assert_true(_belts.needs_builders(), "they lengthen it")
 	_work(1, 30.0)
 	assert_almost_eq(belt.length(), _belts.reach(), 0.01, "as far as it reaches")
 	_set_tree({"level_1": 1, "lift": 1, "belt": 1, "level_belts": 1, "long_belts": 1})
 	assert_gt(_belts.reach(), _rules.belt_reach, "longer belts")
-	_dig(1, face + 200)
+	_dig(1, face + 250)
 	_work(1, (_belts.reach() - _rules.belt_reach) / _rules.belt_lay_speed + 1.0)
 	assert_almost_eq(belt.length(), _belts.reach(), 0.01, "and the builders lengthen it")
 
@@ -203,8 +202,8 @@ func test_the_belts_and_what_lies_on_them_are_saved() -> void:
 		assert_eq([again.home, again.spot, again.level], [belt.home, belt.spot, belt.level])
 		assert_eq(again.build, belt.build)
 		assert_eq([again.left, again.right], [belt.left, belt.right])
-		assert_eq(again.things, belt.things, "what lies on it")
-		assert_eq(again.at, belt.at, "and where")
+		assert_eq(again.things(), belt.things(), "what lies on it")
+		assert_eq(again.spots(), belt.spots(), "and where")
 		assert_eq(again.pile, belt.pile)
 	assert_eq(loaded.home_pile, _belts.home_pile, "what waits at the start")
 	assert_eq(loaded.to_save(to_id), saved)

@@ -21,7 +21,14 @@ var _main: Main
 func _init(main: Main) -> void:
 	_main = main
 	main.menus.machine_chosen.connect(level_up)
+	main.menus.machines_page.note_of = note_of
 	main.upgrades.machines.finished.connect(_on_finished)
+
+
+## What the card of a machine says about the yard right now: the belts along the depths say how much
+## further the face is than they reach.
+func note_of(id: StringName) -> String:
+	return Conveyors.short_text(_main.belts.most_short) if id == DEPTH_BELTS else ""
 
 
 ## Buys the next level of a machine if the diamonds are there.

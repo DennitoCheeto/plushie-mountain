@@ -15,6 +15,9 @@ const ROW_GAP: int = 6
 var gear: Upgrades
 var income: Income
 var stock: Stock
+## What the game has to say about a machine right now, below what it does: called with its id, gives
+## the words ("" for nothing).
+var note_of: Callable = func(_id: StringName) -> String: return ""
 ## By the machine's id, in the order of the data.
 var cards: Dictionary[StringName, MachineCard] = {}
 
@@ -88,6 +91,9 @@ func _show_machine(card: MachineCard, each: Machine) -> void:
 	var machines: Machines = gear.machines
 	var level: int = machines.level(each.id)
 	var now: String = each.line if level == 0 else "Now: " + MachineText.now(machines, each.id)
+	var note: String = note_of.call(each.id)
+	if level > 0 and not note.is_empty():
+		now += "\n" + note
 	card.show_level(level, now, MachineText.next(machines, each.id))
 	var missing: Dictionary[StringName, int] = machines.missing(each.id)
 	var next: MachineStep = machines.next_step(each.id)
