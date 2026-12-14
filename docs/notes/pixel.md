@@ -23,7 +23,7 @@
   frames and the shut eyes). Bear and golem have 5 cells to a row and their own frame counts
   (`BIG_FRAMES`, `big.js`'s `ANIMS`): each `Sheet` knows its `frames` and `columns`. `big.js` throws unless a frame's lowest row is the foot row.
 - `vehicles.js` draws the vehicles in parts (see "Vehicles" below): `cart`, `puff`, `truck`,
-  `truck_bed`, `digger`, `digger_arm`, `bucket`, `catapult`, `catapult_arm`. Parts that turn are drawn
+  `truck_bed`, `digger`, `digger_arm`, `bucket`, `catapult`, `catapult_arm`, and `bundle` (four bales, 26x18, #147). Parts that turn are drawn
   once and turned by `rotPaste` (`pixels.js`): RotSprite-like, the picture is blown up 8 times with
   Scale2x and sampled back, so outlines stay unbroken and no colour is new. The drivers are `crew.js`'s
   raccoon `head` at 0.7, the truck's heap the real junk pictures of `things.js`.
@@ -74,7 +74,8 @@
   blob had them; the node itself is no longer scaled.
 - **Golem**: never mirrored (`Sheet.flips`). WORK is the stomp, timed in `_job_frame`: slam and ring by
   seconds since the slam (`SLAM_SECONDS`, `RING_SECONDS`, even if it steps meanwhile), then standing, then
-  the leg up while `hop` lifts it. Its head never moves inside the frames, so the smoke (`_beat` at
+  the leg up while `hop` lifts it; packing a pile looks the same. In the shaft it shows its cheer picture, on a long
+  way it bounds (`_stride_on`: each leap half a stride). Its head never moves inside the frames, so the smoke (`_beat` at
   `SMOKE_FPS`) and the shut eyes (while `_blink`) are sprites laid over it (`_dress_picture`).
 - **Heavy steps:** `Gremlin._footfall` (each time a walking foot comes down); bears and golems emit
   `stepped` and `Main` shakes the screen by `ScreenShake.STEP` (less in a crowd).

@@ -32,6 +32,8 @@ const SHARED_MARGIN: float = 0.1
 const PACE_SECONDS: float = 30.0
 ## With nothing left to buy or build, `play` takes steps this long, in seconds.
 const PLAY_ON_STEP: float = 5.0
+## A golem packs one bundle this many stomps long: walking along the pile to the next one, too.
+const STOMPS_A_BUNDLE: float = 2.0
 
 var crew: CrewRules
 var mountain: MountainRules
@@ -62,6 +64,9 @@ var bought_out_at: float = -1.0
 var tree_done_at: float = -1.0
 var reach_end_at: float = -1.0
 var empty_at: float = -1.0
+## How many times its price in smashers a golem was worth when the first one could be bought during
+## `play` (`_golem_worth`); -1 before.
+var first_golem: float = -1.0
 
 ## Set when something was bought or built: prices and what is open may have changed.
 var _prices_changed: bool = true
@@ -265,16 +270,26 @@ func _mean_trip() -> float:
 ## Things all haulers and trucks bring to the press, the lift or a belt per second. Every level
 ## gives the same share; trucks only load on the ground, the haulers carry the rest. Smashers whose
 ## digging is not needed (their faces' piles are full, #116) carry too, a little slower; a busy fist
-## fills the piles for them.
+## fills the piles for them. Golems whose stomps are not needed pack the piles (`_packed_share`).
 func haul_rate() -> float:
 	var alone: float = _haul_rate(haulers())
 	var crew_dug: float = smash_rate()
 	var dug: float = dig_rate()
 	if crew_dug <= 0.0 or alone >= dug:
 		return alone
+	var packed: float = _packed_share(alone, dug)
+	alone = minf(_haul_rate(haulers(), packed), dug)
 	var needed: float = maxf(alone - (dug - crew_dug), 0.0) / crew_dug
 	var spare: float = smashers() * (1.0 - needed) * _smasher_carries()
-	return minf(_haul_rate(haulers() + spare), dug)
+	return minf(_haul_rate(haulers() + spare, packed), dug)
+
+
+## The share of the loads that golems pack into bundles, which a hauler takes along without loading
+## (spec 08 §4), while the haulers alone carry `alone` of the `dug` things a second.
+func _packed_share(alone: float, dug: float) -> float:
+	var spare: float = gear.level(Upgrades.Item.GOLEM) * (1.0 - alone / dug) * SMASH_SHARE
+	var packed: float = spare * carried() / (crew.stomp_seconds * STOMPS_A_BUNDLE)
+	return minf(packed / alone, 1.0)
 
 
 ## What a smasher carries next to a hauler: only its paws full, and walking slower.
@@ -282,15 +297,17 @@ func _smasher_carries() -> float:
 	return crew.smasher_carry_pace * gear.carry(crew.carry, false) / carried()
 
 
-func _haul_rate(carriers: float) -> float:
+## `packed`: the share of their loads that are bundles.
+func _haul_rate(carriers: float, packed: float = 0.0) -> float:
 	var count: int = levels()
-	var ground: float = trip_seconds(0) / carried()
+	var saved: float = crew.load_seconds * packed
+	var ground: float = (trip_seconds(0) - saved) / carried()
 	var trucks: float = truck_rate()
 	if count == 1:
 		return carriers / ground + trucks
 	var below: float = 0.0
 	for level: int in range(1, count):
-		below += trip_seconds(level) / carried()
+		below += (trip_seconds(level) - saved) / carried()
 	if trucks * below > carriers:
 		# The trucks take everything on the ground; the haulers all work below.
 		return count * carriers / below
@@ -364,15 +381,14 @@ func smash_rate() -> float:
 	var working: float = minf(smashers(), room)
 	var bigs: float = gear.level(Upgrades.Item.BIG) * gear.big_things(crew.big_things_per_hit)
 	bigs /= _swing_seconds() * crew.big_swing_factor
-	var golems: float = gear.level(Upgrades.Item.GOLEM) * Golem.most_for(crew, gear)
-	golems /= crew.stomp_seconds
 	var flung: float = 0.0
 	var catapults: int = gear.level(Upgrades.Item.CATAPULT)
 	if catapults > 0:
 		var numbers: Dictionary = gear.rules.catapult_at(gear.level(Upgrades.Item.CATAPULT_LEVEL))
 		flung = catapults * float(numbers["things"])
 		flung /= Catapult.cycle_seconds(crew, numbers["reload"])
-	return working * _one_smasher_rate() + (bigs + golems + flung) * SMASH_SHARE
+	var golems: float = gear.level(Upgrades.Item.GOLEM) * _one_golem_rate()
+	return working * _one_smasher_rate() + golems + (bigs + flung) * SMASH_SHARE
 
 
 func _swing_seconds() -> float:
@@ -384,6 +400,25 @@ func _one_smasher_rate() -> float:
 	var per_hit: float = gear.things_per_hit(crew.things_per_hit)
 	per_hit *= 1.0 + gear.mega_chance() * (gear.tree.rules.mega_hit_times - 1)
 	return per_hit / _swing_seconds() * SMASH_SHARE
+
+
+## Things one golem with room to work brings down per second.
+func _one_golem_rate() -> float:
+	return Golem.most_for(crew, gear) / crew.stomp_seconds * SMASH_SHARE
+
+
+## What a golem knocks loose next to the smashers its price would hire now (spec 08 §4): 1 when it
+## does just as much.
+func _golem_worth() -> float:
+	var left: float = gear.price(Upgrades.Item.GOLEM)
+	var hired: float = 0.0
+	while left > 0.0:
+		var next: int = gear._hire_price(
+			Upgrades.Item.SMASHER, gear.level(Upgrades.Item.SMASHER) + floori(hired)
+		)
+		hired += minf(1.0, left / next)
+		left -= next
+	return _one_golem_rate() / (_one_smasher_rate() * hired)
 
 
 ## Things a second that come loose: the crew's work, and the fist's when it is busy.
@@ -550,6 +585,8 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 		if _prices_changed:
 			_prices_changed = false
 			next = next_purchases()
+			if first_golem < 0.0 and next.has("GOLEM"):
+				first_golem = _golem_worth()
 			cheapest = _cheapest_of(next)
 		if next.is_empty() and not gear.tree.is_building():
 			if bought_out_at < 0.0:

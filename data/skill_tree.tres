@@ -522,7 +522,7 @@ needs = Array[StringName]([&"heavy_hitters"])
 prices = Array[int]([140000, 230000])
 effect = &"stomp"
 values = Array[float]([1.4, 1.9])
-hint = "Junk golems stomp harder: a much wider circle shakes loose."
+hint = "Junk golems stomp harder: a much thicker piece of the wall comes down."
 
 [sub_resource type="Resource" id="gremlin_fair"]
 script = ExtResource("2")

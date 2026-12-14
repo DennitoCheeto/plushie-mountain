@@ -290,6 +290,38 @@ func loosen(centre: Vector2, radius: float, most: int, each: Callable, strong: b
 	return most
 
 
+## The cells of a piece of the wall (a golem's stomp, spec 08 §4): `tall` rows from `floor_row` up, in
+## each the `wide` columns from its front on. Those nearest the foot come first.
+func wall_piece(floor_row: int, tall: int, wide: int) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var fronts: PackedInt32Array = []
+	for row: int in range(floor_row, mini(floor_row + tall, grid.rules.rows)):
+		fronts.append(grid.face(row))
+	for column: int in wide:
+		for i: int in fronts.size():
+			var at: Vector2i = Vector2i(fronts[i] + column, floor_row + i)
+			if grid.is_solid(at):
+				cells.append(at)
+	return cells
+
+
+## Brings down the light things in `cells` (of a `wall_piece`), the first `most` of them, buried or
+## not; what lies above drops. Each goes to `each`, as in `loosen`. Returns how many.
+func break_down(cells: Array[Vector2i], most: int, each: Callable) -> int:
+	var light: Array[Vector2i] = cells.filter(
+		func(at: Vector2i) -> bool: return grid.is_solid(at) and not grid.is_heavy(grid.id_at(at))
+	)
+	light = light.slice(0, maxi(0, most))
+	# From the top down: taking one moves only what lies above it.
+	light.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y > b.y)
+	for at: Vector2i in light:
+		var kind: ThingKind = ThingLook.kind_of(grid, grid.id_at(at))
+		var flyer: MeshInstance2D = copy_of(at)
+		remove(at, true)
+		each.call(kind, flyer)
+	return light.size()
+
+
 ## The cells whose middle lies within `radius` of `centre`, nearest first; of two just as near,
 ## the one higher up first, then the one further in (as it always was). The last circle is kept, as
 ## a punch asks for the same one to aim and to loosen: read only for the caller.

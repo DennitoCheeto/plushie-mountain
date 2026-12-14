@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-13 (spec 08: #146 built)_
+_Last updated: 2026-12-14 (spec 08: #147 built)_
 
 ## Where we are
 
@@ -60,7 +60,9 @@ screen, music.
    - Done: #146 the fist's stamina: 8 s of full punches, 6 s of rest, a bar under the pointer, three new tree nodes
      ([crew.md](notes/crew.md) "Stamina"). Rested it is worth about 10 smashers, tired about 1, and the fist's part
      of the hole above is closed in normal play.
-   - **Next: #147, golems** (they go down the shaft and never stand still).
+   - Done: #147 golems: they jump down the shaft to where the most work is, bring down whole walls, pack full piles into
+     bundles, and cost 1,100 instead of 3,000 ([crew.md](notes/crew.md) "Golems").
+   - **Next: #148, the Machines menu** (belts, lifts and the shaft move out of the tree; old saves).
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

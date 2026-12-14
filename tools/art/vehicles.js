@@ -163,6 +163,32 @@ function cart(cv, fx, bottom, level, f) {
 }
 const cartSheet = () => grid('cart', CART_CELL, CART_FOOT, 3, 2, (cv, ax, ay, r, c) => cart(cv, ax, ay, r, c), CART_FOOT[1]);
 
+// ---------------------------------------------------------------- bundles
+// What a golem stamps out of a full pile: a bale of pressed junk, two straps around it. Four of them.
+const BUNDLE_CELL = [26, 18];
+const BUNDLE_FOOT = [13, 17];
+function bundle(cv, fx, bottom, pick) {
+  const w = 24, h = 16, x0 = fx - 12, top = bottom - h + 1;
+  const bits = [P.wood, P.metal, P.red, P.blue, P.yellow, P.green, P.purple, P.orange];
+  // Squashed scraps of every colour, in crooked layers.
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const corner = (x === 0 || x === w - 1) && (y === 0 || y === h - 1);
+    if (corner) continue;
+    const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1;
+    const layer = Math.floor((y + (x * (pick % 2 ? 1 : -1) + 24) / 9) / 3);
+    const scrap = Math.floor((x + layer * 3 + pick * 2) / 4);
+    const ramp = bits[(scrap * 5 + layer * 3 + pick * 7 + ((scrap * layer) % 3)) % bits.length];
+    const seam = (x + layer * 3 + pick * 2) % 4 === 0;
+    cv.set(x0 + x, top + y, edge ? P.k : seam ? ramp[0] : (scrap + layer) % 3 === 0 && y < h - 4 ? ramp[2] : y > h - 5 ? ramp[0] : ramp[1]);
+  }
+  // The straps and their buckles.
+  for (const x of [x0 + 6, x0 + w - 8]) {
+    vline(cv, x, top, bottom, P.k); vline(cv, x + 1, top, bottom, P.metal[3]); vline(cv, x + 2, top, bottom, P.k);
+    cv.set(x, top + 5, P.yellow[3]); cv.set(x + 1, top + 5, P.yellow[2]); cv.set(x + 2, top + 5, P.yellow[2]);
+  }
+}
+const bundleSheet = () => grid('bundle', BUNDLE_CELL, BUNDLE_FOOT, 1, 4, (cv, ax, ay, r, c) => bundle(cv, ax, ay, c), BUNDLE_FOOT[1]);
+
 // ---------------------------------------------------------------- exhaust
 // Puffs rising from the top of an exhaust pipe (the anchor) and drifting back: four frames, three
 // puffs a third of a loop apart. Row 1 is the turbo engine: a flame first, darker smoke.
@@ -490,7 +516,7 @@ const throwSheet = () => {
 
 module.exports = {
   sheets: {
-    cart: cartSheet, puff: puffSheet, truck: truckSheet, truck_bed: bedSheet, digger: diggerSheet,
+    cart: cartSheet, bundle: bundleSheet, puff: puffSheet, truck: truckSheet, truck_bed: bedSheet, digger: diggerSheet,
     digger_arm: diggerArmSheet, bucket: bucketSheet, catapult: catapultSheet, catapult_arm: throwSheet,
   },
   box, hline, vline, tyre, puff, pipe, rust, grid,

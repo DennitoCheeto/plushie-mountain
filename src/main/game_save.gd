@@ -33,9 +33,11 @@ static func data_of(main: Main) -> Dictionary:
 		"loads": loads_of(main.haulers),
 		"smasher_loads": loads_of(main.smashers),
 		"big_loads": loads_of(main.bigs),
+		"golem_loads": loads_of(main.golems),
 		"smasher_levels": Foreman.levels_of(main.smashers),
 		"hauler_levels": Foreman.levels_of(main.haulers),
 		"big_levels": Foreman.levels_of(main.bigs),
+		"golem_levels": Foreman.levels_of(main.golems),
 		"ladders": main.pit.to_save(),
 		"lifts": main.lifts.to_save(id_of),
 		"belts": main.belts.to_save(id_of),
@@ -67,6 +69,8 @@ static func load_loose(main: Main, saved: Dictionary) -> void:
 	var most: int = main.mountain.grid.rules.most_loose
 	var pressed: int = 0 if most <= 0 else maxi(0, count - Debris.press_goal(most))
 	var kinds: Array[StringName] = []
+	var packs: PackedInt32Array = loose.get("packs", PackedInt32Array())
+	var bundles: Dictionary[int, Array] = {}
 	var grid: MountainGrid = main.mountain.grid
 	for i: int in count:
 		if i < pressed and is_thing(ids[i], main) and not grid.finds.has(ids[i]):
@@ -77,12 +81,20 @@ static func load_loose(main: Main, saved: Dictionary) -> void:
 			(node as Node2D).position = spots[i]
 			(node as Node2D).rotation = turns[i]
 			main.debris.lay(node)
+			if i < packs.size() and packs[i] >= 0:
+				(bundles.get_or_add(packs[i], []) as Array).append(node)
+	# What golems had packed is in its bundles again (#147); older saves have none.
+	for things: Array in bundles.values():
+		var bundle: Array[MeshInstance2D] = []
+		bundle.assign(things)
+		main.debris.bundle_up(bundle, Debris.level_of(bundle[0]), bundle[0].position.x)
 	if not kinds.is_empty():
 		main._on_delivered(kinds)
 	load_loads(main, saved.get("loads", []), main.haulers)
 	# Smashers and bears carry at a full face (spec 07 §5); saves before that have none.
 	load_loads(main, saved.get("smasher_loads", []), main.smashers)
 	load_loads(main, saved.get("big_loads", []), main.bigs)
+	load_loads(main, saved.get("golem_loads", []), main.golems)
 	var is_one: Callable = GameSave.is_thing.bind(main)
 	main.fleet.load_loads(saved, main.mountain.drawing_of, main.finds.track, is_one)
 	main.lifts.load_save(saved.get("lifts", {}), thing_of)

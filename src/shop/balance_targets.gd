@@ -15,7 +15,10 @@ const LENGTH: StringName = &"length"
 const BOTTLENECK: StringName = &"bottleneck"
 const HIRES: StringName = &"hires"
 const STEP: StringName = &"step"
-const ALL: Array[StringName] = [HAULERS, CREW, FIST, WALK, WAIT, LENGTH, BOTTLENECK, HIRES, STEP]
+const GOLEM: StringName = &"golem"
+const ALL: Array[StringName] = [
+	HAULERS, CREW, FIST, WALK, WAIT, LENGTH, BOTTLENECK, HIRES, STEP, GOLEM
+]
 
 ## The purchases that are hires.
 const HIRE_NAMES: Array[String] = ["SMASHER", "HAULER", "BIG", "GOLEM"]
@@ -78,6 +81,13 @@ const HAULER_UPGRADES: Array[String] = [
 @export var hire_seconds_most: float = 60.0
 @export var hires_on: bool = false
 
+@export_group("The first golem")
+## When the first golem can be bought, it knocks loose this many times as much as the smashers its
+## price would hire (spec 08 §4): worth it, but smashers do not become pointless.
+@export var golem_least: float = 1.0
+@export var golem_most: float = 2.0
+@export var golem_on: bool = false
+
 
 ## The target's check is switched on.
 func is_on(target: StringName) -> bool:
@@ -91,6 +101,7 @@ func is_on(target: StringName) -> bool:
 		BOTTLENECK: bottleneck_on,
 		HIRES: hires_on,
 		STEP: step_on,
+		GOLEM: golem_on,
 	}
 	return switches[target]
 
@@ -101,8 +112,8 @@ func misses(target: StringName, model: Balance, bought: Array[Dictionary]) -> Ar
 	match target:
 		WAIT:
 			return _long_waits(bought)
-		LENGTH:
-			return _wrong_length(model.tree_done_at)
+		LENGTH, GOLEM:
+			return _wrong_number(target, model)
 		BOTTLENECK:
 			return _long_bottlenecks(model.bottlenecks)
 		HIRES:
@@ -124,6 +135,18 @@ func _long_waits(bought: Array[Dictionary]) -> Array[String]:
 			var line: Array = [each["at"] / 60.0, each["wait"], each["name"]]
 			found.append("%.0f min: waited %.0f s for %s" % line)
 	return found
+
+
+func _wrong_number(target: StringName, model: Balance) -> Array[String]:
+	if target == GOLEM:
+		return _wrong_golem(model.first_golem)
+	return _wrong_length(model.tree_done_at)
+
+
+func _wrong_golem(worth: float) -> Array[String]:
+	if worth < golem_least or worth > golem_most:
+		return ["the first golem is worth %.2f times its price in smashers" % worth]
+	return []
 
 
 func _wrong_length(tree_done_at: float) -> Array[String]:

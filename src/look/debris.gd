@@ -33,6 +33,8 @@ const LIFTED: StringName = &"lifted"
 ## Above `MountainRules.most_loose`, so many of it stay: pressing a few every frame would look through
 ## every list every frame.
 const PRESS_DOWN_TO: float = 0.9
+## Bundles stand this far below the floor line, in front of the heap.
+const BUNDLE_BELOW: float = 24.0
 
 
 class Bit:
@@ -90,6 +92,8 @@ var _flying_to: Dictionary[int, int] = {}
 ## Loose things are drawn in batches, one per shape (the nodes stay hidden); the slot of each shown
 ## thing, by its node id. One draw call per thing made big piles and a big crew slow.
 var _pile: Node2D = Node2D.new()
+## What golems packed (`pack`). Its things stay in `_lying`, but not in `_by_level` and `_spots`.
+var _bundles: Bundles = Bundles.new()
 var _batches: Dictionary[int, ThingBatch] = {}
 var _slots: Dictionary[int, int] = {}
 
@@ -98,6 +102,7 @@ func _init(new_ground_y: float, new_left_edge: float) -> void:
 	ground_y = new_ground_y
 	left_edge = new_left_edge
 	add_child(_pile)
+	add_child(_bundles)
 
 
 ## Takes over the drawing of a thing that came loose (or was dropped). It flies towards home; with
@@ -141,12 +146,15 @@ func lay(node: MeshInstance2D) -> void:
 
 
 ## Every loose thing (`Mountain.THING`) and where it lies: the lying ones oldest first, then those
-## still in the air, where they will land.
+## still in the air, where they will land; and which bundle each is in (-1: none).
 func to_save() -> Dictionary:
 	var ids: PackedInt32Array = []
 	var spots: PackedVector2Array = []
 	var turns: PackedFloat32Array = []
+	var packs: PackedInt32Array = []
+	var bundles: Array[Bundles.Bundle] = _bundles.all()
 	for node: MeshInstance2D in _lying:
+		packs.append(bundles.find(Bundles.of(node)))
 		ids.append(node.get_meta(Mountain.THING, -1))
 		spots.append(node.position)
 		turns.append(node.rotation)
@@ -154,7 +162,8 @@ func to_save() -> Dictionary:
 		ids.append(bit.node.get_meta(Mountain.THING, -1))
 		spots.append(Vector2(bit.position.x, bit.floor_y))
 		turns.append(bit.rotation)
-	return {"ids": ids, "spots": spots, "turns": turns}
+		packs.append(-1)
+	return {"ids": ids, "spots": spots, "turns": turns, "packs": packs}
 
 
 ## The drawings of everything loose: lying, then flying.
@@ -186,10 +195,89 @@ func oldest_lying() -> MeshInstance2D:
 	return null if _lying.is_empty() else _lying[0]
 
 
-## The thing that has been lying on this level the longest, or null.
+## The thing that has been lying on this level the longest (one in a bundle when nothing else lies
+## there), or null.
 func oldest_on(level: int) -> MeshInstance2D:
 	var here: Array = _by_level.get(level, [])
-	return null if here.is_empty() else here[0]
+	if not here.is_empty():
+		return here[0]
+	var bundles: Array = _bundles.on(level)
+	return null if bundles.is_empty() else (bundles[0] as Bundles.Bundle).things[0]
+
+
+## How many things on this level no golem has packed yet.
+func unpacked_on(level: int) -> int:
+	return (_by_level.get(level, []) as Array).size()
+
+
+## The bundles on this level, oldest first.
+func bundles_on(level: int) -> Array:
+	return _bundles.on(level)
+
+
+## Where a golem on `level` best stands to pack: the x with the most unpacked things within `reach`,
+## or NAN when fewer than `least` lie there.
+func pack_spot(level: int, reach: float, least: int) -> float:
+	if unpacked_on(level) < least:
+		return NAN
+	var counts: Dictionary[int, int] = {}
+	for node: MeshInstance2D in _by_level[level]:
+		if _can_pack(node):
+			var spot: int = floori(node.position.x / SPOT)
+			counts[spot] = counts.get(spot, 0) + 1
+	var side: int = floori(reach / SPOT)
+	var best: int = 0
+	var best_x: float = NAN
+	for spot: int in counts:
+		# The best place has a spot with something in it at its left end.
+		var sum: int = 0
+		for other: int in range(spot, spot + 2 * side):
+			sum += counts.get(other, 0)
+		if sum > best:
+			best = sum
+			best_x = (spot + side) * SPOT
+	return best_x if best >= least else NAN
+
+
+## A golem packs the oldest things within `reach` of `x` on `level` into a bundle: at most `most`, and
+## none when there are fewer than `least`. Gives how many.
+func pack(level: int, x: float, reach: float, most: int, least: int) -> int:
+	var things: Array[MeshInstance2D] = []
+	for node: MeshInstance2D in _by_level.get(level, []):
+		if things.size() >= most:
+			break
+		if absf(node.position.x - x) <= reach and _can_pack(node):
+			things.append(node)
+	if things.is_empty() or things.size() < least:
+		return 0
+	bundle_up(things, level, x)
+	return things.size()
+
+
+## Makes one bundle of these things lying on `level` (packing, or loading a save).
+func bundle_up(things: Array[MeshInstance2D], level: int, x: float) -> void:
+	var gone: Dictionary[MeshInstance2D, bool] = {}
+	var heaps: Dictionary[int, bool] = {}
+	for node: MeshInstance2D in things:
+		gone[node] = true
+		heaps[_spot_of(node)] = true
+		_unshow(node)
+		node.visible = false
+	var left: Callable = func(node: MeshInstance2D) -> bool: return not gone.has(node)
+	# All at once: hundreds of things one by one took longer than a frame may (#147).
+	_by_level[level] = (_by_level.get(level, []) as Array).filter(left)
+	for spot: int in heaps:
+		_spots[spot] = (_spots.get(spot, []) as Array).filter(left)
+		_settle(_spots[spot])
+	var right: float = INF if pit == null else maxf(pit.right_edge(grid, level), _left_of(level))
+	_bundles.make(things, level, x, _floor_of(level) + BUNDLE_BELOW, _left_of(level), right)
+
+
+## Not what a hauler is on its way to, and no find: that is clicked or carried home as it is.
+func _can_pack(node: MeshInstance2D) -> bool:
+	if node.has_meta(CLAIMED):
+		return false
+	return grid == null or not grid.finds.has(node.get_meta(Mountain.THING, -1))
 
 
 ## How many things lie on this level of the pit (0: the ground).
@@ -214,7 +302,7 @@ func take_oldest(most: int) -> Array[MeshInstance2D]:
 	for node: MeshInstance2D in _lying:
 		if taken.size() >= most:
 			break
-		if node.has_meta(CLAIMED):
+		if node.has_meta(CLAIMED) or node.has_meta(Bundles.BUNDLE):
 			continue
 		taken.append(node)
 		gone[node] = true
@@ -240,9 +328,11 @@ static func level_of(node: MeshInstance2D) -> int:
 	return node.get_meta(LEVEL, 0)
 
 
-## Hands over up to `most` things lying on `level` within `reach` of `x`, oldest first. They are
-## the caller's to show from now on.
-func take(x: float, reach: float, most: int, level: int = 0) -> Array[MeshInstance2D]:
+## Hands over up to `most` things lying on `level` within `reach` of `x`, oldest first; with nothing
+## else there, out of a bundle (unless `loose_only`). They are the caller's to show from now on.
+func take(
+	x: float, reach: float, most: int, level: int = 0, loose_only: bool = false
+) -> Array[MeshInstance2D]:
 	var taken: Array[MeshInstance2D] = []
 	if most <= 0 or lying_on(level) == 0:
 		return taken
@@ -260,11 +350,24 @@ func take(x: float, reach: float, most: int, level: int = 0) -> Array[MeshInstan
 	if taken.size() > most:
 		taken.sort_custom(_is_older)
 		taken.resize(most)
-	for node: MeshInstance2D in taken:
-		if not node.has_meta(LIFTED):
-			carried += 1
+	if not loose_only:
+		for bundle: Bundles.Bundle in _bundles.on(level):
+			if taken.size() < most and absf(bundle.at.x - x) <= reach:
+				taken.append_array(_top_of(bundle, most - taken.size()))
 	_hand_over(taken)
 	return taken
+
+
+## Hands over up to `most` things of the bundle `node` is in, all at once.
+func take_packed(node: MeshInstance2D, most: int) -> Array[MeshInstance2D]:
+	var taken: Array[MeshInstance2D] = _top_of(Bundles.of(node), most)
+	_hand_over(taken)
+	return taken
+
+
+## The last `most` things of a bundle: its first one is what a hauler claims, so it goes last.
+func _top_of(bundle: Bundles.Bundle, most: int) -> Array[MeshInstance2D]:
+	return bundle.things.slice(maxi(0, bundle.things.size() - most))
 
 
 ## How many loose things stay when more than `most` lie and fly around.
@@ -279,37 +382,54 @@ static func _is_older(a: MeshInstance2D, b: MeshInstance2D) -> bool:
 ## These lying things are no longer lying here: they are the caller's.
 func _hand_over(taken: Array[MeshInstance2D]) -> void:
 	for node: MeshInstance2D in taken:
+		if not node.has_meta(LIFTED):
+			carried += 1
 		_forget(node)
 
 
 ## Takes a lying thing out of every list.
 func _forget(node: MeshInstance2D) -> void:
 	_lying.erase(node)
-	(_by_level.get(level_of(node), []) as Array).erase(node)
-	_leave_spot(node)
+	_on_level[level_of(node)] = lying_on(level_of(node)) - 1
+	if node.has_meta(Bundles.BUNDLE):
+		_bundles.take_out(node)
+	else:
+		(_by_level.get(level_of(node), []) as Array).erase(node)
+		_leave_heap(node)
+	node.visible = true
 	node.remove_meta(LYING)
 	node.remove_meta(CLAIMED)
 
 
 ## The thing hauler `who` goes to fetch on `level`: the one it already claimed while that still lies
-## there, else the one lying longest there that no other hauler has claimed (now claimed for
-## `who`); or null.
-func claim(who: int, level: int = 0) -> MeshInstance2D:
+## there, else a bundle (its first thing), else the one lying longest there, that no other hauler has
+## claimed (now claimed for `who`); or null. With `packed_only`, only a bundle.
+func claim(who: int, level: int = 0, packed_only: bool = false) -> MeshInstance2D:
 	var mine: Variant = _claims.get(who)
 	if is_instance_valid(mine) and (mine as Node).has_meta(LYING):
 		var node: MeshInstance2D = mine
-		if node.get_meta(CLAIMED, 0) == who and level_of(node) == level:
+		var fits: bool = not packed_only or node.has_meta(Bundles.BUNDLE)
+		if fits and node.get_meta(CLAIMED, 0) == who and level_of(node) == level:
 			return node
 	release(who)
 	if lying_on(level) == 0:
 		return null
+	for bundle: Bundles.Bundle in _bundles.on(level):
+		if not bundle.things[0].has_meta(CLAIMED):
+			return _claimed(bundle.things[0], who)
+	if packed_only:
+		return null
 	# Claimed things are taken first, so only about one per hauler is passed over here.
 	for node: MeshInstance2D in _by_level.get(level, []):
 		if not node.has_meta(CLAIMED):
-			node.set_meta(CLAIMED, who)
-			_claims[who] = node
-			return node
+			return _claimed(node, who)
 	return null
+
+
+func _claimed(node: MeshInstance2D, who: int) -> MeshInstance2D:
+	node.set_meta(CLAIMED, who)
+	_claims[who] = node
+	return node
 
 
 ## Hauler `who` no longer goes for what it claimed.
@@ -340,7 +460,7 @@ func pick(node: MeshInstance2D) -> bool:
 			node.scale = Vector2.ONE * bit.size
 			_unshow(node)
 			return true
-	if not node.has_meta(LYING) or not (_by_level.get(level_of(node), []) as Array).has(node):
+	if not node.has_meta(LYING) or not _lying.has(node):
 		return false
 	_forget(node)
 	return true
@@ -442,11 +562,10 @@ func _lie(node: MeshInstance2D) -> void:
 		_unshow(node)
 
 
-## The thing is picked up: it shows again, and the next hidden one in its spot comes to the top.
-func _leave_spot(node: MeshInstance2D) -> void:
-	_on_level[level_of(node)] = lying_on(level_of(node)) - 1
+## The thing is gone from its heap (picked up or packed): the next hidden one in its spot comes to the
+## top.
+func _leave_heap(node: MeshInstance2D) -> void:
 	_unshow(node)
-	node.visible = true
 	var here: Array = _spots.get(_spot_of(node), [])
 	here.erase(node)
 	_settle(here)

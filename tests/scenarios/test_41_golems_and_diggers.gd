@@ -1,8 +1,8 @@
 extends GutTest
-## Spec 07 §6 (#117): a golem's stomp makes a crater (things fly out, a slide starts), cracks big
-## things in its circle and shows a ring; its upgrades make it bigger, and a stomp that would do
-## nothing is not made. A digger without a free truck scoops anyway and tips its bucket onto the
-## nearest belt, or takes it home to the press.
+## Spec 07 §6 (#117): a golem's stomp brings down the wall (things fly out, a slide starts), cracks big
+## things in it and shows a ring; its upgrades make it bigger, and a stomp that would do nothing is
+## not made (more about golems in test_52). A digger without a free truck scoops anyway and tips its
+## bucket onto the nearest belt, or takes it home to the press.
 
 const RICH: int = 100_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
@@ -38,26 +38,28 @@ func test_a_stomp_makes_a_crater_a_slide_a_ring_and_cracks_big_things() -> void:
 	var id: int = _grid.id_at(big)
 	var golem: Golem = _main._add_golem(0.0)
 	golem.position.x = golem.stand_x()
-	assert_lt(_grid.centre(big).distance_to(golem.stomp_centre()), golem.radius(), "in its circle")
+	assert_has(golem.piece(), big, "in its piece of the wall")
 	var rings: Array[float] = []
-	golem.stomped.connect(func(_at: Vector2, radius: float) -> void: rings.append(radius))
+	golem.stomped.connect(
+		func(_at: Vector2, radius: float) -> void: rings.append_array([radius, golem.radius()])
+	)
 	var flew: Array[int] = [0]
 	golem.knocked.connect(func(_kind: ThingKind, _flyer: MeshInstance2D) -> void: flew[0] += 1)
 	var stomped: Callable = func() -> bool: return not rings.is_empty()
 	assert_true(await wait_until(stomped, 10.0), "it never stomped")
-	assert_eq(rings[0], golem.radius(), "a ring as wide as its circle")
+	assert_eq(rings[0], rings[1], "a ring as wide as its piece of the wall")
 	assert_gt(flew[0], 0, "a crater: things fly out")
 	assert_gt(_grid.cracks.get(id, 0) + int(_grid.broken.has(id)), 0, "the big thing cracked")
 	var moving: Callable = func() -> bool: return _main.mountain.moving_count() > 0
 	assert_true(await wait_until(moving, 1.0), "what lay above the crater comes down")
 
 
-func test_golem_upgrades_make_the_crater_bigger() -> void:
+func test_golem_upgrades_bring_down_a_thicker_wall() -> void:
 	var golem: Golem = _main._add_golem(0.0)
-	var radius: float = golem.radius()
+	var columns: int = golem.columns()
 	var most: int = golem.most()
 	_main.upgrades.tree.load_save({"stomps": 1})
-	assert_gt(golem.radius(), radius)
+	assert_gt(golem.columns(), columns)
 	assert_gt(golem.most(), most)
 
 
@@ -65,13 +67,15 @@ func test_a_golem_with_nothing_to_do_stands_instead_of_hopping() -> void:
 	_main.crew.pile_limit = 0
 	var golem: Golem = _main._add_golem(0.0)
 	golem.position.x = golem.stand_x()
+	for at: Vector2i in golem.piece():
+		_main.mountain.crack(at, 1000)
 	var stomps: Array[int] = [0]
 	var hopped: Array[bool] = [false]
 	golem.stomped.connect(func(_at: Vector2, _radius: float) -> void: stomps[0] += 1)
 	var watch: Callable = func() -> void: hopped[0] = hopped[0] or golem.hop > 0.0
 	Engine.time_scale = 3.0
 	await wait_seconds(3.0 * Main.CREW.stomp_seconds)
-	assert_false(golem.has_work(), "the pile is full and no big thing is in its circle")
+	assert_false(golem.has_work(), "the pile is full and no big thing is in its piece of the wall")
 	assert_eq(stomps[0], 0, "no empty stomp")
 	get_tree().process_frame.connect(watch)
 	await wait_seconds(Main.CREW.stomp_seconds)

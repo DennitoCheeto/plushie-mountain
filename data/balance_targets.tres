@@ -30,3 +30,6 @@ late_hires = 20
 hire_seconds_least = 20.0
 hire_seconds_most = 60.0
 hires_on = false
+golem_least = 1.0
+golem_most = 2.0
+golem_on = true

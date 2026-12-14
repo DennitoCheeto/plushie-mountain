@@ -28,7 +28,7 @@ extends Resource
 @export var big_gremlin_price: int = 400
 @export var big_gremlin_growth: float = 1.2
 @export var golem_era: int = 3
-@export var golem_price: int = 3000
+@export var golem_price: int = 1100
 @export var golem_growth: float = 1.2
 
 @export_group("Vehicles")

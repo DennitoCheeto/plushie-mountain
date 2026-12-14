@@ -73,13 +73,17 @@ extends Resource
 @export_group("Junk golem")
 @export var golem_scale: float = 2.2
 @export var golem_walk_factor: float = 0.5
-## One stomp every this many seconds; it shakes loose the things within `stomp_radius` pixels of
-## the foot of the mountain in front of it, nearest first, at most `stomp_most`, and leaves
-## `stomp_cracks` cracks in every heavy thing in that circle (spec 07 §6).
+## A long way with nothing to carry it goes in leaps, this many times as fast as it walks.
+@export var golem_bound_factor: float = 4.0
+## One stomp every this many seconds. It brings down a piece of the wall in front of it: `stomp_rows`
+## rows (as tall as the golem) and `stomp_columns` columns deep, and leaves `stomp_cracks` cracks in
+## every heavy thing in it (spec 08 §4).
 @export var stomp_seconds: float = 2.4
-@export var stomp_radius: float = 130.0
-@export var stomp_most: int = 14
+@export var stomp_rows: int = 10
+@export var stomp_columns: float = 10.0
 @export var stomp_cracks: int = 4
+## At a full pile a stomp presses what lies within this many pixels into a bundle: a hauler's load.
+@export var pack_reach: float = 200.0
 
 @export_group("Trucks")
 ## The driver throws one thing into the bed every this many seconds, from within `truck_reach`

@@ -2,7 +2,8 @@ class_name CrewPins
 extends RefCounted
 ## How many raccoons of a kind the player pinned to each level of the quarry (spec 07 §10, choice
 ## 3A): "4 haulers on Level 3". Pinned raccoons stay on their level; the `Foreman` spreads the rest
-## as before. Golems always work on the ground, so only these kinds can be pinned.
+## as before. Golems pick their level themselves (`Foreman.spread_golems`), so only these kinds can be
+## pinned.
 
 const KINDS: Array[StringName] = [&"smasher", &"hauler", &"big_gremlin"]
 

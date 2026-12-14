@@ -35,6 +35,8 @@ var _drop_left: float = 0.0
 ## things it may take by now (less than one between two).
 var _loading: bool = false
 var _load_due: float = 0.0
+## The picture of the bundle it took along (the things in it are hidden), and null without one.
+var _bundle: Sprite2D
 ## The belts it walked past with this load, and whether the lift too, because no more may wait there
 ## (`PitRules.waiting_most`): it goes on to the next belt, up the ladders or all the way home.
 var _past_belts: Array[Belt] = []
@@ -105,11 +107,11 @@ func _haul(delta: float) -> Haul:
 		return Haul.HOME
 	var waiting: MeshInstance2D = null
 	if carried() < capacity():
-		waiting = debris.claim(get_instance_id(), goal)
+		waiting = _claim()
 	_loading = _loading and waiting != null
 	if waiting != null:
 		if _travel(goal, delta):
-			_fetch(waiting.position.x, delta)
+			_fetch(waiting, delta)
 		return Haul.FETCH
 	if carried() == 0:
 		return Haul.NONE
@@ -123,6 +125,11 @@ func _haul(delta: float) -> Haul:
 	elif _travel(0, delta):
 		_leave_load(rules.home_x, delta)
 	return Haul.HOME
+
+
+## What it goes to fetch next on its level (`Debris.claim`), or null.
+func _claim() -> MeshInstance2D:
+	return debris.claim(get_instance_id(), goal)
 
 
 ## Holds the load in front of it, bobbing with its steps; on its back while it climbs, before its
@@ -142,10 +149,13 @@ func _holds_ahead() -> bool:
 
 
 ## Walks to the thing it claimed, then stands there and loads what lies within reach, thing by
-## thing. With nothing left in reach it walks on to the next.
-func _fetch(at: float, delta: float) -> void:
+## thing. With nothing left in reach it walks on to the next. A bundle (spec 08 §4) is loaded at once.
+func _fetch(waiting: MeshInstance2D, delta: float) -> void:
 	if not _loading:
-		if not _step_towards(at, _haul_speed(), delta):
+		if not _step_towards(waiting.position.x, _haul_speed(), delta):
+			return
+		if waiting.has_meta(Bundles.BUNDLE):
+			_take_bundle(waiting)
 			return
 		_loading = true
 		_load_due = 0.0
@@ -154,12 +164,50 @@ func _fetch(at: float, delta: float) -> void:
 	if now <= 0:
 		return
 	_load_due -= now
-	var taken: Array[MeshInstance2D] = debris.take(position.x, rules.pickup_reach, now, level)
+	var taken: Array[MeshInstance2D] = debris.take(position.x, rules.pickup_reach, now, level, true)
 	for node: MeshInstance2D in taken:
 		_carry(node)
 	_loading = taken.size() == now and carried() < capacity()
 	if carried() >= capacity():
 		debris.release(get_instance_id())
+
+
+## Takes along the bundle `waiting` is in, or as much of it as it still has room for.
+func _take_bundle(waiting: MeshInstance2D) -> void:
+	for node: MeshInstance2D in debris.take_packed(waiting, capacity() - carried()):
+		_carry(node)
+	debris.release(get_instance_id())
+	_show_bundle()
+
+
+## What it carries shows as a bundle.
+func _show_bundle() -> void:
+	for node: MeshInstance2D in _carried:
+		node.visible = false
+	if _bundle == null:
+		_bundle = Bundles.picture(get_instance_id())
+		_bundle.position = _bundle_spot()
+		_load.add_child(_bundle)
+
+
+## True while it has a bundle in its load.
+func has_bundle() -> bool:
+	return _bundle != null
+
+
+## Where a bundle sits in its load.
+func _bundle_spot() -> Vector2:
+	return Vector2(0.0, -LOAD_AT + LOAD_STEP * 0.5)
+
+
+## Its load is gone: so is the bundle, whose things show again.
+func _unpack() -> void:
+	for node: MeshInstance2D in _carried:
+		node.visible = true
+	_carried.clear()
+	if _bundle != null:
+		_bundle.queue_free()
+		_bundle = null
 
 
 func _go_home(delta: float) -> void:
@@ -169,7 +217,7 @@ func _go_home(delta: float) -> void:
 	for node: MeshInstance2D in _carried:
 		kinds.append(node.get_meta(Debris.KIND, &""))
 		node.queue_free()
-	_carried.clear()
+	_unpack()
 	_drop_left = DROP_SECONDS
 	_forget_way()
 	_setting = false
@@ -223,7 +271,7 @@ func _hand_over() -> Array:
 	for node: MeshInstance2D in _carried:
 		_load.remove_child(node)
 		things.append(node)
-	_carried.clear()
+	_unpack()
 	_drop_left = DROP_SECONDS
 	_forget_way()
 	_setting = true
@@ -254,8 +302,10 @@ func _was_bonked() -> void:
 		var at: Vector2 = position + _load.position + node.position * _load.scale
 		_load.remove_child(node)
 		node.position = at
+	var fallen: Array[MeshInstance2D] = _carried.duplicate()
+	_unpack()
+	for node: MeshInstance2D in fallen:
 		debris.throw(node)
-	_carried.clear()
 	_loading = false
 	_forget_way()
 	_drop_left = 0.0

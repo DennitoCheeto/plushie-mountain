@@ -41,7 +41,7 @@ var _stacks: Array[PackedInt32Array] = []
 ## Columns that may be too steep against a neighbour.
 var _unsettled: Dictionary[int, bool] = {}
 ## Where the front of each row was last found. Taking things out only moves a front further in,
-## so it is where to start looking next time; a slide can move it out again and clears this.
+## so it is where to start looking next time; a slide can move it out again (`settle_step`).
 var _faces: Dictionary[int, int] = {}
 ## How many things at the bottom of each column still lie where they first lay: nothing below them
 ## was ever taken. Things only ever join a column on top, so these are its first ids, and a save
@@ -304,6 +304,7 @@ func settle_step() -> PackedInt32Array:
 			continue
 		var excess: int = height(column) - height(to) - rules.max_step
 		slid_from[to] = mini(slid_from.get(to, height(to)), height(to))
+		var top: int = height(to)
 		var from_stack: PackedInt32Array = _stacks[column + rules.apron]
 		for i: int in mini(ceili(excess / 2.0), from_stack.size()):
 			var last: int = from_stack.size() - 1
@@ -318,7 +319,10 @@ func settle_step() -> PackedInt32Array:
 			changes += 1
 		_stacks[column + rules.apron] = from_stack
 		slid_from[column] = mini(slid_from.get(column, height(column)), height(column))
-		_faces.clear()
+		# What landed on `to` may be the new front of its rows; every other front stays or moves in.
+		for row: int in range(top, height(to)):
+			if _faces.get(row, to) > to:
+				_faces[row] = to
 		for moved: int in [column, to]:
 			changed[moved] = true
 			_disturb(moved, next)

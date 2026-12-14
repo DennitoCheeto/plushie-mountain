@@ -260,7 +260,7 @@ func big_things(bare: int) -> int:
 	return roundi((bare + _bonus(&"big_hit")) * _hit_factor())
 
 
-## A junk golem's stomp shakes loose a circle this many times as wide (`Golem.radius`).
+## A junk golem's stomp brings down a piece of the wall this many times as deep (`Golem.columns`).
 func stomp_factor() -> float:
 	return _factor(&"stomp")
 

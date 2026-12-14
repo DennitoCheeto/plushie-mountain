@@ -149,6 +149,10 @@ func test_a_play_with_the_wrong_pace_is_caught() -> void:
 		var found: int = TARGETS.misses(BalanceTargets.LENGTH, model, []).size()
 		assert_eq(found, 0 if hours == 3.0 else 1, "the tree lasts %.1f hours" % hours)
 	assert_eq(TARGETS.misses(BalanceTargets.BOTTLENECK, model, []).size(), 1, "no belt ever")
+	for worth: float in [-1.0, 0.9, 2.1, 1.0]:
+		model.first_golem = worth
+		var found: int = TARGETS.misses(BalanceTargets.GOLEM, model, []).size()
+		assert_eq(found, 0 if worth == 1.0 else 1, "a golem worth %.1f" % worth)
 	for stretch: Array in [[-1, 700.0, 0], [Balance.Stage.HAUL, 590.0, 0], [1, 610.0, 1]]:
 		model.bottlenecks = [{"stage": stretch[0], "from": 0.0, "to": stretch[1]}]
 		var found: int = TARGETS.misses(BalanceTargets.BOTTLENECK, model, []).size()

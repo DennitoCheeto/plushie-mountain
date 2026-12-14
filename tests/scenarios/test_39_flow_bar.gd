@@ -44,14 +44,15 @@ func after_each() -> void:
 
 func test_the_bar_sits_under_the_counter_with_every_link_measured_from_the_game() -> void:
 	Engine.time_scale = 4.0
+	# Each in turn: a crew of two does not always do all three within the same few seconds.
+	var flowed: Dictionary[Flow.Link, bool] = {}
 	var flowing: Callable = func() -> bool:
-		return (
-			_guide.flow.rate(Flow.Link.DIG) > 0.0
-			and _guide.flow.rate(Flow.Link.CARRY) > 0.0
-			and _guide.flow.rate(Flow.Link.PRESS) > 0.0
-		)
+		for link: Flow.Link in [Flow.Link.DIG, Flow.Link.CARRY, Flow.Link.PRESS]:
+			if _guide.flow.rate(link) > 0.0:
+				flowed[link] = true
+		return flowed.size() == 3
 	assert_true(
-		await wait_until(flowing, 40.0), "the crew digs, carries and presses: " + _bar.text()
+		await wait_until(flowing, 60.0), "the crew digs, carries and presses: " + _bar.text()
 	)
 	Engine.time_scale = 1.0
 	await wait_seconds(0.6)

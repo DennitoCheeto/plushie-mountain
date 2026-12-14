@@ -42,8 +42,8 @@ const LINES: Dictionary[StringName, Array] = {
 	],
 	&"kind_golem":
 	[
-		"A golem! It stomps the ground and shakes the junk loose.",
-		"Its stomp leaves a crater and cracks big things nearby.",
+		"A golem! It jumps down the shaft and brings whole walls down.",
+		"Is the pile full? Then golems stamp it into bundles. A hauler takes a bundle in one go.",
 	],
 	&"kind_truck":
 	[

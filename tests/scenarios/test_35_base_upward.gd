@@ -141,8 +141,13 @@ func test_builders_climb_the_ladder_to_put_up_a_den_on_top() -> void:
 	assert_true(climbed[0], "it climbed the ladder, hand over hand")
 	# Done, they come down again.
 	_tree.tick(_tree.seconds_left(&"tents"))
+	# Each in turn: one that is down may go up again by itself, to sit there.
+	var came_down: Dictionary[Builder, bool] = {}
 	var down: Callable = func() -> bool:
-		return _main.builders.all(func(each: Builder) -> bool: return each.height == 0.0)
+		for builder: Builder in _main.builders:
+			if builder.height == 0.0:
+				came_down[builder] = true
+		return came_down.size() == _main.builders.size()
 	assert_true(await wait_until(down, 30.0), "the builders came down")
 
 

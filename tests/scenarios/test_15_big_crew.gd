@@ -148,7 +148,7 @@ func test_the_factory_is_built_by_the_builders_and_opens_era_three_everywhere() 
 	assert_true(_main.menus.crew_cards[&"golem"].picture.lit, "golems can be hired now")
 
 
-func test_a_golem_comes_out_of_the_factory_and_stomps_loose_a_circle() -> void:
+func test_a_golem_comes_out_of_the_factory_and_brings_a_wall_down() -> void:
 	_tree.load_save({"workshop": 1, "factory": 1})
 	_main._show_base()
 	assert_true(_main.buy(Upgrades.Item.GOLEM))
@@ -169,7 +169,7 @@ func test_a_golem_comes_out_of_the_factory_and_stomps_loose_a_circle() -> void:
 	)
 	var stomped: Callable = func() -> bool: return not stomps.is_empty()
 	assert_true(await wait_until(stomped, Main.CREW.stomp_seconds + 3.0), "it never stomped")
-	assert_gte(knocked.size(), 4, "a stomp shakes loose a circle of things")
+	assert_gte(knocked.size(), 4, "a stomp brings down a piece of the wall")
 	assert_lte(knocked.size(), golem.most())
 	var centre: Vector2 = Vector2(stomps[0].x, stomps[0].y)
 	# A thing still falling into its cell is drawn a little above it, and each lies a pixel or so off
@@ -188,12 +188,12 @@ func test_a_golem_is_never_bonked() -> void:
 	assert_false(golem.can_be_bonked())
 
 
-func test_rumbling_stomps_widen_the_circle() -> void:
+func test_rumbling_stomps_bring_down_a_thicker_wall() -> void:
 	_tree.load_save(ERA_TWO_PATH.merged({"factory": 1}))
 	assert_true(_main.buy(Upgrades.Item.GOLEM))
 	var golem: Golem = _main.golems[0]
-	var radius: float = golem.radius()
+	var columns: int = golem.columns()
 	var most: int = golem.most()
 	assert_true(_main.buy_node(&"stomps"))
-	assert_gte(golem.radius(), radius * 1.25)
+	assert_gte(golem.columns(), roundi(columns * 1.25))
 	assert_gt(golem.most(), most)
