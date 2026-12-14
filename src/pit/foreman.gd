@@ -4,7 +4,11 @@ extends RefCounted
 ## crew): smashers where the most can be taken, haulers after what lies there and where the
 ## smashers go; bears where the most can be taken, on the levels a lift reaches (they ride it). A
 ## few move at a time, each down the shaft or up it. What the player pinned to a level stays there
-## (spec 07 §10). Also keeps who stood where across saving.
+## (spec 07 §10). Golems go where they find the most to do (`spread_golems`). Also keeps who stood where
+## across saving.
+
+## A golem moves only to a level that gives it this many times as much to do.
+const GOLEM_STAYS: float = 2.0
 
 
 ## Spreads the smashers, haulers and bears over the open levels of `pit` a little more. What the
@@ -19,7 +23,8 @@ static func spread(
 	reach_rows: int,
 	bigs: Array[BigGremlin] = [],
 	lifts: Lifts = null,
-	pins: CrewPins = null
+	pins: CrewPins = null,
+	golems: Array[Golem] = []
 ) -> void:
 	if pins == null:
 		pins = CrewPins.new()
@@ -31,6 +36,7 @@ static func spread(
 	for level: int in levels:
 		bear_pins[level] *= reached[level]
 	_spread_bears(pit, grid, bigs, reach_rows, reached, bear_pins)
+	spread_golems(pit, golems, pit.rules.spread_moves)
 	if smashers.is_empty():
 		return
 	var work: PackedFloat32Array = []
@@ -39,9 +45,11 @@ static func spread(
 	var wanted: PackedInt32Array = _spread_with_pins(
 		smashers, work, pins.of(&"smasher", levels), pit.rules.spread_moves
 	)
-	# A bear counts as a smasher here: what it knocks loose needs haulers too.
+	# A bear and a golem count as smashers here: what they knock loose needs haulers too.
 	for bear: BigGremlin in bigs:
 		wanted[mini(bear.goal, levels - 1)] += 1
+	for golem: Golem in golems:
+		wanted[mini(golem.goal, levels - 1)] += 1
 	var haul: PackedFloat32Array = []
 	for level: int in levels:
 		haul.append(debris.lying_on(level) + pit.rules.haul_per_smasher * wanted[level])
@@ -99,6 +107,43 @@ static func pin(workers: Array, pinned: PackedInt32Array) -> void:
 				worker.pinned = level
 				worker.goal = level
 				need[level] -= 1
+
+
+## Sends golems where a golem finds the most to do (`Golem.work_on`, spec 08 §4), each to share that with
+## those already there. It is a long walk along a level, so one only leaves for a level that gives it
+## `GOLEM_STAYS` times as much. Gives how many moved, at most `most`.
+static func spread_golems(pit: Pit, golems: Array[Golem], most: int) -> int:
+	if golems.is_empty():
+		return 0
+	var work: PackedFloat32Array = []
+	var there: PackedInt32Array = []
+	for level: int in pit.levels():
+		work.append(golems[0].work_on(level))
+		there.append(0)
+	for golem: Golem in golems:
+		golem.goal = mini(golem.goal, there.size() - 1)
+		there[golem.goal] += 1
+	var moved: int = 0
+	for i: int in range(golems.size() - 1, -1, -1):
+		var golem: Golem = golems[i]
+		if moved >= most:
+			break
+		if not golem.can_move():
+			continue
+		var best: int = golem.goal
+		var best_share: float = work[best] / there[best] * GOLEM_STAYS
+		for level: int in there.size():
+			var share: float = work[level] / (there[level] + 1)
+			if level != golem.goal and share > best_share:
+				best = level
+				best_share = share
+		if best == golem.goal:
+			continue
+		there[golem.goal] -= 1
+		there[best] += 1
+		golem.goal = best
+		moved += 1
+	return moved
 
 
 ## Every smasher or bear that found nothing to hit for `seconds` goes at once to the level with the

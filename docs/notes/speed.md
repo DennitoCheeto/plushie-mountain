@@ -256,3 +256,9 @@ What the fist cost (found by timing every `_process` and `_draw`, then the parts
 
 **Close other games before measuring.** With World of Warcraft open in the background everything ran about a
 third slower (zoom 0.25: 38 fps instead of 61). When numbers look bad, measure an older commit next to it.
+
+## Golems (#147, 2026-12-14)
+
+The PO's late save at zoom 1, 15 s, runs of both versions in turn: before #147 93 fps, slowest 1 % 20 ms; after it
+102 fps, 15.6 ms. The gain is `MountainGrid.settle_step`, which no longer forgets every row's face when something
+slides. Packing a bundle takes its things out of the pile's lists all at once (one by one took up to 9 ms).

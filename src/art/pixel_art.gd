@@ -150,6 +150,11 @@ const CART: String = "res://src/art/cart.png"
 const CART_CELL: Vector2i = Vector2i(52, 22)
 const CART_FOOT: Vector2i = Vector2i(2, 21)
 const CART_ROWS: int = 3
+## What a golem stamps out of a full pile: a strapped bale of junk, four different ones.
+const BUNDLE: String = "res://src/art/bundle.png"
+const BUNDLE_CELL: Vector2i = Vector2i(26, 18)
+const BUNDLE_FOOT: Vector2i = Vector2i(13, 17)
+const BUNDLE_PICTURES: int = 4
 ## Exhaust puffs: four frames, anchored at the top of the pipe; row 1 for a turbo engine.
 const PUFF: String = "res://src/art/puff.png"
 const PUFF_CELL: Vector2i = Vector2i(20, 30)
@@ -566,6 +571,7 @@ const SHEETS: PackedStringArray = [
 	BEAR,
 	GOLEM,
 	CART,
+	BUNDLE,
 	PUFF,
 	TRUCK,
 	TRUCK_BED,

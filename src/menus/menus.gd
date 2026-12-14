@@ -291,7 +291,7 @@ func _build_crew() -> Control:
 		[
 			&"golem",
 			"Junk golem",
-			"Made by the factory out of trash: each stomp shakes loose a circle. Never bonked."
+			"Made of trash: one stomp brings a whole wall down. Packs full piles into bundles."
 		],
 	]
 	for kind: Array in kinds:

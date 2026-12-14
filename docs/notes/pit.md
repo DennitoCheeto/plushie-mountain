@@ -24,8 +24,8 @@
   behind, hand over hand, by the way climbed; see pixel.md "The walk"). `level` is the level it stands on (the one it left
   while climbing), `goal` where its job is. A bonk below the ground never flies past the shaft wall.
 - **Smashers** aim at `floor_row()` + 0..`reach_rows`; `stand_x` uses that row's face (cached per
-  grid, strength and level) and never goes past the shaft wall. Bears and golems stay on the ground
-  (bears ride the lift, #90).
+  grid, strength and level) and never goes past the shaft wall. Bears
+  ride the lift (#90), golems jump down the shaft (#147, [crew.md](crew.md) "Golems").
 - **Haulers** claim and take only what lies on their `goal` level (`Debris.claim(who, level)`,
   `take(..., level)`), climb to level 0 with the load, walk home, and go back down. Vehicles take
   from level 0 only (the default).
@@ -74,7 +74,7 @@
   onto the ground left of the well (`Bonks.SPENT`: it never bonks), for the ground's haulers.
 - **Bears** (`BigGremlin._travel`) ride: walk to `drop_x()`, `call_lift`, follow the platform while
   `lift_of` is theirs, `got_off` gives the level. `Foreman` sends bears only to levels a lift reaches
-  (and the ground) and counts them like smashers for the haulers. Golems stay on the ground.
+  (and the ground) and counts them like smashers for the haulers.
 - **Saving:** `"lifts"` (`Lifts.to_save`: each lift and its load as thing ids, the piles) and
   `"big_levels"`. Riders are not saved; a bear starts again from the level it got on at.
 - Art: `lift` (the pallet platform, floor row 26) and `liftframe` in `tools/art/pit.js`. Clip:
@@ -189,10 +189,11 @@
   | `wait` **on** | next purchase within 3 min | 175 s at most | #145 |
   | `crew` **on** | at least 75 % next to a fist held down all the time, from 30 min | 94 % at 30 min | #146 |
   | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 5.0-15.4, 0.4-1.6 | #146 |
+  | `golem` **on** | the first golem is worth 1-2 times the smashers its price would hire | met | #147 |
   | `walk` | pile to belt at most 15 s once a belt runs | 16 s from minute 37, 40-100 s late | #149 |
-  | `length` | the tree lasts 2.5-3.5 hours | 1.9 | #152 |
-  | `bottleneck` | no single one over 10 min | hauling, the last 23 min | #149, #152 |
-  | `hires` | the last 20 cost 20-60 s of income | 9 of them 14-20 s | #152 |
+  | `length` | the tree lasts 2.5-3.5 hours | 1.7 (#147: golems pack and cost less) | #152 |
+  | `bottleneck` | no single one over 10 min | hauling, the last 21 min; next to a busy fist also the belt, 18-31 min | #149, #152 |
+  | `hires` | the last 20 cost 20-60 s of income | 17 of them, from 11 s (golems are cheaper) | #152 |
 
 - **Haulers need a short walk:** from about minute 50 the face is further away than the belts along the levels
   reach, and one smasher needs 5-7 haulers at 60 minutes, 11-17 at the end. Those minutes are the belts' miss

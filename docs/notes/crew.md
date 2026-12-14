@@ -124,21 +124,44 @@
   scales with it). It overrides `_plan_hit` (a chunk: `big_things` things from `big_chunk_rows` rows),
   `_pace`, `_walk_factor`, `_hit_from` and `_stand_back`. Taking the front of several rows drops what
   lay on them, so the slope starts sliding. Heavy hitters (Crew, era 2) add to the chunk.
-- `Golem` (green) is its own job: walks to the foot of the mountain and stomps every `stomp_seconds`.
-  **A stomp (#117, spec 07 §6)** cracks every heavy thing reachable in its circle (`stomp_cracks`,
-  `Mountain.reachable_within`), then makes a crater: `Mountain.loosen` takes the light things within
-  `stomp_radius` of the foot, nearest first, at most `most()` and the room left in the pile
-  (`pile_room`); they fly out (`Debris.throw`) and what lay on them comes down (the slide). `stomped`
-  draws the green ring as wide as the circle. Rumbling stomps (`stomp_factor`) widen the circle and
-  `most` grows with its area. A stomp that would do nothing (`has_work`: no heavy thing in the circle
-  and no room, or nothing reachable) is not made: it stands, leg down, and looks again each cycle
-  (`_planned`). `test_41_golems_and_diggers`. It wears no bought helmet (`wears_helmet`) and lays its smoke and shut eyes
-  over its picture (`_dress_picture`). It is never in `bonks.gremlins` and `can_be_bonked` is false.
-  `Main.everyone()` is every hired gremlin, golems included (for cheers).
+- `Golem` (green) is its own job: see "Golems" below. It wears no bought helmet (`wears_helmet`) and lays its
+  smoke and shut eyes over its picture (`_dress_picture`). It is never in `bonks.gremlins` and `can_be_bonked`
+  is false. `Main.everyone()` is every hired gremlin, golems included (for cheers).
 - New golems come out of the factory door (`Camp.FACTORY_X`) with a puff; others out of the tent.
-- Saved as `"bigs"` and `"golems"` (x and spread each) in `Main.save_data()`.
+- Saved as `"bigs"` and `"golems"` (x and spread each), `"golem_levels"` and `"golem_loads"`.
 - Their hits and stomps shake the screen (`ScreenShake.BEAR_HIT` barely, `STOMP` really; less in a crowd) and play a deep
   `Sounds.THUD`.
+
+## Golems: down the shaft, whole walls, bundles (#147, spec 08 §4)
+
+- `Golem` is a `Carrier` with four states: WALK, STOMP, PACK, CARRY. `_find_job` picks, in this order: a stomp when the
+  pile has room for half a piece (`ROOM_SHARE`) or a big thing is in it; packing the pile; a small stomp into
+  what room is left; carrying a bundle away itself. So it stands still only when nothing lies there and
+  nothing can come down. It looks again after every stomp, and every `LOOK_AGAIN` with nothing to do.
+- **A stomp** brings down `Mountain.wall_piece`: `stomp_rows` (10, as tall as the golem) from its level's floor up,
+  `stomp_columns` deep (Rumbling stomps: deeper). Every big thing in it cracks first (`stomp_cracks`), then
+  `Mountain.break_down` throws out as much as the pile has room for. The steep edge left behind slides after.
+  Trap: a whole wall would bonk everyone at the face, so `_let_go` marks its things `Bonks.SPENT`.
+- **Bundles** (`Bundles`, src/look, held by `Debris`): a stomp on the pile (`Debris.pack`, within `pack_reach`) makes one
+  hauler's load of it. The things stay loose things: they count for the pile's limit, the save and the Work
+  page; they only leave the lists haulers load from thing by thing. `Debris.claim` offers bundles first, a hauler takes one
+  without loading time (`Carrier._take_bundle`), a smasher only its paws full, trucks take out of them last.
+  Finds and things a hauler is on its way to are never packed. Saved as `"packs"` in `"loose"` (a bundle number
+  per thing, -1 without).
+- **The way:** too big for ladders and lift, it jumps down the shaft (and up it) and `landed` shakes the ground. In
+  a late game the face is 16,000 px from the shaft: at first golems walked most of the time and stomped
+  hardly at all. So without a load it bounds over long ways (`LONG_WAY`, `golem_bound_factor` 4 times its pace),
+  and it stays on a level for `STAYS_SECONDS` (60) unless it finds nothing to do there (`can_move`).
+- **Where:** `Foreman.spread_golems` sends it to the level where it finds the most (`work_on`: what a stomp would bring
+  down, and what lies there unpacked), shared with those already there, and only for `GOLEM_STAYS` (2) times as
+  much. A golem counts as one smasher when haulers are spread. It cannot be pinned.
+- **Worth its price:** target `golem` ([pit.md](pit.md) "Targets"). It was worth 0.28 of its price; now 1,100 diamonds
+  (was 3,000) and pieces 10 columns deep.
+- Trap: choosing the golems' level asks for ten rows' faces on every level, and each slide made the grid forget all of
+  them: a hiccup of 30 ms every 4 s. A slide now corrects only the rows it touched (`MountainGrid.settle_step`),
+  which made the whole crew faster ([speed.md](speed.md)).
+- `test_52_golems`, `test_41_golems_and_diggers`. Clip: `tools/clip.gd -- mode=crew golems=3 follow=shaft
+  with=big_mallet,level_1,level_2,workshop,factory,ladders ...`.
 
 ## Cheering (#31)
 
@@ -177,7 +200,7 @@
   not count as idle (the guide would send it to a level where it waits just the same).
 - **No sign (#145):** the heap itself shows a full pile, and the flow bar's red link says what is missing
   (`Guide.FULL_LIMIT`, from `Guide.full_piles`). The "PILE FULL" board is gone.
-- Golems stomp loose at most the room left on the ground (`Golem.pile_room`; see "Big gremlins and junk golems").
+- Golems bring down at most the room left on their level (`Golem.pile_room`), then pack the pile ("Golems" above).
 - The catapult waits too while the ground's pile is full (`Catapult.has_room`, #145).
 - Not limited: your fist (always yours to use, but it gets tired: "Stamina" above).
 - `test_40_piles`: the pile stops at the limit, the flow bar says so and the smasher carries home, a smasher
@@ -196,7 +219,7 @@
   load like a bonk (`_was_bonked`: nothing is lost), then `Gremlin.send_away`: `leaving`, waves
   (`Anim.WAVE`, `LEAVE_WAVE_SECONDS`), goes up to the ground (`_travel(0)`, a bear by lift) and walks left
   past the end of the world (`LEAVE_PAST`), where it frees itself.
-- **Pins:** `CrewPins` (src/crew) holds per kind (smasher, hauler, bear; golems stay on the ground) how many
+- **Pins:** `CrewPins` (src/crew) holds per kind (smasher, hauler, bear; golems find their own way, #147) how many
   are pinned on each level, never more than there are (`fit` takes them off the deepest levels after a
   send-away). `Foreman.spread(..., pins)`: `pin` marks workers (`Gremlin.pinned`, the level or -1): who was
   pinned there stays, then one already going there, then the last hired; their `goal` is the level at once.

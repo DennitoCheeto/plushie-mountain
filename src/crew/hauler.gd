@@ -123,6 +123,11 @@ func _spot_in_load(place: int) -> Vector2:
 	return CART_LOAD_AT + spot + Vector2(randf_range(-3.0, 3.0), 0)
 
 
+## In the cart.
+func _bundle_spot() -> Vector2:
+	return CART_LOAD_AT + Vector2(CART_STEP.x, 10.0)
+
+
 func _was_bonked() -> void:
 	super()
 	state = State.IDLE

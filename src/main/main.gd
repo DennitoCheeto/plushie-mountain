@@ -243,7 +243,7 @@ func _ready() -> void:
 	catapults = fleet.catapults
 	daredevils = fleet.daredevils
 	fleet.delivered.connect(_on_delivered)
-	fleet.set_off.connect(_on_truck_set_off)
+	fleet.set_off.connect(func(_at: Vector2) -> void: sounds.honk())
 	fleet.scooped.connect(_on_scooped)
 	fleet.knocked.connect(_on_loose)
 	fleet.flung.connect(_on_flung)
@@ -682,7 +682,8 @@ func _on_big_hit(at: Vector2) -> void:
 	sounds.thud(1.0)
 
 
-## A golem's stomp: the ground shakes, a green ring as wide as what came loose.
+## A golem's stomp, or its landing in the shaft: the ground shakes, a green ring as wide as what came
+## loose.
 func _on_stomped(at: Vector2, radius: float) -> void:
 	effects.impact(at, Golem.GREEN, radius, minf(1.0, 2.0 / sqrt(golems.size())))
 	mountain.jolt(at, radius + RULES.cell)
@@ -794,27 +795,25 @@ func _add_crew(saved: Dictionary) -> void:
 		if i < golem_spots.size():
 			spot = golem_spots[i]
 		_add_golem(spot.x).spread = spot.y
+	Foreman.put_on_levels(golems, saved.get("golem_levels", PackedInt32Array()), deepest)
 	fleet.load_save(saved, crew.home_x + Camp.FACTORY_X)
 	smasher = smashers[0]
 	hauler = haulers[0]
 
 
-## Spreads the smashers, haulers and bears over the open levels of the pit a little more (`Foreman`).
+## Spreads the smashers, haulers, bears and golems over the open levels of the pit a little more (`Foreman`).
 func spread_crew() -> void:
 	var reach: int = crew.reach_rows
 	var pins: CrewPins = crew_control.pins
-	Foreman.spread(pit, mountain.grid, debris, smashers, haulers, reach, bigs, lifts, pins)
+	Foreman.spread(pit, mountain.grid, debris, smashers, haulers, reach, bigs, lifts, pins, golems)
 
 
 func _add_smasher(x: float) -> Smasher:
 	var gremlin: Smasher = Smasher.new(mountain, crew, upgrades)
-	gremlin.knocked.connect(_on_loose)
-	gremlin.debris = debris
-	gremlin.delivered.connect(_on_delivered)
 	gremlin.hit.connect(_on_hit.bind(gremlin))
 	gremlin.mega_hit.connect(_on_mega_hit)
 	smashers.append(gremlin)
-	_place(gremlin, x)
+	_put_to_work(gremlin, x)
 	return gremlin
 
 
@@ -830,25 +829,30 @@ func _add_hauler(x: float) -> Hauler:
 
 func _add_big(x: float) -> BigGremlin:
 	var gremlin: BigGremlin = BigGremlin.new(mountain, crew, upgrades)
-	gremlin.knocked.connect(_on_loose)
-	gremlin.debris = debris
-	gremlin.delivered.connect(_on_delivered)
 	gremlin.hit.connect(_on_big_hit)
 	gremlin.stepped.connect(_on_heavy_step)
 	bigs.append(gremlin)
-	_place(gremlin, x)
+	_put_to_work(gremlin, x)
 	return gremlin
 
 
 func _add_golem(x: float) -> Golem:
 	var gremlin: Golem = Golem.new(mountain, crew, upgrades)
-	gremlin.knocked.connect(_on_loose)
-	gremlin.debris = debris
 	gremlin.stomped.connect(_on_stomped)
+	gremlin.packed.connect(_on_scooped)
+	gremlin.landed.connect(_on_stomped)
 	gremlin.stepped.connect(_on_heavy_step)
 	golems.append(gremlin)
-	_place(gremlin, x)
+	_put_to_work(gremlin, x)
 	return gremlin
+
+
+## A smasher, bear or golem: it knocks things loose, and carries when the pile is full.
+func _put_to_work(gremlin: Carrier, x: float) -> void:
+	gremlin.connect(&"knocked", _on_loose)
+	gremlin.debris = debris
+	gremlin.delivered.connect(_on_delivered)
+	_place(gremlin, x)
 
 
 ## A bear's or golem's heavy step shakes the ground a little.
@@ -876,12 +880,7 @@ func _on_blasted(at: Vector2, radius: float) -> void:
 	sounds.thud(1.0)
 
 
-## A full truck leaves the pile: a honk.
-func _on_truck_set_off(_at: Vector2) -> void:
-	sounds.honk()
-
-
-## A digger's bucket came out of the pile: a puff of dust and a rattle.
+## A digger's bucket came out of the pile, or a golem stamped a bundle of it: a puff of dust and a rattle.
 func _on_scooped(at: Vector2) -> void:
 	effects.impact(at, Digger.YELLOW, 50.0, 0.5)
 	sounds.bump(ThingKind.Stuff.METAL, 0.4)
