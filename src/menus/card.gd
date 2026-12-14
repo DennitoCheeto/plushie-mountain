@@ -69,8 +69,8 @@ func _lay_out(kind: StringName) -> void:
 
 
 ## A dark silhouette with the era that opens it.
-func show_locked(era: int) -> void:
-	show_closed("Opens in era %d: %s" % [era, SkillTree.ERA_NAMES[era]])
+func show_locked(era: int, era_name: String) -> void:
+	show_closed("Opens in era %d: %s" % [era, era_name])
 
 
 ## A dark silhouette with what opens it.

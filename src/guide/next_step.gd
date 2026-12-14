@@ -97,11 +97,11 @@ static func price(gear: Upgrades, id: StringName) -> int:
 	return gear.machines.price(id) if is_machine(gear, id) else gear.tree.price(id)
 
 
-## Its name, for a machine with the menu it is in.
+## Its name with the menu it is in, as both are written there.
 static func title(gear: Upgrades, id: StringName) -> String:
 	if is_machine(gear, id):
 		return "Machines > %s" % gear.machines.machine(id).title
-	return gear.tree.node(id).title
+	return "%s > %s" % [Menus.TITLES[Menus.Page.TREE], gear.tree.node(id).title]
 
 
 ## What the line says after the price: what the step opens, or which big step it leads to.

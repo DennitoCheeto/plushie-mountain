@@ -7,8 +7,9 @@ extends SceneTree
 ##   zoom  the whole screen while the wheel zooms out stop by stop and back in
 ##   screen  the whole screen while loads arrive at the press (the money counts up, "+N" floats
 ##           up), then the Crew, Tree and Machines menus open in turn; `money` to start with
-##   tree  the skill tree open at the node `node`, the mouse on the node `hover` (or none);
-##         `with` the nodes bought, `money` what there is to spend
+##   tree  the skill tree open on all of it, or at the node `node` or the area `area`; the mouse on the
+##         node `hover` (or none); `with` the nodes bought, `money` what there is to spend, `buy` a node
+##         bought a quarter of the way in; `foreman=1` lets the Foreman explain it
 ##   machines  the Machines menu, the card `card` marked (or none)
 ##   foreman  the bottom left of the screen: the Foreman walks in, says his three start lines (a
 ##            click on the bubble each), waves and walks off again
@@ -91,8 +92,12 @@ var _frame: int = 0
 var _saved: int = 0
 var _notches: Array[bool] = [true, true, true, true, false, false, false, false]
 var _money: int = 0
-## In tree mode: the node the map looks at and the node under the mouse.
-var _node: StringName = &"camp"
+## In tree mode: the node or area the map looks at (none: all of it), the node bought, whether the
+## Foreman explains, and the node under the mouse.
+var _node: StringName = &""
+var _area: StringName = &""
+var _buy: StringName = &""
+var _explains: bool = false
 var _hover: StringName = &""
 ## In machines mode: the machine whose card is marked.
 var _card: StringName = &""
@@ -136,6 +141,12 @@ func _initialize() -> void:
 				_pile = pair[1].to_int()
 			"home":
 				_home = pair[1].to_float()
+			"area":
+				_area = pair[1]
+			"buy":
+				_buy = pair[1]
+			"foreman":
+				_explains = pair[1] == "1"
 			"follow":
 				_follow = pair[1]
 			"money":
@@ -266,8 +277,11 @@ func _setup() -> void:
 	if _mode == "machines":
 		_main.menus.show_machine(_card)
 	if _mode == "tree":
+		if not _explains:
+			_main.mascot.talk.say(ForemanTalk.TREE)
 		_main.menus.open(Menus.Page.TREE)
-		_main.menus.tree_map.look_at_node(_node)
+		if _node != &"":
+			_main.menus.tree_map.look_at_node(_node)
 	if _mode == "foreman":
 		# Kept away during the warm-up, so that the clip shows him walking in.
 		_main.mascot.set_on(false)
@@ -303,9 +317,15 @@ func _on_frame() -> void:
 		if recording == 0:
 			_main.stock.diamonds = _money
 			_main.menus.refresh()
+			# The window has its size by now.
+			if _area != &"":
+				_main.menus.tree_map.look_at_area(_area)
 		# The mouse moves onto the node half way through.
 		if _hover != &"" and recording >= roundi(_seconds * FPS * 0.5):
-			_main.menus.tree_map.hovered = _hover
+			_main.menus.tree_map.point_at(_hover)
+		if _buy != &"" and recording == roundi(_seconds * FPS * 0.25):
+			_main.buy_node(_buy)
+			_main.upgrades.tree.tick(1000.0)
 	if _mode == "foreman":
 		_foreman_events(recording)
 	var picture: Image = root.get_texture().get_image()

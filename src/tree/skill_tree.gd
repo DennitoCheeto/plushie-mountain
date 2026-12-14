@@ -9,11 +9,11 @@ signal bought(id: StringName)
 ## A level of this building was finished and works now.
 signal finished(id: StringName)
 
+## A node opened just now: it can be bought from here on, and is marked as new until looked at.
+signal opened(id: StringName)
+
 ## What the nodes of a branch look like on the map.
 enum Seen { BOUGHT, OPEN, SILHOUETTE }
-
-## What each era's base is called.
-const ERA_NAMES: Array[String] = ["", "Camp", "Garage", "Factory", "Machine age"]
 
 
 ## A level of a building that is still being put up.
@@ -24,6 +24,10 @@ class Job:
 
 
 var rules: TreeRules
+## The nodes that opened and that the player has not looked at yet (spec 08 §6, "NEW").
+var fresh: Dictionary[StringName, bool] = {}
+## Counts every change of a level, so that a drawing knows when it is out of date.
+var revision: int = 0
 
 var _levels: Dictionary[StringName, int] = {}
 var _nodes: Dictionary[StringName, SkillNode] = {}
@@ -52,7 +56,7 @@ func ids() -> Array[StringName]:
 
 ## Levels bought, including those still being built.
 func level(id: StringName) -> int:
-	if node(id) != null and node(id).branch == &"start":
+	if node(id) != null and node(id).branch == SkillNode.START:
 		return 1
 	return _levels.get(id, 0)
 
@@ -122,15 +126,39 @@ func can_buy(id: StringName, diamonds: int) -> bool:
 func buy(id: StringName, stock: Stock) -> bool:
 	if not can_buy(id, stock.diamonds) or not stock.spend(price(id)):
 		return false
+	var open: Dictionary[StringName, bool] = _open_ids()
 	_levels[id] = level(id) + 1
 	_forget()
+	look_at(id)
 	if node(id).is_building():
 		var job: Job = Job.new()
 		job.id = id
 		job.left = node(id).build_seconds
 		_jobs.append(job)
 	bought.emit(id)
+	_announce(open)
 	return true
+
+
+## The player looked at this node: it is no longer marked as new.
+func look_at(id: StringName) -> void:
+	fresh.erase(id)
+
+
+func _open_ids() -> Dictionary[StringName, bool]:
+	var open: Dictionary[StringName, bool] = {}
+	for id: StringName in ids():
+		if is_open(id):
+			open[id] = true
+	return open
+
+
+## Marks every node as new that is open now and was not in `before`.
+func _announce(before: Dictionary[StringName, bool]) -> void:
+	for id: StringName in _open_ids():
+		if not before.has(id):
+			fresh[id] = true
+			opened.emit(id)
 
 
 ## The builders work for `delta` seconds; every building goes up at the same time.
@@ -143,11 +171,14 @@ func tick(delta: float) -> void:
 		job.left -= work
 		if job.left <= 0.0:
 			done.append(job.id)
+	if done.is_empty():
+		return
+	var open: Dictionary[StringName, bool] = _open_ids()
 	_jobs = _jobs.filter(func(job: Job) -> bool: return job.left > 0.0)
-	if not done.is_empty():
-		_forget()
+	_forget()
 	for id: StringName in done:
 		finished.emit(id)
+	_announce(open)
 
 
 ## True while anything is being built.
@@ -258,6 +289,7 @@ func to_save() -> Dictionary:
 func load_save(data: Dictionary) -> void:
 	_levels.clear()
 	_jobs.clear()
+	fresh.clear()
 	_forget()
 	for key: Variant in data:
 		set_level(StringName(str(key)), int(data[key]))
@@ -290,10 +322,19 @@ func load_jobs(data: Array) -> void:
 	_forget()
 
 
+## Takes over the saved names of `fresh`, after the levels and jobs. A save from before the marks has
+## none: nothing is new then.
+func load_fresh(data: PackedStringArray) -> void:
+	fresh.clear()
+	for id: String in data:
+		if is_open(id) and not is_bought(id):
+			fresh[StringName(id)] = true
+
+
 ## Sets a level directly (loading, old saves), within the node's levels.
 func set_level(id: StringName, wanted: int) -> void:
 	var each: SkillNode = node(id)
-	if each == null or each.branch == &"start":
+	if each == null or each.branch == SkillNode.START:
 		return
 	var clamped: int = clampi(wanted, 0, each.levels())
 	if clamped > 0:
@@ -304,6 +345,7 @@ func set_level(id: StringName, wanted: int) -> void:
 
 
 func _forget() -> void:
+	revision += 1
 	_factors.clear()
 	_bonuses.clear()
 	_effect_levels.clear()

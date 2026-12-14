@@ -5,20 +5,25 @@
   `helmet_level()`, `carry()`, `walk_factor()`, `press_factor()`, `fist_radius()` and so on. `changed` fires on
   every purchase.
 - **The tree is data:** `data/skill_tree.tres` is a `TreeRules` with one `SkillNode` per node: `id`, `branch`,
-  `era`, `spot` (map position, the camp at 0,0), `needs` (opens once any of them is bought), `prices` (one per
+  `era`, `cell` (its place in its area, see "The map"), `needs` (opens once any of them is bought), `prices` (one per
   level), `effect` and `values` (the whole value at each level). Effects in `SkillNode.FACTORS` multiply, those
   in `BONUSES` add up. A new effect needs a getter in `Upgrades` and someone who reads it.
 - `SkillTree.era()` is `1 + bonus("era")` (built levels only, see [base.md](base.md)). A node
   with a higher `era` stays closed until then; so do carts (`ShopRules.cart_era`).
 - `test_skill_tree` checks the data: known branch and effect, a value per level, every factor level at least
   ×1.25 (no small upgrades), five branches out of the camp.
+- **A new era is data:** a building node with `effect = era`, its `era_name` ("Garage") and nodes with the next
+  `era`. `TreeRules.era_name()` / `eras()` read the names from there. **A new area** is a `TreeArea` in
+  `TreeRules.areas` (id = the nodes' `branch`, title, icon, colour, side).
 - **Room:** `Upgrades.room()` = `start_room` + the `room` bonus (More tents); hiring stops there.
 - **Old saves:** `Upgrades.load_save` turns spec 03's TOOL, HELMET and FIST levels into the nodes that
   replaced them (`OLD_ITEMS`); saved carts stay.
 - **Menus:** `Menus` (src/menus) is the bar along the bottom plus one window with three pages; one page at a
   time, the game keeps running. It reads `stock` itself, so it is never stale when opened; `Main` refreshes
-  it every 0.5 s and after every purchase. `TreeMap` draws the tree itself (`_draw`), drags with either mouse
-  button, and emits `chosen` for a click that did not drag. Esc closes a menu before it quits.
+  it every 0.5 s and after every purchase. `TreeMap` drags with either mouse button and emits `chosen` for a
+  click that did not drag. Esc closes a menu before it quits. The skill tree fills the whole screen: while it is
+  open `Menus` is the front child of the `Hud` (`_fit_window`), so the flow bar, the "Next" line and the settings
+  lie under it; the menu buttons stay in its first row.
 - **"in 40 s":** `Income` counts diamonds per second over the last minute (`Main` feeds it in
   `_on_delivered` and ticks it in `_process`).
 - **Balance check:** `Balance` (src/shop) models the economy and plays a player who always buys the
@@ -44,12 +49,35 @@
   shockwave (`Hands.punched`) shows a ring; the camp draws a bigger press per level (`Camp.press_level`) and a
   small tent per More tents level (`Camp.tents`). `test_12_menus` buys every level of every node and checks
   that something the player sees changed each time.
-- **Tree zoom and the text box (#120, spec 07 §8):** the wheel zooms `TreeMap` in stops (`ZOOMS`: a tree
-  pixel is 1, 2, 3, 4 or 6 screen pixels, so the art stays crisp) around the mouse (`zoom_by`). Pictures,
-  lines and the grid (`_grid()`) scale; the text stays one size. Names and prices show from zoom 1
-  (`labels_shown`), level badges from 2/3. The node under the mouse gets a framed box (`box_rect`,
-  `box_paragraphs`): title and level, the hint, "Now:" and "Next:" from `NodeText` (src/tree, one phrase
-  per effect: a new effect needs one), builders, the price and what stops it, and a milestone's list of
-  what it opens. The box sits right of `node_rect` (the node with its badge, name and price), or left
-  when there is more room, so it never covers the node; `test_44_tree_zoom` checks every node at every
-  zoom near every edge. The label under the map is only the help line now.
+
+# The map of the tree (#151, spec 08 §6)
+
+- **Places come from the data** (`TreeLayout`, src/tree, pure logic). A node only has a `cell` in its area: left
+  and right of the base x steps outwards and y steps down, in the middle area x steps right and y steps **up**; halves
+  are fine. Each area gets a patch as big as its nodes need. The patches stand in three columns (`TreeArea.side` -1,
+  0, 1), each as wide as its widest area, all columns equally high. So a patch that grows pushes the others apart:
+  they cannot overlap. The camp is at (0, 0).
+- **One step** (`TreeLayout.CELL`, 240 x 204) is just enough at the furthest zoom for a ring, a name in two rows and a
+  price. A big step needs about 1.1-1.25 steps above and below it. `test_56_new_tree` fails when two nodes overlap.
+- **The furthest zoom is worked out**: the first of `ZOOMS` at which no two `room_of` rects overlap (2/3 today, with
+  the whole tree on the screen). A tree that is too tight simply zooms out less. Text stays one size at every zoom;
+  names break at `NAME_WIDTH`. The line under the price (era, wait) shows from zoom 1 on.
+- **Layers** (`TreeDrawing`): the art is drawn in map units, a canvas per area, again only when `SkillTree.revision`
+  or `TreeMap.opening` changes; a drag moves it and a zoom scales it. Every node has its own little canvases for its
+  words (`NodeWords`), which a zoom only moves. Rings, popping nodes, signs and the box are drawn every frame. Before,
+  all of it was drawn every frame: [speed.md](speed.md) "The skill tree".
+- **Lines** only go between nodes of one area. What opens from another area has none; its box says "first buy ...".
+- **Signs** (`sign_rect`) sit in the middle of the top of their patch and are pushed into view, never off the patch.
+  The buttons in the first row (`Menus.area_buttons`) jump: the whole patch, as big as fits.
+- **NEW:** `SkillTree.fresh` holds the nodes that opened (a purchase, or an era's building that stands) and were not
+  looked at: the mouse on it, or buying it, takes it off (`look_at`). Saved as `"tree_new"` in `"upgrades"`. Loading and
+  `set_level` open nothing. The button shows "2 NEW". `TreeMap.opening` plays the line and the pop (`popped`: sound); it
+  only runs while the tree is looked at, so an era that opened meanwhile plays when the tree is opened.
+- **The box** (`TreeBox`, #120): title and level, the hint, "Now:" and "Next:" from `NodeText` (src/tree, one phrase per
+  effect: a new effect needs one), builders, the price and what stops it, and a milestone's list of what it opens. It
+  sits right of `node_rect`, or left when there is more room, so it never covers the node.
+- **The Foreman in the tree** is a second `Mascot` (`Menus.tree_foreman`) that shares the first one's `ForemanTalk`:
+  the moment `tree` is explained the first time the tree is opened, and again with "?" (also when he is switched off).
+- **Growing it:** `tests/full_tree.gd` makes a tree with 40 nodes in every area and an era 4, only from data. The tests and
+  the speed check (`tools/bench.gd ... tree=1 treefill=40`) use it. Pictures: `tools/clip.gd -- mode=tree` with `area=`,
+  `buy=`, `hover=`, `foreman=1`.

@@ -16,6 +16,8 @@ const CLOCK_STRIKES: int = 3
 const CLOCK_APART: float = 0.62
 ## A truck's horn: two short toots.
 const HONK: StringName = &"honk"
+## A new node pops up in the skill tree.
+const POP: StringName = &"pop"
 const VOICES: int = 10
 
 static var _bank: Dictionary[StringName, AudioStreamWAV] = {}
@@ -46,6 +48,7 @@ static func stream(sound: StringName) -> AudioStreamWAV:
 		_bank[THUD] = Synth.render(0.45, _thud)
 		_bank[CLOCK] = Synth.render(CLOCK_APART * CLOCK_STRIKES + 1.2, _bong)
 		_bank[HONK] = Synth.render(0.5, _honk)
+		_bank[POP] = Synth.render(0.16, _pop)
 	return _bank[sound]
 
 
@@ -76,6 +79,12 @@ func honk() -> void:
 	if not gate.allow(HONK, Time.get_ticks_msec() / 1000.0):
 		return
 	_play(HONK, -12.0, randf_range(0.92, 1.08))
+
+
+## A node pops up in the skill tree; several in a row each sound a little different.
+func pop() -> void:
+	if gate.allow(POP, Time.get_ticks_msec() / 1000.0):
+		_play(POP, -9.0, randf_range(0.94, 1.12))
 
 
 ## A moment that must always be heard (a find, the end of a round).
@@ -124,6 +133,11 @@ static func _honk(t: float) -> float:
 	var envelope: float = minf(1.0, toot / 0.01) * clampf((0.18 - toot) / 0.03, 0.0, 1.0)
 	var tone: float = Synth.square(t * 311.0) * 0.5 + Synth.square(t * 392.0) * 0.5
 	return (tone * 0.6 + Synth.sine(t * 155.0) * 0.4) * envelope * 0.3
+
+
+## A short bubble "plop" that jumps up in pitch.
+static func _pop(t: float) -> float:
+	return Synth.sine(Synth.sweep(t, 380.0, 980.0, 0.07)) * Synth.pluck(t, 0.003, 26.0)
 
 
 ## A big bell, struck a few times: a low tone with the bright, out-of-tune partials of a bell.

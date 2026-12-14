@@ -89,7 +89,7 @@ func test_the_limit_is_red_and_its_line_says_what_to_buy() -> void:
 	await wait_seconds(0.6)
 	assert_eq(_guide.flow_limit, Flow.Link.DIG, "nothing waits: digging is the limit")
 	assert_true(_is_red(Flow.Link.DIG))
-	assert_string_contains(_bar.hint_label.text, "smashers")
+	assert_string_contains(_bar.hint_label.text, "Crew > Smasher")
 	# Things pile up at the faces: carrying is the limit.
 	_guide.rules.pile_full_share = 0.0
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
@@ -99,7 +99,7 @@ func test_the_limit_is_red_and_its_line_says_what_to_buy() -> void:
 	assert_eq(_guide.flow_limit, Flow.Link.CARRY)
 	assert_true(_is_red(Flow.Link.CARRY), "carry is red")
 	assert_false(_is_red(Flow.Link.DIG), "dig no longer")
-	assert_string_contains(_bar.hint_label.text, "hire haulers")
+	assert_string_contains(_bar.hint_label.text, "Crew > Hauler")
 	# A lift stands and things wait at its stops too: the lift is the limit, not the haulers.
 	await _lift_standing()
 	_guide.rules.lift_pile = 0

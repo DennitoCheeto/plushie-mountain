@@ -28,6 +28,8 @@
   bigger). The cheapest big step this era allows, not bought and not being built, is the goal; the line
   names it, or the open node on its way (`toward`: "on the way to Depth 1"). With none left, the cheapest
   node. Price, wait (`Income.wait_text`) and what it opens. Clicking it: `Menus.show_node` or `show_machine`.
+- **Every hint names its place as it is written there** (#151): "Crew > Hauler", "Machines > Belt home", "Skill tree >
+  The garage". `test_56_new_tree` compares the words with the menus' titles and the cards' names.
 - Texts use only letters of the pixel font (`PixelFont.can_write`; `>` for arrows), checked in
   `test_guide`. Tests shorten `hint_seconds` on a copy of the rules (`test_31_never_stuck`); a level full
   of heavy things is made by swapping `mountain.grid.rules` for a copy with `heavy_per_mille = 1000`.

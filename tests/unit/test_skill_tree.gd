@@ -19,10 +19,11 @@ func before_each() -> void:
 
 func test_the_data_is_sound() -> void:
 	var ids: Dictionary[StringName, bool] = {}
+	var areas: Array = TREE.areas.map(func(area: TreeArea) -> StringName: return area.id)
 	for node: SkillNode in TREE.nodes:
 		assert_false(ids.has(node.id), "two nodes are called " + node.id)
 		ids[node.id] = true
-		assert_has(SkillNode.BRANCHES, node.branch, node.id)
+		assert_true(node.branch == SkillNode.START or node.branch in areas, node.id)
 		assert_true(node.effect in SkillNode.FACTORS or node.effect in SkillNode.BONUSES, node.id)
 		assert_eq(node.values.size(), node.levels(), node.id + ": a value for every level")
 		assert_false(node.title.is_empty(), node.id)
@@ -42,7 +43,6 @@ func test_five_branches_go_out_from_the_camp() -> void:
 		if node.needs.has(&"camp"):
 			branches[node.branch] = true
 	assert_eq_deep(branches.keys(), [&"base", &"smash", &"haul", &"crew", &"you"])
-	assert_eq(_tree.node(&"camp").spot, Vector2.ZERO, "the camp is in the middle")
 
 
 func test_at_the_start_only_the_camps_neighbours_are_open() -> void:
@@ -253,6 +253,7 @@ func test_eras_are_milestones() -> void:
 	for node: SkillNode in TREE.nodes:
 		if node.effect == &"era":
 			assert_true(node.is_milestone(), node.id + " is a milestone")
+			assert_false(node.era_name.is_empty(), node.id + " names its era")
 	for id: StringName in [&"workshop", &"factory", &"drill"]:
 		assert_true(_tree.node(id).is_milestone(), id)
 	for id: StringName in [&"big_mallet", &"quick_feet", &"tents"]:

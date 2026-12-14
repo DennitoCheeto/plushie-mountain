@@ -965,7 +965,9 @@ func _on_built(id: StringName) -> void:
 	var each: SkillNode = upgrades.tree.node(id)
 	if each.effect == &"era":
 		var era: int = upgrades.tree.era()
-		_show_note(ERA_NOTE % [SkillTree.ERA_NAMES[era], era], ERA_NOTE_AT, ERA_NOTE_SECONDS)
+		_show_note(
+			ERA_NOTE % [upgrades.tree.rules.era_name(era), era], ERA_NOTE_AT, ERA_NOTE_SECONDS
+		)
 		sounds.cheer(Sounds.DONE)
 	else:
 		sounds.bump(ThingKind.Stuff.WOOD, 1.0)

@@ -1,7 +1,7 @@
 class_name MenuStyle
 extends RefCounted
 ## The look of the screen and the menus (spec 05 §9): pixel frames and icons from the drawing tool
-## (`frames.png`, `icons.png`), the pixel font, palette colours, a colour per skill tree branch.
+## (`frames.png`, `icons.png`), the pixel font, palette colours.
 
 const INK: Color = Color("#ffffff")
 const GREY: Color = Color("#8b9bb4")
@@ -18,15 +18,6 @@ const ROOM: Vector2 = Vector2(18, 8)
 ## screen pixels one of them is.
 const ARROW_ROWS: PackedInt32Array = [1, 3, 5, 7, 9, 3, 3, 3, 3]
 const ARROW_PIXEL: float = 4.0
-## The colour of each skill tree branch (spec 04 §6), from the palette.
-const BRANCH_COLOURS: Dictionary[StringName, Color] = {
-	&"start": Color("#ead4aa"),
-	&"base": Color("#e4a672"),
-	&"smash": Color("#2ce8f5"),
-	&"haul": Color("#f77622"),
-	&"crew": Color("#b55088"),
-	&"you": Color("#fee761"),
-}
 ## The frames a button shows: normal, under the mouse, pressed. Each look's disabled frame is
 ## `button_off`.
 const LOOKS: Dictionary[StringName, Array] = {

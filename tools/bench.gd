@@ -17,6 +17,8 @@ extends SceneTree
 ## `dug=1400` starts with everything bought, the mountain dug back to that column and the belts at full
 ## length (#149); it measures after `warm=60` seconds, once the belts are full.
 ## `level=12`: the view follows the face of that depth instead of the ground's (#150).
+## `tree=1`: the skill tree is open, dragged without a break and zoomed every 30 frames (#151); it is
+## held with the mouse like a player does. `treefill=40` fills every area with so many test nodes.
 ## Prints the average frames per second, the worst frame, the slowest 1 % of frames, and per frame
 ## the time the game update (scripts) took and the time spent preparing and drawing the picture.
 
@@ -43,6 +45,8 @@ var _zooms: bool = false
 var _fill_start: int = 0
 var _warm: float = WARMUP_SECONDS
 var _level: int = 0
+var _tree: bool = false
+var _fill: int = 0
 var _shot: String = ""
 var _hide: String = ""
 var _off: String = ""
@@ -86,6 +90,10 @@ func _initialize() -> void:
 				_dug = pair[1].to_int()
 			"level":
 				_level = pair[1].to_int()
+			"tree":
+				_tree = pair[1] == "1"
+			"treefill":
+				_fill = pair[1].to_int()
 			"warm":
 				_warm = pair[1].to_float()
 			"save":
@@ -213,6 +221,8 @@ func _on_frame() -> void:
 		_aim()
 	if _fist:
 		_punch()
+	if _tree:
+		_move_tree()
 	if _main.mountain.is_filling() and _fill_start == 0:
 		_fill_start = now
 	elif not _main.mountain.is_filling() and _fill_start > 0:
@@ -285,6 +295,49 @@ func _punch() -> void:
 		_main.hands.press(point)
 	else:
 		_main.hands.move(point)
+
+
+## Drags the open skill tree round in a circle and turns the wheel now and then.
+func _move_tree() -> void:
+	var map: TreeMap = _main.menus.tree_map
+	var middle: Vector2 = map.size / 2.0
+	if not _main.menus.is_open():
+		# The map alone, not the Foreman in front of it.
+		_main.mascot.talk.say(ForemanTalk.TREE)
+		if _fill > 0:
+			_fill_tree()
+			map = _main.menus.tree_map
+			middle = Main.SCREEN / 2.0
+		_main.menus.open(Menus.Page.TREE)
+		var press: InputEventMouseButton = InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		press.position = middle
+		map._gui_input(press)
+	var move: InputEventMouseMotion = InputEventMouseMotion.new()
+	move.position = middle
+	move.relative = Vector2.from_angle(_frames.size() * 0.05) * 14.0
+	map._gui_input(move)
+	if _frames.size() % 30 == 0:
+		var wheel: InputEventMouseButton = InputEventMouseButton.new()
+		var inwards: bool = _frames.size() % 240 < 120
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP if inwards else MOUSE_BUTTON_WHEEL_DOWN
+		wheel.pressed = true
+		wheel.position = middle
+		map._gui_input(wheel)
+
+
+## Puts a tree with `_fill` nodes in every area into the menu, all but the last era bought.
+func _fill_tree() -> void:
+	var old: TreeMap = _main.menus.tree_map
+	var gear: Upgrades = Upgrades.new(Main.SHOP, FullTree.rules(_fill))
+	var levels: Dictionary = gear.to_save()
+	levels["tree"] = _main.upgrades.tree.to_save()
+	gear.load_save(levels)
+	_main.menus.tree_map = TreeMap.new(gear, _main.income)
+	_main.menus.pages[Menus.Page.TREE] = _main.menus.tree_map
+	old.add_sibling(_main.menus.tree_map)
+	old.visible = false
 
 
 func _dig() -> void:

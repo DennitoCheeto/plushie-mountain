@@ -97,7 +97,7 @@ func test_things_piling_up_point_at_the_haulers() -> void:
 	Engine.time_scale = 4.0
 	var shown: Callable = func() -> bool: return _guide.hint_box.visible
 	assert_true(await wait_until(shown, 10.0), "no hint")
-	assert_string_contains(_guide.hint_box.label.text, "haulers")
+	assert_string_contains(_guide.hint_box.label.text, "Crew > Hauler")
 	assert_eq(_main.menus.pointed, &"hauler")
 
 

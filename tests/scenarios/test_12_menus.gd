@@ -38,7 +38,7 @@ func test_the_shop_panel_is_gone_and_three_buttons_wait_in_the_top_right_corner(
 		assert_gt(button.get_global_rect().position.x, Main.SCREEN.x * 0.5, "on the right")
 		assert_not_null(button.icon, "with an icon")
 	assert_string_contains(bar[Menus.Page.CREW].text, "Crew")
-	assert_string_contains(bar[Menus.Page.TREE].text, "Tree")
+	assert_string_contains(bar[Menus.Page.TREE].text, "Skill tree")
 	assert_string_contains(bar[Menus.Page.MACHINES].text, "Machines")
 	assert_false(_main.menus.window.visible, "no menu is open at the start")
 

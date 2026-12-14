@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-14 (spec 08: #150 built)_
+_Last updated: 2026-12-14 (spec 08: #151 built)_
 
 ## Where we are
 
@@ -69,7 +69,10 @@ screen, music.
      game got shorter (tree 1.4 h in the model, the lift is the limit): #152 answers that.
    - Done: #150 depths to the bottom: depths 7-12 are giant (88 rows each) and the last floor is the bottom of the pit;
      raccoons ride the lift on long ways; 65-104 fps at the bottom ([pit.md](notes/pit.md) "Giant depths").
-   - **Next: #151, the tree as one map with named areas (5A).**
+   - Done: #151 the tree as one map with named areas: names and prices at every zoom, lines that draw themselves, NEW
+     marks, the Foreman explains it, hints name their place; 280 fps while dragging instead of 90. New nodes, eras and
+     areas are only data, tested with 40 nodes per area ([menus.md](notes/menus.md) "The map of the tree").
+   - **Next: #152, length and prices of the tree and the machines.**
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).
