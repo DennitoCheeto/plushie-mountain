@@ -102,7 +102,9 @@ func test_every_machine_can_be_levelled_to_its_end() -> void:
 		assert_eq(_machines.price(id), -1, id)
 		assert_false(_gear.machines.level_up(id, _stock), id)
 		assert_eq(MachineText.next(_machines, id), "", id)
-	assert_eq(bought, 47, "what the 18 nodes of the tree had (32) and 15 more belts (#149)")
+	assert_eq(
+		bought, 58, "18 old tree nodes (32), 15 more belts (#149), 6 depths and 5 more (#150)"
+	)
 
 
 func test_a_depth_works_only_once_it_is_dug_and_quick_builders_dig_faster() -> void:

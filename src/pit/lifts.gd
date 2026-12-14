@@ -4,8 +4,9 @@ extends RefCounted
 ## the ladders with a stop at every level (`Lift`), and put up a new stop for every new level.
 ## Haulers below drop their loads at their level's stop (`drop`); a lift fetches them, carries at most
 ## `load_limit` per trip up and tips them out at the top (`take_unloaded`). Bears ride it
-## (`call_lift`, `lift_of`, `got_off`). Pure logic: what it carries is whatever the caller dropped
-## (the game drops drawings of things). `Pit` runs it; `Shaft` draws it.
+## (`call_lift`, `lift_of`, `got_off`), and raccoons on a long way (`Gremlin._ride`). Pure logic: what it
+## carries is whatever the caller dropped (the game drops drawings of things). `Pit` runs it; `Shaft`
+## draws it.
 
 var pit: Pit
 ## The lifts, in the order they were put up (each in its own well, `Lift.spot`).
@@ -23,6 +24,8 @@ var top_full: bool = false
 var _unloaded: Array = []
 ## Who waits for a lift (instance id): x the level it waits on, y the level it wants to go to.
 var _calls: Dictionary[int, Vector2i] = {}
+## Who of them, and of the riders, takes only a raccoon's place (`raccoons_a_rider` in one bear's).
+var _small: Dictionary[int, bool] = {}
 ## Who stepped off a lift since it last asked (`got_off`), and on which level.
 var _arrived: Dictionary[int, int] = {}
 
@@ -59,7 +62,7 @@ func middle(spot: int) -> float:
 
 ## The world y of a lift's platform floor.
 func floor_y(lift: Lift) -> float:
-	return pit.level_y(0) + lift.at * pit.spacing()
+	return pit.depths.y_of(lift.at)
 
 
 ## Where on every level the loads wait for the lifts, and riders get on: the landing by the wells.
@@ -105,10 +108,28 @@ func take_unloaded() -> Array:
 
 
 ## `who` waits on level `from` for a lift to level `to`; the first lift that stops there with room
-## takes it along (then `lift_of` is that lift).
-func call_lift(who: int, from: int, to: int) -> void:
+## takes it along (then `lift_of` is that lift). A `small` rider (a raccoon) leaves room for others.
+func call_lift(who: int, from: int, to: int, small: bool = false) -> void:
 	if lift_of(who) == null and not _arrived.has(who):
 		_calls[who] = Vector2i(from, to)
+		if small:
+			_small[who] = true
+
+
+## `who` does not want to ride any more: no lift takes it along now.
+func cancel(who: int) -> void:
+	_calls.erase(who)
+	if lift_of(who) == null:
+		_small.erase(who)
+
+
+## True when `who` still fits on the platform next to its riders.
+func _has_place(lift: Lift, who: int) -> bool:
+	var taken: int = 0
+	for rider: int in lift.riders:
+		taken += 1 if _small.has(rider) else pit.rules.raccoons_a_rider
+	var needs: int = 1 if _small.has(who) else pit.rules.raccoons_a_rider
+	return taken + needs <= pit.rules.lift_riders * pit.rules.raccoons_a_rider
 
 
 ## The lift `who` rides, or null.
@@ -117,6 +138,11 @@ func lift_of(who: int) -> Lift:
 		if lift.riders.has(who):
 			return lift
 	return null
+
+
+## True when a lift took `who` along: it rides, or stepped off and has not asked where (`got_off`).
+func took(who: int) -> bool:
+	return _arrived.has(who) or lift_of(who) != null
 
 
 ## The level `who` stepped off a lift on, once (then it is forgotten), or -1.
@@ -210,7 +236,9 @@ func load_save(data: Dictionary, thing_of: Callable) -> void:
 ## picks where to go next.
 func _run(lift: Lift, delta: float) -> void:
 	if lift.at != float(lift.target):
-		lift.at = move_toward(lift.at, float(lift.target), speed() * delta / pit.spacing())
+		var stop: float = pit.level_y(lift.target)
+		var y: float = move_toward(floor_y(lift), stop, speed() * delta)
+		lift.at = float(lift.target) if is_equal_approx(y, stop) else pit.depths.levels_down(y)
 		if lift.at == float(lift.target):
 			_swap(lift)
 			lift.wait = pit.rules.lift_stop_seconds
@@ -269,12 +297,12 @@ func _swap(lift: Lift) -> bool:
 	for who: int in lift.riders.keys():
 		if lift.riders[who] == level:
 			lift.riders.erase(who)
+			_small.erase(who)
 			_arrived[who] = level
 			moved = true
 	for who: int in _calls.keys():
 		var call: Vector2i = _calls[who]
-		var full: bool = lift.riders.size() >= pit.rules.lift_riders
-		if call.x != level or not lift.reaches(call.y) or full:
+		if call.x != level or not lift.reaches(call.y) or not _has_place(lift, who):
 			continue
 		_calls.erase(who)
 		lift.riders[who] = call.y

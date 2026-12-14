@@ -66,7 +66,7 @@ static func late_game(main: Main, column: int, crew: int) -> Dictionary:
 		pass
 	for i: int in crew - main.upgrades.gremlins():
 		main.buy(Upgrades.Item.SMASHER if i % 4 == 0 else Upgrades.Item.HAULER)
-	var deep: int = main.pit.levels() * main.pit.rules.level_rows
+	var deep: int = -main.pit.shaft_bottom()
 	var saved: Dictionary = save_of(main, column, deep, 0)
 	lay_belts(main, 24.0)
 	saved["belts"] = main.belts.to_save(func(id: int) -> int: return id)

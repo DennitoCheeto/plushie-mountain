@@ -149,8 +149,8 @@ func test_the_platform_shows_what_it_carries_and_how_much_fits() -> void:
 	_main.lifts.drop(1, things)
 	await wait_process_frames(2)
 	for i: int in things.size():
-		assert_eq(things[i].get_parent(), _main.shaft, "the shaft draws it")
-		assert_eq(things[i].visible, i < Shaft.PILE_SHOWN)
+		var drawn: bool = things[i].get_parent() == _main.shaft
+		assert_eq(drawn, i < Shaft.PILE_SHOWN, "the shaft draws only the top")
 	_main.set_process(true)
 
 

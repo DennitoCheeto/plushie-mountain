@@ -5,6 +5,7 @@ extends RefCounted
 
 ## Shown when the shaft reaches a new depth of the pit.
 const DEPTH_NOTE: String = "Depth %d is open! The crew spreads out over the quarry."
+const BOTTOM_NOTE: String = "Depth %d is open: the very bottom of the pit!"
 ## A click this close to the middle of the junk pipe hits it, and this far above and below the band
 ## of a belt, in world pixels.
 const PIPE_REACH: float = 28.0
@@ -45,7 +46,8 @@ func _on_finished(id: StringName) -> void:
 	if id == Pit.SHAFT:
 		var pit: Pit = _main.pit
 		_main.mountain.grid.shaft_bottom = pit.shaft_bottom()
-		_main._show_note(DEPTH_NOTE % (pit.levels() - 1), Main.ERA_NOTE_AT, Main.ERA_NOTE_SECONDS)
+		var note: String = BOTTOM_NOTE if pit.depths.is_bottom(pit.levels() - 1) else DEPTH_NOTE
+		_main._show_note(note % (pit.levels() - 1), Main.ERA_NOTE_AT, Main.ERA_NOTE_SECONDS)
 		_main.sounds.cheer(Sounds.DONE)
 		_main.spread_left = 0.0
 	_main._show_counts()

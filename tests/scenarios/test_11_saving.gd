@@ -129,10 +129,8 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	GearKit.add(first.upgrades, &"junk_pipe")
 	for column: int in range(910, 912):
 		var top_cell: Vector2i = Vector2i(column, first.mountain.grid.height(column) - 1)
-		first.belts.piped.append(first.mountain.copy_of(top_cell))
+		first.belts.suck_in(first.mountain.copy_of(top_cell), 1, 300.0 if column == 910 else 40.0)
 		assert_true(first.mountain.remove(top_cell, true))
-	first.belts.piped_from = PackedByteArray([1, 1])
-	first.belts.piped_at = PackedFloat32Array([40.0, 300.0])
 	# A tent half put up must come back half put up.
 	assert_true(first.buy_node(&"tents"))
 	first.upgrades.tree.tick(4.0)

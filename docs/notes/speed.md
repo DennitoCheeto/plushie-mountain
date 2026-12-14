@@ -281,3 +281,21 @@ things, 200 raccoons whose face keeps coming down. 1920x1080, vsync off. Average
   frame, the dug-out columns are not counted anew. `Bonks` works out each head once a frame.
 - The 1-pixel stop stays at 56 in this worst case (a whole face falling); the PO's late save runs 157 fps at zoom 1 and
   106 there.
+
+## A pit dug to the bottom (#150, 2026-12-14)
+
+`tools/bench.gd -- dug=700 gremlins=200 warm=40 seconds=15`: everything bought, 13 faces, 16 belts (21,000-25,000
+things on them), the pipe and both lifts running from the bottom. 1920x1080, vsync off. Average fps, slowest 1 %:
+
+| | 4 px (1) | 2 px (0.5) | 1 px (0.25) | far 0.15 |
+|---|---|---|---|---|
+| `main` before #150 (7 faces), at the ground | 77 fps, 26 ms | | 56, 39 ms | |
+| #150 at first, at the bottom | 63, 24 ms | | 51, 31 ms | 70, 22 ms (depth 8) |
+| after the fixes below, at the bottom | 93, 20 ms | 90, 22 ms (depth 8) | 65 and 78, 28-37 ms | 104, 20 ms |
+| the same, at the ground | 89, 23 ms | | 85, 26 ms | |
+
+- **The junk pipe:** thousands of things are on their way up, each was moved and shown on its own every frame (about
+  4 ms). Now one `BeltLane` per stop, and only what is in view is drawn (`Conveyors._place_stream`).
+- **Lift loads and stops:** up to 408 things on a platform and 400 at each of 12 stops were nodes in the scene; now
+  only the top ones are (`Shaft._place_things`).
+- The first numbers were measured in a visible window, the fixed ones through `tools/hidden.ps1`.

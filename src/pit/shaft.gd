@@ -31,6 +31,8 @@ const PILE_STEP: Vector2 = Vector2(14.0, -12.0)
 ## Things on a platform lie in rows of this many, this far apart.
 const LOAD_ROW: int = 8
 const LOAD_STEP: Vector2 = Vector2(16.0, -12.0)
+## Only so many of a load are drawn, as many as fit under the sign that counts them all.
+const LOAD_SHOWN: int = 56
 ## Without a belt home the lifts tip out until this many times `PitRules.waiting_most` lie at the top.
 const TOP_PILES: int = 3
 
@@ -45,6 +47,8 @@ var debris: Debris
 var view: Rect2 = Rect2(0, 0, 1920, 1080)
 ## Per level, from where to where (world x) its floor was drawn last time; for the tests.
 var _floors: Dictionary[int, Vector2] = {}
+## How many things each lift had on board when last looked.
+var _loads: Dictionary[Lift, int] = {}
 ## How many columns from the shaft on were dug out below the ground when last looked.
 var _dug: int = 0
 
@@ -109,8 +113,9 @@ func _tip_out() -> void:
 	lifts.top_full = debris.loose_on(0) >= TOP_PILES * pit.rules.waiting_most
 	for each: Array in lifts.take_unloaded():
 		var node: MeshInstance2D = each[0]
-		if node.get_parent() != null:
-			node.get_parent().remove_child(node)
+		_set_aside(node)
+		node.remove_meta(Conveyors.ASIDE)
+		node.visible = true
 		node.position = Vector2(lifts.middle(each[1]), pit.level_y(0) - 20.0)
 		node.set_meta(Bonks.SPENT, true)
 		node.set_meta(Debris.LIFTED, true)
@@ -123,7 +128,7 @@ func lift_bottom(lift: Lift) -> float:
 	var top: float = pit.level_y(0)
 	if lift.build != Pit.Build.UP:
 		return top + (pit.shaft_y() - top) * lift.share
-	return pit.level_y(maxi(lift.stops - 1, 0)) + lift.stop_share * pit.spacing()
+	return pit.depths.y_of(maxi(lift.stops - 1, 0) + lift.stop_share)
 
 
 ## Where the thing at `index` of the pile at a level's lift stop lies.
@@ -143,38 +148,57 @@ func lift_sign(lift: Lift) -> String:
 	return "%d/%d" % [lift.load.size(), lifts.load_limit()]
 
 
-## Keeps the things at the lift stops and on the platforms where they lie; only the top of a pile is
-## drawn.
+## Keeps the things at the lift stops and on the platforms where they lie; only the top of a pile or
+## load is drawn, the rest wait outside the scene (every node in it costs on every frame, even hidden).
 func _place_things() -> void:
 	for level: int in lifts.piles:
 		var pile: Array = lifts.piles[level]
 		# New things lie at the end: the rest of a full pile is held already.
 		for i: int in range(pile.size() - 1, -1, -1):
-			if (pile[i] as Node2D).get_parent() == self:
-				break
-			_hold(pile[i])
-		for i: int in mini(pile.size(), PILE_SHOWN):
 			var node: Node2D = pile[i]
-			node.visible = true
-			node.position = pile_spot(level, i)
+			if node.get_parent() == self or node.has_meta(Conveyors.ASIDE):
+				break
+			_set_aside(node)
+		for i: int in mini(pile.size(), PILE_SHOWN):
+			_hold(pile[i], pile_spot(level, i))
 	for lift: Lift in lifts.all:
-		for i: int in lift.load.size():
-			var node: Node2D = lift.load[i]
-			_hold(node)
-			node.visible = true
-			node.position = load_spot(lift, i)
+		if _loads.get(lift, 0) != lift.load.size():
+			_loads[lift] = lift.load.size()
+			for i: int in range(LOAD_SHOWN, lift.load.size()):
+				_set_aside(lift.load[i])
+		for i: int in mini(lift.load.size(), LOAD_SHOWN):
+			_hold(lift.load[i], load_spot(lift, i))
 
 
-## Takes a thing over from whoever drew it (a hauler's paws, a pile).
-func _hold(node: Node2D) -> void:
-	if node.get_parent() == self:
-		return
-	node.remove_meta(Conveyors.ASIDE)
+## Draws a thing at `at`, taken over from whoever drew it (a hauler's paws, a pile).
+func _hold(node: Node2D, at: Vector2) -> void:
+	if node.get_parent() != self:
+		_set_aside(node)
+		node.remove_meta(Conveyors.ASIDE)
+		node.scale = Vector2.ONE * Debris.LYING_SCALE
+		node.visible = true
+		add_child(node)
+	node.position = at
+
+
+## Takes a thing out of the scene (`Conveyors.ASIDE`).
+func _set_aside(node: Node2D) -> void:
 	if node.get_parent() != null:
 		node.get_parent().remove_child(node)
-	node.scale = Vector2.ONE * Debris.LYING_SCALE
-	node.visible = false
-	add_child(node)
+	node.set_meta(Conveyors.ASIDE, true)
+
+
+## What waits outside the scene is freed with the shaft.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE or lifts == null:
+		return
+	var all: Array = lifts.piles.values()
+	for lift: Lift in lifts.all:
+		all.append(lift.load)
+	for things: Array in all:
+		for node: Variant in things:
+			if is_instance_valid(node) and node is Node and (node as Node).get_parent() == null:
+				(node as Node).free()
 
 
 func _draw() -> void:
@@ -278,7 +302,7 @@ func _draw_walkway(level: int) -> void:
 	var y: float = pit.level_y(level) + PLANK_BELOW
 	var from: float = maxf(span.x, view.position.x - grid.rules.cell)
 	var to: float = minf(span.y, view.end.x + grid.rules.cell)
-	if to <= from or y > view.end.y + 40.0 or y < view.position.y - 40.0 - pit.spacing():
+	if to <= from or y > view.end.y + 40.0 or y < view.position.y - 40.0 - pit.spacing(level + 1):
 		return
 	var planks: Texture2D = PixelArt.texture(PixelArt.PLANKS)
 	_tile(planks, Rect2(from, y, to - from, PixelArt.PLANKS_TILE.y * PixelArt.ART))

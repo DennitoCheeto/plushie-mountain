@@ -24,6 +24,14 @@ var _front: float = 0.0
 var _gap: float = 0.0
 
 
+## How long a lane along `path` is (the junk pipe's, which bends).
+static func length_of(path: PackedVector2Array) -> float:
+	var total: float = 0.0
+	for i: int in range(1, path.size()):
+		total += path[i - 1].distance_to(path[i])
+	return total
+
+
 func count() -> int:
 	return _things.size() - _first
 

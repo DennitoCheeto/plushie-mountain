@@ -77,6 +77,17 @@ func test_an_era_names_its_building_and_what_it_opens() -> void:
 
 func test_a_new_level_says_its_number() -> void:
 	assert_eq(ForemanTalk.lines(ForemanTalk.level_moment(4))[0], "Depth 4 of the pit is open!")
+	var said: Dictionary[int, String] = {
+		1: ForemanTalk.LEVEL_MORE,
+		6: ForemanTalk.LEVEL_DEEP,
+		7: ForemanTalk.LEVEL_GIANT,
+		11: ForemanTalk.LEVEL_GIANT,
+		12: ForemanTalk.LEVEL_BOTTOM,
+	}
+	for level: int in said:
+		assert_eq(ForemanTalk.lines(ForemanTalk.level_moment(level))[1], said[level])
+	var depths: int = Upgrades.new(Main.SHOP, TREE_RULES).machines.machine(&"shaft").steps.size()
+	assert_eq(ForemanTalk.LAST_LEVEL, depths, "the last depth in the data is the bottom")
 
 
 func test_every_moment_has_one_to_three_short_lines_the_pixel_font_can_write() -> void:
@@ -85,7 +96,7 @@ func test_every_moment_has_one_to_three_short_lines_the_pixel_font_can_write() -
 	moments.assign(ForemanTalk.LINES.keys())
 	for era: int in range(2, SkillTree.ERA_NAMES.size()):
 		moments.append(ForemanTalk.era_moment(era))
-	for level: int in range(1, 7):
+	for level: int in range(1, ForemanTalk.LAST_LEVEL + 1):
 		moments.append(ForemanTalk.level_moment(level))
 	for moment: StringName in moments:
 		var said: PackedStringArray = ForemanTalk.lines(moment, tree)

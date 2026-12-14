@@ -69,6 +69,11 @@ func test_with_no_big_step_left_the_cheapest_node_is_next() -> void:
 		all[String(node)] = Machines.OLD_NODES[node].size()
 	all["fast_belt"] = 0
 	GearKit.give(_gear, all)
+	var steps: Dictionary = _gear.machines.to_save()
+	for step: MachineStep in _gear.machines.machine(&"shaft").steps:
+		if not step.id in steps["bought"]:
+			steps["bought"].append(String(step.id))
+	_gear.machines.load_save(steps)
 	assert_eq(NextStep.big_step(_gear), &"", "every big step is bought")
 	var picked: StringName = NextStep.pick(_gear)
 	assert_ne(picked, &"", "something can still be bought")

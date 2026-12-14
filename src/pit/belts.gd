@@ -52,11 +52,32 @@ var most_short: float:
 var brought: int = 0
 ## Things the belts along the levels have brought to the shaft in all (the Work page, `WorkLog`).
 var brought_along: int = 0
-## What shoots up the junk pipe, first sucked in first, the level each came in at and how far
-## along the pipe from there it is.
-var piped: Array = []
-var piped_from: PackedByteArray = []
-var piped_at: PackedFloat32Array = []
+## What shoots up the junk pipe, by the level it came in at: each stream moves as one, like the things
+## on a belt, its mouth at 0 (from the bottom of the pit thousands are on their way, spec 08 §5).
+var streams: Dictionary[int, BeltLane] = {}
+## The same thing by thing, the level each came in at and how far along the pipe from there it is.
+## Slow: for saving and tests.
+var piped: Array:
+	get:
+		var all_things: Array = []
+		for level: int in streams:
+			all_things.append_array(streams[level].things())
+		return all_things
+var piped_from: PackedByteArray:
+	get:
+		var levels_of: PackedByteArray = []
+		for level: int in streams:
+			for i: int in streams[level].count():
+				levels_of.append(level)
+		return levels_of
+var piped_at: PackedFloat32Array:
+	get:
+		var spots: PackedFloat32Array = []
+		for level: int in streams:
+			var length: float = BeltLane.length_of(pipe_path(level))
+			for spot: float in streams[level].spots():
+				spots.append(length - spot)
+		return spots
 ## Things the pipe has brought up in all (the flow bar counts them with the lifts).
 var pumped: int = 0
 
@@ -152,15 +173,6 @@ func pipe_path(level: int = -1) -> PackedVector2Array:
 			Vector2(mouth, pit.level_y(0) - 2.0 * cell),
 		]
 	)
-
-
-## How long the way up the junk pipe from `level` is, in pixels (0 while there is no pipe).
-func pipe_length(level: int = -1) -> float:
-	var path: PackedVector2Array = pipe_path(level)
-	var total: float = 0.0
-	for i: int in range(1, path.size()):
-		total += path[i - 1].distance_to(path[i])
-	return total
 
 
 ## How far a belt along a level reaches from its left end (the `belt_reach` bonus: Longer belts).
@@ -345,8 +357,8 @@ func to_save(id_of: Callable) -> Dictionary:
 		"belts": saved,
 		"home_pile": Lifts.ids_of(home_pile, id_of),
 		"pipe": Lifts.ids_of(piped, id_of),
-		"pipe_at": piped_at.duplicate(),
-		"pipe_from": piped_from.duplicate(),
+		"pipe_at": piped_at,
+		"pipe_from": piped_from,
 	}
 
 
@@ -390,9 +402,7 @@ func load_save(data: Dictionary, thing_of: Callable) -> void:
 
 ## Takes over what shot up the junk pipe when it was saved; missing in older saves.
 func _load_pipe(data: Dictionary, thing_of: Callable) -> void:
-	piped.clear()
-	piped_at = PackedFloat32Array()
-	piped_from = PackedByteArray()
+	streams.clear()
 	var ids: Variant = data.get("pipe", PackedInt32Array())
 	var spots: Variant = data.get("pipe_at", PackedFloat32Array())
 	var levels_of: Variant = data.get("pipe_from", PackedByteArray())
@@ -403,9 +413,13 @@ func _load_pipe(data: Dictionary, thing_of: Callable) -> void:
 	for i: int in mini(ids.size(), mini(spots.size(), levels_of.size())):
 		var thing: Variant = thing_of.call(ids[i])
 		if thing != null:
-			piped.append(thing)
-			piped_at.append(maxf(spots[i], 0.0))
-			piped_from.append(clampi(levels_of[i], 1, maxi(pit.levels() - 1, 1)))
+			suck_in(thing, clampi(levels_of[i], 1, maxi(pit.levels() - 1, 1)), maxf(spots[i], 0.0))
+
+
+## Puts a thing into the junk pipe at `level`, `along` pixels up it, behind all that came in there.
+func suck_in(thing: Variant, level: int, along: float = 0.0) -> void:
+	var stream: BeltLane = streams.get_or_add(level, BeltLane.new())
+	stream.put(thing, BeltLane.length_of(pipe_path(level)) - along)
 
 
 ## A new home belt in the next free spot, laid from the top of the shaft towards the press.
@@ -483,20 +497,12 @@ func _carry(belt: Belt, delta: float) -> void:
 ## sucks in `pipe_rate` things a second while a home belt runs, each from the lift stop on its way
 ## where the most wait.
 func _pump(delta: float) -> void:
-	var lengths: Dictionary[int, float] = {}
-	var i: int = 0
-	while i < piped.size():
-		piped_at[i] += pit.rules.pipe_speed * delta
-		var from: int = piped_from[i]
-		if not lengths.has(from):
-			lengths[from] = pipe_length(from)
-		if piped_at[i] >= lengths[from]:
-			drop_home([piped.pop_at(i)])
-			piped_at.remove_at(i)
-			piped_from.remove_at(i)
-			pumped += 1
-		else:
-			i += 1
+	var up: Array = []
+	for level: int in streams:
+		streams[level].move(pit.rules.pipe_speed * delta, 0.0, true, up)
+	if not up.is_empty():
+		drop_home(up)
+		pumped += up.size()
 	var deepest: int = pipe_level()
 	if deepest < 0 or not home_running():
 		_pipe_due = 0.0
@@ -511,10 +517,8 @@ func _pump(delta: float) -> void:
 		if level < 0:
 			break
 		_pipe_due -= 1.0
-		piped.append(lifts.piles[level].pop_front())
-		piped_from.append(level)
 		# Spaced along the pipe by when in this moment each was sucked in.
-		piped_at.append(_pipe_due / rate * pit.rules.pipe_speed)
+		suck_in(lifts.piles[level].pop_front(), level, _pipe_due / rate * pit.rules.pipe_speed)
 
 
 ## The lift stop from `deepest` up to level 1 where the most things wait (the deepest of equals);

@@ -1,11 +1,11 @@
 class_name Pit
 extends RefCounted
 ## The quarry in the pit (spec 06 §4, §5): the levels the crew works on, the shaft that joins them
-## and the ladders in it. Level 0 is the ground; each level bought in the tree lies `level_rows`
-## deeper and opens once the builders have dug the shaft down to it. The builders put up another
-## ladder when raccoons have to wait for one, up to as many as `most_ladders`, and take down one
-## nobody climbs any more (never the first). The lifts beside the ladders are `Lifts`. No drawing
-## here (`Shaft` draws it).
+## and the ladders in it. Level 0 is the ground; each level bought lies `level_rows` deeper, the last
+## ones `giant_rows` (spec 08 §5, `Depths`), and opens once the builders have dug the shaft down to it.
+## The builders put up another ladder when raccoons have to wait for one, up to as many as
+## `most_ladders`, and take down one nobody climbs any more (never the first). The lifts beside the
+## ladders are `Lifts`. No drawing here (`Shaft` draws it).
 
 ## A ladder is standing, being put up, or being taken down.
 enum Build { UP, PUTTING_UP, TAKING_DOWN }
@@ -30,6 +30,8 @@ class Ladder:
 var rules: PitRules
 var mountain: MountainRules
 var gear: Upgrades
+## Where the floors of the levels lie.
+var depths: Depths
 ## Oldest first; the first one stands in the shaft for good once it is dug.
 var ladders: Array[Ladder] = []
 
@@ -41,6 +43,7 @@ func _init(new_rules: PitRules, new_mountain: MountainRules, new_gear: Upgrades)
 	rules = new_rules
 	mountain = new_mountain
 	gear = new_gear
+	depths = Depths.new(rules, mountain)
 
 
 ## How many levels are open, the ground included: one more for every level node that stands
@@ -56,28 +59,36 @@ static func levels_of(upgrades: Upgrades) -> int:
 
 ## The row a level's floor lies on: the crew stands on the things below it and digs from it up.
 func level_row(level: int) -> int:
-	return -level * rules.level_rows
+	return depths.row(level)
 
 
 ## The world y of a level's floor (the ground line for level 0).
 func level_y(level: int) -> float:
-	return mountain.ground_y - level_row(level) * mountain.cell
+	return depths.floor_y(level)
 
 
-## How far apart two levels are, in world units.
-func spacing() -> float:
-	return rules.level_rows * mountain.cell
+## How far a level's floor lies below the one before, in world units.
+func spacing(level: int = 1) -> float:
+	return depths.spacing(level)
+
+
+## The mean depth of the open levels below the ground, in world units (0 while there are none).
+func mean_depth() -> float:
+	var deep: float = 0.0
+	for level: int in range(1, levels()):
+		deep += depths.below(level)
+	return deep / maxi(levels() - 1, 1)
 
 
 ## The open level whose floor is nearest to this world y.
 func level_at(y: float) -> int:
-	return clampi(roundi((y - mountain.ground_y) / spacing()), 0, levels() - 1)
+	return clampi(roundi(depths.levels_down(y)), 0, levels() - 1)
 
 
 ## The open level whose floor is the first one at or below this world y: where a thing that comes
 ## loose there lands.
 func level_under(y: float) -> int:
-	return clampi(ceili((y - mountain.ground_y) / spacing() - 0.01), 0, levels() - 1)
+	return clampi(ceili(depths.levels_down(y - mountain.cell * 0.1)), 0, levels() - 1)
 
 
 ## The world x of the shaft's sides: it is dug into the hard ground just in front of the pit.
@@ -108,7 +119,7 @@ func shaft_bottom() -> int:
 ## How deep the shaft shows right now, in world y: the deepest open level, and further down while
 ## the builders dig it to the next one.
 func shaft_y() -> float:
-	return level_y(levels() - 1) + maxf(digging(), 0.0) * spacing()
+	return depths.y_of(levels() - 1 + maxf(digging(), 0.0))
 
 
 ## The world x of a level's work face: the first thing still lying on its floor row.
@@ -153,12 +164,19 @@ func standing() -> int:
 	return ladders.filter(func(each: Ladder) -> bool: return each.build == Build.UP).size()
 
 
+## How many raccoons fit on one ladder: more on a longer one.
+func climbers_each() -> int:
+	var longer: float = float(-shaft_bottom()) / rules.ladder_rows
+	return roundi(rules.ladder_climbers * maxf(longer, 1.0))
+
+
 ## Gets `who` onto the ladder with the most room: its world x, or NAN when every ladder is full
 ## (then the builders may put up another one).
 func enter(who: int) -> float:
 	var best: Ladder = null
+	var most: int = climbers_each()
 	for ladder: Ladder in ladders:
-		if ladder.build != Build.UP or ladder.climbers.size() >= rules.ladder_climbers:
+		if ladder.build != Build.UP or ladder.climbers.size() >= most:
 			continue
 		if best == null or ladder.climbers.size() < best.climbers.size():
 			best = ladder
@@ -250,8 +268,11 @@ static func share(weights: PackedFloat32Array, count: int) -> PackedInt32Array:
 
 
 ## Up to `most` moves (x: from level, y: to level) that bring the counts `now` towards `wanted`:
-## each from the level with the most too many to the one with the most too few.
-static func moves(now: PackedInt32Array, wanted: PackedInt32Array, most: int) -> Array[Vector2i]:
+## each from the level with the most too many to the one with the most too few. A level that lacks no
+## more than `slack` of what it should have gets nobody.
+static func moves(
+	now: PackedInt32Array, wanted: PackedInt32Array, most: int, slack: float = 0.0
+) -> Array[Vector2i]:
 	var counts: PackedInt32Array = now.duplicate()
 	var found: Array[Vector2i] = []
 	for i: int in most:
@@ -261,7 +282,7 @@ static func moves(now: PackedInt32Array, wanted: PackedInt32Array, most: int) ->
 			var off: int = counts[level] - wanted[level]
 			if off > 0 and (from < 0 or off > counts[from] - wanted[from]):
 				from = level
-			if off < 0 and (to < 0 or off < counts[to] - wanted[to]):
+			if off < -slack * wanted[level] and (to < 0 or off < counts[to] - wanted[to]):
 				to = level
 		if from < 0 or to < 0:
 			break

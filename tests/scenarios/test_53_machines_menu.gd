@@ -215,6 +215,13 @@ func _everything() -> void:
 	for node: StringName in Machines.OLD_NODES:
 		all[String(node)] = Machines.OLD_NODES[node].size()
 	GearKit.give(_main.upgrades, all)
+	# And every level that never was a node of the tree.
+	var bought: Array = []
+	for machine: Machine in _main.upgrades.machines.rules.machines:
+		for step: MachineStep in machine.steps:
+			bought.append(String(step.id))
+	_main.upgrades.machines.load_save({"bought": bought, "building": []})
+	_main.upgrades.changed.emit()
 
 
 ## What the player can see of the pit's machines.
