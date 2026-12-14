@@ -3,8 +3,8 @@ extends Resource
 ## One node of the skill tree (data/skill_tree.tres): where it sits on the map, what opens it, what
 ## each level costs and what it does.
 
-## The branches of the tree; `START` is the node in the middle that is owned from the start.
-const BRANCHES: Array[StringName] = [&"start", &"base", &"smash", &"haul", &"crew", &"you"]
+## The branch of the node that is owned from the start.
+const START: StringName = &"start"
 ## What a node can do. Factors multiply (several nodes with one effect multiply together); bonuses
 ## add up. A level's number is in `values`.
 const FACTORS: Array[StringName] = [
@@ -35,12 +35,13 @@ const BONUSES: Array[StringName] = [
 
 @export var id: StringName
 @export var title: String
-## One of `BRANCHES`.
-@export var branch: StringName = &"start"
+## The area it stands in (`TreeArea.id`), or `START`.
+@export var branch: StringName = START
 ## The era whose building opens this node (1: there from the start).
 @export var era: int = 1
-## Where it sits on the map; the start node is at (0, 0).
-@export var spot: Vector2 = Vector2.ZERO
+## Its place in its area, in steps (`TreeLayout.CELL`). Left and right of the base: x steps outwards,
+## y steps down. In the middle area: x steps to the right, y steps up.
+@export var cell: Vector2 = Vector2.ZERO
 ## It opens once any of these nodes is bought.
 @export var needs: Array[StringName] = []
 ## What each level costs; how many prices there are is how many levels it has.
@@ -60,6 +61,8 @@ const BONUSES: Array[StringName] = [
 ## A building: builder gremlins put up each level in this many seconds, and it only works once it
 ## stands. 0: it works the moment it is bought.
 @export var build_seconds: float = 0.0
+## For a building that starts an era (effect `era`): what the era after it is called.
+@export var era_name: String = ""
 
 
 func levels() -> int:

@@ -52,7 +52,8 @@ func _every_text() -> Array[String]:
 	for find: FindInfo in Main.FINDS.kinds:
 		texts.append(find.title)
 		texts.append_array(find.hints)
-	texts.append_array(SkillTree.ERA_NAMES)
+	for era: int in range(1, tree.rules.eras() + 1):
+		texts.append(tree.rules.era_name(era))
 	texts.append_array(Main.SHOP.truck_level_names)
 	texts.append_array(Main.SHOP.catapult_level_names)
 	texts.append_array(Main.SHOP.digger_level_names)

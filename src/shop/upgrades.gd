@@ -330,6 +330,7 @@ func to_save() -> Dictionary:
 	var saved: Dictionary = {
 		"tree": tree.to_save(),
 		"building": tree.jobs_to_save(),
+		"tree_new": PackedStringArray(tree.fresh.keys()),
 		"machines": machines.to_save(),
 		"statues": statues.to_save(),
 	}
@@ -361,6 +362,7 @@ func load_save(data: Dictionary) -> void:
 	if data.has("tree"):
 		tree.load_save(saved_tree)
 		tree.load_jobs(data.get("building", []))
+		tree.load_fresh(data.get("tree_new", PackedStringArray()))
 		return
 	tree.load_save({})
 	for old: String in OLD_ITEMS:

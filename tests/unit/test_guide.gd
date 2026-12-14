@@ -54,7 +54,7 @@ func test_the_garage_is_next_once_the_first_levels_are_open() -> void:
 	levels["press"] = 1
 	GearKit.give(_gear, levels)
 	assert_eq(NextStep.pick(_gear), &"workshop")
-	assert_eq(NextStep.title(_gear, &"workshop"), "The garage")
+	assert_eq(NextStep.title(_gear, &"workshop"), "Skill tree > The garage")
 	assert_eq(NextStep.words(_gear, &"workshop"), "opens bears, carts, the lift and belts")
 
 

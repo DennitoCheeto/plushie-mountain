@@ -9,6 +9,8 @@ extends RefCounted
 const START: StringName = &"start"
 const FIRST_FIND: StringName = &"first_find"
 const FULL_PILE: StringName = &"full_pile"
+## The skill tree, explained in the tree itself the first time it is opened (`Menus`).
+const TREE: StringName = &"tree"
 ## A new kind arrives when the first one is hired or bought.
 const KINDS: Dictionary[Upgrades.Item, StringName] = {
 	Upgrades.Item.BIG: &"kind_bear",
@@ -93,6 +95,12 @@ const LINES: Dictionary[StringName, Array] = {
 	[
 		"The junk pipe! It sucks junk from the deepest lift stop up to the belts.",
 	],
+	TREE:
+	[
+		"The skill tree! Each coloured area makes one thing better. Its sign says which.",
+		"A gold frame is a big step: it opens something new. Point at a node to read what it does.",
+		"Turn the mouse wheel to zoom, hold the mouse to drag. The buttons on top jump to an area.",
+	],
 	FIRST_FIND:
 	[
 		"Something sparkles in the mountain! That's a find.",
@@ -101,7 +109,7 @@ const LINES: Dictionary[StringName, Array] = {
 	FULL_PILE:
 	[
 		"A pile is full! The smashers can't dig there until it gets smaller.",
-		"Hire more haulers, or get belts, so the junk gets away faster.",
+		"Get more in Crew > Hauler, or a better belt in Machines > Belt home.",
 		"The flow bar at the top shows what holds you back.",
 	],
 }
@@ -181,7 +189,7 @@ static func _level_line(level: int) -> String:
 
 
 static func _era_lines(era: int, tree: SkillTree) -> PackedStringArray:
-	var era_name: String = SkillTree.ERA_NAMES[clampi(era, 0, SkillTree.ERA_NAMES.size() - 1)]
+	var era_name: String = "" if tree == null else tree.rules.era_name(era)
 	var said_lines: PackedStringArray = [ERA_LINE % [era_name.to_lower(), era]]
 	# What the era's building opens, as the tree says it ("opens bears, carts, ...").
 	if tree != null:

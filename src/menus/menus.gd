@@ -32,7 +32,7 @@ const KEY_NAMES: Dictionary[Page, String] = {
 }
 ## The buttons' names and icons.
 const BAR_NAMES: Dictionary[Page, String] = {
-	Page.CREW: "Crew", Page.TREE: "Tree", Page.MACHINES: "Machines"
+	Page.CREW: "Crew", Page.TREE: "Skill tree", Page.MACHINES: "Machines"
 }
 const ICONS: Dictionary[Page, StringName] = {
 	Page.CREW: &"crew", Page.TREE: &"tree", Page.MACHINES: &"vehicles"
@@ -56,11 +56,12 @@ const WINDOW: Rect2 = Rect2(160, 165, 1600, 810)
 ## The bar's distance from the top right corner, and how far a badge sticks out of its button.
 const BAR_MARGIN: Vector2 = Vector2(30, 20)
 const BADGE_OUT: Vector2 = Vector2(12, 14)
-const TREE_HELP: String = (
-	"Drag to look around, turn the mouse wheel to zoom. Point at a node to read it, click a lit "
-	+ "node to buy its next level. "
-	+ "Buying a node opens its neighbours."
-)
+## The skill tree takes the whole screen; its first row is as high as the buttons beside it.
+const TREE_WINDOW: Rect2 = Rect2(0, 0, 1920, 1080)
+const WINDOW_ROOM: Vector2 = Vector2(30, 24)
+const TREE_ROOM: Vector2 = Vector2(16, 14)
+const TREE_TOP: float = 62.0
+const NEW_TAG: String = "%d NEW"
 
 var gear: Upgrades
 var income: Income
@@ -70,6 +71,8 @@ var page: Page = Page.NONE
 var bar: HBoxContainer = HBoxContainer.new()
 var bar_buttons: Dictionary[Page, Button] = {}
 var bar_badges: Dictionary[Page, Label] = {}
+## "2 NEW" on the Skill tree button: the nodes that opened and were not looked at yet.
+var new_tag: Label
 var window: PanelContainer = PanelContainer.new()
 var title_label: Label
 var close_button: Button
@@ -94,11 +97,24 @@ var crew_on_levels: Callable = func(_kind: StringName) -> PackedInt32Array: retu
 var reaches: Callable = func(level: int) -> bool: return level == 0
 var machines_page: MachinesPage
 var tree_map: TreeMap
-var tree_info: Label
+## In the skill tree's first row: the diamonds, a button per area that jumps there, and "?", which has
+## the Foreman explain the tree again.
+var tree_bar: HBoxContainer = HBoxContainer.new()
+var tree_diamonds: Label
+var area_buttons: Dictionary[StringName, Button] = {}
+var help_button: Button
+## The Foreman in the tree: he explains it the first time it is opened (`Guide` gives him what he has
+## said already).
+var tree_foreman: Mascot = Mascot.new()
 var statue_list: StatueList
 ## What a hint points at (`point_at`).
 var pointed_page: Page = Page.NONE
 var pointed: StringName = &""
+## Where the menus are among what else is on the screen; the open skill tree covers all of it.
+var _place: int = -1
+var _top_row: HBoxContainer
+## Keeps the window's first row free where the menu buttons are.
+var _beside_bar: Control = Control.new()
 
 
 func _init(new_gear: Upgrades, new_income: Income, new_stock: Stock) -> void:
@@ -121,6 +137,11 @@ func _init(new_gear: Upgrades, new_income: Income, new_stock: Stock) -> void:
 	for each: Page in pages:
 		pages[each].visible = false
 	window.visible = false
+	# The buttons stay in reach over the skill tree.
+	move_child(bar, -1)
+	tree_foreman.tree = gear.tree
+	tree_foreman.blocked = func() -> bool: return page != Page.TREE
+	add_child(tree_foreman)
 
 
 ## Opens this menu, or closes it when it is already open.
@@ -135,6 +156,7 @@ func open(which: Page) -> void:
 		pages[each].visible = each == page
 	if page != Page.NONE:
 		title_label.text = TITLES[page]
+	_fit_window()
 	# The tree opens at the node a hint points at; what the "Next" line pointed at stops blinking.
 	tree_map.blinking = pointed if pointed_page == Page.TREE else &""
 	if page == Page.TREE and pointed_page == Page.TREE:
@@ -144,6 +166,43 @@ func open(which: Page) -> void:
 	if page == Page.CREW and pointed_page == Page.CREW:
 		crew_tab = &"hire"
 	refresh()
+	if page == Page.TREE:
+		_explain_tree()
+
+
+## The Foreman explains the tree the first time it is opened, unless he is switched off.
+func _explain_tree() -> void:
+	var talk: ForemanTalk = tree_foreman.talk
+	if talk.has_said(ForemanTalk.TREE):
+		return
+	if talk.on:
+		tree_foreman.explain(ForemanTalk.TREE)
+	else:
+		talk.say(ForemanTalk.TREE)
+
+
+## The skill tree fills the screen, in front of everything but the menu buttons; the other menus are a
+## window under the counter.
+func _fit_window() -> void:
+	var full: bool = page == Page.TREE
+	var rect: Rect2 = TREE_WINDOW if full else WINDOW
+	var room: Vector2 = TREE_ROOM if full else WINDOW_ROOM
+	window.add_theme_stylebox_override("panel", MenuStyle.frame(&"window", room))
+	tree_bar.visible = full
+	_beside_bar.visible = full
+	_beside_bar.custom_minimum_size.x = bar.get_combined_minimum_size().x + BAR_MARGIN.x
+	_top_row.custom_minimum_size.y = TREE_TOP if full else 0.0
+	window.custom_minimum_size = rect.size
+	window.position = rect.position
+	window.size = rect.size
+	if get_parent() == null:
+		return
+	if full and _place < 0:
+		_place = get_index()
+		move_to_front()
+	elif not full and _place >= 0:
+		get_parent().move_child(self, _place)
+		_place = -1
 
 
 func close() -> void:
@@ -163,11 +222,15 @@ func refresh() -> void:
 		var look: StringName = &"on" if each == page else &"button"
 		if MenuStyle.look_of(bar_buttons[each]) != look:
 			MenuStyle.tint(bar_buttons[each], look)
+	var fresh: int = gear.tree.fresh.size()
+	new_tag.text = NEW_TAG % fresh
+	new_tag.visible = fresh > 0
 	match page:
 		Page.CREW:
 			_refresh_crew()
 		Page.TREE:
 			tree_map.refresh(stock.diamonds)
+			tree_diamonds.text = Short.number(stock.diamonds)
 		Page.MACHINES:
 			machines_page.refresh()
 		Page.STATUES:
@@ -222,6 +285,11 @@ func _build_bar() -> void:
 		badge.visible = false
 		button.add_child(badge)
 		bar_badges[each] = badge
+	new_tag = MenuStyle.label("", MenuStyle.TEXT_SIZE, MenuStyle.GOLD)
+	new_tag.add_theme_stylebox_override("normal", MenuStyle.frame(&"button", Vector2(10, 2)))
+	new_tag.offset_top = -BADGE_OUT.y
+	new_tag.visible = false
+	bar_buttons[Page.TREE].add_child(new_tag)
 
 
 func _build_window() -> void:
@@ -229,20 +297,25 @@ func _build_window() -> void:
 	window.size = WINDOW.size
 	window.custom_minimum_size = WINDOW.size
 	window.mouse_filter = Control.MOUSE_FILTER_STOP
-	window.add_theme_stylebox_override("panel", MenuStyle.frame(&"window", Vector2(30, 24)))
+	window.add_theme_stylebox_override("panel", MenuStyle.frame(&"window", WINDOW_ROOM))
 	add_child(window)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	window.add_child(column)
 	var top: HBoxContainer = HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
 	column.add_child(top)
+	_top_row = top
 	title_label = MenuStyle.label("", MenuStyle.HUGE_SIZE)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title_label)
+	tree_bar.add_theme_constant_override("separation", 8)
+	top.add_child(tree_bar)
 	close_button = MenuStyle.button("Close (Esc)")
 	close_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_button.pressed.connect(close)
 	top.add_child(close_button)
+	top.add_child(_beside_bar)
 	window.set_meta(&"column", column)
 
 
@@ -305,16 +378,28 @@ func _build_crew() -> Control:
 
 
 func _build_tree() -> Control:
-	var root: VBoxContainer = VBoxContainer.new()
-	root.add_theme_constant_override("separation", 10)
 	tree_map = TreeMap.new(gear, income)
 	tree_map.chosen.connect(node_chosen.emit)
-	root.add_child(tree_map)
-	tree_info = MenuStyle.label(TREE_HELP)
-	tree_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tree_info.custom_minimum_size = Vector2(0, 56)
-	root.add_child(tree_info)
-	return _add_page(root)
+	# Looking at a new node counts it off on the button.
+	tree_map.hovered_changed.connect(func(_id: StringName) -> void: refresh())
+	tree_bar.add_child(MenuStyle.icon_rect(&"diamond"))
+	tree_diamonds = MenuStyle.label("", MenuStyle.BIG_SIZE, MenuStyle.DIAMOND)
+	tree_diamonds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tree_bar.add_child(tree_diamonds)
+	var space: Control = Control.new()
+	space.custom_minimum_size.x = 24.0
+	tree_bar.add_child(space)
+	for area: TreeArea in gear.tree.rules.areas:
+		var button: Button = MenuStyle.button(area.title)
+		button.add_theme_color_override("font_color", area.colour.lightened(0.35))
+		button.pressed.connect(tree_map.look_at_area.bind(area.id))
+		area_buttons[area.id] = button
+	help_button = MenuStyle.button("?")
+	help_button.pressed.connect(func() -> void: tree_foreman.explain(ForemanTalk.TREE))
+	for button: Button in area_buttons.values() + [help_button]:
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tree_bar.add_child(button)
+	return _add_page(tree_map)
 
 
 func _refresh_crew() -> void:
@@ -324,11 +409,12 @@ func _refresh_crew() -> void:
 		crew_label.text += "   ·   The builders are making room for %d more." % coming
 	elif gear.gremlins() >= gear.room():
 		var where: String = ROOM_NODES[clampi(gear.tree.era(), 1, ROOM_NODES.size()) - 1]
-		crew_label.text += "   ·   The base is full: buy %s in the skill tree." % where
+		crew_label.text += "   ·   The base is full: buy Skill tree > %s." % where
 	for kind: StringName in CREW_ITEMS:
 		var item: Upgrades.Item = CREW_ITEMS[kind]
 		if not gear.is_open(item):
-			crew_cards[kind].show_locked(gear.era_of(item))
+			var era: int = gear.era_of(item)
+			crew_cards[kind].show_locked(era, gear.tree.rules.era_name(era))
 			continue
 		var price: int = gear.price(item)
 		# The game starts with one smasher and one hauler.

@@ -32,6 +32,7 @@
   A raccoon sent away is just a lower hire level in `"upgrades"` ([crew.md](crew.md) "Crew control").
 - Golems (#147): `"golem_levels"`, `"golem_loads"`, and `"packs"` in `"loose"` (which bundle each thing is in);
   missing = golems on the ground, nothing packed.
+- New tree nodes (#151): `"tree_new"` in `"upgrades"`, the nodes marked NEW; missing = nothing is new.
 - Machine levels (#148): `"machines"` in `"upgrades"`; missing = the old tree nodes become levels
   ([machines.md](machines.md) "Saving").
 - The Work page (#144): `"work"` = `WorkLog.to_save()` (totals per kind); missing = counting starts now.

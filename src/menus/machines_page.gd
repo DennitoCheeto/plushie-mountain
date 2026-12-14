@@ -102,13 +102,13 @@ func _show_machine(card: MachineCard, each: Machine) -> void:
 		return
 	var closed: bool = next != null and next.era > gear.tree.era()
 	if closed and level == 0:
-		card.show_locked(next.era)
+		card.show_locked(next.era, gear.tree.rules.era_name(next.era))
 		return
 	var price: int = machines.price(each.id)
 	var can_pay: bool = machines.can_level(each.id, stock.diamonds)
 	var wait: String = "Affordable " + income.wait_text(price - stock.diamonds)
 	if closed:
-		wait = "Opens in era %d: %s" % [next.era, SkillTree.ERA_NAMES[next.era]]
+		wait = "Opens in era %d: %s" % [next.era, gear.tree.rules.era_name(next.era)]
 	card.show_offer("Level %d" % level, price, can_pay, wait, each.full)
 	if price >= 0:
 		card.buy_button.text = "Level %d · %s diamonds" % [level + 1, Short.number(price)]
@@ -129,7 +129,8 @@ func needs_text(missing: Dictionary[StringName, int]) -> String:
 func _show_vehicle(card: MachineCard, each: Machine) -> void:
 	var item: Upgrades.Item = item_of(each)
 	if gear.tree.era() < gear.era_of(item):
-		card.show_locked(gear.era_of(item))
+		var era: int = gear.era_of(item)
+		card.show_locked(era, gear.tree.rules.era_name(era))
 		return
 	var price: int = gear.price(item)
 	var count: String = "Level %d" % gear.level(item)

@@ -11,13 +11,13 @@ extends Node
 const LOOK_SECONDS: float = 0.5
 const RULES: GuideRules = preload("res://data/guide_rules.tres")
 const CROWDED_TEXT: String = "Too many raccoons, too little room. Dig %s in Machines > %s."
-const HAULING_TEXT: String = "Your haulers can't keep up. Hire haulers."
+const HAULING_TEXT: String = "Your haulers can't keep up. Hire more in Crew > Hauler."
 const BELT_TEXT: String = "The belt is full. Level it up in Machines > %s."
 ## The flow bar's line under its red link (spec 07 §8).
-const DIG_LIMIT: String = "Digging is the limit: hire smashers."
-const CARRY_LIMIT: String = "Carrying is the limit: hire haulers."
+const DIG_LIMIT: String = "Digging is the limit: hire in Crew > Smasher."
+const CARRY_LIMIT: String = "Carrying is the limit: hire in Crew > Hauler."
 ## The same once a pile is full and the smashers there have to stop (spec 08 §4).
-const FULL_LIMIT: String = "A pile is full, so digging stops there: haulers are missing."
+const FULL_LIMIT: String = "A pile is full, so digging stops there: hire in Crew > Hauler."
 const LIFT_LIMIT: String = "The lift is the limit: level up Machines > %s."
 const BELT_LIMIT: String = "The belt is the limit: level up Machines > %s."
 ## The machines that make each link faster, the one to level up first first.
@@ -65,6 +65,10 @@ func _ready() -> void:
 	main.hud.add_child(hint_box)
 	next_line.clicked.connect(_open_next)
 	hint_box.clicked.connect(_open_fix)
+	# The Foreman in the skill tree knows what he said outside of it.
+	main.menus.tree_foreman.talk = main.mascot.talk
+	main.menus.tree_foreman.line_seconds = rules.foreman_line_seconds
+	main.menus.tree_map.popped.connect(func(_id: StringName) -> void: main.sounds.pop())
 	look(0.0)
 
 

@@ -21,6 +21,8 @@ func after_each() -> void:
 
 func test_the_mouse_wheel_zooms_the_tree_around_the_mouse() -> void:
 	var map: TreeMap = await _open_tree()
+	assert_eq(map.zoom, map.furthest(), "it opens on the whole tree")
+	map.zoom_by(1, map.size / 2.0)
 	map.look_at_node(&"tents")
 	var start: float = map.zoom
 	var camera: Vector2 = _main.camera.zoom
@@ -36,10 +38,9 @@ func test_the_mouse_wheel_zooms_the_tree_around_the_mouse() -> void:
 	assert_eq(map.zoom, TreeMap.ZOOMS[-1], "zooming in stops at the last stop")
 	for i: int in TreeMap.ZOOMS.size() + 2:
 		await _wheel(map, at, MOUSE_BUTTON_WHEEL_DOWN)
-	assert_eq(map.zoom, TreeMap.ZOOMS[0], "zooming out stops at the first stop")
+	assert_eq(map.zoom, map.furthest(), "zooming out stops where names would overlap")
 	assert_lt(map.radius_of(&"tents"), small, "nodes are drawn smaller")
 	assert_eq(map.node_at(at), &"tents", "still under the mouse")
-	assert_false(map.labels_shown(), "far out, names give way to the box")
 	assert_eq(_main.camera.zoom, camera, "the game's camera did not get the wheel")
 
 
@@ -98,7 +99,7 @@ func test_the_box_never_covers_its_node() -> void:
 		for id: StringName in tree.ids():
 			for share: Vector2 in where:
 				# Put the node at this spot of the map.
-				map.offset = map.size * share - map.size / 2.0 - tree.node(id).spot * zoom
+				map.offset = map.size * share - map.size / 2.0 - map.layout.spot(id) * zoom
 				var box: Rect2 = map.box_rect(id)
 				var node: Rect2 = map.node_rect(id)
 				var at: String = "%s at zoom %s, %s" % [id, zoom, share]

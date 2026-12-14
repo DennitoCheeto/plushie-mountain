@@ -299,3 +299,18 @@ things on them), the pipe and both lifts running from the bottom. 1920x1080, vsy
 - **Lift loads and stops:** up to 408 things on a platform and 400 at each of 12 stops were nodes in the scene; now
   only the top ones are (`Shaft._place_things`).
 - The first numbers were measured in a visible window, the fixed ones through `tools/hidden.ps1`.
+
+## The skill tree (#151, 2026-12-14)
+
+`tools/bench.gd -- gremlins=40 seconds=12 tree=1`: the tree is open, dragged without a break and zoomed every 30 frames.
+
+| | average | slowest 1 % | scripts per frame |
+|---|---|---|---|
+| tree closed | 325-343 fps | 6.5-7.4 ms | 1.8 ms |
+| before #151 (everything drawn every frame) | 90 fps | 20.3 ms | 9.2 ms |
+| #151 | 280 fps | 9.0 ms | 2.0 ms |
+| #151 with 40 nodes in every area (`treefill=40`) | 240 fps | 12.7 ms | 2.1 ms |
+| the same with the crew of 200, vehicles | 118 fps (139 closed) | 21.8 ms (18.0 closed) | 6.1 ms |
+
+Drawing all names again for a new zoom took 6 ms of scripts and a frame of 26 ms with 200 nodes; that is why each
+node has its own canvases that only move.

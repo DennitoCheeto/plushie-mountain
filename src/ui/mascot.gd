@@ -119,6 +119,17 @@ func look(happened: Array[StringName]) -> void:
 		_come(next)
 
 
+## He comes and explains this now, also when he did before; when he is already talking, from the start.
+func explain(what: StringName) -> void:
+	if state == State.TALKING:
+		moment = what
+		lines = ForemanTalk.lines(what, tree)
+		line = 0
+		_show_line()
+	else:
+		_come(what)
+
+
 ## The settings switch: off, he leaves at once and stays away.
 func set_on(value: bool) -> void:
 	talk.on = value

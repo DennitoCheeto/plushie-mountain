@@ -94,7 +94,7 @@ func test_every_moment_has_one_to_three_short_lines_the_pixel_font_can_write() -
 	var tree: SkillTree = SkillTree.new(TREE_RULES)
 	var moments: Array[StringName] = []
 	moments.assign(ForemanTalk.LINES.keys())
-	for era: int in range(2, SkillTree.ERA_NAMES.size()):
+	for era: int in range(2, tree.rules.eras() + 1):
 		moments.append(ForemanTalk.era_moment(era))
 	for level: int in range(1, ForemanTalk.LAST_LEVEL + 1):
 		moments.append(ForemanTalk.level_moment(level))

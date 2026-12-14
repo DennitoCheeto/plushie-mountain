@@ -477,6 +477,9 @@ func _tree_became_machines(old: Dictionary, now: Dictionary) -> void:
 	upgrades.erase("building")
 	var wanted: Dictionary = old.duplicate(true)
 	wanted.erase("building")
+	# A save from before the NEW marks (#151) has nothing new.
+	assert_true((upgrades["tree_new"] as PackedStringArray).is_empty())
+	upgrades.erase("tree_new")
 	var moved: int = 0
 	for node: StringName in Machines.OLD_NODES:
 		moved += int(wanted["tree"].get(String(node), 0))

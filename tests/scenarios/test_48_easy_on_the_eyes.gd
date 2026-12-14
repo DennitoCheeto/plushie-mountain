@@ -60,7 +60,7 @@ func test_nobody_is_told_to_hire_what_they_cannot_pay_for() -> void:
 	await wait_seconds(2.0)
 	assert_has(_guide.problems(), Hints.Problem.HAULING)
 	assert_false(_guide.hint_box.visible, "no hint to hire haulers without the diamonds")
-	assert_string_contains(_guide.flow_bar.hint_label.text, "haulers")
+	assert_string_contains(_guide.flow_bar.hint_label.text, "Crew > Hauler")
 	_main.stock.diamonds = RICH
 	var shown: Callable = func() -> bool: return _guide.hint_box.visible
 	assert_true(await wait_until(shown, 5.0), "the hint comes with the diamonds")

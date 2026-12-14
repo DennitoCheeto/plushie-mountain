@@ -64,7 +64,7 @@ static func value(each: SkillNode, level: int) -> String:
 		&"big_hit":
 			return "%s per bear hit" % things(v)
 		&"era":
-			return "era %d: %s" % [each.era + 1, SkillTree.ERA_NAMES[each.era + 1]]
+			return "era %d: %s" % [each.era + 1, each.era_name]
 	return each.hint
 
 
