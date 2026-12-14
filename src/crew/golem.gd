@@ -75,6 +75,8 @@ var _idle_for: float = 0.0
 ## True while it bounds.
 var _bounding: bool = false
 var _clock: float = 0.0
+## Stamps it gave the bundle it is making.
+var _stamps: int = 0
 var _look_left: float = 0.0
 ## Where it packs next.
 var _pack_x: float = 0.0
@@ -286,17 +288,31 @@ func _stomp_cycle() -> void:
 		_look_for_work()
 		hop = 0.0
 		return
-	var share: float = minf(1.0, _clock / rules.stomp_seconds)
+	var share: float = _stomp_share()
 	var rise: float = clampf((share - STAND_UNTIL) / (0.85 - STAND_UNTIL), 0.0, 1.0)
 	hop = LIFT * sin(rise * PI * 0.5) if share < 0.85 else LIFT * (1.0 - share) / 0.15
 	if share < 1.0:
 		return
 	hop = 0.0
+	if state == State.PACK and _stamps < rules.pack_stamps - 1:
+		_stamps += 1
+		_clock = 0.0
+		_since_slam = 0.0
+		return
 	if state == State.PACK:
 		_pack()
 	elif has_work():
 		_stomp()
 	_look_for_work()
+
+
+## How far it is with the stomp it is at (0..1). On the pile several stamps make one bundle, quicker
+## with packing upgrades.
+func _stomp_share() -> float:
+	var seconds: float = rules.stomp_seconds
+	if state == State.PACK:
+		seconds = rules.pack_seconds * gear.tree.factor(&"pack") / rules.pack_stamps
+	return minf(1.0, _clock / seconds)
 
 
 ## Every big thing in the piece of the wall cracks (those that break are junk now); then it comes
@@ -408,6 +424,7 @@ func carry_again(node: MeshInstance2D) -> void:
 func _enter(next: State) -> void:
 	state = next
 	_clock = 0.0
+	_stamps = 0
 
 
 func _check_gear() -> void:
@@ -430,7 +447,7 @@ func _job_frame() -> Vector2i:
 		return Vector2i(PixelArt.Anim.CHEER, 1)
 	if state != State.STOMP and state != State.PACK:
 		return Vector2i(-1, 0)
-	var standing: bool = _clock / rules.stomp_seconds < STAND_UNTIL
+	var standing: bool = _stomp_share() < STAND_UNTIL
 	return Vector2i(PixelArt.Anim.WORK, PixelArt.WORK_REST if standing else PixelArt.WORK_WIND_UP)
 
 

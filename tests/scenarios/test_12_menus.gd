@@ -4,7 +4,7 @@ extends GutTest
 ## nodes show their price; every node and every level visibly changes the game; a price that cannot
 ## be paid yet says how long until it can.
 
-const RICH: int = 10_000_000
+const RICH: int = 1_000_000_000
 const SHORT_ROAD_HOME: float = 90.0
 
 var _main: Main
@@ -15,6 +15,7 @@ func before_each() -> void:
 	_main = scene.instantiate()
 	_main.crew = Main.CREW.duplicate()
 	_main.crew.home_x = SHORT_ROAD_HOME
+	_main.crew.load_seconds = GearKit.QUICK_LOAD
 	add_child_autofree(_main)
 	_main.bonks.rules = Main.CREW.duplicate()
 	_main.bonks.rules.bonk_chance = 0.0
@@ -244,6 +245,8 @@ func _seen() -> Dictionary:
 		"finds": _main.finds.seconds_between(),
 		"big hit": _main.upgrades.big_things(Main.CREW.big_things_per_hit),
 		"stomp": _main.upgrades.stomp_factor(),
+		"bundles": _main.upgrades.tree.factor(&"pack"),
+		"paws": _main.upgrades.carry(Main.CREW.carry, false),
 	}
 
 

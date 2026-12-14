@@ -582,6 +582,50 @@ const ICONS = {
     'AAAAAAAAAAAA',
     '.tt......tt',
   ],
+  // Packing drill: a pressed bundle of junk with two straps round it.
+  bundle: [
+    'KLKGtGDCtCDD',
+    'KKKGtFCCtBDC',
+    'JKKFtFCBtBCC',
+    'tttttttttttt',
+    'NNCCtKKLtGGG',
+    'MNCBtKKKtFGG',
+    'MMBBtJKKtFFG',
+    'ssssssssssss',
+    'CDSStNNDtCKK',
+    'CCSRtMNDtCJK',
+    'BCRRtMMCtBJJ',
+  ],
+  // Power naps: a fat pillow, and somebody snoring into it.
+  pillow: [
+    '.......OOOO',
+    '..OOO....O',
+    '...O....O',
+    '..OOO..OOOO',
+    '',
+    'D.........D',
+    'wwwwwwwwwww',
+    '.wwDwwwwwww',
+    '.wwwDDwwwDw',
+    '.wwwwwwDDww',
+    'wDwwwwwwwDD',
+    'DDDDDDDDDDC',
+    'C.........C',
+  ],
+  // Diamond polisher: a cut diamond that sparkles.
+  gem: [
+    '...........w',
+    '..........www',
+    '..8777777..w',
+    '.877877776',
+    '87777877766',
+    '76767676665',
+    '.767767665',
+    '..7677665',
+    '...76665',
+    'w...765',
+    '.....6',
+  ],
 };
 
 const DRAWN = {

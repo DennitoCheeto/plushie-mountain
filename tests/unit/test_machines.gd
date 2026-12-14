@@ -182,7 +182,8 @@ func test_what_an_old_save_bought_in_the_tree_becomes_exactly_those_levels() -> 
 	assert_eq(_machines.bonus(&"depths"), 2.0, "the third is still being dug")
 	assert_almost_eq(_machines.seconds_left(&"shaft"), 12.0, 0.001)
 	assert_eq(_machines.bonus(&"lifts"), 2.0)
-	assert_eq(_machines.factor(&"lift_speed"), 4.0)
+	var second: float = _machines.step_named(&"winch_2").value
+	assert_eq(_machines.factor(&"lift_speed"), second, "both winches")
 	assert_eq(_machines.factor(&"climb"), 1.0, "nothing is given away either")
 	assert_eq(_machines.level(&"lift"), 5)
 	assert_eq(_machines.next_step(&"lift").id, &"climb_1", "the gap is filled first")

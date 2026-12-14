@@ -148,6 +148,11 @@ func test_a_play_with_the_wrong_pace_is_caught() -> void:
 		model.tree_done_at = hours * 3600.0
 		var found: int = TARGETS.misses(BalanceTargets.LENGTH, model, []).size()
 		assert_eq(found, 0 if hours == 3.0 else 1, "the tree lasts %.1f hours" % hours)
+	for end: Array in [[-1.0, 3.9, 1], [3.5, 3.5, 1], [5.1, 5.0, 1], [4.0, 3.5, 1], [4.0, 3.9, 0]]:
+		model.empty_at = end[0] * 3600.0
+		model.bought_out_at = end[1] * 3600.0
+		var found: int = TARGETS.misses(BalanceTargets.EMPTY, model, []).size()
+		assert_eq(found, end[2], "bought out after %.1f, empty after %.1f hours" % [end[1], end[0]])
 	assert_eq(TARGETS.misses(BalanceTargets.BOTTLENECK, model, []).size(), 1, "no belt ever")
 	for worth: float in [-1.0, 0.9, 2.1, 1.0]:
 		model.first_golem = worth
@@ -176,7 +181,7 @@ func test_a_hauler_upgrade_that_hardly_helps_is_caught() -> void:
 		assert_has(names, name, "bought while carrying was the limit")
 	# Later ones come while the belt or the lift is (#149), and still help the haulers.
 	for each: Dictionary in _plays["no fist"]["bought"]:
-		if each["name"] in ["paved_road", "back_racks", "pile_pickers"]:
+		if each["name"] in ["paved_road", "lanterns", "pile_pickers"]:
 			assert_gt(each["carry"], 1.1, each["name"])
 
 

@@ -28,6 +28,7 @@ func _start() -> Main:
 	var main: Main = scene.instantiate()
 	main.crew = Main.CREW.duplicate()
 	main.crew.home_x = SHORT_ROAD_HOME
+	main.crew.load_seconds = GearKit.QUICK_LOAD
 	main.save_path = PATH
 	add_child_autofree(main)
 	# Only the fist removes things here.

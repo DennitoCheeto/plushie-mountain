@@ -16,6 +16,7 @@ func before_each() -> void:
 	# These tests are about digging, hauling and buying, not the long road (test_09).
 	_main.crew = Main.CREW.duplicate()
 	_main.crew.home_x = SHORT_ROAD_HOME
+	_main.crew.load_seconds = GearKit.QUICK_LOAD
 	add_child_autofree(_main)
 	_grid = _main.mountain.grid
 	_hauler = _main.hauler

@@ -277,4 +277,6 @@ func test_a_node_opens_its_neighbours_and_an_era_every_node_of_the_next_era() ->
 			assert_has(after_garage, node.id, "the garage opens " + node.id)
 		elif not &"workshop" in node.needs:
 			assert_does_not_have(after_garage, node.id)
-	assert_eq(_tree.opened_by(&"iron_arms"), [] as Array[StringName], "the last node opens nothing")
+	assert_eq(
+		_tree.opened_by(&"power_naps"), [] as Array[StringName], "the last node opens nothing"
+	)

@@ -79,6 +79,9 @@ extends Resource
 ## rows (as tall as the golem) and `stomp_columns` columns deep, and leaves `stomp_cracks` cracks in
 ## every heavy thing in it (spec 08 §4).
 @export var stomp_seconds: float = 2.4
+## One bundle out of the pile takes this many stamps, and all of them together these many seconds.
+@export var pack_stamps: int = 4
+@export var pack_seconds: float = 10.0
 @export var stomp_rows: int = 10
 @export var stomp_columns: float = 10.0
 @export var stomp_cracks: int = 4

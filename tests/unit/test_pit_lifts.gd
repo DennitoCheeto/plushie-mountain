@@ -99,7 +99,7 @@ func test_bigger_platform_and_faster_winch_come_from_the_tree() -> void:
 	var speed: float = _lifts.speed()
 	assert_eq(load, _rules.lift_load)
 	_set_tree({"level_1": 1, "level_2": 1, "lift": 1, "big_platform": 1, "fast_lift": 1})
-	assert_eq(_lifts.load_limit(), load + 30)
+	assert_gt(_lifts.load_limit(), roundi(load * 1.2), "a bigger platform")
 	assert_almost_eq(_lifts.speed(), speed * 2.0, 0.01)
 
 

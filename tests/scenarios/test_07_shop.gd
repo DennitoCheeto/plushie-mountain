@@ -21,6 +21,7 @@ func before_each() -> void:
 	# These tests are about digging, hauling and buying, not the long road (test_09).
 	_main.crew = Main.CREW.duplicate()
 	_main.crew.home_x = SHORT_ROAD_HOME
+	_main.crew.load_seconds = GearKit.QUICK_LOAD
 	add_child_autofree(_main)
 	_grid = _main.mountain.grid
 	# A copy, so that a test decides itself when someone is bonked.
@@ -150,7 +151,8 @@ func test_big_mallets_and_harder_hits_are_held_and_hit_faster_and_harder() -> vo
 	assert_true(await wait_until(three_hits, 6.0))
 	var crew: CrewRules = Main.CREW
 	var each_hit: float = _main.upgrades.things_per_hit(crew.things_per_hit)
-	assert_almost_eq(each_hit, crew.things_per_hit * 2.1, 0.001, "twice as much and a bit")
+	var harder: float = _main.upgrades.tree.node(&"harder_hits").values[-1]
+	assert_almost_eq(each_hit, crew.things_per_hit * harder, 0.001, "nearly twice as much")
 	var second_hit: int = _knocks_at_hit[1] - _knocks_at_hit[0]
 	assert_between(second_hit, floori(each_hit), ceili(each_hit), "now 2, now 3")
 	var bare_swing: float = crew.windup_seconds + crew.leap_seconds + crew.back_seconds

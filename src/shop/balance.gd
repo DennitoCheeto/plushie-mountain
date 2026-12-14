@@ -35,8 +35,8 @@ const PACE_SECONDS: float = 30.0
 const PLAY_ON_STEP: float = 5.0
 ## The slope at the faces follows what the crew carried home over about this long, in seconds.
 const SLIDE_SECONDS: float = 60.0
-## A golem packs one bundle this many stomps long: walking along the pile to the next one, too.
-const STOMPS_A_BUNDLE: float = 2.0
+## A golem walks along the pile to the next bundle for this long, in seconds.
+const TO_NEXT_BUNDLE: float = 2.4
 
 var crew: CrewRules
 var mountain: MountainRules
@@ -291,26 +291,37 @@ func _mean_trip() -> float:
 ## Things all haulers and trucks bring to the press, the lift or a belt per second. Every level
 ## gives the same share; trucks only load on the ground, the haulers carry the rest. Smashers whose
 ## digging is not needed (their faces' piles are full, #116) carry too, a little slower; a busy fist
-## fills the piles for them. Golems whose stomps are not needed pack the piles (`_packed_share`).
+## fills the piles for them. Golems whose stomps are not needed pack the piles (`_packing`).
 func haul_rate() -> float:
 	var alone: float = _haul_rate(haulers())
 	var crew_dug: float = smash_rate()
 	var dug: float = dig_rate()
 	if crew_dug <= 0.0 or alone >= dug:
 		return alone
-	var packed: float = _packed_share(alone, dug)
-	alone = minf(_haul_rate(haulers(), packed), dug)
+	var packed: float = _packing(alone, dug)
+	alone = minf(_with_bundles(alone, packed), dug)
 	var needed: float = maxf(alone - (dug - crew_dug), 0.0) / crew_dug
 	var spare: float = smashers() * (1.0 - needed) * _smasher_carries()
-	return minf(_haul_rate(haulers() + spare, packed), dug)
+	return minf(_with_bundles(_haul_rate(haulers() + spare), packed), dug)
 
 
-## The share of the loads that golems pack into bundles, which a hauler takes along without loading
-## (spec 08 §4), while the haulers alone carry `alone` of the `dug` things a second.
-func _packed_share(alone: float, dug: float) -> float:
+## Things a second that golems pack into bundles, which a hauler takes along without loading (spec 08
+## §4), while the haulers alone carry `alone` of the `dug` things a second.
+func _packing(alone: float, dug: float) -> float:
 	var spare: float = gear.level(Upgrades.Item.GOLEM) * (1.0 - alone / dug) * SMASH_SHARE
-	var packed: float = spare * carried() / (crew.stomp_seconds * STOMPS_A_BUNDLE)
-	return minf(packed / alone, 1.0)
+	return spare * carried() / _pack_seconds()
+
+
+## What carriers who bring `bare` things a second bring when `packed` of them lie there in bundles: a
+## bundle saves them the time to load it, and in that time they carry more. At most everything is packed.
+func _with_bundles(bare: float, packed: float) -> float:
+	var saved: float = _load_seconds() / _mean_trip()
+	return bare + minf(packed * saved, bare * saved / maxf(1.0 - saved, 0.01))
+
+
+## Seconds a golem takes for one bundle.
+func _pack_seconds() -> float:
+	return crew.pack_seconds * gear.tree.factor(&"pack") + TO_NEXT_BUNDLE
 
 
 ## What a smasher carries next to a hauler: only its paws full, and walking slower.
@@ -318,17 +329,15 @@ func _smasher_carries() -> float:
 	return crew.smasher_carry_pace * gear.carry(crew.carry, false) / carried()
 
 
-## `packed`: the share of their loads that are bundles.
-func _haul_rate(carriers: float, packed: float = 0.0) -> float:
+func _haul_rate(carriers: float) -> float:
 	var count: int = levels()
-	var saved: float = _load_seconds() * packed
-	var ground: float = (trip_seconds(0) - saved) / carried()
+	var ground: float = trip_seconds(0) / carried()
 	var trucks: float = truck_rate()
 	if count == 1:
 		return carriers / ground + trucks
 	var below: float = 0.0
 	for level: int in range(1, count):
-		below += (trip_seconds(level) - saved) / carried()
+		below += trip_seconds(level) / carried()
 	if trucks * below > carriers:
 		# The trucks take everything on the ground; the haulers all work below.
 		return count * carriers / below

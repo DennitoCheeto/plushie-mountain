@@ -23,6 +23,7 @@ const FACTORS: Array[StringName] = [
 	&"build",
 	&"find_time",
 	&"stomp",
+	&"pack",
 ]
 const BONUSES: Array[StringName] = [
 	&"none",
@@ -31,6 +32,7 @@ const BONUSES: Array[StringName] = [
 	&"fist",
 	&"era",
 	&"big_hit",
+	&"rack",
 ]
 
 @export var id: StringName

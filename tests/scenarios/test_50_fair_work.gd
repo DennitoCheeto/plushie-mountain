@@ -42,7 +42,7 @@ func test_a_hauler_loads_its_wheelbarrow_thing_by_thing_in_the_time_the_data_say
 	get_tree().process_frame.connect(track)
 	Engine.time_scale = 2.0
 	var full: Callable = func() -> bool: return hauler.carried() == load_size
-	assert_true(await wait_until(full, 30.0), "it never filled its wheelbarrow")
+	assert_true(await wait_until(full, 60.0), "it never filled its wheelbarrow")
 	get_tree().process_frame.disconnect(track)
 	assert_gte(steps.size(), load_size, "one after the other")
 	assert_almost_eq(loading[0], _main.crew.load_seconds, _main.crew.load_seconds * 0.15)

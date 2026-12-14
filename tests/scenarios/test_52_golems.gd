@@ -188,6 +188,33 @@ func test_a_full_pile_is_stamped_into_bundles_and_a_hauler_takes_one_in_one_go()
 	assert_false(hauler.has_bundle())
 
 
+## Spec 08 §6 (#152): a bundle takes several stamps, and the packing drill makes them quicker.
+func test_a_bundle_takes_several_stamps_and_the_packing_drill_makes_them_quicker() -> void:
+	_rest()
+	var golem: Golem = _golem()
+	golem.process_mode = Node.PROCESS_MODE_DISABLED
+	var took: Array[float] = []
+	for drill: int in [0, 1]:
+		GearKit.give(_main.upgrades, {"workshop": 1, "factory": 1, "golem_drill": drill})
+		_lay(0, Smasher.pile_limit_of(_main.crew, _main.upgrades))
+		golem._pack_x = _pile_x(0)
+		golem._enter(Golem.State.PACK)
+		var before: int = _main.debris.bundles_on(0).size()
+		var stamps: int = 0
+		var seconds: float = 0.0
+		while _main.debris.bundles_on(0).size() == before and seconds < 60.0:
+			var were: int = golem._stamps
+			golem._clock += 0.05
+			golem._stomp_cycle()
+			seconds += 0.05
+			stamps += int(golem._stamps > were)
+		assert_eq(stamps, _main.crew.pack_stamps - 1, "and the last one makes the bundle")
+		took.append(seconds)
+	assert_almost_eq(took[0], _main.crew.pack_seconds, 0.5)
+	var quicker: float = _main.upgrades.tree.node(&"golem_drill").values[0]
+	assert_almost_eq(took[1], took[0] * quicker, 0.5)
+
+
 func test_a_golem_never_stands_still_with_a_full_pile() -> void:
 	_rest()
 	# Nobody else carries anything away: the pile is full, packed, and stays full.
@@ -259,6 +286,7 @@ func _start() -> Main:
 	var main: Main = MAIN.instantiate()
 	main.crew = Main.CREW.duplicate()
 	main.crew.home_x = SHORT_ROAD_HOME
+	main.crew.load_seconds = GearKit.QUICK_LOAD
 	main.save_path = PATH
 	add_child_autofree(main)
 	return main
