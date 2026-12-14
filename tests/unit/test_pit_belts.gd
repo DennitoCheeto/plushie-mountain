@@ -246,7 +246,7 @@ func test_the_start_of_the_belt_is_full_when_as_much_waits_as_may() -> void:
 
 
 func _set_tree(levels: Dictionary) -> void:
-	_gear.tree.load_save(levels)
+	GearKit.give(_gear, levels)
 
 
 ## Level 1 open, a lift and a home belt running.

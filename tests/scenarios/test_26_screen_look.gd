@@ -41,7 +41,7 @@ func _text_of(control: Control) -> String:
 ## find, and the notes that pop up.
 func _every_text() -> Array[String]:
 	var texts: Array[String] = []
-	for page: Menus.Page in [Menus.Page.CREW, Menus.Page.TREE, Menus.Page.VEHICLES]:
+	for page: Menus.Page in [Menus.Page.CREW, Menus.Page.TREE, Menus.Page.MACHINES]:
 		_main.menus.open(page)
 		for control: Control in _controls(_main.hud):
 			texts.append(_text_of(control))
@@ -105,7 +105,7 @@ func test_the_menus_cards_and_settings_wear_pixel_frames_and_icons() -> void:
 	var boxes: Array[StyleBox] = [
 		_main.menus.window.get_theme_stylebox(&"panel"),
 		_main.menus.crew_cards[&"smasher"].get_theme_stylebox(&"panel"),
-		_main.menus.vehicle_cards[&"truck"].get_theme_stylebox(&"panel"),
+		_main.menus.machines_page.cards[&"truck"].get_theme_stylebox(&"panel"),
 		_main.menus.close_button.get_theme_stylebox(&"normal"),
 		_main.settings.settings_button.get_theme_stylebox(&"normal"),
 		_main.settings.yes_button.get_theme_stylebox(&"normal"),
@@ -162,10 +162,10 @@ func test_each_card_shows_its_kind_in_pixel_art_and_locked_ones_as_silhouettes()
 		&"digger": PixelArt.DIGGER,
 	}
 	var cards: Dictionary[StringName, Card] = _main.menus.crew_cards.merged(
-		_main.menus.vehicle_cards
+		_main.menus.machines_page.cards
 	)
 	_main.menus.open(Menus.Page.CREW)
-	_main.menus.open(Menus.Page.VEHICLES)
+	_main.menus.open(Menus.Page.MACHINES)
 	for kind: StringName in sheets:
 		var picture: Picture = cards[kind].picture
 		var paths: Array[String] = []
@@ -175,8 +175,10 @@ func test_each_card_shows_its_kind_in_pixel_art_and_locked_ones_as_silhouettes()
 		assert_eq(picture.stage.scale, Vector2.ONE * picture.pixel_scale, "whole pixels")
 		var box: Rect2 = picture.drawn_box()
 		var shown: Vector2 = box.size * picture.pixel_scale
-		assert_true(shown.x <= Picture.SIZE.x and shown.y <= Picture.SIZE.y, "%s fits" % kind)
-		assert_gt(shown.y, Picture.SIZE.y * 0.3, "%s is not tiny" % kind)
+		var room: Vector2 = picture.custom_minimum_size
+		assert_true(shown.x <= room.x and shown.y <= room.y, "%s fits" % kind)
+		var fills: Vector2 = shown / room
+		assert_gt(maxf(fills.x, fills.y), 0.6, "%s is not tiny: %s" % [kind, shown])
 	assert_null(cards[&"smasher"].picture.stage.material, "the first kinds are in colour")
 	assert_not_null(cards[&"big_gremlin"].picture.stage.material, "the bear waits for era 2")
 	assert_not_null(cards[&"truck"].picture.stage.material)

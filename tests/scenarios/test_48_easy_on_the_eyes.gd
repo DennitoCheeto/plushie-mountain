@@ -27,7 +27,7 @@ func before_each() -> void:
 	_guide.rules = Guide.RULES.duplicate()
 	_guide.rules.hint_seconds = 0.5
 	_guide.hints.rules = _guide.rules
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	await wait_physics_frames(2)
 
 
@@ -114,7 +114,7 @@ func test_the_road_changes_with_each_road_upgrade() -> void:
 	assert_eq(looks.size(), PixelArt.ROAD_LEVELS, "every level looks different")
 	assert_eq(_tree.node(&"paved_road").prices.size(), PixelArt.ROAD_LEVELS - 1)
 	_main.stock.diamonds = RICH
-	_tree.load_save({"tents": 3, "workshop": 1, "factory": 1, "pile_pickers": 1})
+	GearKit.give(_main.upgrades, {"tents": 3, "workshop": 1, "factory": 1, "pile_pickers": 1})
 	for level: int in range(1, PixelArt.ROAD_LEVELS):
 		assert_true(_main.buy_node(&"paved_road"), "level %d" % level)
 		var there: Callable = func() -> bool: return _main.backdrop.road_level() == level
@@ -167,7 +167,7 @@ func _piling_up() -> void:
 
 ## A belt runs from the shaft to the press.
 func _home_belt() -> Belt:
-	_tree.load_save({"tents": 3, "workshop": 1, "ladders": 1, "lift": 1, "belt": 1})
+	GearKit.give(_main.upgrades, {"tents": 3, "workshop": 1, "ladders": 1, "lift": 1, "belt": 1})
 	var rules: PitRules = _main.pit.rules.duplicate()
 	rules.belt_lay_speed = 100000.0
 	_main.pit.rules = rules

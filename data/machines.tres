@@ -1,0 +1,397 @@
+[gd_resource type="Resource" script_class="MachineRules" format=3]
+
+[ext_resource type="Script" path="res://src/machines/machine_rules.gd" id="1"]
+[ext_resource type="Script" path="res://src/machines/machine.gd" id="2"]
+[ext_resource type="Script" path="res://src/machines/machine_step.gd" id="3"]
+
+[sub_resource type="Resource" id="depth_1"]
+script = ExtResource("3")
+id = &"depth_1"
+title = "Depth 1"
+price = 50
+effect = &"depths"
+value = 1.0
+opens = "opens Depth 1 of the pit"
+build_seconds = 20.0
+
+[sub_resource type="Resource" id="depth_2"]
+script = ExtResource("3")
+id = &"depth_2"
+title = "Depth 2"
+price = 800
+effect = &"depths"
+value = 2.0
+opens = "opens Depth 2 of the pit"
+build_seconds = 30.0
+
+[sub_resource type="Resource" id="depth_3"]
+script = ExtResource("3")
+id = &"depth_3"
+title = "Depth 3"
+era = 2
+price = 3400
+effect = &"depths"
+value = 3.0
+opens = "opens Depth 3 of the pit"
+build_seconds = 40.0
+
+[sub_resource type="Resource" id="depth_4"]
+script = ExtResource("3")
+id = &"depth_4"
+title = "Depth 4"
+era = 2
+price = 12000
+effect = &"depths"
+value = 4.0
+opens = "opens Depth 4 of the pit"
+build_seconds = 50.0
+
+[sub_resource type="Resource" id="depth_5"]
+script = ExtResource("3")
+id = &"depth_5"
+title = "Depth 5"
+era = 3
+price = 97000
+effect = &"depths"
+value = 5.0
+opens = "opens Depth 5 of the pit"
+build_seconds = 60.0
+
+[sub_resource type="Resource" id="depth_6"]
+script = ExtResource("3")
+id = &"depth_6"
+title = "Depth 6"
+era = 3
+price = 160000
+effect = &"depths"
+value = 6.0
+opens = "opens Depth 6 of the pit"
+build_seconds = 70.0
+
+[sub_resource type="Resource" id="ladders_1"]
+script = ExtResource("3")
+id = &"ladders_1"
+title = "More ladders"
+price = 200
+effect = &"ladders"
+value = 1.0
+opens = "more ladders in the shaft, less waiting"
+
+[sub_resource type="Resource" id="climb_1"]
+script = ExtResource("3")
+id = &"climb_1"
+title = "Quick climbing"
+price = 340
+effect = &"climb"
+value = 1.4
+
+[sub_resource type="Resource" id="climb_2"]
+script = ExtResource("3")
+id = &"climb_2"
+title = "Quicker climbing"
+price = 1200
+effect = &"climb"
+value = 1.9
+
+[sub_resource type="Resource" id="lift_1"]
+script = ExtResource("3")
+id = &"lift_1"
+title = "The lift"
+era = 2
+price = 1400
+effect = &"lifts"
+value = 1.0
+opens = "carries loads and bears up the shaft"
+
+[sub_resource type="Resource" id="winch_1"]
+script = ExtResource("3")
+id = &"winch_1"
+title = "Fast winch"
+era = 2
+price = 3600
+effect = &"lift_speed"
+value = 2.0
+
+[sub_resource type="Resource" id="platform_1"]
+script = ExtResource("3")
+id = &"platform_1"
+title = "Bigger platform"
+era = 2
+price = 4600
+effect = &"lift_load"
+value = 30.0
+
+[sub_resource type="Resource" id="ladders_2"]
+script = ExtResource("3")
+id = &"ladders_2"
+title = "Even more ladders"
+era = 2
+price = 8400
+effect = &"ladders"
+value = 2.0
+
+[sub_resource type="Resource" id="platform_2"]
+script = ExtResource("3")
+id = &"platform_2"
+title = "Huge platform"
+era = 2
+price = 19000
+effect = &"lift_load"
+value = 90.0
+
+[sub_resource type="Resource" id="winch_2"]
+script = ExtResource("3")
+id = &"winch_2"
+title = "Faster winch"
+era = 2
+price = 22000
+effect = &"lift_speed"
+value = 4.0
+
+[sub_resource type="Resource" id="lift_2"]
+script = ExtResource("3")
+id = &"lift_2"
+title = "Second lift"
+era = 2
+price = 25000
+effect = &"lifts"
+value = 2.0
+opens = "a second lift beside the first"
+
+[sub_resource type="Resource" id="winch_3"]
+script = ExtResource("3")
+id = &"winch_3"
+title = "Turbo winch"
+era = 3
+price = 103000
+effect = &"lift_speed"
+value = 6.0
+
+[sub_resource type="Resource" id="platform_3"]
+script = ExtResource("3")
+id = &"platform_3"
+title = "Giant platform"
+era = 3
+price = 240000
+effect = &"lift_load"
+value = 210.0
+
+[sub_resource type="Resource" id="crank"]
+script = ExtResource("3")
+id = &"crank"
+title = "Hand-cranked belt"
+price = 900
+effect = &"crank_belt"
+value = 1.0
+opens = "a slow belt from the shaft to the press"
+
+[sub_resource type="Resource" id="motor"]
+script = ExtResource("3")
+id = &"motor"
+title = "A motor"
+era = 2
+price = 1300
+effect = &"belts"
+value = 1.0
+opens = "a motor for the belt: much faster"
+
+[sub_resource type="Resource" id="rollers_1"]
+script = ExtResource("3")
+id = &"rollers_1"
+title = "Greased rollers"
+era = 2
+price = 3300
+effect = &"belt_speed"
+value = 1.5
+
+[sub_resource type="Resource" id="rollers_2"]
+script = ExtResource("3")
+id = &"rollers_2"
+title = "Faster belts"
+era = 2
+price = 10000
+effect = &"belt_speed"
+value = 2.2
+
+[sub_resource type="Resource" id="wide"]
+script = ExtResource("3")
+id = &"wide"
+title = "Wider belts"
+era = 2
+price = 19000
+effect = &"belt_lanes"
+value = 1.0
+
+[sub_resource type="Resource" id="belt_2"]
+script = ExtResource("3")
+id = &"belt_2"
+title = "Second belt"
+era = 2
+price = 31000
+effect = &"belts"
+value = 2.0
+opens = "a second belt home"
+
+[sub_resource type="Resource" id="rollers_3"]
+script = ExtResource("3")
+id = &"rollers_3"
+title = "Turbo belts"
+era = 3
+price = 70700
+effect = &"belt_speed"
+value = 3.0
+
+[sub_resource type="Resource" id="belt_3"]
+script = ExtResource("3")
+id = &"belt_3"
+title = "Third belt"
+era = 3
+price = 200000
+effect = &"belts"
+value = 3.0
+opens = "a third belt home"
+
+[sub_resource type="Resource" id="along"]
+script = ExtResource("3")
+id = &"along"
+title = "Depth belts"
+era = 3
+price = 51000
+effect = &"depth_belts"
+value = 1.0
+opens = "belts along every depth of the pit"
+
+[sub_resource type="Resource" id="longer_1"]
+script = ExtResource("3")
+id = &"longer_1"
+title = "Longer belts"
+era = 3
+price = 60000
+effect = &"belt_reach"
+value = 5000.0
+
+[sub_resource type="Resource" id="longer_2"]
+script = ExtResource("3")
+id = &"longer_2"
+title = "Even longer belts"
+era = 3
+price = 130000
+effect = &"belt_reach"
+value = 10000.0
+
+[sub_resource type="Resource" id="pipe_1"]
+script = ExtResource("3")
+id = &"pipe_1"
+title = "The junk pipe"
+era = 3
+price = 120000
+effect = &"pipe"
+value = 25.0
+opens = "a pipe from the deepest lift stop up to the belts"
+
+[sub_resource type="Resource" id="pipe_2"]
+script = ExtResource("3")
+id = &"pipe_2"
+title = "Stronger pump"
+era = 3
+price = 250000
+effect = &"pipe"
+value = 40.0
+
+[sub_resource type="Resource" id="pipe_3"]
+script = ExtResource("3")
+id = &"pipe_3"
+title = "Monster pump"
+era = 3
+price = 410000
+effect = &"pipe"
+value = 150.0
+
+[sub_resource type="Resource" id="m_shaft"]
+script = ExtResource("2")
+id = &"shaft"
+title = "Shaft"
+line = "The builders dig it down to the next depth of the pit: more to dig at once."
+picture = &"level"
+steps = Array[ExtResource("3")]([SubResource("depth_1"), SubResource("depth_2"), SubResource("depth_3"), SubResource("depth_4"), SubResource("depth_5"), SubResource("depth_6")])
+
+[sub_resource type="Resource" id="m_lift"]
+script = ExtResource("2")
+id = &"lift"
+title = "Ladders and lift"
+line = "Takes raccoons, bears and junk up and down the shaft."
+picture = &"lift"
+needs = Dictionary[StringName, int]({&"shaft": 1})
+steps = Array[ExtResource("3")]([SubResource("ladders_1"), SubResource("climb_1"), SubResource("climb_2"), SubResource("lift_1"), SubResource("winch_1"), SubResource("platform_1"), SubResource("ladders_2"), SubResource("platform_2"), SubResource("winch_2"), SubResource("lift_2"), SubResource("winch_3"), SubResource("platform_3")])
+
+[sub_resource type="Resource" id="m_belt"]
+script = ExtResource("2")
+id = &"belt"
+title = "Belt home"
+line = "Carries junk from the top of the shaft to the press."
+picture = &"belt"
+needs = Dictionary[StringName, int]({&"lift": 1})
+steps = Array[ExtResource("3")]([SubResource("crank"), SubResource("motor"), SubResource("rollers_1"), SubResource("rollers_2"), SubResource("wide"), SubResource("belt_2"), SubResource("rollers_3"), SubResource("belt_3")])
+
+[sub_resource type="Resource" id="m_depth_belts"]
+script = ExtResource("2")
+id = &"depth_belts"
+title = "Depth belts"
+line = "Carry junk from the work face to the shaft, on every depth."
+picture = &"level_belts"
+needs = Dictionary[StringName, int]({&"belt": 2})
+steps = Array[ExtResource("3")]([SubResource("along"), SubResource("longer_1"), SubResource("longer_2")])
+
+[sub_resource type="Resource" id="m_pipe"]
+script = ExtResource("2")
+id = &"pipe"
+title = "Junk pipe"
+line = "Sucks junk from the lift stops straight up to the belts home."
+picture = &"pipe"
+needs = Dictionary[StringName, int]({&"depth_belts": 1})
+steps = Array[ExtResource("3")]([SubResource("pipe_1"), SubResource("pipe_2"), SubResource("pipe_3")])
+
+[sub_resource type="Resource" id="m_cart"]
+script = ExtResource("2")
+id = &"cart"
+title = "Carts"
+line = "Every hauler swaps its wheelbarrow for a cart and carries far more."
+picture = &"cart"
+item = "CART"
+
+[sub_resource type="Resource" id="m_truck"]
+script = ExtResource("2")
+id = &"truck"
+title = "Junk truck"
+line = "Drives the road with a big load. More trucks drive as a convoy."
+picture = &"truck"
+item = "TRUCK"
+level_item = "TRUCK_LEVEL"
+plural = "trucks"
+full = "The convoy is full"
+
+[sub_resource type="Resource" id="m_catapult"]
+script = ExtResource("2")
+id = &"catapult"
+title = "Catapult"
+line = "Flings a daredevil raccoon high up the mountain: avalanches!"
+picture = &"catapult"
+item = "CATAPULT"
+level_item = "CATAPULT_LEVEL"
+plural = "catapults"
+full = "Every catapult is bought"
+
+[sub_resource type="Resource" id="m_digger"]
+script = ExtResource("2")
+id = &"digger"
+title = "Digger"
+line = "Scoops into a truck, or drives its bucket to a belt itself."
+picture = &"digger"
+item = "DIGGER"
+level_item = "DIGGER_LEVEL"
+plural = "diggers"
+full = "Every digger is bought"
+
+[resource]
+script = ExtResource("1")
+machines = Array[ExtResource("2")]([SubResource("m_shaft"), SubResource("m_lift"), SubResource("m_belt"), SubResource("m_depth_belts"), SubResource("m_pipe"), SubResource("m_cart"), SubResource("m_truck"), SubResource("m_catapult"), SubResource("m_digger")])

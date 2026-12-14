@@ -1,17 +1,25 @@
 class_name Picture
 extends Control
 ## The picture on a menu card: the crew member or vehicle in its own pixel art, standing still, as
-## big as fits (whole screen pixels per art pixel). Locked ones are dark silhouettes.
+## big as fits (whole screen pixels per art pixel), or the round picture of a machine
+## (`PixelArt.MILESTONE_NAMES`). Locked ones are dark silhouettes.
 
 ## The biggest a picture is blown up, in screen pixels per art pixel.
 const MOST_SCALE: int = 5
 const SIZE: Vector2 = Vector2(288, 200)
+## How big it is on a card of the Machines menu.
+const SMALL: Vector2 = Vector2(184, 150)
+## How dark what is locked is: a flat shape, or a round picture one can just make out.
+const HIDDEN: float = 1.0
+const HALF_HIDDEN: float = 0.85
 const SILHOUETTE: Color = Color("#181425")
 const SILHOUETTE_SHADER: String = """
 shader_type canvas_item;
 uniform vec4 colour : source_color;
+uniform float hidden;
 void fragment() {
-	COLOR = vec4(colour.rgb, texture(TEXTURE, UV).a);
+	vec4 own = texture(TEXTURE, UV);
+	COLOR = vec4(mix(own.rgb, colour.rgb, hidden), own.a);
 }
 """
 
@@ -28,9 +36,9 @@ var lit: bool = true:
 		_show_lit()
 
 
-func _init(new_kind: StringName) -> void:
+func _init(new_kind: StringName, room: Vector2 = SIZE) -> void:
 	kind = new_kind
-	custom_minimum_size = SIZE
+	custom_minimum_size = room
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(stage)
@@ -39,11 +47,11 @@ func _init(new_kind: StringName) -> void:
 		part.use_parent_material = true
 		stage.add_child(part)
 	var box: Rect2 = drawn_box()
-	pixel_scale = clampi(floori(minf(SIZE.x / box.size.x, SIZE.y / box.size.y)), 1, MOST_SCALE)
+	pixel_scale = clampi(floori(minf(room.x / box.size.x, room.y / box.size.y)), 1, MOST_SCALE)
 	stage.scale = Vector2.ONE * pixel_scale
 	# Standing on the bottom, in the middle.
 	stage.position = (
-		(Vector2(SIZE.x / 2.0, SIZE.y) - Vector2(box.get_center().x, box.end.y) * pixel_scale)
+		(Vector2(room.x / 2.0, room.y) - Vector2(box.get_center().x, box.end.y) * pixel_scale)
 		. round()
 	)
 	_show_lit()
@@ -75,6 +83,8 @@ func _show_lit() -> void:
 	var dark: ShaderMaterial = ShaderMaterial.new()
 	dark.shader = _silhouette
 	dark.set_shader_parameter(&"colour", SILHOUETTE)
+	var is_round: bool = PixelArt.MILESTONE_NAMES.has(kind)
+	dark.set_shader_parameter(&"hidden", HALF_HIDDEN if is_round else HIDDEN)
 	stage.material = dark
 
 
@@ -98,7 +108,21 @@ func _parts() -> Array[Sprite2D]:
 			parts = _catapult()
 		&"digger":
 			parts = _digger()
+		_:
+			parts = [_machine()]
 	return parts
+
+
+## The round picture of a machine of the pit. The sheet is already drawn at the menus' size.
+func _machine() -> Sprite2D:
+	var drawn: Sprite2D = Sprite2D.new()
+	drawn.texture = PixelArt.texture(PixelArt.MILESTONES)
+	drawn.centered = false
+	drawn.hframes = PixelArt.MILESTONE_NAMES.size()
+	drawn.vframes = 2
+	drawn.frame = PixelArt.MILESTONE_NAMES.find(kind)
+	assert(drawn.frame >= 0 and PixelArt.MILESTONE_NAMES.has(kind), "no picture " + kind)
+	return drawn
 
 
 func _raccoon(pixel_kind: PixelArt.Kind) -> Sprite2D:

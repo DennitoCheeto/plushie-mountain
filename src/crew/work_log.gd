@@ -23,7 +23,7 @@ const CARRIED_KINDS: Dictionary[StringName, String] = {
 	&"golem": "Junk golems",
 	&"digger": "Diggers",
 	&"truck": "Junk trucks",
-	&"level_belt": "Level belts",
+	&"level_belt": "Depth belts",
 	&"lift": "Lifts",
 	&"pipe": "Junk pipe",
 	&"belt": "Belts home",

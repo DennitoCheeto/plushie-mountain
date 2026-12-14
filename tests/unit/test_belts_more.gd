@@ -32,8 +32,8 @@ func before_each() -> void:
 
 
 func test_the_hand_cranked_belt_comes_in_era_one_slow_and_a_motor_makes_it_fast() -> void:
-	assert_eq(TREE.nodes.filter(_is.bind(&"crank_belt"))[0].era, 1, "the crank belt: era 1")
-	assert_eq(TREE.nodes.filter(_is.bind(&"belt"))[0].era, 2, "the motor: era 2")
+	assert_eq(_gear.machines.step_named(&"crank").era, 1, "the crank belt: era 1")
+	assert_eq(_gear.machines.step_named(&"motor").era, 2, "the motor: era 2")
 	_set_tree({"level_1": 1, "ladders": 1, "crank_belt": 1})
 	assert_eq(_gear.tree.era(), 1)
 	assert_eq(_belts.most(), 1, "one belt home")
@@ -210,7 +210,7 @@ func _is_one(value: int) -> bool:
 
 
 func _set_tree(levels: Dictionary) -> void:
-	_gear.tree.load_save(levels)
+	GearKit.give(_gear, levels)
 
 
 func _run(seconds: float) -> void:
@@ -220,9 +220,8 @@ func _run(seconds: float) -> void:
 
 
 func test_a_save_from_before_the_crank_belt_counts_it_as_bought() -> void:
-	assert_eq(TREE.nodes.filter(_is.bind(&"belt"))[0].needs, [&"crank_belt"] as Array[StringName])
 	_set_tree({"level_1": 1, "lift": 1, "belt": 2})
-	assert_eq(_gear.tree.level(&"crank_belt"), 1, "the belt home stood: so did its crank")
-	assert_eq(_gear.tree.level(&"belt"), 2)
+	assert_true(_gear.machines.owns(&"crank"), "the belt home stood: so did its crank")
+	assert_eq(GearKit.level(_gear, &"belt"), 2)
 	_set_tree({"level_1": 1, "lift": 1})
-	assert_eq(_gear.tree.level(&"crank_belt"), 0, "no belt, no crank")
+	assert_false(_gear.machines.owns(&"crank"), "no belt, no crank")

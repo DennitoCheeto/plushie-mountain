@@ -32,6 +32,8 @@
   A raccoon sent away is just a lower hire level in `"upgrades"` ([crew.md](crew.md) "Crew control").
 - Golems (#147): `"golem_levels"`, `"golem_loads"`, and `"packs"` in `"loose"` (which bundle each thing is in);
   missing = golems on the ground, nothing packed.
+- Machine levels (#148): `"machines"` in `"upgrades"`; missing = the old tree nodes become levels
+  ([machines.md](machines.md) "Saving").
 - The Work page (#144): `"work"` = `WorkLog.to_save()` (totals per kind); missing = counting starts now.
 - Statues: `Upgrades.to_save()["statues"]`; the finds out in the world: the grid (`find_ids`) and
   `save_data()["finds"]` (how many turned up, seconds to the next) ([finds.md](finds.md)).
@@ -73,7 +75,7 @@
 - A spec 06 save already has the big world: it loads as it is. What spec 07 added is missing and starts
   as for an old game: full shake, no pins, nothing carried by smashers or bears, no cracks, and the
   Foreman catches up (everything that already happened counts as said). The belt node now needs the
-  crank belt: a save with the belt gets it (`SkillNode.came_after`).
+  crank belt: a save with the belt gets it (`Machines.load_old`).
 - `tests/data/spec06_save.dat` was written by the spec 06 game (e1c1974, a worktree, a one-off script not
   kept) after playing on from the spec 05 save for four minutes with the pit open to level 4, 21 smashers,
   10 haulers, 3 bears, 2 lifts and 2 belts. Nothing stopped the piles growing then: 41,930 things lie

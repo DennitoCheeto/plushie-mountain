@@ -1,5 +1,5 @@
 extends GutTest
-## Spec 04 (#52): trucks and diggers can be bought in the Vehicles menu once the factory stands, and
+## Spec 04 (#52): trucks and diggers can be bought in the Machines menu once the factory stands, and
 ## do their own job. A truck loads the pile at the foot of the mountain, drives home and tips its
 ## load into the press; more trucks drive as a convoy; a digger scoops straight into a waiting
 ## truck. Every level shows on every vehicle of its kind.
@@ -37,10 +37,10 @@ func after_each() -> void:
 
 func test_trucks_and_diggers_wait_for_the_factory() -> void:
 	assert_false(_main.buy(Upgrades.Item.TRUCK), "not before the factory")
-	_main.upgrades.tree.load_save({"workshop": 1})
-	_main.menus.open(Menus.Page.VEHICLES)
-	var truck_card: Card = _main.menus.vehicle_cards[&"truck"]
-	var digger_card: Card = _main.menus.vehicle_cards[&"digger"]
+	GearKit.give(_main.upgrades, {"workshop": 1})
+	_main.menus.open(Menus.Page.MACHINES)
+	var truck_card: Card = _main.menus.machines_page.cards[&"truck"]
+	var digger_card: Card = _main.menus.machines_page.cards[&"digger"]
 	assert_false(truck_card.picture.lit, "trucks wait for the factory")
 	assert_string_contains(truck_card.wait_label.text, "era 3")
 	_factory()
@@ -61,7 +61,7 @@ func test_trucks_and_diggers_wait_for_the_factory() -> void:
 	assert_false(digger_card.buy_button.disabled, "now a digger can be bought")
 	digger_card.chosen.emit()
 	assert_eq(_main.diggers.size(), 1)
-	assert_true(_main.menus.bar_badges[Menus.Page.VEHICLES].visible, "more can be bought")
+	assert_true(_main.menus.bar_badges[Menus.Page.MACHINES].visible, "more can be bought")
 
 
 func test_a_truck_loads_the_pile_drives_home_and_tips_it_into_the_press() -> void:
@@ -101,7 +101,7 @@ func test_a_truck_loads_the_pile_drives_home_and_tips_it_into_the_press() -> voi
 ## Fair work (#145): trucks and diggers work on the ground. What has lain longest may lie down in the
 ## pit; they do not stand above it while the pile on the ground waits.
 func test_what_lies_in_the_pit_does_not_call_the_vehicles_away() -> void:
-	_main.upgrades.tree.load_save({"workshop": 1, "factory": 1, "level_1": 1})
+	GearKit.give(_main.upgrades, {"workshop": 1, "factory": 1, "level_1": 1})
 	_main._show_base()
 	var cell: Vector2i = Vector2i(930, _grid.height(930) - 1)
 	var deep: MeshInstance2D = _main.mountain.copy_of(cell)
@@ -251,7 +251,7 @@ func _row(part: Sprite2D) -> int:
 
 ## The factory stands, as if built long ago.
 func _factory() -> void:
-	_main.upgrades.tree.load_save({"workshop": 1, "factory": 1})
+	GearKit.give(_main.upgrades, {"workshop": 1, "factory": 1})
 	_main._show_base()
 
 

@@ -1,6 +1,6 @@
 # Vehicles: trucks and diggers (#52)
 
-- **Bought in the Vehicles menu** once the factory stands (era 3). `Upgrades.Item.TRUCK` and `DIGGER`
+- **Bought in the Machines menu** ([machines.md](machines.md)) once the factory stands (era 3). `Upgrades.Item.TRUCK` and `DIGGER`
   count how many there are (up to `truck_most`, `digger_most`, each one dearer by `*_growth`);
   `TRUCK_LEVEL` and `DIGGER_LEVEL` are levels for all of them at once (the card's second button).
   Levels need one of their vehicle (`Upgrades.is_open`); a digger no longer needs a truck (#117). Vehicles take no room

@@ -1,5 +1,9 @@
 # The quarry: shaft, levels and ladders (#89, spec 06 §4, §5)
 
+Since #148 the shaft, ladders, lifts, belts and the pipe are bought in the Machines menu, not in the tree, and
+players read "Depth 1", not "Level 1": see [machines.md](machines.md). Where this note says tree node, read
+machine level.
+
 - **The shaft** is dug into the apron (the hard ground in front of the pit): its last
   `MountainRules.shaft_columns` (3) columns, from the ground down to `MountainGrid.shaft_bottom`.
   Those cells are open air (`in_shaft`, `is_open`), so the pit's first column can be dug from the
@@ -8,7 +12,7 @@
   empty apron column next to a dug-out pit column would have tried to slide nothing.
 - **Levels** (`Pit`, src/pit, pure logic): level 0 is the ground, level k's floor is row
   `-k * PitRules.level_rows` (12). `levels()` = 1 + `Upgrades.levels_open()` (the built `levels`
-  bonus). Each "Level N" tree node (Dig branch) is a building (`build_seconds`): buying it is a builder
+  bonus). Each level of the shaft is a building (`build_seconds`): buying it is a builder
   job, and while it runs the shaft shows dug that far (`digging`, `shaft_y`). `Main` copies
   `pit.shaft_bottom()` into the grid every frame. `level_y`, `level_at` (nearest floor),
   `level_under` (first floor at or below a y: where a loose thing lands), `left_edge` (the shaft's
@@ -44,7 +48,7 @@
   `lying_on(level)` + `haul_per_smasher` per smasher sent there; `Pit.share` (largest remainder),
   `Pit.moves` moves at most `spread_moves` at a time, the last hired first (the first smasher and
   hauler stay where they are). The first spread waits `spread_seconds` after loading.
-- **Saving:** the levels are tree levels and jobs; `"ladders"` (`Pit.to_save`), `"smasher_levels"`
+- **Saving:** the levels are machine levels ([machines.md](machines.md)); `"ladders"` (`Pit.to_save`), `"smasher_levels"`
   and `"hauler_levels"` ([level, goal] each). A raccoon saved on a ladder starts its climb again
   from the level it left.
 - Clip: `tools/clip.gd ... with=big_mallet,level_1,level_2 smashers=8 haulers=8 home=-900
@@ -130,8 +134,7 @@
   start drum.
 - **Era 2, the Conveyor belt** (`belt`, `belts` bonus 1/2/3) is now the motor (full speed), then a second
   and a third belt home (`belt_spots` 3, `Conveyors.RAISE` 16/72/128). It needs the crank belt; a save from
-  before #118 that has the belt counts the crank belt as bought (`SkillNode.came_after`, applied in
-  `SkillTree.load_save`). `Belts.most()` = the `belts` bonus, at least 1 with the crank.
+  before #118 that has the belt counts the crank belt as bought (`Machines.load_old`). `Belts.most()` = the `belts` bonus, at least 1 with the crank.
 - **Wider belts** (`wide_belts`, `belt_lanes` bonus, era 2): `Belts.lanes()` = 2. Every thing on a belt has
   a `Belt.lane`; `Belt.advance(..., lanes)` keeps the gap per lane and puts one thing into each lane with
   room, so `per_second()` (the sign) doubles. The second lane is drawn `LANE_RISE` art pixels behind, on its

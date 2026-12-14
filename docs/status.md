@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-14 (spec 08: #147 built)_
+_Last updated: 2026-12-14 (spec 08: #148 built)_
 
 ## Where we are
 
@@ -62,7 +62,9 @@ screen, music.
      of the hole above is closed in normal play.
    - Done: #147 golems: they jump down the shaft to where the most work is, bring down whole walls, pack full piles into
      bundles, and cost 1,100 instead of 3,000 ([crew.md](notes/crew.md) "Golems").
-   - **Next: #148, the Machines menu** (belts, lifts and the shaft move out of the tree; old saves).
+   - Done: #148 the Machines menu: a card each for the shaft, lift, belts, pipe and vehicles, a click on a machine opens
+     its card, the pit's places are "Depth 1" and so on, old saves keep everything ([machines.md](notes/machines.md)).
+   - **Next: #149, belts to the far end** (levels are added in `data/machines.tres`).
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

@@ -33,8 +33,7 @@ func after_each() -> void:
 
 func test_buying_level_1_sends_the_builders_to_dig_the_shaft_with_a_ladder_in_it() -> void:
 	assert_false(_main.shaft.is_dug(), "no shaft at the start")
-	assert_true(_main.buy_node(&"big_mallet"))
-	assert_true(_main.buy_node(&"level_1"))
+	assert_true(_main.yard.level_up(&"shaft"))
 	await wait_process_frames(2)
 	assert_true(_main.shaft.is_dug(), "the shaft is begun")
 	assert_eq(_main.pit.ladders.size(), 1, "with a ladder in it")
@@ -43,17 +42,18 @@ func test_buying_level_1_sends_the_builders_to_dig_the_shaft_with_a_ladder_in_it
 			builder.site_x, _main.pit.shaft_left(), _main.pit.shaft_right(), "at the shaft"
 		)
 	var lengths: Array[float] = [_main.shaft.ladder_lengths()[0]]
-	_tree.tick(_tree.node(&"level_1").build_seconds / 2.0)
+	var seconds: float = _main.upgrades.machines.step_named(&"depth_1").build_seconds
+	_main.upgrades.machines.tick(seconds / 2.0)
 	await wait_process_frames(1)
 	assert_gt(_main.shaft.ladder_lengths()[0], lengths[0], "the ladder goes down as it is dug")
 	assert_false(_main.mountain.grid.is_reachable(Vector2i(0, -12)), "not open before it is dug")
-	_tree.tick(_tree.node(&"level_1").build_seconds)
+	_main.upgrades.machines.tick(seconds)
 	await wait_process_frames(1)
 	assert_eq(_main.pit.levels(), 2, "level 1 is open")
 	assert_eq(_main.mountain.grid.shaft_bottom, _main.pit.level_row(1))
 	assert_true(_main.mountain.grid.is_reachable(Vector2i(0, _main.pit.level_row(1))))
 	assert_true(_main.note_label.visible, "a note says so")
-	assert_string_contains(_main.note_label.text, "Level 1")
+	assert_string_contains(_main.note_label.text, "Depth 1")
 
 
 func test_the_crew_spreads_over_the_levels_and_digs_them_at_once() -> void:
@@ -90,7 +90,7 @@ func test_the_crew_spreads_over_the_levels_and_digs_them_at_once() -> void:
 
 func test_more_smashers_go_where_more_can_be_taken() -> void:
 	_open(2)
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	for i: int in 9:
 		assert_true(_main.buy(Upgrades.Item.SMASHER))
 	var grid: MountainGrid = _main.mountain.grid
@@ -117,7 +117,7 @@ func test_more_smashers_go_where_more_can_be_taken() -> void:
 
 func test_a_hauler_fetches_only_on_its_level_and_climbs_the_ladder_with_its_load() -> void:
 	_open(1)
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	var hauler: Hauler = _main.hauler
 	hauler.goal = 1
@@ -165,12 +165,12 @@ func test_things_knocked_loose_below_land_on_that_levels_planks() -> void:
 
 func test_builders_put_up_a_ladder_when_raccoons_wait_and_take_it_down_when_unused() -> void:
 	_open(1)
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	var rules: PitRules = Main.PIT.duplicate()
 	rules.ladder_build_seconds = 2.0
 	rules.ladder_idle_seconds = 3.0
 	_main.pit.rules = rules
-	assert_true(_main.buy_node(&"ladders"))
+	GearKit.add(_main.upgrades, &"ladders")
 	await wait_process_frames(1)
 	# The ladder is full: two raccoons are on it and a third has to wait.
 	_main.pit.enter(1)
@@ -194,20 +194,20 @@ func test_builders_put_up_a_ladder_when_raccoons_wait_and_take_it_down_when_unus
 func test_more_ladders_and_quicker_climbing_show() -> void:
 	_open(1)
 	var ladders: int = _main.pit.most_ladders()
-	assert_true(_main.buy_node(&"ladders"))
+	GearKit.add(_main.upgrades, &"ladders")
 	assert_eq(_main.pit.most_ladders(), ladders + 1)
 	var speed: float = _main.pit.climb_speed()
-	assert_true(_main.buy_node(&"quick_climb"))
+	GearKit.add(_main.upgrades, &"quick_climb")
 	assert_gt(_main.pit.climb_speed(), speed)
 
 
 ## The tree with levels 1 to `count` standing (as if dug long ago), and room for a bigger crew.
 func _open(count: int) -> void:
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels["tents"] = 3
 	for i: int in count:
 		levels["level_%d" % (i + 1)] = 1
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
 
 

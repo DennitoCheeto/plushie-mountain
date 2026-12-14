@@ -271,14 +271,14 @@ func _rest() -> void:
 
 
 func _stand(levels: Dictionary) -> void:
-	_main.upgrades.tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_grid.shaft_bottom = _main.pit.shaft_bottom()
 
 
 ## A golem at the edge of the shaft, hired like any other.
 func _golem() -> Golem:
 	var golem: Golem = _main._add_golem(Main.RULES.face_x - 200.0)
-	_main.upgrades.load_save({"GOLEM": _main.golems.size(), "tree": _main.upgrades.tree.to_save()})
+	_main.upgrades.load_save({"GOLEM": _main.golems.size(), "tree": GearKit.bought(_main.upgrades)})
 	return golem
 
 

@@ -1,35 +1,50 @@
 extends GutTest
-## Spec 06 §7 (#92): the "Next" line picks the next big step of the tree (or the node on the way to
-## it), and a hint shows only once its problem has lasted a while, goes away once it is fixed and
-## comes back only when the problem has lasted that long again.
+## Spec 06 §7 (#92): the "Next" line picks the next big step of the tree and the machines (or what
+## is on the way to it), and a hint shows only once its problem has lasted a while, goes away once it
+## is fixed and comes back only when the problem has lasted that long again.
 
 const TREE: TreeRules = preload("res://data/skill_tree.tres")
 const GUIDE: GuideRules = preload("res://data/guide_rules.tres")
 
-var _tree: SkillTree
+var _gear: Upgrades
 
 
 func before_each() -> void:
-	_tree = SkillTree.new(TREE)
+	_gear = Upgrades.new(Main.SHOP, TREE)
 
 
-func test_the_line_names_the_node_on_the_way_to_the_cheapest_big_step() -> void:
-	assert_eq(NextStep.big_step(_tree), &"level_1", "Level 1 is the first thing to save up for")
-	assert_eq(NextStep.pick(_tree), &"big_mallet", "Big mallets open the way to it")
-	assert_eq(NextStep.words(_tree, &"big_mallet"), "on the way to Level 1")
-	_tree.load_save({"big_mallet": 1})
-	assert_eq(NextStep.pick(_tree), &"level_1")
-	assert_eq(NextStep.words(_tree, &"level_1"), "opens level 1 of the pit")
+func test_the_line_names_the_machine_with_the_cheapest_big_step() -> void:
+	assert_eq(NextStep.big_step(_gear), &"depth_1", "Depth 1 is the first thing to save up for")
+	assert_eq(NextStep.pick(_gear), &"shaft")
+	assert_eq(NextStep.title(_gear, &"shaft"), "Machines > Shaft", "where, and what")
+	assert_eq(NextStep.price(_gear, &"shaft"), _gear.machines.price(&"shaft"))
+	assert_eq(NextStep.words(_gear, &"shaft"), "opens Depth 1 of the pit")
+
+
+func test_the_line_names_what_is_on_the_way_to_a_big_step() -> void:
+	# The lift is three levels further on its card: the line leads there level by level.
+	GearKit.give(_gear, {"workshop": 1, "level_1": 1, "level_2": 1, "level_3": 1, "level_4": 1})
+	GearKit.add(_gear, &"ladders")
+	GearKit.add(_gear, &"crank_belt")
+	GearKit.add(_gear, &"belt")
+	assert_eq(NextStep.big_step(_gear), &"lift_1")
+	assert_eq(NextStep.pick(_gear), &"lift")
+	assert_eq(NextStep.words(_gear, &"lift"), "on the way to The lift")
+	# The belts along the depths need the belt home first, and that needs the ladders.
+	GearKit.give(_gear, {"workshop": 1, "factory": 1, "level_1": 1})
+	assert_eq(NextStep.toward(_gear, &"along"), &"lift")
+	GearKit.give(_gear, {"level_1": 1, "ladders": 1})
+	assert_eq(NextStep.toward(_gear, &"along"), &"belt")
+	GearKit.give(_gear, {})
+	assert_eq(NextStep.toward(_gear, &"workshop"), &"tents", "a tree node as before")
 
 
 func test_a_big_step_being_built_is_not_next_any_more() -> void:
 	var stock: Stock = Stock.new()
 	stock.diamonds = 1_000_000
-	_tree.load_save({"big_mallet": 1})
-	assert_true(_tree.buy(&"level_1", stock))
-	assert_gt(_tree.unbuilt(&"level_1"), 0, "the builders are on it")
-	assert_ne(NextStep.pick(_tree), &"level_1")
-	assert_ne(NextStep.big_step(_tree), &"level_1")
+	assert_true(_gear.machines.level_up(&"shaft", stock))
+	assert_eq(_gear.machines.unbuilt(&"shaft"), 1, "the builders are on it")
+	assert_ne(NextStep.big_step(_gear), &"depth_1")
 
 
 func test_the_garage_is_next_once_the_first_levels_are_open() -> void:
@@ -37,9 +52,10 @@ func test_the_garage_is_next_once_the_first_levels_are_open() -> void:
 		"big_mallet": 1, "level_1": 1, "level_2": 1, "ladders": 1, "crank_belt": 1, "tents": 1
 	}
 	levels["press"] = 1
-	_tree.load_save(levels)
-	assert_eq(NextStep.pick(_tree), &"workshop")
-	assert_eq(NextStep.words(_tree, &"workshop"), "opens bears, carts, the lift and belts")
+	GearKit.give(_gear, levels)
+	assert_eq(NextStep.pick(_gear), &"workshop")
+	assert_eq(NextStep.title(_gear, &"workshop"), "The garage")
+	assert_eq(NextStep.words(_gear, &"workshop"), "opens bears, carts, the lift and belts")
 
 
 func test_with_no_big_step_left_the_cheapest_node_is_next() -> void:
@@ -49,12 +65,16 @@ func test_with_no_big_step_left_the_cheapest_node_is_next() -> void:
 			all[String(node.id)] = node.levels()
 		for need: StringName in node.needs:
 			all[String(need)] = maxi(1, all.get(String(need), 0))
-	_tree.load_save(all)
-	assert_eq(NextStep.big_step(_tree), &"", "every big step is bought")
-	var picked: StringName = NextStep.pick(_tree)
+	for node: StringName in Machines.OLD_NODES:
+		all[String(node)] = Machines.OLD_NODES[node].size()
+	all["fast_belt"] = 0
+	GearKit.give(_gear, all)
+	assert_eq(NextStep.big_step(_gear), &"", "every big step is bought")
+	var picked: StringName = NextStep.pick(_gear)
 	assert_ne(picked, &"", "something can still be bought")
-	for id: StringName in _tree.next_ids():
-		assert_lte(_tree.price(picked), _tree.price(id), "the cheapest")
+	for id: StringName in _gear.tree.next_ids() + _gear.machines.next_ids():
+		assert_lte(NextStep.price(_gear, picked), NextStep.price(_gear, id), "the cheapest")
+	assert_eq(NextStep.words(_gear, &"belt"), "Greased rollers: belt speed x1.5")
 
 
 func test_every_big_step_says_what_it_opens_in_letters_the_font_has() -> void:
@@ -64,7 +84,11 @@ func test_every_big_step_says_what_it_opens_in_letters_the_font_has() -> void:
 			continue
 		steps += 1
 		assert_true(PixelFont.can_write(node.opens), node.id)
-	assert_gt(steps, 8, "eras, levels, the lift, belts and the drill are big steps")
+	for id: StringName in _gear.machines.ids():
+		for step: MachineStep in _gear.machines.machine(id).steps:
+			steps += int(not step.opens.is_empty())
+			assert_true(PixelFont.can_write(step.opens), step.id)
+	assert_gt(steps, 8, "eras, depths, the lift, belts and the drill are big steps")
 
 
 func test_a_hint_waits_shows_goes_away_when_fixed_and_comes_back_only_after_the_wait() -> void:

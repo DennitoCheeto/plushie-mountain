@@ -74,7 +74,7 @@ func test_the_work_tab_shows_a_row_for_everyone_and_marks_the_best_per_head() ->
 	var tab: Button = _main.menus.crew_tab_buttons[&"work"]
 	var table: WorkTable = _main.menus.work_table
 	assert_false(table.visible, "the menu opens on the cards")
-	assert_false(_main.menus.crew_tab_buttons[&"levels"].visible, "no level is open yet")
+	assert_false(_main.menus.crew_tab_buttons[&"depths"].visible, "no level is open yet")
 	await _press(tab)
 	assert_true(table.is_visible_in_tree(), "the Work page shows")
 	assert_false(_main.menus.crew_cards_row.visible)
@@ -222,13 +222,13 @@ func _start() -> Main:
 	rules.stop_build_seconds = 1.0
 	rules.belt_lay_speed = 600.0
 	main.pit.rules = rules
-	main._spread_left = 1e9
+	main.spread_left = 1e9
 	return main
 
 
 ## These tree nodes stand, as if bought long ago.
 func _stand(levels: Dictionary) -> void:
-	_main.upgrades.tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_main._show_base()
 	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
 

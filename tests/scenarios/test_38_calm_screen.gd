@@ -31,9 +31,9 @@ func after_each() -> void:
 
 func test_the_crews_hits_barely_shake_the_screen_but_your_fist_and_a_golem_do() -> void:
 	var tree: SkillTree = _main.upgrades.tree
-	var levels: Dictionary = tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels["tents"] = 3
-	tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	for i: int in 5:
 		assert_true(_main.buy(Upgrades.Item.SMASHER))
 	var most: Array[float] = [0.0]
@@ -116,16 +116,16 @@ func test_the_belt_sign_stands_high_above_the_belts_start_and_reads_at_every_nea
 	rules.stop_build_seconds = 1.0
 	rules.belt_lay_speed = 600.0
 	_main.pit.rules = rules
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	var tree: SkillTree = _main.upgrades.tree
-	var levels: Dictionary = tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels.merge(
 		{"tents": 3, "workshop": 1, "big_mallet": 1, "ladders": 1, "level_1": 1, "lift": 1}, true
 	)
-	tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
-	assert_true(_main.buy_node(&"crank_belt"))
-	assert_true(_main.buy_node(&"belt"))
+	GearKit.add(_main.upgrades, &"crank_belt")
+	GearKit.add(_main.upgrades, &"belt")
 	var runs: Callable = func() -> bool: return _main.belts.home_running()
 	assert_true(await wait_until(runs, 10.0), "the belt never ran")
 	var conveyors: Conveyors = _main.conveyors

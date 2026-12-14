@@ -37,7 +37,7 @@ func test_every_node_shows_a_pixel_icon_of_what_it_gives() -> void:
 
 func test_big_unlocks_are_twice_as_big_gold_framed_milestones_with_a_picture() -> void:
 	var map: TreeMap = await _open_tree()
-	for id: StringName in [&"workshop", &"factory", &"level_1", &"ladders", &"lift", &"belt"]:
+	for id: StringName in [&"workshop", &"factory", &"drill"]:
 		var look: TreeMap.NodeLook = map.look_of(id)
 		assert_true(look.big, "%s is a milestone" % id)
 		assert_eq(look.sheet, PixelArt.MILESTONES, "%s shows a picture of what it opens" % id)
@@ -59,12 +59,8 @@ func test_hovering_a_milestone_lists_everything_it_opens() -> void:
 	assert_eq(map.listed(), &"workshop", "the list shows for the garage")
 	var list: String = "\n".join(map.opens_list(&"workshop"))
 	assert_string_contains(list, "Opens bears, carts, the lift and belts")
-	for id: StringName in [&"bunk_huts", &"pickaxe", &"lift", &"belt", &"factory"]:
+	for id: StringName in [&"bunk_huts", &"pickaxe", &"factory"]:
 		assert_string_contains(list, _main.upgrades.tree.node(id).title)
-	await _hover(map, &"level_1")
-	list = "\n".join(map.opens_list(&"level_1"))
-	assert_string_contains(list, "Level 2")
-	assert_string_contains(list, "More ladders")
 	await _hover(map, &"big_mallet")
 	assert_eq(map.listed(), &"", "an ordinary node has no list")
 

@@ -88,7 +88,7 @@ func test_a_hauler_walks_past_a_full_belt_and_home() -> void:
 
 ## The same below the ground: with a full lift stop it climbs the ladders with its load.
 func test_a_hauler_climbs_past_a_full_lift_stop() -> void:
-	_main.upgrades.tree.load_save({"level_1": 1, "lift": 1})
+	GearKit.give(_main.upgrades, {"level_1": 1, "lift": 1})
 	_main.lifts.tick(0.0)
 	_main.lifts.tick(_main.pit.rules.lift_build_seconds)
 	assert_true(_main.lifts.reaches(1))
@@ -139,7 +139,7 @@ func test_a_smasher_never_walks_home_past_a_full_belt() -> void:
 
 
 func _home_belt() -> Belt:
-	_main.upgrades.tree.load_save({"crank_belt": 1, "level_1": 1})
+	GearKit.give(_main.upgrades, {"crank_belt": 1, "level_1": 1})
 	_main.belts.tick(0.0)
 	var belt: Belt = _main.belts.all[0]
 	belt.build = Pit.Build.UP

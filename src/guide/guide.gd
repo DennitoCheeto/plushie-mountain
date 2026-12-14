@@ -10,22 +10,22 @@ extends Node
 ## The guide looks this often, in seconds.
 const LOOK_SECONDS: float = 0.5
 const RULES: GuideRules = preload("res://data/guide_rules.tres")
-const CROWDED_TEXT: String = "Too many raccoons, too little room. Open %s in the tree."
-const HAULING_TEXT: String = "Your haulers can't keep up. Hire haulers or build a belt."
-const BELT_TEXT: String = "The belt is full. Make it faster in the tree (%s)."
+const CROWDED_TEXT: String = "Too many raccoons, too little room. Dig %s in Machines > %s."
+const HAULING_TEXT: String = "Your haulers can't keep up. Hire haulers."
+const BELT_TEXT: String = "The belt is full. Level it up in Machines > %s."
 ## The flow bar's line under its red link (spec 07 §8).
 const DIG_LIMIT: String = "Digging is the limit: hire smashers."
 const CARRY_LIMIT: String = "Carrying is the limit: hire haulers."
 ## The same once a pile is full and the smashers there have to stop (spec 08 §4).
 const FULL_LIMIT: String = "A pile is full, so digging stops there: haulers are missing."
-const LIFT_LIMIT: String = "The lift is the limit: buy %s in the tree."
-const BELT_LIMIT: String = "The belt is the limit: buy %s in the tree."
-## The tree nodes that make each link faster, the one to buy first first.
-const LIFT_NODES: Array[StringName] = [&"fast_lift", &"big_platform", &"lift", &"junk_pipe"]
-const BELT_NODES: Array[StringName] = [&"fast_belt", &"wide_belts", &"belt", &"crank_belt"]
+const LIFT_LIMIT: String = "The lift is the limit: level up Machines > %s."
+const BELT_LIMIT: String = "The belt is the limit: level up Machines > %s."
+## The machines that make each link faster, the one to level up first first.
+const LIFT_MACHINES: Array[StringName] = [&"lift", &"pipe"]
+const BELT: StringName = &"belt"
 
 
-## What fixes a problem: the words, and the menu and card or node where it is bought.
+## What fixes a problem: the words, and the menu and card, machine or node where it is bought.
 class Fix:
 	var text: String
 	var page: Menus.Page
@@ -46,7 +46,7 @@ var flow_bar: FlowBar = FlowBar.new()
 var flow: Flow
 ## The link the flow bar shows red.
 var flow_limit: Flow.Link = Flow.Link.DIG
-## The node the "Next" line names now (&"": none).
+## The node or machine the "Next" line names now (&"": none).
 var next_id: StringName = &""
 
 var _left: float = 0.0
@@ -63,7 +63,7 @@ func _ready() -> void:
 	flow_bar.chosen.connect(open_link)
 	main.hud.add_child(next_line)
 	main.hud.add_child(hint_box)
-	next_line.clicked.connect(func() -> void: main.menus.show_node(next_id))
+	next_line.clicked.connect(_open_next)
 	hint_box.clicked.connect(_open_fix)
 	look(0.0)
 
@@ -102,9 +102,9 @@ func happened(full_pile: bool) -> Array[StringName]:
 	for item: Upgrades.Item in ForemanTalk.KINDS:
 		if main.upgrades.level(item) > 0:
 			seen.append(ForemanTalk.KINDS[item])
-	for id: StringName in ForemanTalk.NODES:
-		if tree.node(id) != null and tree.built(id) > 0:
-			seen.append(id)
+	for step: StringName in ForemanTalk.MACHINES:
+		if main.upgrades.machines.stands(step):
+			seen.append(ForemanTalk.MACHINES[step])
 	for level: int in range(1, main.pit.levels()):
 		seen.append(ForemanTalk.level_moment(level))
 	if main.finds.spawned > 0:
@@ -117,34 +117,23 @@ func happened(full_pile: bool) -> Array[StringName]:
 ## What blocks the crew right now.
 func problems() -> Array[Hints.Problem]:
 	var there: Array[Hints.Problem] = []
-	if crowded_level() != &"":
+	if is_crowded():
 		there.append(Hints.Problem.CROWDED)
 	if is_piling_up():
 		there.append(Hints.Problem.HAULING)
-	if full_belt_fix() != &"":
+	if is_belt_full() and main.upgrades.machines.is_open(BELT):
 		there.append(Hints.Problem.BELT_FULL)
 	return there
 
 
-## The next level to open when there are more smashers than the faces have room for; &"" when
-## there is room, or no level left to open in this era.
-func crowded_level() -> StringName:
-	var tree: SkillTree = main.upgrades.tree
-	var next: StringName = &""
-	for id: StringName in tree.ids():
-		var each: SkillNode = tree.node(id)
-		if each.effect != &"levels" or tree.is_bought(id) or each.era > tree.era():
-			continue
-		if next == &"" or tree.price(id) < tree.price(next):
-			next = id
-	if next == &"" or main.smashers.is_empty():
-		return &""
+## There are more smashers than the faces have room for, and the shaft can be dug deeper in this era.
+func is_crowded() -> bool:
+	if not main.upgrades.machines.is_open(Pit.SHAFT) or main.smashers.is_empty():
+		return false
 	var rows: float = 0.0
 	for level: int in main.pit.levels():
 		rows += main.pit.work_at(main.mountain.grid, level, main.crew.reach_rows)
-	if rows <= 0.0 or main.smashers.size() <= rules.crowd_per_row * rows:
-		return &""
-	return next
+	return rows > 0.0 and main.smashers.size() > rules.crowd_per_row * rows
 
 
 ## More lies around than the haulers can keep up with: the pile at a face is (nearly) full.
@@ -167,19 +156,6 @@ func full_piles() -> Array[int]:
 	return full
 
 
-## The node that helps when things wait at a full belt: faster belts, wider belts, else a motor or
-## another belt; &"" when
-## no belt is full (or nothing more can be bought for it).
-func full_belt_fix() -> StringName:
-	if not is_belt_full():
-		return &""
-	var tree: SkillTree = main.upgrades.tree
-	for id: StringName in BELT_NODES:
-		if tree.is_open(id) and not tree.is_maxed(id):
-			return id
-	return &""
-
-
 ## Things wait at the start of a belt: as many as `belt_pile` at one of them.
 func is_belt_full() -> bool:
 	var waiting: int = main.belts.home_pile.size()
@@ -190,17 +166,21 @@ func is_belt_full() -> bool:
 
 ## The words of a problem's hint and where its fix is bought.
 func fix_of(problem: Hints.Problem) -> Fix:
-	var tree: SkillTree = main.upgrades.tree
+	var machines: Machines = main.upgrades.machines
 	match problem:
 		Hints.Problem.CROWDED:
-			var level: StringName = crowded_level()
-			return Fix.new(CROWDED_TEXT % tree.node(level).title, Menus.Page.TREE, level)
+			var depth: String = machines.next_step(Pit.SHAFT).title
+			return _machine_fix(CROWDED_TEXT % [depth, "%s"], Pit.SHAFT)
 		Hints.Problem.HAULING:
 			return Fix.new(HAULING_TEXT, Menus.Page.CREW, &"hauler")
 		Hints.Problem.BELT_FULL:
-			var belt: StringName = full_belt_fix()
-			return Fix.new(BELT_TEXT % tree.node(belt).title, Menus.Page.TREE, belt)
+			return _machine_fix(BELT_TEXT, BELT)
 	return null
+
+
+## Levelling up this machine fixes it; its name goes into `text`.
+func _machine_fix(text: String, id: StringName) -> Fix:
+	return Fix.new(text % main.upgrades.machines.machine(id).title, Menus.Page.MACHINES, id)
 
 
 ## False when a hint would point at a crew card that can't be paid for now (spec 08 §7).
@@ -230,21 +210,29 @@ func _open_fix() -> void:
 
 
 func _show_next() -> void:
-	var tree: SkillTree = main.upgrades.tree
-	next_id = NextStep.pick(tree)
+	var gear: Upgrades = main.upgrades
+	next_id = NextStep.pick(gear)
 	if next_id == &"":
 		next_line.visible = false
 		return
-	var price: int = tree.price(next_id)
+	var price: int = NextStep.price(gear, next_id)
 	var wait: String = main.income.wait_text(price - main.stock.diamonds)
 	var counter: Control = flow_bar
 	next_line.show_step(
-		tree.node(next_id).title,
+		NextStep.title(gear, next_id),
 		price,
 		wait,
-		NextStep.words(tree, next_id),
+		NextStep.words(gear, next_id),
 		counter.get_global_rect()
 	)
+
+
+## The "Next" line was clicked: the menu opens at what it names.
+func _open_next() -> void:
+	if NextStep.is_machine(main.upgrades, next_id):
+		main.menus.show_machine(next_id)
+	else:
+		main.menus.show_node(next_id)
 
 
 ## How many things each link of the chain has passed in all, in `Flow.Link` order.
@@ -282,11 +270,10 @@ func flow_fix(link: Flow.Link) -> Fix:
 			var words: String = CARRY_LIMIT if full_piles().is_empty() else FULL_LIMIT
 			return Fix.new(words, Menus.Page.CREW, &"hauler")
 		Flow.Link.LIFT:
-			var lift: StringName = _first_to_buy(LIFT_NODES)
-			return Fix.new(LIFT_LIMIT % main.upgrades.tree.node(lift).title, Menus.Page.TREE, lift)
+			var open: Array[StringName] = LIFT_MACHINES.filter(main.upgrades.machines.is_open)
+			return _machine_fix(LIFT_LIMIT, LIFT_MACHINES[0] if open.is_empty() else open[0])
 		Flow.Link.BELT:
-			var belt: StringName = _first_to_buy(BELT_NODES)
-			return Fix.new(BELT_LIMIT % main.upgrades.tree.node(belt).title, Menus.Page.TREE, belt)
+			return _machine_fix(BELT_LIMIT, BELT)
 	return Fix.new("", Menus.Page.TREE, &"press")
 
 
@@ -295,17 +282,10 @@ func open_link(link: Flow.Link) -> void:
 	var fix: Fix = flow_fix(link)
 	if fix.page == Menus.Page.TREE:
 		main.menus.show_node(fix.key)
+	elif fix.page == Menus.Page.MACHINES:
+		main.menus.show_machine(fix.key)
 	else:
 		main.menus.open(fix.page)
-
-
-## The first of `ids` that can be bought now; the first of them when none can.
-func _first_to_buy(ids: Array[StringName]) -> StringName:
-	var tree: SkillTree = main.upgrades.tree
-	for id: StringName in ids:
-		if tree.is_open(id) and not tree.is_maxed(id):
-			return id
-	return ids[0]
 
 
 func _show_flow(seconds: float) -> void:

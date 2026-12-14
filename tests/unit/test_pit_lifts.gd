@@ -195,7 +195,7 @@ func test_a_lift_waits_loaded_at_the_top_until_there_is_room() -> void:
 
 
 func _set_tree(levels: Dictionary) -> void:
-	_gear.tree.load_save(levels)
+	GearKit.give(_gear, levels)
 
 
 ## Two open levels and one lift standing at the top.

@@ -129,11 +129,11 @@ func test_the_museum_the_counter_the_message_and_m_open_the_statue_list() -> voi
 	assert_eq(_main.menus.page, Menus.Page.STATUES, "the message opens it")
 	_main.menus.close()
 	# The key.
-	_key(KEY_M)
-	assert_eq(_main.menus.page, Menus.Page.STATUES, "M opens it")
-	_key(KEY_M)
+	_key(KEY_S)
+	assert_eq(_main.menus.page, Menus.Page.STATUES, "S opens it")
+	_key(KEY_S)
 	assert_eq(_main.menus.page, Menus.Page.NONE, "and closes it")
-	assert_string_contains(Main.HELP, "M statues")
+	assert_string_contains(Main.HELP, "S statues")
 
 
 func test_a_click_where_no_museum_stands_yet_opens_nothing() -> void:

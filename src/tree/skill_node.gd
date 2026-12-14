@@ -23,9 +23,6 @@ const FACTORS: Array[StringName] = [
 	&"build",
 	&"find_time",
 	&"stomp",
-	&"climb",
-	&"lift_speed",
-	&"belt_speed",
 ]
 const BONUSES: Array[StringName] = [
 	&"none",
@@ -34,16 +31,6 @@ const BONUSES: Array[StringName] = [
 	&"fist",
 	&"era",
 	&"big_hit",
-	&"levels",
-	&"ladders",
-	&"lifts",
-	&"lift_load",
-	&"belts",
-	&"level_belts",
-	&"belt_reach",
-	&"crank_belt",
-	&"belt_lanes",
-	&"pipe",
 ]
 
 @export var id: StringName
@@ -73,9 +60,6 @@ const BONUSES: Array[StringName] = [
 ## A building: builder gremlins put up each level in this many seconds, and it only works once it
 ## stands. 0: it works the moment it is bought.
 @export var build_seconds: float = 0.0
-## A node added after this one that it now needs (e.g. the hand-cranked belt, #118, before the
-## Conveyor belt): a save that has this node but not that one counts that one as bought.
-@export var came_after: StringName = &""
 
 
 func levels() -> int:

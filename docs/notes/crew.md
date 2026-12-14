@@ -227,7 +227,7 @@
   pinned there. `move_idle` never moves a pinned smasher or bear. Bears can be pinned only where a lift
   stops ("no lift" in the table). Saved as `"pins"`; which worker is pinned is worked out again on load
   (their saved goals make the same ones win).
-- **The Crew menu** has the tabs Hire (the cards), Work (below) and, once Level 1 is open, Levels (`PinTable`: a column per
+- **The Crew menu** has the tabs Hire (the cards), Work (below) and, once Depth 1 is open, Depths (`PinTable`: a column per
   open level, a row per kind hired, "- n +" and how many work there now). A hint at a crew card opens Hire.
 - Test trap: GUT's output panel covers part of the screen in a test run, so a pushed click on the tab or
   table buttons lands on it; `test_47` presses those buttons (after checking they show and are enabled).

@@ -18,12 +18,17 @@ const KINDS: Dictionary[Upgrades.Item, StringName] = {
 	Upgrades.Item.DIGGER: &"kind_digger",
 	Upgrades.Item.CATAPULT: &"kind_catapult",
 }
-## Tree nodes he explains once they stand: ladders, the lift, the belts, the junk pipe.
-const NODES: Array[StringName] = [
-	&"ladders", &"lift", &"crank_belt", &"belt", &"level_belts", &"junk_pipe"
-]
+## The machine levels he explains once they stand, and the moment of each (saves know it by that name).
+const MACHINES: Dictionary[StringName, StringName] = {
+	&"ladders_1": &"ladders",
+	&"lift_1": &"lift",
+	&"crank": &"crank_belt",
+	&"motor": &"belt",
+	&"along": &"level_belts",
+	&"pipe_1": &"junk_pipe",
+}
 
-## His fixed lines; eras and levels are worked out (`lines`).
+## His fixed lines; eras and depths are worked out (`lines`).
 const LINES: Dictionary[StringName, Array] = {
 	START:
 	[
@@ -34,7 +39,7 @@ const LINES: Dictionary[StringName, Array] = {
 	&"kind_bear":
 	[
 		"A bear! It smashes with both paws, harder than any raccoon.",
-		"Bears ride the lift down to the deep levels.",
+		"Bears ride the lift down to the deep places.",
 	],
 	&"kind_cart":
 	[
@@ -48,7 +53,7 @@ const LINES: Dictionary[StringName, Array] = {
 	&"kind_truck":
 	[
 		"A truck! It drives big loads home to the press.",
-		"More trucks and truck upgrades are in the Vehicles menu (V).",
+		"More trucks and truck upgrades are in the Machines menu (M).",
 	],
 	&"kind_digger":
 	[
@@ -67,7 +72,7 @@ const LINES: Dictionary[StringName, Array] = {
 	&"lift":
 	[
 		"The lift stands! It carries loads up the shaft, and bears ride it too.",
-		"Make it faster and bigger in the Skill tree.",
+		"Make it faster and bigger in the Machines menu (M).",
 	],
 	&"crank_belt":
 	[
@@ -78,15 +83,15 @@ const LINES: Dictionary[StringName, Array] = {
 	&"belt":
 	[
 		"The belt has a motor now: much faster!",
-		"A second and a third belt come next in the Skill tree.",
+		"Faster, wider and more belts come next in the Machines menu (M).",
 	],
 	&"level_belts":
 	[
-		"Belts along every level! Haulers on the levels only carry to the nearest belt.",
+		"Belts along every depth! Haulers down there only carry to the nearest belt.",
 	],
 	&"junk_pipe":
 	[
-		"The junk pipe! It sucks junk from the deepest level up to the belts.",
+		"The junk pipe! It sucks junk from the deepest lift stop up to the belts.",
 	],
 	FIRST_FIND:
 	[
@@ -103,9 +108,9 @@ const LINES: Dictionary[StringName, Array] = {
 const ERA_LINE: String = "The %s stands! Era %d begins."
 const ERA_OPENS: String = "This %s."
 const ERA_TREE: String = "New nodes are open in the Skill tree (T). Have a look!"
-const LEVEL_LINE: String = "Level %d of the pit is open!"
+const LEVEL_LINE: String = "Depth %d of the pit is open!"
 const LEVEL_MORE: String = "The crew climbs down the ladders and digs there too."
-const LEVEL_DEEP: String = "Deeper levels hold more junk: send your crew down."
+const LEVEL_DEEP: String = "The deeper, the more junk: send your crew down."
 
 ## False: he stays away (the settings switch). What happens meanwhile is not explained later.
 var on: bool = true
@@ -121,7 +126,7 @@ static func era_moment(era: int) -> StringName:
 	return StringName("era_%d" % era)
 
 
-## The moment of a level of the pit.
+## The moment of a depth of the pit.
 static func level_moment(level: int) -> StringName:
 	return StringName("level_%d" % level)
 

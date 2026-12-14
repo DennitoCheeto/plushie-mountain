@@ -28,7 +28,8 @@ const PILE_BEFORE_FACE: float = 150.0
 const SNAPSHOT_SECONDS: float = 60.0
 ## Two stages within this share of each other both hold the crew back: no single bottleneck.
 const SHARED_MARGIN: float = 0.1
-## Tree nodes that cost at most this many seconds of income count as coming within reach together.
+## Tree nodes and machine levels that cost at most this many seconds of income count as coming
+## within reach together.
 const PACE_SECONDS: float = 30.0
 ## With nothing left to buy or build, `play` takes steps this long, in seconds.
 const PLAY_ON_STEP: float = 5.0
@@ -49,7 +50,7 @@ var stamina: Stamina
 var busy_fist: bool = false
 ## Things carried home so far during `play`: the quarry's faces move back by them.
 var removed: float = 0.0
-## When each building last stood during `play`, by node id, in seconds.
+## When each building last stood during `play`, by node id, and each depth, by its step's, in seconds.
 var finished_at: Dictionary[String, float] = {}
 ## Each stretch of `play` with one bottleneck, oldest first: {"stage" (`single_bottleneck`: a
 ## `Stage`, or -1 while two share the limit), "from", "to"}
@@ -539,18 +540,22 @@ func _share_next_to_best() -> float:
 	return crew_dug / (crew_dug + _fist_rate())
 
 
-## The tree nodes that can be bought now and cost at most `seconds` of income: they all come within
-## reach within that long of each other (spec 07 §7, "the tree comes in heaps").
+## The tree nodes and machine levels that can be bought now and cost at most `seconds` of income:
+## they all come within reach within that long of each other (spec 07 §7, "the tree comes in heaps").
 func _cheap_nodes(seconds: float) -> Array[StringName]:
 	var most: float = income() * seconds
 	var cheap: Array[StringName] = []
 	for id: StringName in gear.tree.next_ids():
 		if gear.tree.price(id) <= most:
 			cheap.append(id)
+	for id: StringName in gear.machines.next_ids():
+		if gear.machines.price(id) <= most:
+			cheap.append(gear.machines.next_step(id).id)
 	return cheap
 
 
-## Everything that could be bought next, by its name: hires, carts, skill tree nodes.
+## Everything that could be bought next, by its name: hires, carts, skill tree nodes, and each
+## machine's next level (`MachineStep.id`).
 func next_purchases() -> Dictionary[String, int]:
 	var next: Dictionary[String, int] = {}
 	for item: Upgrades.Item in Upgrades.Item.values():
@@ -558,6 +563,8 @@ func next_purchases() -> Dictionary[String, int]:
 			next[Upgrades.Item.keys()[item]] = gear.price(item)
 	for id: StringName in gear.tree.next_ids():
 		next[String(id)] = gear.tree.price(id)
+	for id: StringName in gear.machines.next_ids():
+		next[String(gear.machines.next_step(id).id)] = gear.machines.price(id)
 	return next
 
 
@@ -588,7 +595,7 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			if first_golem < 0.0 and next.has("GOLEM"):
 				first_golem = _golem_worth()
 			cheapest = _cheapest_of(next)
-		if next.is_empty() and not gear.tree.is_building():
+		if next.is_empty() and not gear.tree.is_building() and not gear.machines.is_building():
 			if bought_out_at < 0.0:
 				bought_out_at = time
 			if not whole or empty_at >= 0.0:
@@ -601,7 +608,7 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			_buy(cheapest, stock)
 			money -= price
 			bought.append(_purchase(cheapest, price, time, time - last, before))
-			if not cheapest in Upgrades.Item.keys():
+			if gear.tree.node(cheapest) != null:
 				tree_done_at = time
 			last = time
 			continue
@@ -694,6 +701,8 @@ func snapshot(time: float) -> Dictionary:
 func _buy(name: String, stock: Stock) -> void:
 	if name in Upgrades.Item.keys():
 		gear.buy(Upgrades.Item[name], stock)
+	elif gear.machines.machine_of(name) != &"":
+		gear.machines.level_up(gear.machines.machine_of(name), stock)
 	else:
 		gear.buy_node(StringName(name), stock)
 
@@ -703,8 +712,12 @@ func _tick_builds(step: float, time: float) -> void:
 	var done: Array[StringName] = []
 	var note: Callable = func(id: StringName) -> void: done.append(id)
 	gear.tree.finished.connect(note)
+	var digging: StringName = gear.machines.oldest_job()
 	gear.tree.tick(step)
+	gear.machines.tick(step)
 	gear.tree.finished.disconnect(note)
+	if digging != &"" and gear.machines.stands(digging):
+		done.append(digging)
 	for id: StringName in done:
 		finished_at[String(id)] = time
 

@@ -58,7 +58,7 @@ func test_golem_upgrades_bring_down_a_thicker_wall() -> void:
 	var golem: Golem = _main._add_golem(0.0)
 	var columns: int = golem.columns()
 	var most: int = golem.most()
-	_main.upgrades.tree.load_save({"stomps": 1})
+	GearKit.give(_main.upgrades, {"stomps": 1})
 	assert_gt(golem.columns(), columns)
 	assert_gt(golem.most(), most)
 
@@ -136,7 +136,7 @@ func test_a_digger_without_a_truck_tips_its_bucket_onto_the_nearest_belt() -> vo
 
 ## The factory stands (era 3): vehicles and golems can be bought.
 func _factory() -> void:
-	_main.upgrades.tree.load_save({"workshop": 1, "factory": 1})
+	GearKit.give(_main.upgrades, {"workshop": 1, "factory": 1})
 	_main._show_base()
 
 

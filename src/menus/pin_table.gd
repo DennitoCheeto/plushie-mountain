@@ -1,13 +1,13 @@
 class_name PinTable
 extends VBoxContainer
-## The level pins in the Crew menu (spec 07 §10, choice 3A): a column per open level, a row per
+## The depth pins in the Crew menu (spec 07 §10, choice 3A): a column per open depth of the pit, a row per
 ## kind that can be pinned (smashers, haulers, bears). Each cell says how many are pinned there and
 ## how many work there now, with "-" and "+" to pin one less or one more.
 
 ## The player wants one more (`by` 1) or one less (-1) of `kind` pinned on `level`.
 signal changed(kind: StringName, level: int, by: int)
 
-const HELP: String = "Pin raccoons to a level: they stay there. The game sends the rest where the work is."
+const HELP: String = "Pin raccoons to a depth: they stay there. The game sends the rest where the work is."
 const ROWS: Dictionary[StringName, String] = {
 	&"smasher": "Smashers", &"hauler": "Haulers", &"big_gremlin": "Bears"
 }
@@ -92,7 +92,7 @@ func levels_shown() -> int:
 func _add_level(level: int) -> void:
 	var column: VBoxContainer = _column()
 	column.custom_minimum_size = CELL
-	var title: String = "Ground" if level == 0 else "Level %d" % level
+	var title: String = "Ground" if level == 0 else "Depth %d" % level
 	var head: Label = MenuStyle.label(title)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_cell_box(head))

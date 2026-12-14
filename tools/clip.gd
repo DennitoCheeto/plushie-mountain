@@ -6,9 +6,10 @@ extends SceneTree
 ##   crew  a small crew at work up close, cut out around the smasher (`crop`, default 640x360)
 ##   zoom  the whole screen while the wheel zooms out stop by stop and back in
 ##   screen  the whole screen while loads arrive at the press (the money counts up, "+N" floats
-##           up), then the Crew, Tree and Vehicles menus open in turn; `money` to start with
+##           up), then the Crew, Tree and Machines menus open in turn; `money` to start with
 ##   tree  the skill tree open at the node `node`, the mouse on the node `hover` (or none);
 ##         `with` the nodes bought, `money` what there is to spend
+##   machines  the Machines menu, the card `card` marked (or none)
 ##   foreman  the bottom left of the screen: the Foreman walks in, says his three start lines (a
 ##            click on the bubble each), waves and walks off again
 ## Options: `seconds` (how long), `smashers`, `haulers`, `tool` (the smashers' tool level, 0-3),
@@ -18,8 +19,9 @@ extends SceneTree
 ## (big things in a thousand, from the front on: cracks to watch),
 ## `home` (where home is: a short road keeps the trucks' trips in view) and `follow` (smasher,
 ## hauler, truck, digger, catapult, home or shaft: the camera follows it, `look` world units off).
-## The pit: `with=level_1,level_2` opens levels; the crew spreads over them on its own. A lift bought
-## with `with=lift` stands from the start, with a stop at every level; so does a belt home
+## The pit: the old node names of machine levels (`Machines.OLD_NODES`) work in `with` too:
+## `with=level_1,level_2` opens depths; the crew spreads over them on its own. A lift bought
+## with `with=lift` stands from the start, with a stop at every depth; so does a belt home
 ## (`with=lift,belt`).
 ## The base: `base=1` (every building stands, a car crusher that presses now and then, string
 ## lights, three finds in the museum; `statues=N`: the first N finds instead), `build=<node>` (that building goes up from bare
@@ -92,6 +94,8 @@ var _money: int = 0
 ## In tree mode: the node the map looks at and the node under the mouse.
 var _node: StringName = &"camp"
 var _hover: StringName = &""
+## In machines mode: the machine whose card is marked.
+var _card: StringName = &""
 
 
 func _initialize() -> void:
@@ -155,6 +159,8 @@ func _initialize() -> void:
 				_zoom = pair[1].to_float()
 			"with":
 				_with = pair[1].split(",")
+			"card":
+				_card = StringName(pair[1])
 			"pan":
 				_pan = pair[1].to_float()
 			"crop":
@@ -186,6 +192,7 @@ func _setup() -> void:
 	if _build != "" and not levels.has(_build):
 		levels[_build] = 1
 	_main.upgrades.tree.load_save(levels)
+	_main.upgrades.machines.load_old(levels)
 	if _build != "":
 		var node: SkillNode = _main.upgrades.tree.node(_build)
 		_main.upgrades.tree.load_jobs([[_build, node.build_seconds]])
@@ -226,7 +233,9 @@ func _setup() -> void:
 	if _haulers == 0:
 		_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	if _cart > 0:
-		_main.upgrades.load_save({"CART": _cart})
+		var bought: Dictionary = _main.upgrades.to_save()
+		bought["CART"] = _cart
+		_main.upgrades.load_save(bought)
 	if _pile > 0:
 		var grid: MountainGrid = _main.mountain.grid
 		var foot: Vector2 = grid.centre(Vector2i(grid.face(0), 0))
@@ -254,6 +263,8 @@ func _setup() -> void:
 		catapult.position.x = catapult.stand_x() - 150.0
 		catapult.rider.position.x = catapult.position.x
 	_main.stock.diamonds += _money
+	if _mode == "machines":
+		_main.menus.show_machine(_card)
 	if _mode == "tree":
 		_main.menus.open(Menus.Page.TREE)
 		_main.menus.tree_map.look_at_node(_node)
@@ -336,7 +347,7 @@ func _screen_events(recording: int) -> void:
 	if recording % LOAD_FRAMES == 0:
 		_main._on_delivered([&"sock", &"book", &"car"] as Array[StringName])
 	var pages: Array[Menus.Page] = [
-		Menus.Page.CREW, Menus.Page.TREE, Menus.Page.VEHICLES, Menus.Page.NONE
+		Menus.Page.CREW, Menus.Page.TREE, Menus.Page.MACHINES, Menus.Page.NONE
 	]
 	for i: int in MENU_TIMES.size():
 		if recording == roundi(_seconds * FPS * MENU_TIMES[i]):

@@ -76,7 +76,7 @@ func test_an_era_names_its_building_and_what_it_opens() -> void:
 
 
 func test_a_new_level_says_its_number() -> void:
-	assert_eq(ForemanTalk.lines(ForemanTalk.level_moment(4))[0], "Level 4 of the pit is open!")
+	assert_eq(ForemanTalk.lines(ForemanTalk.level_moment(4))[0], "Depth 4 of the pit is open!")
 
 
 func test_every_moment_has_one_to_three_short_lines_the_pixel_font_can_write() -> void:
@@ -95,10 +95,10 @@ func test_every_moment_has_one_to_three_short_lines_the_pixel_font_can_write() -
 			assert_lte(each.length(), LONGEST_LINE, "%s: %s" % [moment, each])
 
 
-func test_every_kind_and_node_he_explains_has_lines_and_exists() -> void:
-	var tree: SkillTree = SkillTree.new(TREE_RULES)
+func test_every_kind_and_machine_he_explains_has_lines_and_exists() -> void:
+	var machines: Machines = Upgrades.new(Main.SHOP, TREE_RULES).machines
 	for item: Upgrades.Item in ForemanTalk.KINDS:
 		assert_false(ForemanTalk.lines(ForemanTalk.KINDS[item]).is_empty(), str(item))
-	for id: StringName in ForemanTalk.NODES:
-		assert_not_null(tree.node(id), id)
-		assert_false(ForemanTalk.lines(id).is_empty(), id)
+	for step: StringName in ForemanTalk.MACHINES:
+		assert_not_null(machines.step_named(step), step)
+		assert_false(ForemanTalk.lines(ForemanTalk.MACHINES[step]).is_empty(), step)

@@ -39,7 +39,7 @@ func after_each() -> void:
 func test_the_builders_hang_a_lift_with_a_stop_at_every_level_and_one_for_a_new_level() -> void:
 	_open(1)
 	assert_eq(_main.lifts.most(), 0)
-	assert_true(_main.buy_node(&"lift"))
+	GearKit.add(_main.upgrades, &"lift")
 	await wait_process_frames(2)
 	assert_eq(_main.lifts.all.size(), 1, "the builders start the lift")
 	for builder: Builder in _main.builders:
@@ -60,7 +60,7 @@ func test_the_builders_hang_a_lift_with_a_stop_at_every_level_and_one_for_a_new_
 
 func test_a_hauler_below_drops_its_load_on_the_lift_and_it_comes_home_from_the_top() -> void:
 	await _lift_standing()
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	var below: Hauler = _main.hauler
 	below.goal = 1
@@ -88,7 +88,7 @@ func test_a_hauler_below_drops_its_load_on_the_lift_and_it_comes_home_from_the_t
 
 func test_a_bear_rides_the_lift_down_to_its_level_and_works_there() -> void:
 	await _lift_standing()
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	var bear: BigGremlin = _main._add_big(_main.lifts.middle(0) - 200.0)
 	await wait_process_frames(1)
 	bear.goal = 1
@@ -112,7 +112,7 @@ func test_a_bear_rides_the_lift_down_to_its_level_and_works_there() -> void:
 
 func test_bears_are_only_sent_where_a_lift_stops() -> void:
 	_open(2)
-	_main._spread_left = 1e9
+	_main.spread_left = 1e9
 	for i: int in 3:
 		_main._add_big(Main.RULES.face_x - 100.0)
 	for i: int in 10:
@@ -132,12 +132,12 @@ func test_the_platform_shows_what_it_carries_and_how_much_fits() -> void:
 	await _lift_standing()
 	var lift: Lift = _main.lifts.all[0]
 	assert_eq(_main.shaft.lift_sign(lift), "0/%d" % Main.PIT.lift_load)
-	assert_true(_main.buy_node(&"big_platform"))
+	GearKit.add(_main.upgrades, &"big_platform")
 	assert_eq(_main.shaft.lift_sign(lift), "0/%d" % (Main.PIT.lift_load + 30))
 	var speed: float = _main.lifts.speed()
-	assert_true(_main.buy_node(&"fast_lift"))
+	GearKit.add(_main.upgrades, &"fast_lift")
 	assert_gt(_main.lifts.speed(), speed, "a faster winch")
-	assert_true(_main.buy_node(&"lift"), "a second lift")
+	GearKit.add(_main.upgrades, &"lift")
 	var second: Callable = func() -> bool: return _main.lifts.all.size() == 2
 	assert_true(await wait_until(second, 2.0))
 	# Things wait at the stop; the top few are drawn and a sign counts the rest.
@@ -156,11 +156,11 @@ func test_the_platform_shows_what_it_carries_and_how_much_fits() -> void:
 
 ## The tree with levels 1 to `count` standing (as if dug long ago), the garage and ladders too.
 func _open(count: int) -> void:
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels.merge({"tents": 3, "workshop": 1, "big_mallet": 1, "ladders": 1}, true)
 	for i: int in count:
 		levels["level_%d" % (i + 1)] = 1
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	_main.mountain.grid.shaft_bottom = _main.pit.shaft_bottom()
 
 
@@ -168,9 +168,9 @@ func _open(count: int) -> void:
 func _lift_standing() -> void:
 	if _main.pit.levels() < 2:
 		_open(1)
-	var levels: Dictionary = _tree.to_save()
+	var levels: Dictionary = GearKit.bought(_main.upgrades)
 	levels["lift"] = 1
-	_tree.load_save(levels)
+	GearKit.give(_main.upgrades, levels)
 	var up: Callable = func() -> bool: return _main.lifts.reaches(_main.pit.levels() - 1)
 	assert_true(await wait_until(up, 5.0), "the lift never ran")
 

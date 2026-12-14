@@ -188,9 +188,9 @@ func test_a_mega_hit_brings_down_a_chunk_and_shakes_the_screen() -> void:
 
 func test_carts_wait_for_the_workshop_but_still_work() -> void:
 	_give(RICH)
-	_main.menus.open(Menus.Page.VEHICLES)
+	_main.menus.open(Menus.Page.MACHINES)
 	await wait_process_frames(2)
-	var cart: Card = _main.menus.vehicle_cards[&"cart"]
+	var cart: Card = _main.menus.machines_page.cards[&"cart"]
 	assert_false(cart.buy_button.visible)
 	assert_string_contains(cart.wait_label.text, "era 2")
 	assert_false(_main.buy(Upgrades.Item.CART))

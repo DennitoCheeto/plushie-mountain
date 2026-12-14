@@ -39,6 +39,3 @@ func test_shares_bonuses_and_counts_read_naturally() -> void:
 	assert_eq(NodeText.next(_tree, &"tents"), "room for 4 more raccoons")
 	assert_eq(NodeText.next(_tree, &"workshop"), "era 2: Garage")
 	assert_eq(NodeText.next(_tree, &"factory"), "era 3: Factory")
-	assert_eq(NodeText.next(_tree, &"level_1"), "Level 1 is dug")
-	_tree.set_level(&"lift", 1)
-	assert_eq(NodeText.next(_tree, &"lift"), "2 lifts")

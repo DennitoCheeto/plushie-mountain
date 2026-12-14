@@ -1,5 +1,5 @@
 extends GutTest
-## Spec 04 (#48): the Crew, Skill tree and Vehicles menus open with their buttons and keys while the
+## Spec 04 (#48): the Crew, Skill tree and Machines menus open with their buttons and keys while the
 ## game keeps running; the skill tree has five branches, buying a node opens its neighbours, locked
 ## nodes show their price; every node and every level visibly changes the game; a price that cannot
 ## be paid yet says how long until it can.
@@ -39,18 +39,18 @@ func test_the_shop_panel_is_gone_and_three_buttons_wait_in_the_top_right_corner(
 		assert_not_null(button.icon, "with an icon")
 	assert_string_contains(bar[Menus.Page.CREW].text, "Crew")
 	assert_string_contains(bar[Menus.Page.TREE].text, "Tree")
-	assert_string_contains(bar[Menus.Page.VEHICLES].text, "Vehicles")
+	assert_string_contains(bar[Menus.Page.MACHINES].text, "Machines")
 	assert_false(_main.menus.window.visible, "no menu is open at the start")
 
 
 func test_the_buttons_open_and_close_their_menus() -> void:
-	for page: Menus.Page in [Menus.Page.CREW, Menus.Page.TREE, Menus.Page.VEHICLES]:
+	for page: Menus.Page in [Menus.Page.CREW, Menus.Page.TREE, Menus.Page.MACHINES]:
 		await _click_control(_main.menus.bar_buttons[page])
 		assert_eq(_main.menus.page, page)
 		assert_true(_main.menus.window.visible)
 		assert_true(_main.menus.pages[page].is_visible_in_tree())
 		assert_eq(_main.menus.title_label.text, Menus.TITLES[page])
-	await _click_control(_main.menus.bar_buttons[Menus.Page.VEHICLES])
+	await _click_control(_main.menus.bar_buttons[Menus.Page.MACHINES])
 	assert_false(_main.menus.window.visible, "a second click closes it")
 	await _click_control(_main.menus.bar_buttons[Menus.Page.CREW])
 	await wait_process_frames(2)
@@ -65,8 +65,8 @@ func test_the_keys_open_and_close_the_menus_and_esc_closes_without_quitting() ->
 	assert_eq(_main.menus.page, Menus.Page.TREE, "another key switches")
 	_key(KEY_T)
 	assert_false(_main.menus.is_open())
-	_key(KEY_V)
-	assert_eq(_main.menus.page, Menus.Page.VEHICLES)
+	_key(KEY_M)
+	assert_eq(_main.menus.page, Menus.Page.MACHINES)
 	_key(KEY_ESCAPE)
 	assert_false(_main.menus.is_open())
 	assert_true(_main.is_inside_tree(), "Esc only closed the menu")
@@ -168,7 +168,7 @@ func test_a_red_badge_says_how_much_can_be_bought() -> void:
 	assert_true(badges[Menus.Page.TREE].is_visible_in_tree())
 	assert_eq(badges[Menus.Page.TREE].text, "5")
 	assert_eq(badges[Menus.Page.CREW].text, "2")
-	assert_false(badges[Menus.Page.VEHICLES].visible)
+	assert_eq(badges[Menus.Page.MACHINES].text, "1", "only the shaft is open yet")
 	var button: Rect2 = _main.menus.bar_buttons[Menus.Page.CREW].get_global_rect()
 	var badge: Rect2 = badges[Menus.Page.CREW].get_global_rect()
 	assert_gt(badge.end.x, button.end.x, "it sticks out of the top right corner")
@@ -185,10 +185,11 @@ func test_kinds_and_vehicles_of_later_eras_are_dark_silhouettes() -> void:
 		assert_false(card.buy_button.visible, kind)
 	assert_eq(_main.menus.crew_cards[&"big_gremlin"].wait_label.text, "Opens in era 2: Garage")
 	assert_eq(_main.menus.crew_cards[&"golem"].wait_label.text, "Opens in era 3: Factory")
-	_key(KEY_V)
+	_key(KEY_M)
 	await wait_process_frames(1)
-	for kind: StringName in _main.menus.vehicle_cards:
-		assert_false(_main.menus.vehicle_cards[kind].picture.lit, kind)
+	for kind: StringName in _main.menus.machines_page.cards:
+		# The first depth is open from the start (#148); everything else waits for something.
+		assert_eq(_main.menus.machines_page.cards[kind].picture.lit, kind == &"shaft", kind)
 
 
 func test_every_node_and_every_level_visibly_changes_the_game() -> void:
@@ -243,17 +244,6 @@ func _seen() -> Dictionary:
 		"finds": _main.finds.seconds_between(),
 		"big hit": _main.upgrades.big_things(Main.CREW.big_things_per_hit),
 		"stomp": _main.upgrades.stomp_factor(),
-		"levels": _main.pit.levels() + _main.upgrades.tree.bonus_coming(&"levels"),
-		"ladders": _main.pit.most_ladders(),
-		"climb": _main.pit.climb_speed(),
-		"lifts": _main.lifts.most(),
-		"lift load": _main.lifts.load_limit(),
-		"lift speed": _main.lifts.speed(),
-		"belts": _main.belts.most(),
-		"belt speed": _main.belts.per_second(),
-		"belts along levels": _main.belts.along_levels(),
-		"belt reach": _main.belts.reach(),
-		"pipe": _main.belts.pipe_rate(),
 	}
 
 

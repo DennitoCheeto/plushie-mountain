@@ -1,7 +1,7 @@
 # Menus, skill tree and balance (#48)
 
 - **What is bought:** `Upgrades` (src/shop) holds hires and vehicles (`Item`: hires, carts, trucks, diggers and their levels; [vehicles.md](vehicles.md)) and a
-  `SkillTree` (src/tree). Gremlins and the hands only read `Upgrades` (`gear`): `tool_level()`,
+  `SkillTree` (src/tree); the machines of the pit are `Machines` ([machines.md](machines.md)). Gremlins and the hands only read `Upgrades` (`gear`): `tool_level()`,
   `helmet_level()`, `carry()`, `walk_factor()`, `press_factor()`, `fist_radius()` and so on. `changed` fires on
   every purchase.
 - **The tree is data:** `data/skill_tree.tres` is a `TreeRules` with one `SkillNode` per node: `id`, `branch`,

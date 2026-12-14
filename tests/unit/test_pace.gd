@@ -24,18 +24,18 @@ func before_each() -> void:
 
 
 func test_below_the_top_speed_upgrades_still_make_raccoons_faster() -> void:
-	_gear.tree.load_save({"quick_feet": 1, "big_mallet": 1, "quick_climb": 1})
+	GearKit.give(_gear, {"quick_feet": 1, "big_mallet": 1, "quick_climb": 1})
 	assert_almost_eq(_gear.walk_factor(), _gear.tree.factor(&"walk"), 0.0001)
 	assert_almost_eq(_gear.tool_time_factor(), _gear.tree.factor(&"tool"), 0.0001)
 	var pit: Pit = Pit.new(Main.PIT, Main.RULES, _gear)
-	var climb: float = Main.PIT.climb_speed * _gear.tree.factor(&"climb")
+	var climb: float = Main.PIT.climb_speed * _gear.machines.factor(&"climb")
 	assert_almost_eq(pit.climb_speed(), climb, 0.0001)
 	assert_eq(_gear._load_factor(), 1.0, "no bigger loads yet")
 	assert_eq(_gear._hit_factor(), 1.0, "no stronger hits yet")
 
 
 func test_raccoons_never_walk_climb_or_swing_faster_than_their_top_speed() -> void:
-	_gear.tree.load_save(FAST)
+	GearKit.give(_gear, FAST)
 	for i: int in 2:
 		_gear.statues.add(_walk_find())
 	assert_gt(_gear.tree.factor(&"walk"), Main.SHOP.walk_top, "the tree goes past the top")
@@ -52,8 +52,8 @@ func test_past_the_top_speed_loads_get_bigger_and_hits_stronger() -> void:
 	for id: String in ["quick_feet", "lanterns", "paved_road", "drill"]:
 		tree.erase(id)
 	tree["quick_feet"] = 1
-	slow.tree.load_save(tree)
-	_gear.tree.load_save(FAST)
+	GearKit.give(slow, tree)
+	GearKit.give(_gear, FAST)
 	var walked: float = _gear.tree.factor(&"walk") / Main.SHOP.walk_top
 	assert_almost_eq(_gear._load_factor(), walked, 0.0001, "what is left over makes loads bigger")
 	assert_gt(_gear.carry(Main.CREW.carry), slow.carry(Main.CREW.carry), "a bigger load")
@@ -69,21 +69,24 @@ func test_a_node_from_an_earlier_era_costs_more_in_a_later_one() -> void:
 	var rules: TreeRules = Main.TREE
 	var two: float = rules.era_price_factor(2) / rules.era_price_factor(1)
 	assert_gt(two, 1.0, "era 2 costs more than era 1 in the data")
-	var bare: int = _gear.tree.node(&"quick_climb").prices[0]
-	assert_eq(_gear.tree.price(&"quick_climb"), bare, "era 1, its own era")
-	_gear.tree.load_save({"workshop": 1, "ladders": 1})
-	assert_eq(_gear.tree.price(&"quick_climb"), roundi(bare * two), "era 2")
-	var lift: int = _gear.tree.node(&"lift").prices[0]
-	assert_eq(_gear.tree.price(&"lift"), lift, "an era 2 node in era 2")
-	_gear.tree.load_save({"workshop": 1, "factory": 1, "ladders": 1})
+	var bare: int = _gear.tree.node(&"quick_feet").prices[0]
+	assert_eq(_gear.tree.price(&"quick_feet"), bare, "era 1, its own era")
+	var ladders: int = _gear.machines.step_named(&"ladders_1").price
+	assert_eq(_gear.machines.price(&"lift"), ladders, "a machine's level too")
+	GearKit.give(_gear, {"workshop": 1})
+	assert_eq(_gear.tree.price(&"quick_feet"), roundi(bare * two), "era 2")
+	assert_eq(_gear.machines.price(&"lift"), roundi(ladders * two), "era 2")
+	var huts: int = _gear.tree.node(&"bunk_huts").prices[0]
+	assert_eq(_gear.tree.price(&"bunk_huts"), huts, "an era 2 node in era 2")
+	GearKit.give(_gear, {"workshop": 1, "factory": 1})
 	var three: float = rules.era_price_factor(3) / rules.era_price_factor(1)
-	assert_eq(_gear.tree.price(&"quick_climb"), roundi(bare * three), "era 3")
+	assert_eq(_gear.tree.price(&"quick_feet"), roundi(bare * three), "era 3")
 	assert_gt(three, two)
 	var stock: Stock = Stock.new()
 	stock.diamonds = roundi(bare * three) - 1
-	assert_false(_gear.buy_node(&"quick_climb", stock), "the old price is not enough")
+	assert_false(_gear.buy_node(&"quick_feet", stock), "the old price is not enough")
 	stock.diamonds += 1
-	assert_true(_gear.buy_node(&"quick_climb", stock), "the new price is")
+	assert_true(_gear.buy_node(&"quick_feet", stock), "the new price is")
 	assert_eq(stock.diamonds, 0)
 
 
