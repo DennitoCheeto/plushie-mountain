@@ -29,7 +29,7 @@ script = ExtResource("3")
 id = &"depth_3"
 title = "Depth 3"
 era = 2
-price = 3400
+price = 2800
 effect = &"depths"
 value = 3.0
 opens = "opens Depth 3 of the pit"
@@ -40,7 +40,7 @@ script = ExtResource("3")
 id = &"depth_4"
 title = "Depth 4"
 era = 2
-price = 12000
+price = 18000
 effect = &"depths"
 value = 4.0
 opens = "opens Depth 4 of the pit"
@@ -51,7 +51,7 @@ script = ExtResource("3")
 id = &"depth_5"
 title = "Depth 5"
 era = 3
-price = 97000
+price = 28000
 effect = &"depths"
 value = 5.0
 opens = "opens Depth 5 of the pit"
@@ -62,7 +62,7 @@ script = ExtResource("3")
 id = &"depth_6"
 title = "Depth 6"
 era = 3
-price = 160000
+price = 250000
 effect = &"depths"
 value = 6.0
 opens = "opens Depth 6 of the pit"
@@ -73,7 +73,7 @@ script = ExtResource("3")
 id = &"depth_7"
 title = "Depth 7"
 era = 3
-price = 190000
+price = 640000
 effect = &"depths"
 value = 7.0
 opens = "opens Depth 7, the first giant one"
@@ -84,7 +84,7 @@ script = ExtResource("3")
 id = &"depth_8"
 title = "Depth 8"
 era = 3
-price = 270000
+price = 650000
 effect = &"depths"
 value = 8.0
 opens = "opens Depth 8, a giant one"
@@ -95,7 +95,7 @@ script = ExtResource("3")
 id = &"depth_9"
 title = "Depth 9"
 era = 3
-price = 345000
+price = 730000
 effect = &"depths"
 value = 9.0
 opens = "opens Depth 9, a giant one"
@@ -106,7 +106,7 @@ script = ExtResource("3")
 id = &"depth_10"
 title = "Depth 10"
 era = 3
-price = 450000
+price = 750000
 effect = &"depths"
 value = 10.0
 opens = "opens Depth 10, a giant one"
@@ -117,7 +117,7 @@ script = ExtResource("3")
 id = &"depth_11"
 title = "Depth 11"
 era = 3
-price = 620000
+price = 1000000
 effect = &"depths"
 value = 11.0
 opens = "opens Depth 11, a giant one"
@@ -128,7 +128,7 @@ script = ExtResource("3")
 id = &"depth_12"
 title = "Depth 12"
 era = 3
-price = 850000
+price = 1300000
 effect = &"depths"
 value = 12.0
 opens = "opens Depth 12, the very bottom of the pit"
@@ -164,7 +164,7 @@ script = ExtResource("3")
 id = &"lift_1"
 title = "The lift"
 era = 2
-price = 1400
+price = 2100
 effect = &"lifts"
 value = 1.0
 opens = "carries loads and bears up the shaft"
@@ -174,7 +174,7 @@ script = ExtResource("3")
 id = &"winch_1"
 title = "Fast winch"
 era = 2
-price = 3600
+price = 2700
 effect = &"lift_speed"
 value = 2.0
 
@@ -183,16 +183,16 @@ script = ExtResource("3")
 id = &"platform_1"
 title = "Bigger platform"
 era = 2
-price = 4600
+price = 5300
 effect = &"lift_load"
-value = 30.0
+value = 28.0
 
 [sub_resource type="Resource" id="ladders_2"]
 script = ExtResource("3")
 id = &"ladders_2"
 title = "Even more ladders"
 era = 2
-price = 8400
+price = 13000
 effect = &"ladders"
 value = 2.0
 
@@ -201,25 +201,25 @@ script = ExtResource("3")
 id = &"platform_2"
 title = "Huge platform"
 era = 2
-price = 19000
+price = 22000
 effect = &"lift_load"
-value = 90.0
+value = 50.0
 
 [sub_resource type="Resource" id="winch_2"]
 script = ExtResource("3")
 id = &"winch_2"
 title = "Faster winch"
 era = 2
-price = 22000
+price = 52000
 effect = &"lift_speed"
-value = 4.0
+value = 3.2
 
 [sub_resource type="Resource" id="lift_2"]
 script = ExtResource("3")
 id = &"lift_2"
 title = "Second lift"
 era = 2
-price = 25000
+price = 75000
 effect = &"lifts"
 value = 2.0
 opens = "a second lift beside the first"
@@ -229,45 +229,45 @@ script = ExtResource("3")
 id = &"winch_3"
 title = "Turbo winch"
 era = 3
-price = 103000
+price = 470000
 effect = &"lift_speed"
-value = 6.0
+value = 4.2
 
 [sub_resource type="Resource" id="winch_4"]
 script = ExtResource("3")
 id = &"winch_4"
 title = "Rocket winch"
 era = 3
-price = 200000
+price = 480000
 effect = &"lift_speed"
-value = 8.0
+value = 4.7
 
 [sub_resource type="Resource" id="platform_3"]
 script = ExtResource("3")
 id = &"platform_3"
 title = "Giant platform"
 era = 3
-price = 240000
+price = 510000
 effect = &"lift_load"
-value = 210.0
+value = 74.0
 
 [sub_resource type="Resource" id="platform_4"]
 script = ExtResource("3")
 id = &"platform_4"
 title = "Monster platform"
 era = 3
-price = 400000
+price = 540000
 effect = &"lift_load"
-value = 320.0
+value = 84.0
 
 [sub_resource type="Resource" id="winch_5"]
 script = ExtResource("3")
 id = &"winch_5"
 title = "Lightning winch"
 era = 3
-price = 480000
+price = 710000
 effect = &"lift_speed"
-value = 10.0
+value = 10.9
 
 [sub_resource type="Resource" id="crank"]
 script = ExtResource("3")
@@ -283,7 +283,7 @@ script = ExtResource("3")
 id = &"motor"
 title = "A motor"
 era = 2
-price = 1300
+price = 2000
 effect = &"belts"
 value = 1.0
 opens = "a motor for the belt: much faster"
@@ -293,7 +293,7 @@ script = ExtResource("3")
 id = &"rollers_1"
 title = "Greased rollers"
 era = 2
-price = 3300
+price = 2600
 effect = &"belt_speed"
 value = 1.5
 
@@ -302,16 +302,16 @@ script = ExtResource("3")
 id = &"rollers_2"
 title = "Faster belts"
 era = 2
-price = 10000
+price = 15000
 effect = &"belt_speed"
-value = 2.2
+value = 1.9
 
 [sub_resource type="Resource" id="wide"]
 script = ExtResource("3")
 id = &"wide"
 title = "Wider belts"
 era = 2
-price = 19000
+price = 24000
 effect = &"belt_lanes"
 value = 1.0
 
@@ -320,7 +320,7 @@ script = ExtResource("3")
 id = &"belt_2"
 title = "Second belt"
 era = 2
-price = 31000
+price = 62000
 effect = &"belts"
 value = 2.0
 opens = "a second belt home"
@@ -330,16 +330,16 @@ script = ExtResource("3")
 id = &"rollers_3"
 title = "Turbo belts"
 era = 3
-price = 89000
+price = 670000
 effect = &"belt_speed"
-value = 3.0
+value = 2.3
 
 [sub_resource type="Resource" id="belt_3"]
 script = ExtResource("3")
 id = &"belt_3"
 title = "Third belt"
 era = 3
-price = 200000
+price = 1600000
 effect = &"belts"
 value = 3.0
 opens = "a third belt home"
@@ -349,7 +349,7 @@ script = ExtResource("3")
 id = &"along"
 title = "Depth belts"
 era = 2
-price = 20000
+price = 19000
 effect = &"depth_belts"
 value = 1.0
 opens = "belts along every depth of the pit"
@@ -359,7 +359,7 @@ script = ExtResource("3")
 id = &"longer_1"
 title = "Longer belts"
 era = 3
-price = 43000
+price = 26000
 effect = &"belt_reach"
 value = 4000.0
 
@@ -368,7 +368,7 @@ script = ExtResource("3")
 id = &"longer_2"
 title = "Even longer belts"
 era = 3
-price = 57000
+price = 31000
 effect = &"belt_reach"
 value = 8000.0
 
@@ -377,7 +377,7 @@ script = ExtResource("3")
 id = &"longer_3"
 title = "Really long belts"
 era = 3
-price = 72000
+price = 38000
 effect = &"belt_reach"
 value = 12000.0
 
@@ -386,7 +386,7 @@ script = ExtResource("3")
 id = &"longer_4"
 title = "Silly long belts"
 era = 3
-price = 100000
+price = 70000
 effect = &"belt_reach"
 value = 16000.0
 
@@ -395,7 +395,7 @@ script = ExtResource("3")
 id = &"longer_5"
 title = "Absurdly long belts"
 era = 3
-price = 118000
+price = 150000
 effect = &"belt_reach"
 value = 20000.0
 
@@ -404,7 +404,7 @@ script = ExtResource("3")
 id = &"longer_6"
 title = "Marathon belts"
 era = 3
-price = 145000
+price = 210000
 effect = &"belt_reach"
 value = 24000.0
 
@@ -413,7 +413,7 @@ script = ExtResource("3")
 id = &"longer_7"
 title = "Past the hilltop"
 era = 3
-price = 160000
+price = 260000
 effect = &"belt_reach"
 value = 28000.0
 
@@ -422,7 +422,7 @@ script = ExtResource("3")
 id = &"longer_8"
 title = "Halfway there"
 era = 3
-price = 175000
+price = 300000
 effect = &"belt_reach"
 value = 32000.0
 
@@ -431,7 +431,7 @@ script = ExtResource("3")
 id = &"longer_9"
 title = "Over the hump"
 era = 3
-price = 195000
+price = 330000
 effect = &"belt_reach"
 value = 36000.0
 
@@ -440,7 +440,7 @@ script = ExtResource("3")
 id = &"longer_10"
 title = "Belts for miles"
 era = 3
-price = 215000
+price = 450000
 effect = &"belt_reach"
 value = 40000.0
 
@@ -449,7 +449,7 @@ script = ExtResource("3")
 id = &"longer_11"
 title = "Never-ending belts"
 era = 3
-price = 222000
+price = 500000
 effect = &"belt_reach"
 value = 44000.0
 
@@ -458,7 +458,7 @@ script = ExtResource("3")
 id = &"longer_12"
 title = "Ultra marathon belts"
 era = 3
-price = 227000
+price = 550000
 effect = &"belt_reach"
 value = 48000.0
 
@@ -467,7 +467,7 @@ script = ExtResource("3")
 id = &"longer_13"
 title = "Beyond the horizon"
 era = 3
-price = 238000
+price = 590000
 effect = &"belt_reach"
 value = 52000.0
 
@@ -476,7 +476,7 @@ script = ExtResource("3")
 id = &"longer_14"
 title = "Out of sight"
 era = 3
-price = 255000
+price = 620000
 effect = &"belt_reach"
 value = 56000.0
 
@@ -485,7 +485,7 @@ script = ExtResource("3")
 id = &"longer_15"
 title = "Almost there"
 era = 3
-price = 280000
+price = 660000
 effect = &"belt_reach"
 value = 60000.0
 
@@ -494,7 +494,7 @@ script = ExtResource("3")
 id = &"longer_16"
 title = "One last stretch"
 era = 3
-price = 330000
+price = 960000
 effect = &"belt_reach"
 value = 64000.0
 
@@ -503,7 +503,7 @@ script = ExtResource("3")
 id = &"longer_17"
 title = "The far end"
 era = 3
-price = 380000
+price = 1100000
 effect = &"belt_reach"
 value = 68600.0
 
@@ -512,9 +512,9 @@ script = ExtResource("3")
 id = &"pipe_1"
 title = "The junk pipe"
 era = 3
-price = 120000
+price = 240000
 effect = &"pipe"
-value = 25.0
+value = 15.0
 opens = "a pipe from the deepest lift stop up to the belts"
 
 [sub_resource type="Resource" id="pipe_2"]
@@ -522,36 +522,36 @@ script = ExtResource("3")
 id = &"pipe_2"
 title = "Stronger pump"
 era = 3
-price = 250000
+price = 400000
 effect = &"pipe"
-value = 40.0
+value = 32.0
 
 [sub_resource type="Resource" id="pipe_3"]
 script = ExtResource("3")
 id = &"pipe_3"
 title = "Monster pump"
 era = 3
-price = 410000
+price = 520000
 effect = &"pipe"
-value = 150.0
+value = 36.0
 
 [sub_resource type="Resource" id="pipe_4"]
 script = ExtResource("3")
 id = &"pipe_4"
 title = "Twin pump"
 era = 3
-price = 560000
+price = 770000
 effect = &"pipe"
-value = 200.0
+value = 63.0
 
 [sub_resource type="Resource" id="pipe_5"]
 script = ExtResource("3")
 id = &"pipe_5"
 title = "Hurricane pump"
 era = 3
-price = 750000
+price = 820000
 effect = &"pipe"
-value = 260.0
+value = 135.0
 
 [sub_resource type="Resource" id="m_shaft"]
 script = ExtResource("2")

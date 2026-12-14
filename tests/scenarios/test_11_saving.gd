@@ -556,6 +556,7 @@ func _start(short_road: bool = true) -> Main:
 	main.crew = Main.CREW.duplicate()
 	if short_road:
 		main.crew.home_x = SHORT_ROAD_HOME
+		main.crew.load_seconds = GearKit.QUICK_LOAD
 	add_child_autofree(main)
 	main.bonks.rules = Main.CREW.duplicate()
 	main.bonks.rules.bonk_chance = 0.0

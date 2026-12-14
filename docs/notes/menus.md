@@ -62,6 +62,8 @@
 - **The furthest zoom is worked out**: the first of `ZOOMS` at which no two `room_of` rects overlap (2/3 today, with
   the whole tree on the screen). A tree that is too tight simply zooms out less. Text stays one size at every zoom;
   names break at `NAME_WIDTH`. The line under the price (era, wait) shows from zoom 1 on.
+- **Room today** (#152): a new node in a side area needs x <= 4 and one of the rows 0-2, and the base cannot grow above
+  its 4.75, or the whole tree no longer fits on the screen (`test_56_new_tree`).
 - **Layers** (`TreeDrawing`): the art is drawn in map units, a canvas per area, again only when `SkillTree.revision`
   or `TreeMap.opening` changes; a drag moves it and a zoom scales it. Every node has its own little canvases for its
   words (`NodeWords`), which a zoom only moves. Rings, popping nodes, signs and the box are drawn every frame. Before,

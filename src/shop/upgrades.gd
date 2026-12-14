@@ -221,11 +221,11 @@ func mega_chance() -> float:
 
 
 ## What a raccoon carries: `bare` in its paws and, for a hauler, what its wheelbarrow or cart holds;
-## without `with_cart` only the paws (a smasher helping out, spec 07 §5). Walking and climbing upgrades
-## past the top speeds make every load bigger (`_load_factor`).
+## without `with_cart` only the paws and its rack (a smasher helping out, spec 07 §5). Walking and
+## climbing upgrades past the top speeds make every load bigger (`_load_factor`).
 func carry(bare: int, with_cart: bool = true) -> int:
-	var cart: int = rules.cart_holds(level(Item.CART)) if with_cart else 0
-	return roundi((bare + cart) * _factor(&"carry") * _load_factor())
+	var holds: int = rules.cart_holds(level(Item.CART)) if with_cart else roundi(_bonus(&"rack"))
+	return roundi((bare + holds) * _factor(&"carry") * _load_factor())
 
 
 ## Every load is this many times as big: what walking and climbing upgrades would add past their

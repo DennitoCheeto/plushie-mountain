@@ -168,6 +168,7 @@ func _start(rich: bool = true) -> Main:
 	main.save_path = PATH
 	main.crew = Main.CREW.duplicate()
 	main.crew.home_x = SHORT_ROAD_HOME
+	main.crew.load_seconds = GearKit.QUICK_LOAD
 	add_child_autofree(main)
 	main.bonks.rules = Main.CREW.duplicate()
 	main.bonks.rules.bonk_chance = 0.0

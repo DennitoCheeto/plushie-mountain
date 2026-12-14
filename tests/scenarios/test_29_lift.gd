@@ -19,6 +19,7 @@ func before_each() -> void:
 	_main = scene.instantiate()
 	_main.crew = Main.CREW.duplicate()
 	_main.crew.home_x = SHORT_ROAD_HOME
+	_main.crew.load_seconds = GearKit.QUICK_LOAD
 	add_child_autofree(_main)
 	_main.bonks.rules = Main.CREW.duplicate()
 	_main.bonks.rules.bonk_chance = 0.0
@@ -133,7 +134,9 @@ func test_the_platform_shows_what_it_carries_and_how_much_fits() -> void:
 	var lift: Lift = _main.lifts.all[0]
 	assert_eq(_main.shaft.lift_sign(lift), "0/%d" % Main.PIT.lift_load)
 	GearKit.add(_main.upgrades, &"big_platform")
-	assert_eq(_main.shaft.lift_sign(lift), "0/%d" % (Main.PIT.lift_load + 30))
+	var bigger: int = _main.lifts.load_limit()
+	assert_gt(bigger, Main.PIT.lift_load)
+	assert_eq(_main.shaft.lift_sign(lift), "0/%d" % bigger)
 	var speed: float = _main.lifts.speed()
 	GearKit.add(_main.upgrades, &"fast_lift")
 	assert_gt(_main.lifts.speed(), speed, "a faster winch")

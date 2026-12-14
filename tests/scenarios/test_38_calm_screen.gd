@@ -149,6 +149,7 @@ func _start() -> Main:
 	var made: Main = scene.instantiate()
 	made.crew = Main.CREW.duplicate()
 	made.crew.home_x = SHORT_ROAD_HOME
+	made.crew.load_seconds = GearKit.QUICK_LOAD
 	made.save_path = SAVE
 	add_child_autofree(made)
 	made.bonks.rules = Main.CREW.duplicate()

@@ -13,18 +13,19 @@ const WALK: StringName = &"walk"
 const WAIT: StringName = &"wait"
 const LENGTH: StringName = &"length"
 const BOTTLENECK: StringName = &"bottleneck"
+const EMPTY: StringName = &"empty"
 const HIRES: StringName = &"hires"
 const STEP: StringName = &"step"
 const GOLEM: StringName = &"golem"
 const ALL: Array[StringName] = [
-	HAULERS, CREW, FIST, WALK, WAIT, LENGTH, BOTTLENECK, HIRES, STEP, GOLEM
+	HAULERS, CREW, FIST, WALK, WAIT, LENGTH, EMPTY, BOTTLENECK, HIRES, STEP, GOLEM
 ]
 
 ## The purchases that are hires.
 const HIRE_NAMES: Array[String] = ["SMASHER", "HAULER", "BIG", "GOLEM"]
 ## The purchases that make haulers better.
 const HAULER_UPGRADES: Array[String] = [
-	"quick_feet", "baskets", "lanterns", "pile_pickers", "paved_road", "back_racks", "CART"
+	"quick_feet", "baskets", "lanterns", "pile_pickers", "paved_road", "CART"
 ]
 
 @export_group("Haulers per smasher")
@@ -69,6 +70,15 @@ const HAULER_UPGRADES: Array[String] = [
 @export var tree_hours_most: float = 3.5
 @export var tree_on: bool = false
 
+@export_group("The mountain's length")
+## The whole mountain is home after about 4 hours or more: between these. The real crew is slower than
+## the model, never faster, so the lower end is what matters.
+@export var empty_hours_least: float = 3.6
+@export var empty_hours_most: float = 5.0
+## There is something left to buy for at least this share of that time.
+@export var buying_share: float = 0.9
+@export var empty_on: bool = false
+
 @export_group("No single bottleneck")
 ## No stage alone holds the crew back for longer than these minutes in a row (spec 06 §6).
 @export var bottleneck_minutes: float = 10.0
@@ -99,6 +109,7 @@ func is_on(target: StringName) -> bool:
 		WAIT: wait_on,
 		LENGTH: tree_on,
 		BOTTLENECK: bottleneck_on,
+		EMPTY: empty_on,
 		HIRES: hires_on,
 		STEP: step_on,
 		GOLEM: golem_on,
@@ -112,7 +123,7 @@ func misses(target: StringName, model: Balance, bought: Array[Dictionary]) -> Ar
 	match target:
 		WAIT:
 			return _long_waits(bought)
-		LENGTH, GOLEM:
+		LENGTH, GOLEM, EMPTY:
 			return _wrong_number(target, model)
 		BOTTLENECK:
 			return _long_bottlenecks(model.bottlenecks)
@@ -140,6 +151,8 @@ func _long_waits(bought: Array[Dictionary]) -> Array[String]:
 func _wrong_number(target: StringName, model: Balance) -> Array[String]:
 	if target == GOLEM:
 		return _wrong_golem(model.first_golem)
+	if target == EMPTY:
+		return _wrong_end(model)
 	return _wrong_length(model.tree_done_at)
 
 
@@ -155,6 +168,17 @@ func _wrong_length(tree_done_at: float) -> Array[String]:
 		return ["the tree was never bought out"]
 	if hours < tree_hours_least or hours > tree_hours_most:
 		return ["the tree lasts %.1f hours" % hours]
+	return []
+
+
+func _wrong_end(model: Balance) -> Array[String]:
+	var hours: float = model.empty_at / 3600.0
+	if model.empty_at < 0.0:
+		return ["the mountain was never empty"]
+	if hours < empty_hours_least or hours > empty_hours_most:
+		return ["the mountain is empty after %.1f hours" % hours]
+	if model.bought_out_at < model.empty_at * buying_share:
+		return ["nothing is left to buy after %.1f hours" % (model.bought_out_at / 3600.0)]
 	return []
 
 

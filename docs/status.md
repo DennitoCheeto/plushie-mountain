@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-14 (spec 08: #151 built)_
+_Last updated: 2026-12-14 (spec 08: #152 built)_
 
 ## Where we are
 
@@ -72,7 +72,11 @@ screen, music.
    - Done: #151 the tree as one map with named areas: names and prices at every zoom, lines that draw themselves, NEW
      marks, the Foreman explains it, hints name their place; 280 fps while dragging instead of 90. New nodes, eras and
      areas are only data, tested with 40 nodes per area ([menus.md](notes/menus.md) "The map of the tree").
-   - **Next: #152, length and prices of the tree and the machines.**
+   - Done: #152 length and prices: the tree lasts 3.2 h in the model, the last purchase is at 3.6 h and the mountain is
+     empty after 3.7 h, longest wait under 2 min, with and without a busy fist; every target is switched on. New nodes:
+     Packing drill, Power naps, Diamond polisher. Scenario tests load faster than the game (`GearKit.QUICK_LOAD`)
+     ([pit.md](notes/pit.md) "Length and prices").
+   - **Next: #153, the arms redrawn.**
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

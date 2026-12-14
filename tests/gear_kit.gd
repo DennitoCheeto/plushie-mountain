@@ -4,6 +4,9 @@ extends RefCounted
 ## A machine's levels go by the names of the tree nodes they once were (`Machines.OLD_NODES`):
 ## "level_2" is Depth 2, "lift" the lift and the second one.
 
+## How long a hauler loads in tests that are about something else (the game: `CrewRules.load_seconds`).
+const QUICK_LOAD: float = 14.0
+
 
 ## Exactly this is bought, and everything stands.
 static func give(gear: Upgrades, bought: Dictionary) -> void:

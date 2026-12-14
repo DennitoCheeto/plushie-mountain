@@ -51,6 +51,10 @@ static func value(each: SkillNode, level: int) -> String:
 			return "the next find in %s of the time" % percent(v)
 		&"stomp":
 			return "a stomp shakes %s as wide" % times(v)
+		&"pack":
+			return "a golem packs a bundle in %s of the time" % percent(v)
+		&"rack":
+			return "smashers who help carry take %s" % things(v)
 		&"room":
 			return "room for %d more raccoons" % roundi(v)
 		&"hit_things":

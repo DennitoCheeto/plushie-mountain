@@ -56,7 +56,7 @@ func test_an_area_grows_outwards_away_from_the_base() -> void:
 			assert_eq(signf(later.spot(node.id).x), float(side), node.id + " stays on its side")
 	for side: StringName in [&"you", &"smash"]:
 		var first: String = "test_%s_0" % side
-		var last: String = "test_%s_29" % side
+		var last: String = "test_%s_25" % side
 		assert_gt(
 			absf(later.spot(StringName(last)).x),
 			absf(later.spot(StringName(first)).x),

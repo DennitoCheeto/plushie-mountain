@@ -487,6 +487,9 @@ const TREE_ICON_NAMES: PackedStringArray = [
 	"fast_belt",
 	"long_belt",
 	"wide_belt",
+	"bundle",
+	"pillow",
+	"gem",
 ]
 ## A big step's picture of what it opens, `MILESTONE` square and cut round; row 1 the silhouettes.
 const MILESTONES: String = "res://src/art/milestones.png"

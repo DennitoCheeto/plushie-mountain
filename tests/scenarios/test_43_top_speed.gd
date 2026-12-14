@@ -28,6 +28,7 @@ func before_each() -> void:
 	_main.save_path = PATH
 	_main.crew = Main.CREW.duplicate()
 	_main.crew.home_x = SHORT_ROAD_HOME
+	_main.crew.load_seconds = GearKit.QUICK_LOAD
 	_main.crew.pile_limit = 1000
 	add_child_autofree(_main)
 	_main.bonks.rules = Main.CREW.duplicate()

@@ -35,7 +35,7 @@ func test_shares_bonuses_and_counts_read_naturally() -> void:
 	_tree.set_level(&"cheap_hires", 1)
 	assert_eq(NodeText.now(_tree, &"cheap_hires"), "hires cost 75%")
 	assert_eq(NodeText.next(_tree, &"baskets"), "a load is x1.25 as big")
-	assert_eq(NodeText.next(_tree, &"harder_hits"), "a hit knocks loose x1.3 as much")
+	assert_eq(NodeText.next(_tree, &"harder_hits"), "a hit knocks loose x1.25 as much")
 	assert_eq(NodeText.next(_tree, &"tents"), "room for 4 more raccoons")
 	assert_eq(NodeText.next(_tree, &"workshop"), "era 2: Garage")
 	assert_eq(NodeText.next(_tree, &"factory"), "era 3: Factory")

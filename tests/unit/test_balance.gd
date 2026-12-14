@@ -1,8 +1,9 @@
 extends GutTest
 ## Spec 04 §9 and spec 06 §6, the balance check: a player who always buys the cheapest next thing
-## plays through the numbers in the data files, and the ramp of spec 06 §6 is met: the shaft at 5
-## minutes, the lift and the belt at 15-20, three or four levels at 45, many levels with belts along
-## them at 90. What a whole play has to keep to (waits, bottlenecks, hires, haulers per smasher) is in
+## plays through the numbers in the data files, and the ramp of spec 06 §6 is met, stretched to the
+## length of spec 08 §3 (6A): the shaft at 5 minutes, the lift and the belt at about 20, three or four
+## levels at 45, belts along them and a crew of 80 or more at 90, the crew of 200 in the fourth
+## hour. What a whole play has to keep to (waits, bottlenecks, hires, haulers per smasher) is in
 ## `test_balance_targets`.
 
 ## Era 1 is meant to take about 15 minutes (spec 04 §10).
@@ -11,10 +12,10 @@ const ERA_ONE_LATEST: float = 20.0 * 60.0
 ## Era 2, from the workshop to the factory, takes about 30 minutes (spec 04 §10: 15 to 45 minutes).
 const ERA_TWO_SOONEST: float = 15.0 * 60.0
 const ERA_TWO_LATEST: float = 40.0 * 60.0
-## Era 3 is bought out, crew of 200 included, 45 to 90 minutes after the factory (spec 04 §10).
-const ERA_THREE_SOONEST: float = 20.0 * 60.0
-const ERA_THREE_LATEST: float = 90.0 * 60.0
-const LONG_PLAY: float = 180.0 * 60.0
+## Era 3 is bought out, crew of 200 included, 2 to 3.5 hours after the factory (spec 08 §3, 6A).
+const ERA_THREE_SOONEST: float = 120.0 * 60.0
+const ERA_THREE_LATEST: float = 210.0 * 60.0
+const LONG_PLAY: float = 300.0 * 60.0
 ## Late, at most this many tree nodes cost 30 seconds of income or less at once (spec 07 §7).
 const LATE_HEAP: int = 3
 ## Digging may hold the crew back now and then (spec 06 §6), but at most this many minutes in all.
@@ -53,11 +54,11 @@ func test_the_shaft_starts_after_about_five_minutes() -> void:
 	assert_between(level_one, 3.0 * 60.0, 8.0 * 60.0, "Depth 1 bought at %.0f s" % level_one)
 
 
-func test_the_lift_and_the_belt_come_after_fifteen_to_twenty_minutes() -> void:
+func test_the_lift_and_the_belt_come_after_about_twenty_minutes() -> void:
 	assert_lt(_model.finished_at.get("depth_1", INF), 15.0 * 60.0, "Level 1 is worked")
 	for name: String in ["lift_1", "motor"]:
 		var at: float = _bought_at(name)
-		assert_between(at, 15.0 * 60.0, 22.0 * 60.0, "%s bought at %.0f s" % [name, at])
+		assert_between(at, 15.0 * 60.0, 24.0 * 60.0, "%s bought at %.0f s" % [name, at])
 
 
 func test_three_or_four_levels_at_forty_five_minutes_with_short_walks() -> void:
@@ -65,19 +66,26 @@ func test_three_or_four_levels_at_forty_five_minutes_with_short_walks() -> void:
 	assert_between(now["levels"] - 1, 3, 4, "levels below the ground")
 	var most: float = preload("res://data/balance_targets.tres").walk_seconds
 	assert_lt(now["to_belt"], most, "the belt keeps the walk short")
-	# Around then the lift and the belt take their turns as the limit, not only the haulers.
+	# Around then and in the hour after, the lift and the belt take their turns as the limit, not only
+	# the haulers.
 	var limits: Dictionary = {}
-	for minute: int in range(30, 61):
+	for minute: int in range(30, 106):
 		limits[_at(minute)["limit"]] = true
 	assert_has(limits, Balance.Stage.LIFT, "the lift was the limit")
 	assert_has(limits, Balance.Stage.BELT, "the belt was the limit")
 
 
-func test_many_levels_with_belts_along_them_at_ninety_minutes() -> void:
+func test_four_levels_with_belts_along_them_at_ninety_minutes() -> void:
 	var now: Dictionary = _at(90.0)
-	assert_gte(now["levels"] - 1, 5, "levels below the ground")
+	assert_gte(now["levels"] - 1, 4, "levels below the ground")
 	assert_between(_bought_at("along"), 0.0, 90.0 * 60.0, "belts along the levels")
+	assert_gte(now["crew"], 80, "a big crew")
+
+
+func test_the_crew_nears_200_in_the_fourth_hour() -> void:
+	var now: Dictionary = _at(210.0)
 	assert_gte(now["crew"], 160, "the crew nears 200")
+	assert_gte(now["levels"] - 1, 6, "levels below the ground")
 
 
 func test_the_workshop_stands_after_about_fifteen_minutes() -> void:
@@ -170,7 +178,7 @@ func test_a_belt_home_shortens_the_walk_and_is_a_limit() -> void:
 
 
 func test_the_lift_carries_more_than_the_ladders_it_replaces() -> void:
-	# Haulers below stop climbing once a lift stands: it must carry more than they did.
+	# Haulers only climb with a load once the lift is full: it must carry more than they did.
 	var bought: float = _bought_at("lift_1")
 	assert_gt(bought, 0.0, "the lift was bought")
 	var before: Dictionary = _at(floorf(bought / Balance.SNAPSHOT_SECONDS))
@@ -178,8 +186,8 @@ func test_the_lift_carries_more_than_the_ladders_it_replaces() -> void:
 	assert_eq(before["levels"], after["levels"], "no new level in between")
 	assert_gt(
 		after["rates"][Balance.Stage.LIFT],
-		before["rates"][Balance.Stage.LIFT] * 1.25,
-		"the first lift is a big step up from the ladders"
+		before["rates"][Balance.Stage.LIFT] * 1.15,
+		"the first lift is a step up from the ladders"
 	)
 
 
@@ -238,6 +246,24 @@ func test_smashers_whose_digging_is_not_needed_carry_too() -> void:
 	assert_gte(hired, 2, "room for a few more")
 	assert_gt(model.haul_rate(), haul * 1.25, "more smashers, more carried")
 	assert_lte(model.haul_rate(), model.smash_rate(), "never more than is dug")
+
+
+## Spec 08 §4 (#147, #152): golems with nothing to dig pack the pile, which saves the haulers loading:
+## more golems and a packing drill help, but never more than having nothing to load at all.
+func test_golems_who_pack_help_the_haulers_up_to_a_point() -> void:
+	var model: Balance = _new_model()
+	GearKit.give(model.gear, {"workshop": 1, "factory": 1, "tents": 3})
+	var bare: float = model._haul_rate(model.haulers())
+	model.gear.load_save({"GOLEM": 1, "tree": GearKit.bought(model.gear)})
+	var packing: float = model._packing(bare, bare * 10.0)
+	assert_gt(packing, 0.0, "a golem to spare packs")
+	assert_gt(model._with_bundles(bare, packing), bare)
+	var most: float = model._with_bundles(bare, INF)
+	var trip: float = model._mean_trip()
+	assert_almost_eq(most, bare * trip / (trip - model._load_seconds()), 0.01, "nothing to load")
+	assert_almost_eq(model._with_bundles(bare, 1000.0), most, 0.01)
+	GearKit.give(model.gear, {"workshop": 1, "factory": 1, "tents": 3, "golem_drill": 1})
+	assert_gt(model._packing(bare, bare * 10.0), packing, "a drill packs faster")
 
 
 ## Spec 07 §6 (#118): a hand-cranked belt in era 1, wider belts carry twice as much, and the junk

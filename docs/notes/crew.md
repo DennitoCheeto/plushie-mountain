@@ -46,11 +46,12 @@
   `Stock` only, never from `MountainGrid.removed_count`.
 - **The wheelbarrow (#145, spec 08 §4, choice 1A):** every hauler pushes one from the start. A load is
   `(carry + cart_holds(cart level)) * factors` (`Upgrades.carry`): 12 things with the wheelbarrow, the
-  carts replace it (`ShopRules.cart_extra_carry`, index 0 is the wheelbarrow). Baskets, pile pickers and
-  back racks **multiply** the load (they used to add things), so a late upgrade counts as much as an early one.
-- **Loading takes `load_seconds` (14), however big the load is**, thing by thing (`Carrier._fetch`,
+  carts replace it (`ShopRules.cart_extra_carry`, index 0 is the wheelbarrow). Baskets and pile
+  pickers **multiply** the load (they used to add things), so a late upgrade counts as much as an early one. Back racks
+  (effect `rack`, #152) add things to what a **smasher** carries when it helps out.
+- **Loading takes `load_seconds` (39, #152), however big the load is**, thing by thing (`Carrier._fetch`,
   `is_loading`): a load twice as big brings home twice as much. With a time per thing, big loads hardly helped.
-  A handcart takes 1.2 times as long, a wagon 1.55 (`ShopRules.cart_load_times`, #149): they still load more a second.
+  A handcart takes 1.25 times as long, a wagon 1.66 (`ShopRules.cart_load_times`): they still load more a second.
 - **Only the top of a load is in the scene** (`Carrier._most_shown`, #149): the rest of `_carried` waits outside it and is
   freed with the carrier. A late crew carries 20,000 things; moving them all halved the frame rate.
 - A hauler fetches the thing that has lain longest, fills up and walks home (`home_x`, about three
@@ -94,7 +95,7 @@
 - **Stamina (#146, spec 08 §4):** `Stamina` (src/mountain, `Hands.stamina`) is a share from 0 to 1: full punches
   spend it (`stamina_seconds`, 8), a fist that does nothing gets it back (`rest_seconds`, 6). With less than one
   punch left the next one is weak: `tired_pull` (6) times as long, `tired_share` (0.5) of the things, no shockwave
-  ring. Nodes: Deep breath and Iron arms (effect `stamina`), Second wind (`rest`). `StaminaBar` under the pointer
+  ring. Nodes: Deep breath and Iron arms (effect `stamina`), Second wind and Power naps (`rest`). `StaminaBar` under the pointer
   shows only while the fist is busy or not rested; the note "Your fist is tired" comes three times a game at most.
   Far too much on the ground makes punches weak too, at no cost ([pit.md](pit.md), `fist_extra`).
   - Trap: resting starts only after `Stamina.PAUSE` (0.3 s). The thing aimed at often slides away, and the single
@@ -145,8 +146,8 @@
   `stomp_columns` deep (Rumbling stomps: deeper). Every big thing in it cracks first (`stomp_cracks`), then
   `Mountain.break_down` throws out as much as the pile has room for. The steep edge left behind slides after.
   Trap: a whole wall would bonk everyone at the face, so `_let_go` marks its things `Bonks.SPENT`.
-- **Bundles** (`Bundles`, src/look, held by `Debris`): a stomp on the pile (`Debris.pack`, within `pack_reach`) makes one
-  hauler's load of it. The things stay loose things: they count for the pile's limit, the save and the Work
+- **Bundles** (`Bundles`, src/look, held by `Debris`): `pack_stamps` (4) stomps on the pile in `pack_seconds` (10, Packing
+  drill: fewer; #152) make one hauler's load of it (`Debris.pack`, within `pack_reach`). The things stay loose things: they count for the pile's limit, the save and the Work
   page; they only leave the lists haulers load from thing by thing. `Debris.claim` offers bundles first, a hauler takes one
   without loading time (`Carrier._take_bundle`), a smasher only its paws full, trucks take out of them last.
   Finds and things a hauler is on its way to are never packed. Saved as `"packs"` in `"loose"` (a bundle number
@@ -158,7 +159,7 @@
 - **Where:** `Foreman.spread_golems` sends it to the level where it finds the most (`work_on`: what a stomp would bring
   down, and what lies there unpacked), shared with those already there, and only for `GOLEM_STAYS` (2) times as
   much. A golem counts as one smasher when haulers are spread. It cannot be pinned.
-- **Worth its price:** target `golem` ([pit.md](pit.md) "Targets"). It was worth 0.28 of its price; now 1,100 diamonds
+- **Worth its price:** target `golem` ([pit.md](pit.md) "Targets"). It was worth 0.28 of its price; now 1,200 diamonds
   (was 3,000) and pieces 10 columns deep.
 - Trap: choosing the golems' level asks for ten rows' faces on every level, and each slide made the grid forget all of
   them: a hiccup of 30 ms every 4 s. A slide now corrects only the rows it touched (`MountainGrid.settle_step`),

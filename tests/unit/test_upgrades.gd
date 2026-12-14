@@ -77,6 +77,13 @@ func test_carts_carry_more() -> void:
 	for level: int in _rules.cart_prices.size():
 		_gear.load_save({"CART": level + 1})
 		assert_eq(_gear.carry(3), 3 + _rules.cart_extra_carry[level + 1])
+	# Racks (#152) are for the smashers who help out: haulers have their cart.
+	var racks: Array[float] = _gear.tree.node(&"back_racks").values
+	var hauler: int = _gear.carry(3)
+	for level: int in racks.size():
+		GearKit.give(_gear, {"back_racks": level + 1})
+		assert_eq(_gear.carry(3, false), 3 + roundi(racks[level]))
+		assert_eq(_gear.carry(3), hauler)
 
 
 ## Spec 08 §4 (#145): hits and loads grow by shares, so late upgrades count as much as early ones.

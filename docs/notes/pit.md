@@ -185,18 +185,19 @@ machine level.
   with a busy one (`Balance.busy_fist`), prints every purchase and every minute, and fails when a target
   that is **on** is missed, or one that is **off** is met by both plays (then switch it on, so it stays met).
 
-  | Target | Wanted | Today (no fist) | Expected from |
+  | Target | Wanted | Today (no fist) | Reached by |
   |---|---|---|---|
   | `haulers` **on** | 2-5 per smasher, every minute in which `walk` is met (now every one) | met | #145, #149 |
   | `step` **on** | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | x1.21-1.25 | #145 |
-  | `wait` **on** | next purchase within 3 min | 175 s at most | #145 |
+  | `wait` **on** | next purchase within 3 min | 106 s at most | #145 |
   | `crew` **on** | at least 75 % next to a fist held down all the time, from 30 min | 94 % at 30 min | #146 |
   | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 5.0-15.4, 0.4-1.6 | #146 |
   | `golem` **on** | the first golem is worth 1-2 times the smashers its price would hire | met | #147 |
   | `walk` **on** | pile to belt at most 15 s once a belt runs | met | #149 |
-  | `length` | the tree lasts 2.5-3.5 hours | 1.4 (#149: short walks, more income; #150 the same) | #152 |
-  | `bottleneck` | no single one over 10 min | the lift, from minute 46 to 105 | #152 |
-  | `hires` | the last 20 cost 20-60 s of income | 17 of them, from 11 s (golems are cheaper) | #152 |
+  | `length` **on** | the tree lasts 2.5-3.5 hours | 3.2 | #152 |
+  | `empty` **on** | the mountain is empty after 3.6-5 hours, and there is something to buy for 90 % of that | 3.7 hours, 97 % | #152 |
+  | `bottleneck` **on** | no single one over 10 min | met | #152 |
+  | `hires` **on** | the last 20 cost 20-60 s of income | met | #152 |
 
 - **Haulers need a short walk:** without belts up to the face one smasher needed 11-17 haulers late. Since #149 the
   belts follow the face, so `haulers` holds for every minute (`BalanceTargets._too_far` has nothing to excuse).
@@ -210,18 +211,45 @@ machine level.
   columns, a triangle at the far end). Checked against the PO's late spec 06 save: 227,096 things gone, the real
   faces 432 columns back; the model now says 352, before it said about 149. The numbers were not retuned: the
   steps above replace them anyway.
-- **What it shows now (#150):** everything is bought after 105 min, the whole mountain is gone after 117 min (118
-  before #150). That is far too short: #152 sets the length. The next depth can always be bought before the open
-  ones are dug out (`test_giant_depths`), so the crew never stands still.
+- **The next depth can always be bought before the open
+  ones are dug out** (`test_giant_depths`), so the crew never stands still.
 - **Two fists (#146):** `crew` measures against a fist held down without a break, as spec 08 §4 says: it is tired
   nearly all the time. `busy_fist` plays the best player there can be, who lets go whenever it is tired. Next to that
   one the crew does about 60 % at 30 minutes and 80 % and more from minute 40 on (printed as "best", no target).
-- **The busy fist hardly makes the model faster** (122 min): carrying is the limit, so it only frees the smashers
+- **The busy fist hardly makes the model faster** (4 min of 3.7 hours): carrying is the limit, so it only frees the smashers
   to carry. Real players needed about an hour: see the next section.
 - **Measures** in each `snapshot`: `needed` (`haulers_per_smasher`: without trucks and helping smashers),
   `share` (`crew_share`), `best`, `rested` and `tired` (the fist, in smashers),
   `to_belt` (`walk_to_belt`: one way, on the level where it is longest), `gone`.
 - `play` works prices out only after `Upgrades.changed`, and takes 5-second steps once nothing is left to buy.
+
+# Length and prices (#152, spec 08 §3, 6A)
+
+- **Result** (cheapest-first player, no fist): Depth 1 at 5 min, garage 19, belt and lift 22-23, factory 54, Depth 5 at
+  72, Depth 6 at 129, the giant depths from 172 on, the last tree node at 194, the last machine level at 216, empty at
+  223. With a busy fist everything comes about 4 min sooner. The bot (`tools/play.gd`) keeps pace with the
+  model: at minute 113 without the fist 17.3 % gone, model 17.6 %. So a real play also ends after about 3.7 hours.
+- **Prices alone cannot make the game longer:** the mountain is empty when 2,023,170 things are home, so the length is set
+  by things per second (150 on average for 3.7 hours), and the crew was about 7 times as strong late. So late
+  steps got smaller (hauling, lifts, pipe, belts), and the prices follow the income that is left: about a minute of it
+  each, 1-2 minutes at the end.
+- **What slows hauling:** `load_seconds` is 39 (was 14). With belts up to the face loading is nearly the whole trip, so
+  nothing else counts as much. The wheelbarrow still fills thing by thing, one every 3 s.
+- **A cart must help at once:** `cart_load_times` grows slower than what the cart holds (`test_far_belts`), and the first
+  cart comes after the lift, when hauling is the limit, so that the target `step` covers it.
+- **Hires in era 3** cost 143 times the era 1 price (12 in era 2) and grow slower per hire: only so do the first ones after the
+  factory and the last ones of 200 cost about the same share of the income.
+- **Depths:** each one must be bought before the open ones are dug out. In shares of the mountain gone: Depth 7 before 53 %,
+  then one every 8 %. Prices that only look at the income bought Depth 7 too late.
+- **How it was tuned:** by hand it was hopeless (a change at minute 60 moves everything after it). What worked: a
+  script that plays the model with a fixed *order* of purchases and sets each price to the money that is there
+  when its turn comes, and a random search over order, pause between purchases and the late values, scored with
+  the targets (12 plays in parallel, about 20 minutes). Then the real `Balance.play` with the prices found.
+  Keep the order of prices rising: the cheapest-first player buys in that order.
+- **New in the tree:** Packing drill (golems), Power naps (rest), Diamond polisher and a third furnace level (press).
+  Back racks now help **smashers** who carry (effect `rack`): haulers had too many steps.
+- **The model packed too well:** golems' bundles multiplied the hauling without end once loading took long. `_packing`
+  counts bundles a second now and `_with_bundles` what they save; a bundle takes `pack_seconds` (10) in `pack_stamps` (4).
 
 # Why people are faster than the model: paid without being carried (#144)
 
