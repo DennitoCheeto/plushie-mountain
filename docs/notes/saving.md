@@ -85,3 +85,15 @@
 - `test_closing_and_starting_continues_exactly_where_it_was` also covers everything new in spec 07: a
   cracked big thing, a smasher and a bear carrying, the shake slider, what the Foreman said, a pin, the
   wide belt's lanes and the junk pipe.
+
+## Saves from spec 07 (#148, #154)
+
+- Two real saves, both written by the spec 07 game (8e8bca2, a worktree, one-off scripts not kept):
+  `tests/data/spec07_save.dat` (#148, every belt, lift and pipe node, Level 6 half dug) and
+  `tests/data/spec07_full_save.dat` (#154): played on from the first with **all 56 nodes** of the spec 07 tree
+  at their last level, the vehicles at theirs, 8 more smashers, 16 haulers, 2 bears, 2 golems, then three
+  minutes of play (103,561 things removed, 4,647 lying).
+- `test_11_saving` loads both: every bought node is still bought (in the tree or as a machine level, see
+  [machines.md](machines.md) "Saving"), the spec 08 nodes wait to be bought, the fist is rested, the Work page
+  starts at zero, and it saves and loads again the same. The full save has a little more lying around than the
+  game keeps (`Debris.press_goal`): 147 things go to the press while loading and count.
