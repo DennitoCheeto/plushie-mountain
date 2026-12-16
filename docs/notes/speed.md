@@ -314,3 +314,21 @@ things on them), the pipe and both lifts running from the bottom. 1920x1080, vsy
 
 Drawing all names again for a new zoom took 6 ms of scripts and a frame of 26 ms with 200 nodes; that is why each
 node has its own canvases that only move.
+
+## The end of spec 08 (#154, 2026-12-16)
+
+Everything bought (every tree node, every machine level), 200 raccoons. 1920x1080, vsync off, through
+`tools/hidden.ps1`, 15 s each. Average fps, worst frame, slowest 1 %, scripts per frame:
+
+| | 4 px (1) | 3 px (0.75) | 2 px (0.5) | 1 px (0.25) | far 0.15 | far 0.054 |
+|---|---|---|---|---|---|---|
+| **pit dug to the bottom**, view at depth 12 (`dug=700 level=12 warm=40`; 13 faces, 16 belts, ~20,000 things on them) | 114, 19.5, 15.1, 7.4 ms | 111, 17.2, 15.4 | 111, 18.8, 16.8 | 96, 27.1, 20.2, 8.4 ms | 145, 15.0, 12.2 | 120, 19.9, 15.0 |
+| **belts at full length**, view at the ground (`dug=1400 warm=50`; ~50,000 things on the belts) | 117, 20.5, 14.0 | | | 102, 30.1, 20.2 | | 99, 36.4, 24.7, 9.1 ms |
+
+| At the bottom, zoom 1 | average, worst, slowest 1 % |
+|---|---|
+| the fist held and moved along the face (`fist=1`) | 87 fps, 30.6 ms, 22.3 ms |
+| zooming out and in again and again (`zooms=1`) | 107 fps, 43.5 ms, 35.7 ms |
+
+The spec 08 §5 target (60 fps with the pit dug to the bottom and the belts at full length) is met everywhere, with
+room to spare; nothing needed fixing. The tightest stop is still the 1-pixel stop (most single things in view).

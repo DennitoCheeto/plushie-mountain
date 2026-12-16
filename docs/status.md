@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-16 (spec 08: #153 built)_
+_Last updated: 2026-12-16 (spec 08 fully built: #154 done; milestone playtest next)_
 
 ## Where we are
 
@@ -79,7 +79,11 @@ screen, music.
      (2026-12-16): don't stretch it unless asked.
    - Done: #153 the arms redrawn: raccoons, the Foreman and the bear raise their paws beside the head instead of on
      long poles; the art tool refuses an arm longer than normal ([pixel.md](notes/pixel.md) "Arms have a normal length").
-   - **Next: #154, the final speed check and old saves.**
+   - Done: #154 old saves and the final speed check: a real spec 07 save with the **whole tree bought** loads with
+     nothing lost ([saving.md](notes/saving.md) "Saves from spec 07"); with everything bought and 200 raccoons,
+     96-145 fps at the bottom of the pit and 99-117 with the belts at full length ([speed.md](notes/speed.md)).
+   - **Next: the spec 08 milestone playtest by the PO** (a fresh start is better, spec 08 §8), with the questions of
+     spec 08 §14. Then spec 09 (a warm welcome).
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

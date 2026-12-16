@@ -17,6 +17,8 @@ const SPEC_05_SAVE: String = "res://tests/data/spec05_save.dat"
 const SPEC_06_SAVE: String = "res://tests/data/spec06_save.dat"
 ## Written by the spec 07 game (#148), see the test that loads it.
 const SPEC_07_SAVE: String = "res://tests/data/spec07_save.dat"
+## Written by the spec 07 game with everything bought (#154), see the test that loads it.
+const SPEC_07_FULL_SAVE: String = "res://tests/data/spec07_full_save.dat"
 
 
 func before_each() -> void:
@@ -457,6 +459,52 @@ func test_a_save_from_spec_07_has_its_belts_and_lifts_as_machines() -> void:
 	assert_eq(first.lifts.all.size(), (old["lifts"]["lifts"] as Array).size())
 	first.upgrades.machines.tick(1000.0)
 	assert_eq(first.pit.levels(), 7, "and the builders finish it")
+	await _plays_on_and_loads_again(first)
+
+
+## Spec 08 §8 (#154): a save written by the spec 07 game with **everything** bought (made with its
+## code at 8e8bca2, played on from the save above: all 56 nodes of the tree at their last level, the
+## vehicles at theirs, more crew, then three minutes of play; a one-off script, not kept) loads with
+## nothing lost: every node is still bought, in the tree or as a machine level, the new nodes of
+## spec 08 wait to be bought, the fist is rested and the Work page starts counting from now.
+func test_a_save_from_spec_07_with_everything_bought_loads_and_plays_on() -> void:
+	var old: Dictionary = SaveFile.read(SPEC_07_FULL_SAVE)
+	assert_false(old.is_empty(), "the spec 07 save can be read")
+	for key: String in ["stamina", "work", "golem_levels", "golem_loads"]:
+		assert_false(old.has(key), "spec 07 had no " + key)
+	assert_true(SaveFile.write(PATH, old))
+	var first: Main = _start(false)
+	var now: Dictionary = first.save_data()
+	for key: String in ["mountain", "finds", "pins", "foreman", "settings", "view"]:
+		assert_eq_deep(now[key], old[key])
+	# A little more lay around than the game keeps: the ones lying longest went to the press.
+	var lying: int = (old["loose"]["ids"] as Array).size()
+	var pressed: int = lying - Debris.press_goal(Main.RULES.most_loose)
+	assert_between(pressed, 1, 500)
+	assert_eq(first.debris.lying_count(), lying - pressed)
+	var arrived: int = int(old["stock"]["arrived"]) + pressed
+	assert_eq(first.stock.arrived, arrived, "what was pressed counts")
+	assert_gt(first.stock.diamonds, int(old["stock"]["diamonds"]), "and paid")
+	for key: String in ["smashers", "haulers", "bigs", "golems", "trucks", "diggers", "catapults"]:
+		assert_eq((now[key] as Array).size(), (old[key] as Array).size(), "the same " + key)
+	_tree_became_machines(old["upgrades"], now["upgrades"])
+	var tree: Dictionary = old["upgrades"]["tree"]
+	# The spec 07 tree had 56 nodes; the camp, which every game starts with, is not saved.
+	assert_eq(tree.size(), 55, "the whole spec 07 tree")
+	var bought: Dictionary = GearKit.bought(first.upgrades)
+	for id: String in tree:
+		assert_eq(bought.get(id, 0), int(tree[id]), "still bought: " + id)
+	for id: StringName in [&"deep_breath", &"second_wind", &"power_naps", &"polisher"]:
+		assert_eq(first.upgrades.tree.level(id), 0, "new in spec 08, still to buy: " + id)
+	var machines: Machines = first.upgrades.machines
+	assert_eq(machines.level(&"shaft"), 6)
+	assert_eq(machines.unbuilt(&"shaft"), 0, "every bought depth is dug")
+	assert_eq(first.pit.levels(), 7, "the ground and six depths")
+	assert_eq(first.belts.all.size(), (old["belts"]["belts"] as Array).size())
+	assert_eq(first.lifts.all.size(), (old["lifts"]["lifts"] as Array).size())
+	assert_true(first.hands.stamina.is_full(), "the fist starts rested")
+	assert_eq(first.work.all_total(WorkLog.List.LOOSE), 0, "the Work page counts from now")
+	assert_eq(first.work.all_total(WorkLog.List.CARRIED), 0)
 	await _plays_on_and_loads_again(first)
 
 
