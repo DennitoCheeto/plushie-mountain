@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-16 (spec 08 fully built: #154 done; milestone playtest next)_
+_Last updated: 2026-12-16 (spec 08 fully built; spec 09 choices made; spec 08 playtest next)_
 
 ## Where we are
 
@@ -84,6 +84,10 @@ screen, music.
      96-145 fps at the bottom of the pit and 99-117 with the belts at full length ([speed.md](notes/speed.md)).
    - **Next: the spec 08 milestone playtest by the PO** (a fresh start is better, spec 08 §8), with the questions of
      spec 08 §14. Then spec 09 (a warm welcome).
+   - **Spec 09 drafted meanwhile** ([09-a-warm-welcome.md](specs/09-a-warm-welcome.md)): choices made (PO,
+     2026-12-16: guided start, quests not in the middle, Foreman Gus, live title, Junkpaw Mountain for now, lo-fi music
+     written in code, recorded hits). Before building: pictures of the quest's place and of button styles, and a closer
+     name check (spec 09 §14). Approved once the PO merges PR #172.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).
