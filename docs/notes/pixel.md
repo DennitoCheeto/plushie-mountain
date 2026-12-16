@@ -8,9 +8,13 @@
 - `pixels.js` holds the palette, its colour roles and ramps (`P`), the canvas, helpers and the PNG writer;
   `draw.js` runs them all; `crew.js` the raccoons; `big.js` the bear and the golem; `things.js` the mountain things, finds, heavy things, clock, sparkle, the pile and
   the shade table; `foreman.js` the Foreman (#122: the crew's `raccoon()` with a white hard hat, brown vest,
-  moustache and clipboard; walk 8, talk 3, point 2, wave 2, a row each, `PixelArt.FOREMAN_*`; the bent
-  `hail` pose keeps a raised paw off the face); `scenery.js` the sky, stars, ground and road (strips that repeat seamlessly); `base.js`
+  moustache and clipboard; walk 8, talk 3, point 2, wave 2, a row each, `PixelArt.FOREMAN_*`; pointing and
+  waving use the crew's `wave` pose, a paw out beside the cheek); `scenery.js` the sky, stars, ground and road (strips that repeat seamlessly); `base.js`
   the buildings of the base (see "The base").
+- **Arms have a normal length** (#153, spec 08 §7 D5). `crew.js`'s `reach()` throws if a paw is further from its
+  shoulder than `ARM` (8.5 art pixels, raccoons, the Foreman and climbers; a hanging arm is 5-6) or `BEAR_ARM` (15,
+  `big.js`; hanging, the bear's paws reach its hips). Paws up go out beside the head, never over it: the head is
+  wider than the shoulders, so a normal arm cannot reach over it. The golem's pipe arms are not checked.
 - A sheet touched up by hand in Pixelorama goes into `tools/art/hand-edited.txt`; the tool then leaves it alone.
 - Layouts (cell sizes, rows, columns, frame counts) live twice: in the tool and in `PixelArt`
   (`src/art/pixel_art.gd`). `test_pixel_art` checks they agree and that every pixel is a palette colour.
@@ -68,8 +72,8 @@
   bonk, cheer, job, ride, climb, turn, start, walk/carry, stop, idle.
 - **Far away** a raccoon is a square dot (`PixelArt.KIND_COLOURS`) of `DOT_PIXELS` screen pixels;
   `Main` sets `Gremlin.dot_size` from the zoom. The bear and golem dots are `BIG_DOT` times as big.
-- **Bear** (`BigGremlin`): front view; WORK is the two-handed smash (paws clasped over the head, slammed
-  down in a V with sparks and dust, rest), on the smasher's states. No walking hop: the heavy bob is in the
+- **Bear** (`BigGremlin`): front view; WORK is the two-handed smash (fists raised beside the ears, slammed
+  down in a V in front of the belly with sparks and dust, rest), on the smasher's states. No walking hop: the heavy bob is in the
   frames. `Gremlin.size` (= `big_scale`) keeps its head (bonks) and tumbling middle where the scaled
   blob had them; the node itself is no longer scaled.
 - **Golem**: never mirrored (`Sheet.flips`). WORK is the stomp, timed in `_job_frame`: slam and ring by

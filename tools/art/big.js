@@ -4,7 +4,7 @@
 // every frame, so they move on whatever the golem does.
 'use strict';
 const { P, Canvas, bay, sprite, disc, beam, ell, recolour } = require('./pixels');
-const { SPARK, STAR } = require('./crew');
+const { SPARK, STAR, reach } = require('./crew');
 
 // The big workers' animations and their frames (`PixelArt.BIG_FRAMES`): a heavy walk of four steps.
 const ANIMS = { walk: 4, work: 4, idle: 2, bonk: 5, cheer: 2, ride: 2 };
@@ -66,25 +66,21 @@ function bear(cv, cx, bottom, o = {}) {
     ell(cv, fur, x, y, 4.5, 4);
     for (const c of [-2, 0, 2]) cv.set(x + c, y - 4, P.wood[3]);
   };
-  const arm = (s, x, y) => { beam(cv, ...sh[s < 0 ? 0 : 1], x, y, 7, [fur[1], fur[2]]); };
+  // Every arm has a normal length (spec 08 §7, D5): a paw is never more than BEAR_ARM pixels from
+  // its shoulder. Hanging, the paws reach the hips; up, they go out beside the ears.
+  const arm = (s, x, y, from = sh[s < 0 ? 0 : 1]) => {
+    reach('bear', ...from, x, y, BEAR_ARM);
+    beam(cv, ...from, x, y, 7, [fur[1], fur[2]]);
+  };
   // Arms that go up or out are behind the body and the head.
   if (o.pose === 'up') {
-    // Elbows out beside the ears, the paws clasped high over the head.
-    for (const s of [-1, 1]) {
-      const ex = cx + s * 18, ey = by - 50;
-      arm(s, ex, ey);
-      beam(cv, ex, ey, cx + 1 + s * 3, by - 64, 7, [fur[1], fur[2]]);
-    }
-    ell(cv, fur, cx + 1, by - 66, 7, 4.5);
-    for (const c of [-4, -1, 2, 5]) cv.set(cx + c, by - 70, P.wood[3]);
-    cv.set(cx + 1, by - 67, P.k); cv.set(cx + 1, by - 66, P.k);
+    // Wound up: both fists raised beside the ears.
+    for (const s of [-1, 1]) { arm(s, cx + s * 19, by - 41); paw(cx + s * 19, by - 43); }
   } else if (o.pose === 'cheer') {
     const h = o.high || 0;
-    arm(-1, cx - 17, by - 55 - h); arm(1, cx + 17, by - 55 - h);
-    paw(cx - 17, by - 57 - h); paw(cx + 17, by - 57 - h);
+    for (const s of [-1, 1]) { arm(s, cx + s * 19, by - 40 - h); paw(cx + s * 19, by - 42 - h); }
   } else if (o.pose === 'spread') {
-    arm(-1, cx - 25, by - 42); arm(1, cx + 25, by - 42);
-    paw(cx - 26, by - 43); paw(cx + 26, by - 43);
+    for (const s of [-1, 1]) { arm(s, cx + s * 23, by - 38); paw(cx + s * 24, by - 39); }
   }
   // Legs and feet; sitting, the feet stick out to the sides.
   for (const [i, s] of [[0, -1], [1, 1]]) {
@@ -140,28 +136,30 @@ function bear(cv, cx, bottom, o = {}) {
   }
   // Arms in front of the body.
   if (o.pose === 'slam') {
-    // Both arms come down in a V, the clasped paws hammering the ground just right of the middle.
-    arm(-1, cx + 2, by - 8); arm(1, cx + 6, by - 8);
-    ell(cv, fur, cx + 4, by - 6, 7, 4.5);
-    for (const c of [-3, 0, 3, 6]) cv.set(cx + 2 + c, by - 10, P.wood[3]);
-    cv.set(cx + 4, by - 7, P.k); cv.set(cx + 4, by - 6, P.k);
+    // The shoulders hunch forwards and both arms come down in a V, the clasped paws hammering
+    // down in front of the belly, just right of the middle.
+    arm(-1, cx + 1, by - 16, [cx - 9, by - 27]); arm(1, cx + 6, by - 16, [cx + 9, by - 27]);
+    ell(cv, fur, cx + 4, by - 14, 7, 4.5);
+    for (const c of [-3, 0, 3, 6]) cv.set(cx + 2 + c, by - 18, P.wood[3]);
+    cv.set(cx + 4, by - 15, P.k); cv.set(cx + 4, by - 14, P.k);
   } else if (o.pose === 'grip') {
     // The paws close over the rail, knuckles up.
     for (const s of [-1, 1]) {
-      arm(s, cx + s * 17, by - 12);
-      paw(cx + s * 17, by - 11);
-      for (const c of [-2, 0, 2]) cv.set(cx + s * 17 + c, by - 9, P.k);
+      arm(s, cx + s * 15, by - 16);
+      paw(cx + s * 15, by - 15);
+      for (const c of [-2, 0, 2]) cv.set(cx + s * 15 + c, by - 13, P.k);
     }
   } else if (o.pose === 'rest') {
-    arm(-1, cx - 16, by - 12); arm(1, cx + 19, by - 12);
-    paw(cx - 17, by - 11); paw(cx + 20, by - 11);
+    arm(-1, cx - 15, by - 17); arm(1, cx + 18, by - 17);
+    paw(cx - 15, by - 16); paw(cx + 18, by - 16);
   } else if (!['up', 'cheer', 'spread'].includes(o.pose)) {
-    arm(-1, cx - 18 + swing, by - 14); arm(1, cx + 18 + swing, by - 14);
-    paw(cx - 18 + swing, by - 13); paw(cx + 18 + swing, by - 13);
+    arm(-1, cx - 17 + swing, by - 17); arm(1, cx + 17 + swing, by - 17);
+    paw(cx - 17 + swing, by - 16); paw(cx + 17 + swing, by - 16);
   }
   return { hx, hy, top: hy - 12 };
 }
 
+const BEAR_ARM = 15;
 const BEAR_ANIMS = ['walk', 'work', 'idle', 'bonk', 'cheer', 'ride'];
 const BEAR_CELL = [72, 80];
 const BEAR_FOOT = [34, 77];
@@ -181,7 +179,7 @@ function bearFrame(cv, anim, f, cx, bottom) {
       if (f === 0) bear(cv, cx, bottom, { pose: 'up', sy: 1.04 });
       else if (f < 3) {
         bear(cv, cx, bottom, { pose: 'slam', bob: 2, sy: 0.92, sx: 1.04, shout: true });
-        sprite(cv, SPARK[f - 1], cx + 12, bottom - 12);
+        sprite(cv, SPARK[f - 1], cx + 10, bottom - 20);
         dust(cv, cx - 9 - f, bottom - 2, 1 + f); dust(cv, cx + 16 + f, bottom - 2, 1 + f);
       } else bear(cv, cx, bottom, { pose: 'rest', bob: 1 });
       break;
@@ -195,7 +193,7 @@ function bearFrame(cv, anim, f, cx, bottom) {
         for (const [x, y] of around) sprite(cv, STAR, r.hx + x - 1, r.top + y - 3);
       } else bear(cv, cx, bottom, { pose: 'spread', bob: 3, sy: 0.9 });
       break;
-    case 'cheer': bear(cv, cx, bottom, { pose: 'cheer', high: f * 3, shout: true, bob: f ? -1 : 0 }); break;
+    case 'cheer': bear(cv, cx, bottom, { pose: 'cheer', high: f * 2, shout: true, bob: f ? -1 : 0 }); break;
     // Riding a lift, holding the rail; the platform bumps.
     case 'ride': bear(cv, cx, bottom, { pose: 'grip', bob: f, blink: f === 1 }); break;
     default: throw new Error('no bear animation ' + anim);

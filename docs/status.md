@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-14 (spec 08: #152 built)_
+_Last updated: 2026-12-16 (spec 08: #153 built)_
 
 ## Where we are
 
@@ -77,7 +77,9 @@ screen, music.
      Packing drill, Power naps, Diamond polisher. Scenario tests load faster than the game (`GearKit.QUICK_LOAD`)
      ([pit.md](notes/pit.md) "Length and prices"). The spec said 4-5 h until empty; the PO accepted 3.7 h
      (2026-12-16): don't stretch it unless asked.
-   - **Next: #153, the arms redrawn.**
+   - Done: #153 the arms redrawn: raccoons, the Foreman and the bear raise their paws beside the head instead of on
+     long poles; the art tool refuses an arm longer than normal ([pixel.md](notes/pixel.md) "Arms have a normal length").
+   - **Next: #154, the final speed check and old saves.**
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

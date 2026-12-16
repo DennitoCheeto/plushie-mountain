@@ -79,12 +79,17 @@ function head(cv, hx, hy, s, dir, fur, o = {}) {
   return hy - 5.5 * u;
 }
 function paw(cv, fur, x, y, s) { ell(cv, [P.k, fur[0], fur[1], fur[1]], x, y, 1.4 * Math.max(1, s * 0.8), 1.2 * Math.max(1, s * 0.8)); }
-function arm(cv, fur, x0, y0, x1, y1, s) { beam(cv, x0, y0, x1, y1, Math.max(2, Math.round(1.8 * s)), [fur[1], fur[2]]); paw(cv, fur, x1, y1, s); }
-// An arm raised past the head: it bends at an elbow beside the cheek, so it never covers the face.
-function raised(cv, fur, x0, y0, ex, ey, x1, y1, s) {
-  const w = Math.max(2, Math.round(1.8 * s));
-  beam(cv, x0, y0, ex, ey, w, [fur[1], fur[2]]);
-  beam(cv, ex, ey, x1, y1, w, [fur[1], fur[2]]);
+// Every arm has a normal length (spec 08 §7, D5): a paw is never more than ARM pixels from its
+// shoulder. A hanging arm is 5 or 6; raised, out or pointing it may stretch a little, never more.
+// Paws up go out beside the head, not over it, so they never cover the face.
+const ARM = 8.5;
+function reach(who, x0, y0, x1, y1, most) {
+  const long = Math.hypot(x1 - x0, y1 - y0);
+  if (long > most + 0.01) throw new Error(`${who}: an arm of ${long.toFixed(1)} pixels, longer than ${most}`);
+}
+function arm(cv, fur, x0, y0, x1, y1, s) {
+  reach('raccoon', x0, y0, x1, y1, ARM * s);
+  beam(cv, x0, y0, x1, y1, Math.max(2, Math.round(1.8 * s)), [fur[1], fur[2]]);
   paw(cv, fur, x1, y1, s);
 }
 function helmet(cv, cx, top, rx, ramp) {
@@ -122,10 +127,10 @@ function tail(cv, fur, p0, c, p1, s) {
 //   straight at the player), sx/sy (body squash), blink, dizzy, shout,
 //   drop/lean (head lower / forwards), sit (sitting on the ground, feet forwards),
 //   pose: 'down' (front arm hanging), 'tool' (front paw forwards: reach, pull), 'raise' (front paw up),
-//         'up' (both paws over the head: high), 'carry' (both paws in front, `low` lower), 'push'
+//         'up' (both paws up beside the head: high), 'carry' (both paws in front, `low` lower), 'push'
 //         (both arms forwards: reach), 'spread' (arms out to the sides: high), 'wave' (front paw at
-//         `hand`), 'dance' (one paw up: side -1 back, 1 front), 'front' (both paws together before
-//         the belly, seen from the front).
+//         `hand`, from its shoulder), 'dance' (one paw up: side -1 back, 1 front), 'front' (both
+//         paws together before the belly, seen from the front).
 // Returns where the head, its top and the front paw are.
 function raccoon(cv, cx, bottom, o = {}) {
   const s = 1, dir = 1, fur = P.metal, step = o.step || 0;
@@ -163,13 +168,16 @@ function raccoon(cv, cx, bottom, o = {}) {
   const r = { hx: Math.round(hx), hy: Math.round(hy), top, hand, bcy, bottom };
   // The gear on the head (helmet, bandana, goggles) goes under the paws.
   if (o.dress) o.dress(cv, r);
+  // A paw up beside the head, `high` higher (at most 1), on the back (-1) or front (1) side.
+  const up = (side, high) => {
+    const [x, y] = side < 0 ? shB : sh;
+    arm(cv, fur, x, y, x + side * (side < 0 ? 5.5 : 6.5) * s, y - (4 + high) * s, s);
+  };
   if (o.pose === 'up') {
-    const high = o.high || 0;
-    raised(cv, fur, ...shB, hx - 9 * s, hy + 3 * s, hx - 9.5 * s, hy - 7 * s - high, s);
-    raised(cv, fur, ...sh, hx + 9 * s, hy + 3 * s, hx + 9.5 * s, hy - 7 * s - high, s);
+    up(-1, o.high || 0); up(1, o.high || 0);
   } else if (o.pose === 'dance') {
     const low = [hx - o.side * 7 * s, bcy + 0.5 * s];
-    raised(cv, fur, ...(o.side < 0 ? shB : sh), hx + o.side * 9 * s, hy + 3 * s, hx + o.side * 9.5 * s, hy - 7 * s, s);
+    up(o.side, 0);
     arm(cv, fur, ...(o.side < 0 ? sh : shB), ...low, s);
   } else if (o.pose === 'front') {
     hand = [cx, Math.round(bcy + 1 * s)];
@@ -181,12 +189,13 @@ function raccoon(cv, cx, bottom, o = {}) {
     hand = [bx, by];
   } else if (o.pose === 'push') {
     hand = [cx + dir * 8 * s, bcy - 1 * s + (o.reach || 0)];
-    arm(cv, fur, ...shB, hand[0] - 1, hand[1] + 1, s);
+    // The far shoulder turns forwards with the push.
+    arm(cv, fur, cx + dir * 1.5 * s, shB[1], hand[0] - 1, hand[1] + 1, s);
     arm(cv, fur, ...sh, ...hand, s);
   } else if (o.pose === 'spread') {
     const high = o.high || 0;
-    arm(cv, fur, ...shB, hx - 10 * s, hy + 3 * s - high, s);
-    arm(cv, fur, ...sh, hx + 10 * s, hy + 3 * s - high, s);
+    arm(cv, fur, ...shB, shB[0] - 6 * s, shB[1] - (2 + high) * s, s);
+    arm(cv, fur, ...sh, sh[0] + 7 * s, sh[1] - (2 + high) * s, s);
   } else if (o.pose === 'tool') {
     hand = [cx + dir * 7 * s + (o.pull || 0), bcy - 1 * s + (o.reach || 0)];
     arm(cv, fur, ...sh, ...hand, s);
@@ -194,12 +203,8 @@ function raccoon(cv, cx, bottom, o = {}) {
     hand = [cx + dir * 6 * s, bcy - 9 * s];
     arm(cv, fur, ...sh, ...hand, s);
   } else if (o.pose === 'wave') {
-    hand = [hx + o.hand[0] * s, hy + o.hand[1] * s];
+    hand = [sh[0] + o.hand[0] * s, sh[1] + o.hand[1] * s];
     arm(cv, fur, ...sh, ...hand, s);
-  } else if (o.pose === 'hail') {
-    // The front paw up at `hand`, bent at an elbow beside the cheek so it never crosses the face.
-    hand = [hx + o.hand[0] * s, hy + o.hand[1] * s];
-    raised(cv, fur, ...sh, hx + 9 * s, hy + 3 * s, ...hand, s);
   } else arm(cv, fur, ...sh, cx + dir * (4.5 + (o.swing || 0)) * s, bcy + 1.5 * s, s);
   r.hand = hand;
   return r;
@@ -220,9 +225,13 @@ function climber(cv, cx, bottom, o = {}) {
     recolour(cv, cx - 7, bcy - 7, cx + 7, bottom, (x, y) => inB(x, y) && y >= bcy - 2.4 * s, fur, o.gear.slice(0, 3));
   }
   const hx = cx, hy = bottom - 15.5 * s + bob;
-  // The arms reach up past the ears to the rungs, behind the head; the paws show over it.
-  const paws = [-1, 1].map((e) => [cx + e * 10 * s, hy - (e === side ? 11 : side === 0 ? 7 : 3) * s]);
-  [-1, 1].forEach((e, i) => beam(cv, cx + e * 4 * s, bcy - 3 * s, paws[i][0], paws[i][1] + 1, Math.max(2, Math.round(1.8 * s)), [fur[1], fur[2]]));
+  // The arms reach up beside the head to the rungs, behind it; the paws show over its edge.
+  const paws = [-1, 1].map((e) => [cx + e * 8.5 * s, hy + (e === side ? -2 : side === 0 ? 0 : 2.5) * s]);
+  [-1, 1].forEach((e, i) => {
+    const x0 = cx + e * 4 * s, y0 = bcy - 4.5 * s;
+    reach('climbing raccoon', x0, y0, ...paws[i], ARM * s);
+    beam(cv, x0, y0, paws[i][0], paws[i][1] + 1, Math.max(2, Math.round(1.8 * s)), [fur[1], fur[2]]);
+  });
   // The back of the head: ears, round fur, a lighter crown.
   const u = s * 1.2;
   tri(cv, [hx - 6.2 * u, hy - 1.5 * u], [hx - 1.8 * u, hy - 4.6 * u], [hx - 5.6 * u, hy - 9 * u], fur[1], fur[0]);
@@ -364,12 +373,12 @@ function raccoonFrame(cv, kind, anim, f, cx, bottom) {
       else if (f < 4) o = { ...o, pose: 'down', sit: true, dizzy: true };
       else o = { ...o, pose: 'spread', drop: 2, sy: 0.85, sx: 1.1 };
       break;
-    case 'cheer': o = { ...o, pose: 'up', high: f * 2, shout: true, bob: -f }; break;
+    case 'cheer': o = { ...o, pose: 'up', high: f, shout: true, bob: -f }; break;
     case 'sit': o = { ...o, pose: 'down', sit: true, blink: f === 1 }; break;
-    case 'wave': o = { ...o, pose: 'wave', hand: f ? [8, -8] : [9.5, -3], shout: f === 1 }; break;
+    case 'wave': o = { ...o, pose: 'wave', hand: f ? [6, -5.5] : [7, -2], shout: f === 1 }; break;
     case 'bow': o = { ...o, pose: 'down', drop: 3 + 3 * f, lean: 2 + 2 * f, sy: 0.95 - 0.05 * f, blink: true }; break;
     case 'dance': o = { ...o, pose: 'dance', side: f ? 1 : -1, step: f ? -1 : 1, shout: true }; break;
-    case 'fly': o = { ...o, pose: 'spread', high: f ? 3 : 0, shout: true }; break;
+    case 'fly': o = { ...o, pose: 'spread', high: f ? 2 : 0, shout: true }; break;
     case 'turn': o = { ...o, pose: 'front', face: 0, step: 0.2 }; phase = 'rest'; break;
     case 'start': phase = 'hold'; o = { ...o, ...moving, feet: [[-4, 0], [3, 1]], lean: 1, tail: -2, swing: 1 }; break;
     case 'stop': phase = 'hold'; o = { ...o, ...moving, feet: [[1, 1], [4, 0]], lean: -1, sy: 0.94, sx: 1.05, tail: 2, swing: -1 }; break;
@@ -430,4 +439,4 @@ function raccoonSheet() {
   return cv;
 }
 
-module.exports = { sheets: { raccoons: raccoonSheet }, KINDS, ANIMS, SPARK, STAR, head, raccoonCell, raccoon, helmet, foot, BOB, TAIL };
+module.exports = { sheets: { raccoons: raccoonSheet }, reach, KINDS, ANIMS, SPARK, STAR, head, raccoonCell, raccoon, helmet, foot, BOB, TAIL };
