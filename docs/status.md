@@ -75,7 +75,8 @@ screen, music.
    - Done: #152 length and prices: the tree lasts 3.2 h in the model, the last purchase is at 3.6 h and the mountain is
      empty after 3.7 h, longest wait under 2 min, with and without a busy fist; every target is switched on. New nodes:
      Packing drill, Power naps, Diamond polisher. Scenario tests load faster than the game (`GearKit.QUICK_LOAD`)
-     ([pit.md](notes/pit.md) "Length and prices").
+     ([pit.md](notes/pit.md) "Length and prices"). The spec said 4-5 h until empty; the PO accepted 3.7 h
+     (2026-12-16): don't stretch it unless asked.
    - **Next: #153, the arms redrawn.**
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
