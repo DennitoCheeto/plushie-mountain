@@ -59,11 +59,11 @@ function frame(cv, anim, f, cx, bottom) {
       break;
     case 'point':
       // The front paw up and forwards, at his speech bubble; the clipboard under the other arm.
-      o = { pose: 'hail', hand: [12, -6], shout: f === 0, tail: f };
+      o = { pose: 'wave', hand: [6.5, -5], shout: f === 0, tail: f };
       held = 'tucked';
       break;
     case 'wave':
-      o = { pose: 'hail', hand: f ? [11, -8] : [13, -4], shout: f === 1 };
+      o = { pose: 'wave', hand: f ? [6, -5.5] : [7, -2.5], shout: f === 1 };
       held = 'tucked';
       break;
     default: throw new Error('no animation ' + anim);
