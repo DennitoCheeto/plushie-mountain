@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-19 (spec 08b approved, issues #176-#185; #176 done)_
+_Last updated: 2026-12-19 (spec 08b approved, issues #176-#185; #176-#177 done)_
 
 ## Where we are
 
@@ -99,7 +99,10 @@ screen, music.
        locked golem a dark silhouette like the bear, a bonked hauler keeps its load, the Depths tab and pins are gone
        (old saves' pins are ignored), the tree's area buttons hide while the tree fits ([menus.md](notes/menus.md)
        "Small rules", [crew.md](notes/crew.md) "Crew control").
-     - Next: #177 the balance check learns "every purchase pays off".
+     - Done: #177 the balance check learns "every purchase pays off": target `pays` (2 % more flow or income, or opens
+       something new), off until #178-#179 reach it; the old `bottleneck` target is gone. Today 239 of 368 purchases
+       miss it ([pit.md](notes/pit.md) "Targets").
+     - Next: #178 machines keep up.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).
