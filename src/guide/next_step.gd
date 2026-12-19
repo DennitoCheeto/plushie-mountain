@@ -1,14 +1,18 @@
 class_name NextStep
 extends RefCounted
-## The "Next" line under the counter (spec 06 §7): the next big step of the skill tree or the
-## machines. Big steps are what opens something new (`SkillNode.opens`, `MachineStep.opens`: eras,
-## depths, the lift, belts, the drill). The cheapest one this era allows is the goal; when it cannot
+## What to buy next, for every hint there is (spec 08b §4, one voice): the "Next" line, the line under the
+## flow bar and the hint box all name what `pick` says. It is the next big step of the skill tree or the
+## machines (spec 06 §7). Big steps are what opens something new (`SkillNode.opens`, `MachineStep.opens`:
+## eras, depths, the lift, belts, the drill). The cheapest one this era allows is the goal; when it cannot
 ## be bought yet, the line names the node or machine on the way to it.
 
 
-## The node or machine the line names: the next big step, or what to buy first on the way to it. With
-## no big step left, the cheapest there is to buy; &"" when nothing can be bought.
-static func pick(gear: Upgrades) -> StringName:
+## The node or machine every hint names: the next big step, or what to buy first on the way to it. With
+## no big step left, the cheapest there is to buy; &"" when nothing can be bought. A `crowded` crew needs
+## room first: the next depth, when it can be dug.
+static func pick(gear: Upgrades, crowded: bool = false) -> StringName:
+	if crowded and gear.machines.is_open(Pit.SHAFT):
+		return Pit.SHAFT
 	var goal: StringName = big_step(gear)
 	if goal != &"":
 		var step: StringName = toward(gear, goal)

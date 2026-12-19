@@ -69,6 +69,8 @@ func test_bringing_down_the_clock_makes_the_whole_crew_cheer_then_the_game_goes_
 	# It aims at the lowest rows only, so the test does not wait for it to pick them.
 	big.rules = Main.CREW.duplicate()
 	big.rules.reach_rows = 1
+	# Nobody hauls here: it would help carry its own pile all the time.
+	big.rules.help_from = 1.0
 	big.position.x = big.stand_x()
 	var heard: Array[StringName] = []
 	_main.sounds.played.connect(func(sound: StringName) -> void: heard.append(sound))

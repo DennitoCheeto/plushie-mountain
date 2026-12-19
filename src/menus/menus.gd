@@ -337,17 +337,25 @@ func _build_crew() -> Control:
 	root.add_child(row)
 	crew_cards_row = row
 	var kinds: Array[Array] = [
-		[&"smasher", "Smasher", "Smashes things loose with its mallet."],
-		[&"hauler", "Hauler", "Carries what lies around home to the press."],
+		[
+			&"smasher",
+			"Smasher",
+			"Best at smashing: its mallet knocks things loose. Helps carry when the piles are big."
+		],
+		[
+			&"hauler",
+			"Hauler",
+			"Best at carrying: brings the most home. Digs with bare paws when nothing lies around."
+		],
 		[
 			&"big_gremlin",
 			"Bear",
-			"Three times the size: one hit knocks loose a whole chunk, and it breaks heavy things."
+			"Best at big chunks: one hit brings down a lot and cracks heavy things. Helps carry too."
 		],
 		[
 			&"golem",
 			"Junk golem",
-			"Made of trash: one stomp brings a whole wall down. Packs full piles into bundles."
+			"Best at whole walls: one stomp brings one down. Packs big piles into bundles to carry."
 		],
 	]
 	for kind: Array in kinds:

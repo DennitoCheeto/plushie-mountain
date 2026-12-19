@@ -822,12 +822,12 @@ func _add_smasher(x: float) -> Smasher:
 
 
 func _add_hauler(x: float) -> Hauler:
-	var gremlin: Hauler = Hauler.new(debris, crew, upgrades)
-	# With nothing to carry it waits at the foot of the mountain, where the work comes from.
+	var gremlin: Hauler = Hauler.new(debris, crew, upgrades, mountain)
+	# With nothing to carry or dig it waits at the foot of the mountain, where the work comes from.
 	gremlin.wait_x = HAULER_AT
-	gremlin.delivered.connect(_on_delivered)
+	gremlin.pawed.connect(func(at: Vector2) -> void: effects.impact(at, Hauler.ORANGE, 40.0, 0.5))
 	haulers.append(gremlin)
-	_place(gremlin, x)
+	_put_to_work(gremlin, x)
 	return gremlin
 
 
@@ -851,7 +851,7 @@ func _add_golem(x: float) -> Golem:
 	return gremlin
 
 
-## A smasher, bear or golem: it knocks things loose, and carries when the pile is full.
+## Everyone knocks things loose and carries, whatever there is more of (spec 08b §4).
 func _put_to_work(gremlin: Carrier, x: float) -> void:
 	gremlin.connect(&"knocked", _on_loose)
 	gremlin.debris = debris

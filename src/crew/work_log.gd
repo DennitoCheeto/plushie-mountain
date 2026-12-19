@@ -11,6 +11,7 @@ enum List { LOOSE, CARRIED }
 ## Everyone who can be in each list, in the order the page shows them, and what it calls them.
 const LOOSE_KINDS: Dictionary[StringName, String] = {
 	&"smasher": "Smashers",
+	&"hauler": "Haulers",
 	&"big_gremlin": "Bears",
 	&"golem": "Junk golems",
 	&"catapult": "Catapults",
@@ -48,6 +49,14 @@ func _init() -> void:
 ## Everyone who can be in `list` and what the page calls them.
 static func kinds_in(list: List) -> Dictionary[StringName, String]:
 	return LOOSE_KINDS if list == List.LOOSE else CARRIED_KINDS
+
+
+## True for work a kind does only now and then: haulers carry and help to dig, the others dig and help
+## to carry.
+static func is_side_job(list: List, kind: StringName) -> bool:
+	if list == List.LOOSE:
+		return kind == &"hauler"
+	return kind != &"hauler" and LOOSE_KINDS.has(kind)
 
 
 func add(list: List, kind: StringName, count: int = 1) -> void:
@@ -103,7 +112,7 @@ func watch_worker(who: Gremlin) -> void:
 		kind = &"hauler"
 	elif who is Golem:
 		kind = &"golem"
-	if who is Smasher or who is Golem:
+	if who is Carrier:
 		who.connect(&"knocked", _on_knocked.bind(kind))
 	if who is Carrier:
 		(who as Carrier).dropped_off.connect(_on_dropped_off.bind(kind))

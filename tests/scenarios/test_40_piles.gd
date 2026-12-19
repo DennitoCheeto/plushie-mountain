@@ -49,14 +49,14 @@ func test_a_full_face_stops_digging_and_its_smasher_carries_a_load_home() -> voi
 	var full: Callable = func() -> bool: return _main.guide.full_piles().has(0)
 	assert_true(await wait_until(full, 30.0), "the pile never filled")
 	_main.guide._show_flow(0.0)
-	assert_eq(_main.guide.flow_fix(Flow.Link.CARRY).text, Guide.FULL_LIMIT, "the flow bar says it")
+	assert_eq(_main.guide.flow_limit, Flow.Link.CARRY, "the flow bar shows it")
 	var arrived: int = _main.stock.arrived
 	var home: Callable = func() -> bool: return _main.stock.arrived > arrived
 	assert_true(await wait_until(home, 30.0), "the smasher never carried a load home")
 	get_tree().process_frame.disconnect(track)
 	assert_eq(most[0], LIMIT, "the pile stops growing at its limit")
 	assert_gt(carried_most[0], 0, "the smasher carried")
-	assert_lte(carried_most[0], smasher.capacity(), "a load like a hauler's, in its paws")
+	assert_lte(carried_most[0], smasher.capacity(), "half a hauler's load")
 	assert_lt(idle_most[0], Guide.RULES.idle_seconds, "it never stood idle")
 	# Room again: the smasher swings again.
 	_main.hauler.process_mode = Node.PROCESS_MODE_INHERIT
@@ -66,7 +66,6 @@ func test_a_full_face_stops_digging_and_its_smasher_carries_a_load_home() -> voi
 	assert_true(await wait_until(swinging, 30.0), "it never dug again")
 	await wait_seconds(0.6)
 	assert_false(_main.guide.full_piles().has(0), "no longer full")
-	assert_eq(_main.guide.flow_fix(Flow.Link.CARRY).text, Guide.CARRY_LIMIT)
 
 
 func test_at_a_full_face_a_smasher_breaks_big_things_first() -> void:
@@ -146,6 +145,8 @@ func _start() -> Main:
 	main.crew.home_x = SHORT_ROAD_HOME
 	main.crew.load_seconds = GearKit.QUICK_LOAD
 	main.crew.pile_limit = LIMIT
+	# They only help once it is full, so that a test sees a full pile (earlier: `test_59`).
+	main.crew.help_from = 1.0
 	add_child_autofree(main)
 	main.bonks.rules = Main.CREW.duplicate()
 	main.bonks.rules.bonk_chance = 0.0

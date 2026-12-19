@@ -101,6 +101,8 @@ func test_the_targets_that_are_switched_on_hold() -> void:
 			var first: String = "met" if found.is_empty() else found[0]
 			gut.p("%s, %s: %d misses, first: %s" % [target, name, found.size(), first])
 			missed += found.size()
+			if target == BalanceTargets.PAYS:
+				assert_lte(found.size(), TARGETS.pays_misses, "%s: fewer pay off now" % name)
 			if TARGETS.is_on(target):
 				assert_eq(found.size(), 0, "%s, %s: %s" % [target, name, first])
 		if not TARGETS.is_on(target):
@@ -294,6 +296,38 @@ func test_a_purchase_that_brings_too_little_is_caught() -> void:
 	for bad: Dictionary in [{"gain": 0.019}, {"gain": -1.0}]:
 		var with_bad: Array[Dictionary] = [good, good.merged(bad, true)]
 		assert_eq(TARGETS.misses(BalanceTargets.PAYS, model, with_bad).size(), 1, str(bad))
+
+
+## Spec 08b §4: a raccoon goes where the work is, so a better mallet, a smasher or a bear also helps while
+## carrying is the limit (they were the purchases that did nothing), and with nothing to carry a hauler digs.
+func test_any_hire_and_any_tool_makes_the_whole_crew_stronger() -> void:
+	var stock: Stock = Stock.new()
+	stock.diamonds = 100_000_000
+	var tree: Dictionary = {"tents": 3, "workshop": 1, "bunk_huts": 2, "big_mallet": 1}
+	for item: Upgrades.Item in [Upgrades.Item.SMASHER, Upgrades.Item.HAULER, Upgrades.Item.BIG]:
+		var model: Balance = _new_model()
+		GearKit.give(model.gear, tree)
+		for i: int in 3:
+			assert_true(model.gear.buy(Upgrades.Item.SMASHER, stock))
+		assert_eq(model.bottleneck(), Balance.Stage.HAUL, "carrying is the limit")
+		var before: float = model.flow()
+		assert_true(model.gear.buy(item, stock))
+		assert_gt(model.flow(), before * 1.02, "one more %s" % Upgrades.Item.keys()[item])
+	var model: Balance = _new_model()
+	GearKit.give(model.gear, tree)
+	var before: float = model.flow()
+	assert_eq(model.bottleneck(), Balance.Stage.HAUL)
+	GearKit.give(model.gear, tree.merged({"harder_hits": 1}))
+	# Only a little: a smasher brings a quarter of a hauler's load. #184 makes it worth 2 %.
+	assert_gt(model.flow(), before, "harder hits leave time to carry")
+	# Far too many haulers: those with nothing to carry dig.
+	for i: int in 12:
+		assert_true(model.gear.buy(Upgrades.Item.HAULER, stock))
+	assert_eq(model.bottleneck(), Balance.Stage.DIG, "digging is the limit")
+	assert_gt(model.flow(), model.smash_rate(), "the haulers dig too")
+	before = model.flow()
+	assert_true(model.gear.buy(Upgrades.Item.HAULER, stock))
+	assert_gt(model.flow(), before, "one more still helps")
 
 
 ## Spec 08b §1: what every purchase brings is measured; a building only once it stands.

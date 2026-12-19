@@ -87,7 +87,7 @@ extends Resource
 ## The builders add one lane, belt, platform or pump in this many seconds.
 @export var grow_seconds: float = 6.0
 ## A belt grows to at most this many lanes side by side; then one more belt home is laid.
-@export var most_lanes: int = 6
+@export var most_lanes: int = 7
 ## Each bigger platform or stronger pump carries this many times as much as the one before.
 @export var grow_factor: float = 1.5
 

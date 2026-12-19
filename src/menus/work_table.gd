@@ -43,8 +43,8 @@ func show_work(work: WorkLog, have: Dictionary[StringName, int]) -> void:
 		for kind: StringName in WorkLog.kinds_in(list):
 			var count: int = have.get(kind, 0)
 			var total: int = work.total(list, kind)
-			# Smashers and bears carry only now and then: no empty row for them among the carriers.
-			var side_job: bool = list == WorkLog.List.CARRIED and WorkLog.LOOSE_KINDS.has(kind)
+			# What a kind does only now and then gets no empty row.
+			var side_job: bool = WorkLog.is_side_job(list, kind)
 			var shown: bool = total > 0 or kind == &"fist" or (count > 0 and not side_job)
 			_show_row(list, kind, shown)
 			if not shown:

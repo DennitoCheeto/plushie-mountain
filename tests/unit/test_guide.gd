@@ -108,9 +108,11 @@ func test_a_hint_waits_shows_goes_away_when_fixed_and_comes_back_only_after_the_
 	assert_eq(hints.tick(wait * 0.6, crowded), Hints.Problem.CROWDED)
 
 
-func test_one_hint_at_a_time_the_most_important_first() -> void:
-	var hints: Hints = Hints.new(GUIDE)
-	var both: Array[Hints.Problem] = [Hints.Problem.HAULING, Hints.Problem.CROWDED]
-	assert_eq(hints.tick(GUIDE.hint_seconds, both), Hints.Problem.CROWDED)
-	var hauling: Array[Hints.Problem] = [Hints.Problem.HAULING]
-	assert_eq(hints.tick(0.5, hauling), Hints.Problem.HAULING, "the next one, once that is fixed")
+## One voice (spec 08b §4): a crew without room needs the next depth first, whatever is saved up for.
+func test_a_crowded_crew_needs_the_next_depth_first() -> void:
+	var levels: Dictionary = {"level_1": 1, "level_2": 1, "ladders": 1, "crank_belt": 1}
+	GearKit.give(_gear, levels)
+	assert_ne(NextStep.pick(_gear), &"shaft", "the garage is the next big step")
+	assert_ne(NextStep.pick(_gear, true), &"shaft", "no deeper in this era: the same step then")
+	GearKit.give(_gear, levels.merged({"tents": 1, "press": 1, "workshop": 1}))
+	assert_eq(NextStep.pick(_gear, true), &"shaft", "now the shaft can be dug on")

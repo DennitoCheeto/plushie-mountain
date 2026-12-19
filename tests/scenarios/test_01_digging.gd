@@ -77,6 +77,9 @@ func test_a_buried_thing_stays_and_says_why() -> void:
 
 
 func test_the_percentage_matches_what_was_removed() -> void:
+	# It only carries here: nothing new comes loose.
+	_main.hauler.mountain = null
+	_main.hauler.state = Hauler.State.IDLE
 	assert_eq(_main.percent_label.text, "Mountain removed: 0.000000%")
 	for i: int in 3:
 		# Click where nothing is sliding any more.

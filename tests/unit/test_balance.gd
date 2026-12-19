@@ -197,12 +197,12 @@ func test_trucks_and_diggers_bring_much_more_home() -> void:
 	var stock: Stock = Stock.new()
 	stock.diamonds = 100_000_000
 	GearKit.give(model.gear, {"workshop": 1, "factory": 1})
-	var haul: float = model.haul_rate()
+	var haul: float = model._haul_rate(1.0)
 	assert_true(model.gear.buy(Upgrades.Item.TRUCK, stock))
-	assert_gt(model.haul_rate(), haul * 1.25, "a truck is a big step")
-	haul = model.haul_rate()
+	assert_gt(model._haul_rate(1.0), haul * 1.25, "a truck is a big step")
+	haul = model._haul_rate(1.0)
 	assert_true(model.gear.buy(Upgrades.Item.DIGGER, stock))
-	assert_gt(model.haul_rate(), haul * 1.25, "so is a digger")
+	assert_gt(model._haul_rate(1.0), haul * 1.25, "so is a digger")
 
 
 func test_a_catapult_knocks_much_more_loose() -> void:

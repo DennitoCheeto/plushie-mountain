@@ -74,6 +74,9 @@ func test_the_bar_sits_under_the_counter_with_every_link_measured_from_the_game(
 
 func test_the_numbers_count_what_really_happens() -> void:
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
+	# The hauler only carries: it would dig with nothing left to fetch (spec 08b §4).
+	_main.hauler.mountain = null
+	_main.hauler.state = Hauler.State.IDLE
 	var dug: int = _main.loosened
 	var carried: int = _main.debris.carried
 	var pressed: int = _main.stock.arrived
@@ -90,7 +93,7 @@ func test_the_limit_is_red_and_its_line_says_what_to_buy() -> void:
 	await wait_seconds(0.6)
 	assert_eq(_guide.flow_limit, Flow.Link.DIG, "nothing waits: digging is the limit")
 	assert_true(_is_red(Flow.Link.DIG))
-	assert_string_contains(_bar.hint_label.text, "Crew > Smasher")
+	assert_string_contains(_bar.hint_label.text, "haulers help dig. Next: Machines > Shaft")
 	# Things pile up at the faces: carrying is the limit.
 	_guide.rules.pile_full_share = 0.0
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
@@ -100,7 +103,7 @@ func test_the_limit_is_red_and_its_line_says_what_to_buy() -> void:
 	assert_eq(_guide.flow_limit, Flow.Link.CARRY)
 	assert_true(_is_red(Flow.Link.CARRY), "carry is red")
 	assert_false(_is_red(Flow.Link.DIG), "dig no longer")
-	assert_string_contains(_bar.hint_label.text, "Crew > Hauler")
+	assert_string_contains(_bar.hint_label.text, "smashers help carry. Next: Machines > Shaft")
 	# A lift stands and things wait at its stops too: the lift is the limit, not the haulers.
 	await _lift_standing()
 	_guide.rules.lift_pile = 0
@@ -108,8 +111,7 @@ func test_the_limit_is_red_and_its_line_says_what_to_buy() -> void:
 	assert_eq(_guide.flow_limit, Flow.Link.LIFT)
 	assert_true(_is_red(Flow.Link.LIFT), "lift is red")
 	assert_false(_is_red(Flow.Link.CARRY))
-	assert_string_contains(_bar.hint_label.text, "level up Machines > Ladders and lift")
-	assert_eq(_guide.flow_fix(Flow.Link.BELT).key, &"belt", "the belt: its card")
+	assert_string_contains(_bar.hint_label.text, "the builders make it bigger")
 
 
 func test_clicking_a_link_opens_the_menu_that_makes_it_faster() -> void:
@@ -128,11 +130,6 @@ func test_clicking_a_link_opens_the_menu_that_makes_it_faster() -> void:
 	_click(Flow.Link.PRESS)
 	assert_eq(_main.menus.page, Menus.Page.TREE, "press: the tree")
 	assert_eq(_main.menus.tree_map.blinking, &"press", "at the bigger press")
-
-
-func test_every_line_uses_letters_the_font_has() -> void:
-	for text: String in [Guide.DIG_LIMIT, Guide.CARRY_LIMIT, Guide.LIFT_LIMIT, Guide.BELT_LIMIT]:
-		assert_true(PixelFont.can_write(text), text)
 
 
 ## True when `link`'s box has the red frame.

@@ -73,7 +73,9 @@ func test_nothing_is_lost_or_doubled_and_the_count_only_goes_up() -> void:
 
 func test_a_bonked_hauler_keeps_its_load_and_nothing_is_lost() -> void:
 	var loaded: Callable = func() -> bool: return _hauler.carried() > 0
-	assert_true(await wait_until(loaded, 10.0), "never picked anything up")
+	assert_true(await wait_until(loaded, 45.0), "never picked anything up")
+	# Nothing new comes loose from here on.
+	_hauler.mountain = null
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	var arrived: int = _main.stock.arrived
 	var had: int = _hauler.carried()

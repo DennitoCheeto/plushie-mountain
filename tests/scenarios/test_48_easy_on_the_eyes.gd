@@ -37,13 +37,13 @@ func after_each() -> void:
 
 
 func test_a_hinted_card_has_a_still_arrow_only_while_it_can_be_paid_for() -> void:
-	_piling_up()
+	_guide.rules.crowd_per_row = 0.01
 	_main.stock.diamonds = RICH
-	_main.menus.open(Menus.Page.CREW)
-	var card: Card = _main.menus.crew_cards[&"hauler"]
+	_main.menus.open(Menus.Page.MACHINES)
+	var card: Card = _main.menus.machines_page.cards[&"shaft"]
 	var shown: Callable = func() -> bool: return card.arrow.is_visible_in_tree()
-	assert_true(await wait_until(shown, 5.0), "the hint's arrow on the hauler's card")
-	assert_false(_main.menus.crew_cards[&"smasher"].arrow.visible, "not on the others")
+	assert_true(await wait_until(shown, 5.0), "the hint's arrow on the shaft's card")
+	assert_false(_main.menus.machines_page.cards[&"cart"].arrow.visible, "not on the others")
 	var at: Vector2 = card.arrow.global_position
 	assert_lt(at.y, card.buy_button.global_position.y, "right above the buy button")
 	for frame: int in 40:
@@ -55,16 +55,14 @@ func test_a_hinted_card_has_a_still_arrow_only_while_it_can_be_paid_for() -> voi
 	assert_true(await wait_until(gone, 2.0), "no arrow when it can't be paid for")
 
 
-func test_nobody_is_told_to_hire_what_they_cannot_pay_for() -> void:
+## The crew balances itself (spec 08b §4): a big pile is no reason to ask for haulers.
+func test_a_big_pile_never_asks_for_more_haulers() -> void:
 	_piling_up()
-	_main.stock.diamonds = 0
-	await wait_seconds(2.0)
-	assert_has(_guide.problems(), Hints.Problem.HAULING)
-	assert_false(_guide.hint_box.visible, "no hint to hire haulers without the diamonds")
-	assert_string_contains(_guide.flow_bar.hint_label.text, "Crew > Hauler")
 	_main.stock.diamonds = RICH
-	var shown: Callable = func() -> bool: return _guide.hint_box.visible
-	assert_true(await wait_until(shown, 5.0), "the hint comes with the diamonds")
+	await wait_seconds(2.0)
+	assert_eq(_guide.flow_limit, Flow.Link.CARRY)
+	assert_false(_guide.hint_box.visible, "no box")
+	assert_false(_guide.flow_bar.text().contains("Crew >"), _guide.flow_bar.text())
 
 
 func test_there_is_one_sun_at_every_zoom_stop_and_the_heaps_never_repeat() -> void:

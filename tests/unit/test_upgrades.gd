@@ -82,7 +82,7 @@ func test_carts_carry_more() -> void:
 	var hauler: int = _gear.carry(3)
 	for level: int in racks.size():
 		GearKit.give(_gear, {"back_racks": level + 1})
-		assert_eq(_gear.carry(3, false), 3 + roundi(racks[level]))
+		assert_eq(_gear.carry(3, 0.5), roundi(hauler * 0.5 + racks[level]))
 		assert_eq(_gear.carry(3), hauler)
 
 
@@ -107,7 +107,8 @@ func test_carrying_more_raises_the_pile_limit() -> void:
 	_gear.load_save({"CART": 1})
 	var more: int = (_rules.cart_extra_carry[1] - _rules.cart_extra_carry[0]) * crew.pile_per_carry
 	assert_eq(Smasher.pile_limit_of(crew, _gear), bare + more, "a cart adds to it")
-	assert_eq(_gear.carry(crew.carry, false), crew.carry, "a smasher has no cart")
+	var hauler: int = _gear.carry(crew.carry)
+	assert_eq(_gear.carry(crew.carry, 0.5), roundi(hauler * 0.5), "half for a smasher")
 
 
 ## Spec 08 §4 (#145): however many levels are open and however much haulers carry, all the piles
