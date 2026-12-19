@@ -167,20 +167,6 @@ func test_big_things_crack_and_finds_can_be_clicked_at_the_bottom() -> void:
 	assert_eq(_main.finds.flights(), spawned + 1, "it flies home")
 
 
-func test_the_depths_tab_shows_all_twelve_on_the_screen() -> void:
-	await _start_deep()
-	_main.menus.open(Menus.Page.CREW)
-	_main.menus.show_crew_tab(&"depths")
-	await wait_process_frames(3)
-	var table: PinTable = _main.menus.pin_table
-	assert_eq(table.levels_shown(), BOTTOM + 1)
-	var screen: Rect2 = Rect2(Vector2.ZERO, Main.SCREEN)
-	for level: int in BOTTOM + 1:
-		var button: Rect2 = table.plus(&"hauler", level).get_global_rect()
-		assert_true(screen.encloses(button), "depth %d at %s" % [level, button])
-	assert_true(_main.crew_control.change_pin(&"hauler", BOTTOM, 1), "one is pinned to the bottom")
-
-
 func test_a_game_at_the_bottom_is_saved_and_comes_back() -> void:
 	await _start_deep()
 	for i: int in 4:
@@ -205,11 +191,14 @@ func test_a_game_at_the_bottom_is_saved_and_comes_back() -> void:
 		assert_eq(_main.smashers[i].level, BOTTOM - i)
 
 
-## Only the work on `level` counts: the crew stays there.
+## Only the work on `level` counts: the crew stays there (nobody spreads it, idle ones are not moved).
 func _only_at(level: int) -> void:
 	_main.spread_left = 1e9
+	_main.guide.rules = Guide.RULES.duplicate()
+	_main.guide.rules.idle_seconds = 1e9
+	_main.guide.hints.rules = _main.guide.rules
 	for worker: Gremlin in _main.smashers + _main.haulers:
-		worker.pinned = level
+		worker.goal = level
 
 
 ## A game with everything bought and the pit dug to the bottom, up to a few columns behind the shaft.

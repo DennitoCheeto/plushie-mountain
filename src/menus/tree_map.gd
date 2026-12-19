@@ -92,9 +92,13 @@ func _init(new_gear: Upgrades, new_income: Income) -> void:
 ## The whole tree at the furthest zoom; one that is bigger than the screen starts at the camp.
 func centre() -> void:
 	zoom = furthest()
+	offset = -(layout.bounds().get_center() if fits_on_screen() else Vector2.ZERO) * zoom
+
+
+## True when the whole tree fits on the map at the furthest zoom: no need to jump to an area.
+func fits_on_screen() -> bool:
 	var whole: Rect2 = layout.bounds()
-	var fits: bool = whole.size.x * zoom <= size.x and whole.size.y * zoom <= size.y
-	offset = -(whole.get_center() if fits else Vector2.ZERO) * zoom
+	return whole.size.x * furthest() <= size.x and whole.size.y * furthest() <= size.y
 
 
 ## Moves the map so that this node is in the middle.

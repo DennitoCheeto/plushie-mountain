@@ -211,31 +211,29 @@
   breaks big things first, one more hauler raises the carry number and shrinks a big pile, piles and
   smasher loads survive save and reload.
 
-## Crew control: send away and level pins (#123, spec 07 §10, choice 3A)
+## Crew control: send away (#123, spec 07 §10, choice 3A); level pins removed (#176, spec 08b §7)
 
-- `CrewControl` (src/main/crew_control.gd) does both for `Main` (kept out of main.gd, which is near the
-  linter's 1000 lines) and listens to the menus' `sent_away` and `pin_changed`.
+- `CrewControl` (src/main/crew_control.gd) does it for `Main` (kept out of main.gd, which is near the
+  linter's 1000 lines) and listens to the menus' `sent_away`.
 - **Send away:** the Crew card's "- Send one away · +N" button. `Upgrades.send_away` lowers the hire level
   by one (the room is free, hiring again costs the same) and gives back `send_away_share` (0.5,
   `shop_rules.tres`) of what the last one cost now (`_hire_price(item, level - 1)`), via `Stock.give_back`
   (never touches `arrived`). The first smasher and hauler always stay (the button is greyed out). Who goes:
-  the last hired that is not pinned. It leaves the crew lists and `bonks.gremlins` at once, lets go of its
-  load like a bonk (`_was_bonked`: nothing is lost), then `Gremlin.send_away`: `leaving`, waves
-  (`Anim.WAVE`, `LEAVE_WAVE_SECONDS`), goes up to the ground (`_travel(0)`, a bear by lift) and walks left
-  past the end of the world (`LEAVE_PAST`), where it frees itself.
-- **Pins:** `CrewPins` (src/crew) holds per kind (smasher, hauler, bear; golems find their own way, #147) how many
-  are pinned on each level, never more than there are (`fit` takes them off the deepest levels after a
-  send-away). `Foreman.spread(..., pins)`: `pin` marks workers (`Gremlin.pinned`, the level or -1): who was
-  pinned there stays, then one already going there, then the last hired; their `goal` is the level at once.
-  The rest are spread as before by `_spread_with_pins`: each level's share of the whole crew, less who is
-  pinned there. `move_idle` never moves a pinned smasher or bear. Bears can be pinned only where a lift
-  stops ("no lift" in the table). Saved as `"pins"`; which worker is pinned is worked out again on load
-  (their saved goals make the same ones win).
-- **The Crew menu** has the tabs Hire (the cards), Work (below) and, once Depth 1 is open, Depths (`PinTable`: a column per
-  open level, a row per kind hired, "- n +" and how many work there now). A hint at a crew card opens Hire.
-- Test trap: GUT's output panel covers part of the screen in a test run, so a pushed click on the tab or
-  table buttons lands on it; `test_47` presses those buttons (after checking they show and are enabled).
-- `test_crew_pins` (unit), `test_47_crew_control` (send away, pins stay, save and reload).
+  the last hired. It leaves the crew lists and `bonks.gremlins` at once, lets go of its load
+  (`Gremlin.send_away` sets `leaving` first, then calls `_was_bonked`, also when it lies bonked, so a
+  hauler's kept load is not taken along: nothing is lost), waves (`Anim.WAVE`, `LEAVE_WAVE_SECONDS`), goes
+  up to the ground (`_travel(0)`, a bear by lift) and walks left past the end of the world (`LEAVE_PAST`),
+  where it frees itself.
+- **Pins are gone** (#176, PO: "kinda confusing and doesn't add value"): no `CrewPins`, `PinTable`,
+  `Gremlin.pinned` or Depths tab; `Foreman.spread` spreads everyone by `_spread_by`. A save's old `"pins"`
+  is ignored and not written again.
+- **The Crew menu** has the tabs Hire (the cards) and Work (below). A hint at a crew card opens Hire.
+- **A bonked hauler keeps its load** (#176): it is in the wheelbarrow, which stays standing
+  (`Carrier._keeps_load`, true for a hauler unless `leaving`); the load is hidden while it tumbles. Smashers,
+  bears and golems still drop what they carry.
+- Test trap: GUT's output panel covers part of the screen in a test run, so a pushed click on the tab
+  buttons lands on it; `test_47` presses those buttons (after checking they show and are enabled).
+- `test_47_crew_control` (send away, old pins dropped on load), `test_57_small_things` (the kept load).
 
 ## The Work page: who did what (#144, spec 08 §4)
 

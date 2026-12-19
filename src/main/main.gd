@@ -287,7 +287,7 @@ func _ready() -> void:
 	menus.item_chosen.connect(buy)
 	menus.node_chosen.connect(buy_node)
 	yard = MachineYard.new(self)
-	crew_control = CrewControl.new(self, saved.get("pins", {}))
+	crew_control = CrewControl.new(self)
 	work.load_save(saved.get("work", {}))
 	work.watch_rest(hands, finds, fleet)
 	hud.statues_clicked.connect(menus.open.bind(Menus.Page.STATUES))
@@ -407,11 +407,12 @@ func _on_mouse_button(click: InputEventMouseButton) -> void:
 				hands.release()
 		MOUSE_BUTTON_RIGHT:
 			_dragging = click.pressed
+		# Never the world behind a menu (spec 08b §7): a list passes the wheel on at its ends.
 		MOUSE_BUTTON_WHEEL_UP:
-			if click.pressed:
+			if click.pressed and not menus.is_open():
 				step_zoom(false, click.position)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			if click.pressed:
+			if click.pressed and not menus.is_open():
 				step_zoom(true, click.position)
 
 
@@ -808,8 +809,7 @@ func _add_crew(saved: Dictionary) -> void:
 ## Spreads the smashers, haulers, bears and golems over the open levels of the pit a little more (`Foreman`).
 func spread_crew() -> void:
 	var reach: int = crew.reach_rows
-	var pins: CrewPins = crew_control.pins
-	Foreman.spread(pit, mountain.grid, debris, smashers, haulers, reach, bigs, lifts, pins, golems)
+	Foreman.spread(pit, mountain.grid, debris, smashers, haulers, reach, bigs, lifts, golems)
 
 
 func _add_smasher(x: float) -> Smasher:

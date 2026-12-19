@@ -127,6 +127,8 @@ func test_only_the_top_of_a_big_load_is_in_the_scene() -> void:
 	assert_lte(hauler._load.get_child_count(), Hauler.CART_SHOWN + 1)
 	assert_eq(hauler.load_ids().size(), count + 60, "all of it is saved")
 	var lying: int = _main.debris.count()
+	# Sent away it lets go of everything (a bonk leaves the load in the wheelbarrow, spec 08b).
+	hauler.leaving = true
 	hauler._was_bonked()
 	assert_eq(_main.debris.count(), lying + count + 60, "all of it falls out")
 

@@ -28,7 +28,7 @@
 - The Foreman (#122): `"foreman"` = `ForemanTalk.to_save()` (`on`, `said`). A save **without** it
   (from before #122, `Main._ready`) sets `catching_up`: on his first look everything that already
   happened counts as said, so an old game is not explained from the start. Missing = on.
-- Level pins (#123): `"pins"` = `CrewPins.to_save()` (kind -> count per level); missing = nothing pinned.
+- Level pins (#123) were removed in #176: an old save's `"pins"` is ignored and not written again.
   A raccoon sent away is just a lower hire level in `"upgrades"` ([crew.md](crew.md) "Crew control").
 - Golems (#147): `"golem_levels"`, `"golem_loads"`, and `"packs"` in `"loose"` (which bundle each thing is in);
   missing = golems on the ground, nothing packed.
