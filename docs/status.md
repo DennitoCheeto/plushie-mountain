@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-19 (spec 08b choices all made: 1A, 2A, ground A)_
+_Last updated: 2026-12-19 (spec 08b approved, issues #176-#185; #176 done)_
 
 ## Where we are
 
@@ -90,10 +90,16 @@ screen, music.
      (2026-12-19).** Next, one at a time ("rather make it good than hasty"): **spec 08b** from this feedback, starting
      with the biggest point; then spec 09 (draft with the PO's choices in PR #172, still needs its pictures and name
      check).
-   - **Spec 08b drafted** ([08b-progress-not-fires.md](specs/08b-progress-not-fires.md)). PO chose **1A** (machines keep up,
-     the crew balances itself) and **2A** (the hand grabs junk), 2026-12-19; ground **A** (packed earth with rocks)
-     picked from pictures on PR #175. Waiting for the PO to merge #175; then issues and building. The model shows the cause of the fires: 275 of 367 purchases raise the income by under 2 % when
-     bought, and the slowest link changes 19-23 times a game (the `bottleneck` target even demanded it).
+   - **Spec 08b approved** (PO merged #175, 2026-12-19; [08b-progress-not-fires.md](specs/08b-progress-not-fires.md)):
+     **1A** machines keep up, the crew balances itself; **2A** the hand grabs junk; ground **A** packed earth. The model
+     shows the cause of the fires: 275 of 367 purchases raise the income by under 2 % when bought, and the slowest link
+     changes 19-23 times a game. Issues **#176-#185, "Pays 1" to "Pays 10"**, built in that order (spec §11; step 3,
+     the ground pictures, was done before).
+     - Done: #176 bugs and small things: no world zoom behind a menu, no "Affordable now" under a grey button, the
+       locked golem a dark silhouette like the bear, a bonked hauler keeps its load, the Depths tab and pins are gone
+       (old saves' pins are ignored), the tree's area buttons hide while the tree fits ([menus.md](notes/menus.md)
+       "Small rules", [crew.md](notes/crew.md) "Crew control").
+     - Next: #177 the balance check learns "every purchase pays off".
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

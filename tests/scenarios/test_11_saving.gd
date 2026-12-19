@@ -162,7 +162,7 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	first._on_loose(ThingLook.kind_of(grid, loose_id), flyer)
 	first.finds.left = 77.0
 	# Everything else new in spec 07 (#124): a cracked big thing, a smasher and the bear carrying
-	# at a full face, the shake slider, what the Foreman explained, and a level pin.
+	# at a full face, the shake slider and what the Foreman explained.
 	var cracked: int = -1
 	for each: int in range(960, 1200):
 		var cell: Vector2i = Vector2i(each, grid.height(each) - 1)
@@ -180,7 +180,6 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	# The fist is half rested (spec 08 §4).
 	first.hands.stamina.share = 0.55
 	first.mascot.talk.say(ForemanTalk.FIRST_FIND)
-	assert_true(first.crew_control.pins.change(&"smasher", 1, 1, first.smashers.size()))
 	first.zoom_to(0.5)
 	first.look_at_point(Vector2(1400, 600))
 	var before: Dictionary = first.save_data()
@@ -275,7 +274,6 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_almost_eq(second.shake.strength, 0.4, 0.0001, "the shake slider stays")
 	assert_eq(second.hands.stamina.share, 0.55, "the fist is as rested as it was")
 	assert_true(second.mascot.talk.said.has(ForemanTalk.FIRST_FIND), "the Foreman remembers")
-	assert_eq(second.crew_control.pins.at(&"smasher", 1), 1, "the pin stays")
 	# And it plays on: the loads arrive and are worth diamonds.
 	var arrived: int = second.stock.arrived
 	var paid: Callable = func() -> bool: return second.stock.arrived > arrived
@@ -417,7 +415,7 @@ func test_a_save_from_spec_06_loads_and_plays_on() -> void:
 	assert_eq(first.stock.arrived, arrived, "what was pressed counts")
 	assert_gt(first.stock.diamonds, int(old["stock"]["diamonds"]), "and paid")
 	assert_almost_eq(first.shake.strength, 1.0, 0.0001, "no settings yet: full shake")
-	assert_true(first.crew_control.pins.to_save().is_empty(), "nothing pinned")
+	assert_false(first.save_data().has("pins"), "no pins (spec 08b)")
 	# The fullest pile is over the new limit: it is kept and worked down.
 	var limit: int = Smasher.pile_limit_of(first.crew, first.upgrades)
 	var fullest: int = 0
@@ -443,7 +441,7 @@ func test_a_save_from_spec_07_has_its_belts_and_lifts_as_machines() -> void:
 	assert_true(SaveFile.write(PATH, old))
 	var first: Main = _start(false)
 	var now: Dictionary = first.save_data()
-	for key: String in ["mountain", "stock", "finds", "pins", "foreman", "settings"]:
+	for key: String in ["mountain", "stock", "finds", "foreman", "settings"]:
 		assert_eq_deep(now[key], old[key])
 	_tree_became_machines(old["upgrades"], now["upgrades"])
 	var machines: Machines = first.upgrades.machines
@@ -475,7 +473,7 @@ func test_a_save_from_spec_07_with_everything_bought_loads_and_plays_on() -> voi
 	assert_true(SaveFile.write(PATH, old))
 	var first: Main = _start(false)
 	var now: Dictionary = first.save_data()
-	for key: String in ["mountain", "finds", "pins", "foreman", "settings", "view"]:
+	for key: String in ["mountain", "finds", "foreman", "settings", "view"]:
 		assert_eq_deep(now[key], old[key])
 	# A little more lay around than the game keeps: the ones lying longest went to the press.
 	var lying: int = (old["loose"]["ids"] as Array).size()

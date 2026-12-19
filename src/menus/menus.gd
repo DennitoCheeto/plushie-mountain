@@ -13,8 +13,6 @@ signal machine_chosen(id: StringName)
 signal node_chosen(id: StringName)
 ## The player sends one raccoon of this kind away (spec 07 §10).
 signal sent_away(item: Upgrades.Item)
-## The player pins one more (`by` 1) or one less (-1) of `kind` to `level`.
-signal pin_changed(kind: StringName, level: int, by: int)
 
 enum Page { NONE, CREW, TREE, MACHINES, STATUES }
 
@@ -45,9 +43,7 @@ const CREW_ITEMS: Dictionary[StringName, Upgrades.Item] = {
 	&"golem": Upgrades.Item.GOLEM,
 }
 ## The tabs of the Crew menu.
-const CREW_TABS: Dictionary[StringName, String] = {
-	&"hire": "Hire", &"depths": "Depths", &"work": "Work"
-}
+const CREW_TABS: Dictionary[StringName, String] = {&"hire": "Hire", &"work": "Work"}
 ## Where more room comes from in each era.
 const ROOM_NODES: Array[String] = [
 	"More dens", "More dens or Trash-can bunks", "Trash-can bunks or the Fridge tower"
@@ -79,22 +75,15 @@ var close_button: Button
 var pages: Dictionary[Page, Control] = {}
 var crew_label: Label
 var crew_cards: Dictionary[StringName, Card] = {}
-## The Depths tab of the Crew menu (spec 07 §10): the pins, what they show, how many of a kind
-## work at each depth (kind -> counts, set by `CrewControl`), and whether a bear can get to one
-## (a lift stops there).
-var pin_table: PinTable
 var crew_cards_row: HBoxContainer
 var crew_tab_buttons: Dictionary[StringName, Button] = {}
 ## The tab of the Crew menu shown (`CREW_TABS`).
 var crew_tab: StringName = &"hire"
-var pins: CrewPins = CrewPins.new()
 ## The Work tab of the Crew menu (spec 08 §4): what it shows, and how many there are of each kind
 ## (both set by `CrewControl`).
 var work_table: WorkTable
 var work: WorkLog = WorkLog.new()
 var how_many: Callable = func() -> Dictionary[StringName, int]: return {}
-var crew_on_levels: Callable = func(_kind: StringName) -> PackedInt32Array: return []
-var reaches: Callable = func(level: int) -> bool: return level == 0
 var machines_page: MachinesPage
 var tree_map: TreeMap
 ## In the skill tree's first row: the diamonds, a button per area that jumps there, and "?", which has
@@ -230,6 +219,7 @@ func refresh() -> void:
 			_refresh_crew()
 		Page.TREE:
 			tree_map.refresh(stock.diamonds)
+			_show_area_buttons()
 			tree_diamonds.text = Short.number(stock.diamonds)
 		Page.MACHINES:
 			machines_page.refresh()
@@ -335,7 +325,7 @@ func _build_crew() -> Control:
 	crew_label = MenuStyle.label("")
 	crew_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(crew_label)
-	# The tabs: hiring (the cards), the depth pins once there is more than the ground, the Work page.
+	# The tabs: hiring (the cards) and the Work page. (The Depths tab with its pins went in spec 08b.)
 	for tab: StringName in CREW_TABS:
 		var button: Button = MenuStyle.button(CREW_TABS[tab])
 		button.pressed.connect(show_crew_tab.bind(tab))
@@ -367,10 +357,6 @@ func _build_crew() -> Control:
 	for kind: StringName in CREW_ITEMS:
 		crew_cards[kind].chosen.connect(item_chosen.emit.bind(CREW_ITEMS[kind]))
 		crew_cards[kind].sent_away.connect(sent_away.emit.bind(CREW_ITEMS[kind]))
-	pin_table = PinTable.new()
-	pin_table.changed.connect(pin_changed.emit)
-	pin_table.visible = false
-	root.add_child(pin_table)
 	work_table = WorkTable.new()
 	work_table.visible = false
 	root.add_child(work_table)
@@ -399,7 +385,14 @@ func _build_tree() -> Control:
 	for button: Button in area_buttons.values() + [help_button]:
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tree_bar.add_child(button)
+	tree_map.resized.connect(_show_area_buttons)
 	return _add_page(tree_map)
+
+
+## Jumping to an area only helps once the tree is bigger than the screen (spec 08b §7).
+func _show_area_buttons() -> void:
+	for button: Button in area_buttons.values():
+		button.visible = not tree_map.fits_on_screen()
 
 
 func _refresh_crew() -> void:
@@ -430,37 +423,19 @@ func _refresh_crew() -> void:
 	_refresh_tabs()
 
 
-## The tab shown. The depth pins: a column per open depth, a row per kind hired; the Work page.
+## The tab shown: the cards or the Work page.
 func _refresh_tabs() -> void:
-	var here: Dictionary[StringName, PackedInt32Array] = {}
-	var have: Dictionary[StringName, int] = {}
-	var levels: int = 1
-	for kind: StringName in PinTable.ROWS:
-		var counts: PackedInt32Array = crew_on_levels.call(kind)
-		here[kind] = counts
-		levels = maxi(levels, counts.size())
-		var sum: int = 0
-		for count: int in counts:
-			sum += count
-		have[kind] = sum
-	# The depth pins only mean something once there is more than the ground.
-	crew_tab_buttons[&"depths"].visible = levels > 1
-	if levels <= 1 and crew_tab == &"depths":
-		crew_tab = &"hire"
 	crew_cards_row.visible = crew_tab == &"hire"
-	pin_table.visible = crew_tab == &"depths"
 	work_table.visible = crew_tab == &"work"
 	for tab: StringName in crew_tab_buttons:
 		var look: StringName = &"on" if tab == crew_tab else &"button"
 		if MenuStyle.look_of(crew_tab_buttons[tab]) != look:
 			MenuStyle.tint(crew_tab_buttons[tab], look)
-	if pin_table.visible:
-		pin_table.show_pins(levels, pins, here, have, reaches)
 	if work_table.visible:
 		work_table.show_work(work, how_many.call())
 
 
-## Shows this tab of the Crew menu (`CREW_TABS`): hiring, the depth pins or the Work page.
+## Shows this tab of the Crew menu (`CREW_TABS`): hiring or the Work page.
 func show_crew_tab(tab: StringName) -> void:
 	crew_tab = tab
 	refresh()

@@ -99,7 +99,9 @@ func test_a_button_for_every_area_jumps_to_it() -> void:
 	for area: StringName in _main.menus.area_buttons:
 		var button: Button = _main.menus.area_buttons[area]
 		assert_eq(button.text, _map.layout.area(area).title)
-		await _click_at(button.get_global_rect().get_center())
+		# Today's tree fits on the screen, so the buttons are hidden (spec 08b §7): what they do.
+		button.pressed.emit()
+		await wait_process_frames(1)
 		assert_true(view.encloses(_map.patch_of(area)), button.text + " is all on the screen")
 		# The base is as high as the screen already; the others come closer.
 		if area != &"base":
@@ -116,7 +118,9 @@ func test_the_buttons_and_the_first_row_are_free_and_the_game_is_behind() -> voi
 	var parts: Array[Control] = [
 		_main.menus.title_label, _main.menus.close_button, _main.menus.help_button
 	]
-	parts.append_array(_main.menus.area_buttons.values())
+	for button: Button in _main.menus.area_buttons.values():
+		if button.visible:
+			parts.append(button)
 	parts.append_array(_main.menus.bar_buttons.values())
 	var screen: Rect2 = Rect2(Vector2.ZERO, Main.SCREEN)
 	for i: int in parts.size():

@@ -70,7 +70,8 @@
   all of it was drawn every frame: [speed.md](speed.md) "The skill tree".
 - **Lines** only go between nodes of one area. What opens from another area has none; its box says "first buy ...".
 - **Signs** (`sign_rect`) sit in the middle of the top of their patch and are pushed into view, never off the patch.
-  The buttons in the first row (`Menus.area_buttons`) jump: the whole patch, as big as fits.
+  The buttons in the first row (`Menus.area_buttons`) jump: the whole patch, as big as fits. They show only while
+  the whole tree does not fit at the furthest zoom (`TreeMap.fits_on_screen`, #176); today it fits, so they are hidden.
 - **NEW:** `SkillTree.fresh` holds the nodes that opened (a purchase, or an era's building that stands) and were not
   looked at: the mouse on it, or buying it, takes it off (`look_at`). Saved as `"tree_new"` in `"upgrades"`. Loading and
   `set_level` open nothing. The button shows "2 NEW". `TreeMap.opening` plays the line and the pop (`popped`: sound); it
@@ -83,3 +84,12 @@
 - **Growing it:** `tests/full_tree.gd` makes a tree with 40 nodes in every area and an era 4, only from data. The tests and
   the speed check (`tools/bench.gd ... tree=1 treefill=40`) use it. Pictures: `tools/clip.gd -- mode=tree` with `area=`,
   `buy=`, `hover=`, `foreman=1`.
+
+## Small rules (#176, spec 08b §7)
+
+- **The wheel never zooms the world while a menu is open** (`Main._on_mouse_button`): a scrolling list passes the
+  wheel on at its top or bottom end, and `_unhandled_input` used to zoom then.
+- **"Affordable now" only when it can be paid this moment** (`Income.wait_words(0)`): diamonds come in lumps, so a
+  price less than a second away at the average rate said "now" under a grey Buy button (the golem, D5).
+- **Locked pictures:** `Picture.is_round` says whether a round machine picture was drawn (half dark when locked); the
+  crew and the round pictures share names (`golem`), so the name alone made the locked golem half dark, with colour.
