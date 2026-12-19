@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-16 (spec 08 fully built: #154 done; milestone playtest next)_
+_Last updated: 2026-12-19 (spec 08 played; feedback recorded)_
 
 ## Where we are
 
@@ -82,8 +82,12 @@ screen, music.
    - Done: #154 old saves and the final speed check: a real spec 07 save with the **whole tree bought** loads with
      nothing lost ([saving.md](notes/saving.md) "Saves from spec 07"); with everything bought and 200 raccoons,
      96-145 fps at the bottom of the pit and 99-117 with the belts at full length ([speed.md](notes/speed.md)).
-   - **Next: the spec 08 milestone playtest by the PO** (a fresh start is better, spec 08 §8), with the questions of
-     spec 08 §14. Then spec 09 (a warm welcome).
+   - **Played by the PO (2026-12-16 to 12-19). All feedback, 25 points with causes:
+     [03-spec-08-playtest.md](research/03-spec-08-playtest.md).** The biggest: upgrades feel like putting out fires
+     (each one only moves the bottleneck along smash > carry > belts > lift > press); the fist is weak for long
+     stretches ("too much lies around"); too much clutter at the mountain. Praise: the Quake fist is "INSANE fun".
+     Decided: remove the puddle for a better ground texture; "Send one away" stays. Open: spec 08 acceptance,
+     and whether this feedback comes before spec 09 or goes into it.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).
