@@ -137,14 +137,19 @@ func _was_bonked() -> void:
 	state = State.IDLE
 
 
+## What it loaded stays in the wheelbarrow, which stays standing while it tumbles (spec 08b §7).
+func _keeps_load() -> bool:
+	return not leaving
+
+
 func _check_gear() -> void:
 	_drawn_cart = gear.level(Upgrades.Item.CART)
 	# The cart stays upright on the ground while the raccoon tumbles through the air.
 	_cart.visible = bonk_state == Bonk.NONE and look != Look.FAR and not climbs_now()
 	if _cart.visible:
 		_show_cart()
-	# From far away a raccoon is only a dot.
-	_load.visible = look != Look.FAR
+	# From far away a raccoon is only a dot; the load waits in the standing cart during a bonk.
+	_load.visible = look != Look.FAR and bonk_state == Bonk.NONE
 
 
 ## The wheelbarrow, the small handcart, then the big wagon with three wheels, in front of it whichever

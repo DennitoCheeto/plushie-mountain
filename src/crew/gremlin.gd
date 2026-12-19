@@ -83,8 +83,6 @@ var tumble: float = 0.0
 ## shaft and climbs a ladder to get there (`_travel`).
 var level: int = 0
 var goal: int = 0
-## The level the player pinned it to (spec 07 §10), -1 when the game decides (`Foreman.pin`).
-var pinned: int = -1
 ## Sent away (spec 07 §10): it waves, goes up to the ground and walks off to `_leave_x`, then is
 ## gone. It works no more meanwhile.
 var leaving: bool = false
@@ -209,10 +207,9 @@ func is_cheering() -> bool:
 func send_away(to_x: float, wave_seconds: float) -> void:
 	if leaving:
 		return
-	if bonk_state == Bonk.NONE:
-		_was_bonked()
+	# It lets go of its load even if it lies bonked (a hauler keeps its load through a bonk).
 	leaving = true
-	pinned = -1
+	_was_bonked()
 	goal = 0
 	_cheer_left = 0.0
 	_wave_left = wave_seconds

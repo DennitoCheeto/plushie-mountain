@@ -71,14 +71,15 @@ func test_nothing_is_lost_or_doubled_and_the_count_only_goes_up() -> void:
 	assert_between(most_carried, 1, _hauler.capacity())
 
 
-func test_a_bonked_hauler_drops_its_load_and_nothing_is_lost() -> void:
+func test_a_bonked_hauler_keeps_its_load_and_nothing_is_lost() -> void:
 	var loaded: Callable = func() -> bool: return _hauler.carried() > 0
 	assert_true(await wait_until(loaded, 10.0), "never picked anything up")
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	var arrived: int = _main.stock.arrived
+	var had: int = _hauler.carried()
 	_hauler.bonk(0.5, 5.0)
-	assert_eq(_hauler.carried(), 0)
-	assert_eq(_main.debris.count(), _grid.removed_count - arrived)
+	assert_eq(_hauler.carried(), had, "the load stays in the wheelbarrow (spec 08b §7)")
+	assert_eq(_main.debris.count() + had, _grid.removed_count - arrived)
 	var all_home: Callable = func() -> bool: return _main.stock.arrived == _grid.removed_count
 	assert_true(await wait_until(all_home, 30.0), "something stayed behind")
 	assert_eq(_main.debris.count(), 0)

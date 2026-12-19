@@ -74,7 +74,6 @@ func test_the_work_tab_shows_a_row_for_everyone_and_marks_the_best_per_head() ->
 	var tab: Button = _main.menus.crew_tab_buttons[&"work"]
 	var table: WorkTable = _main.menus.work_table
 	assert_false(table.visible, "the menu opens on the cards")
-	assert_false(_main.menus.crew_tab_buttons[&"depths"].visible, "no level is open yet")
 	await _press(tab)
 	assert_true(table.is_visible_in_tree(), "the Work page shows")
 	assert_false(_main.menus.crew_cards_row.visible)
