@@ -12,13 +12,13 @@ const FIST: StringName = &"fist"
 const WALK: StringName = &"walk"
 const WAIT: StringName = &"wait"
 const LENGTH: StringName = &"length"
-const BOTTLENECK: StringName = &"bottleneck"
+const PAYS: StringName = &"pays"
 const EMPTY: StringName = &"empty"
 const HIRES: StringName = &"hires"
 const STEP: StringName = &"step"
 const GOLEM: StringName = &"golem"
 const ALL: Array[StringName] = [
-	HAULERS, CREW, FIST, WALK, WAIT, LENGTH, EMPTY, BOTTLENECK, HIRES, STEP, GOLEM
+	HAULERS, CREW, FIST, WALK, WAIT, LENGTH, EMPTY, PAYS, HIRES, STEP, GOLEM
 ]
 
 ## The purchases that are hires.
@@ -79,10 +79,12 @@ const HAULER_UPGRADES: Array[String] = [
 @export var buying_share: float = 0.9
 @export var empty_on: bool = false
 
-@export_group("No single bottleneck")
-## No stage alone holds the crew back for longer than these minutes in a row (spec 06 §6).
-@export var bottleneck_minutes: float = 10.0
-@export var bottleneck_on: bool = false
+@export_group("Every purchase pays off")
+## Every purchase raises the flow home or the income by at least this share (0.02: 2 %) once it works,
+## or opens something new (spec 08b §8). (It replaced "no single bottleneck for over 10 minutes", which
+## made the limit move from stage to stage on purpose: the fires of the spec 08 playtest.)
+@export var pays_least: float = 0.02
+@export var pays_on: bool = false
 
 @export_group("Late hires")
 ## The last `late_hires` hires cost between these many seconds of income (spec 06 §6).
@@ -108,7 +110,7 @@ func is_on(target: StringName) -> bool:
 		WALK: walk_on,
 		WAIT: wait_on,
 		LENGTH: tree_on,
-		BOTTLENECK: bottleneck_on,
+		PAYS: pays_on,
 		EMPTY: empty_on,
 		HIRES: hires_on,
 		STEP: step_on,
@@ -125,8 +127,8 @@ func misses(target: StringName, model: Balance, bought: Array[Dictionary]) -> Ar
 			return _long_waits(bought)
 		LENGTH, GOLEM, EMPTY:
 			return _wrong_number(target, model)
-		BOTTLENECK:
-			return _long_bottlenecks(model.bottlenecks)
+		PAYS:
+			return _small_payoffs(bought)
 		HIRES:
 			return _wrong_hires(bought)
 		STEP:
@@ -182,16 +184,16 @@ func _wrong_end(model: Balance) -> Array[String]:
 	return []
 
 
-func _long_bottlenecks(bottlenecks: Array[Dictionary]) -> Array[String]:
+func _small_payoffs(bought: Array[Dictionary]) -> Array[String]:
 	var found: Array[String] = []
-	if bottlenecks.is_empty():
-		found.append("the belt home was never built")
-	for each: Dictionary in bottlenecks:
-		# Two stages that share the limit (-1) are no single bottleneck.
-		if each["stage"] >= 0 and each["to"] - each["from"] > bottleneck_minutes * 60.0:
-			var line: Array = [each["from"] / 60.0, each["to"] / 60.0]
-			line.append(Balance.Stage.keys()[each["stage"]])
-			found.append("%.0f-%.0f min: only %s holds the crew back" % line)
+	for each: Dictionary in bought:
+		if each["opens"]:
+			continue
+		if each["gain"] < 0.0:
+			found.append("%.0f min: %s never stood" % [each["at"] / 60.0, each["name"]])
+		elif each["gain"] < pays_least:
+			var line: Array = [each["at"] / 60.0, each["name"], each["gain"] * 100.0]
+			found.append("%.0f min: %s brings only +%.1f %%" % line)
 	return found
 
 

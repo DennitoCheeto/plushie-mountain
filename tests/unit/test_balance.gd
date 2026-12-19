@@ -3,7 +3,7 @@ extends GutTest
 ## plays through the numbers in the data files, and the ramp of spec 06 §6 is met, stretched to the
 ## length of spec 08 §3 (6A): the shaft at 5 minutes, the lift and the belt at about 20, three or four
 ## levels at 45, belts along them and a crew of 80 or more at 90, the crew of 200 in the fourth
-## hour. What a whole play has to keep to (waits, bottlenecks, hires, haulers per smasher) is in
+## hour. What a whole play has to keep to (waits, payoffs, hires, haulers per smasher) is in
 ## `test_balance_targets`.
 
 ## Era 1 is meant to take about 15 minutes (spec 04 §10).
@@ -189,20 +189,6 @@ func test_the_lift_carries_more_than_the_ladders_it_replaces() -> void:
 		before["rates"][Balance.Stage.LIFT] * 1.15,
 		"the first lift is a step up from the ladders"
 	)
-
-
-func test_a_bottleneck_shared_by_two_stages_is_no_single_one() -> void:
-	var model: Balance = _new_model()
-	GearKit.give(model.gear, {"workshop": 1, "level_1": 1, "belt": 1, "lift": 1})
-	var all: Dictionary[Balance.Stage, float] = model.rates()
-	var slowest: Balance.Stage = model.bottleneck()
-	var next: float = INF
-	for stage: Balance.Stage in all:
-		assert_gte(all[stage], all[slowest])
-		if stage != slowest:
-			next = minf(next, all[stage])
-	var alone: bool = next >= all[slowest] * (1.0 + Balance.SHARED_MARGIN)
-	assert_eq(model.single_bottleneck(), slowest if alone else -1)
 
 
 func test_trucks_and_diggers_bring_much_more_home() -> void:

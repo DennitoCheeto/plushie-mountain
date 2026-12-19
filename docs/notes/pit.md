@@ -196,8 +196,16 @@ machine level.
   | `walk` **on** | pile to belt at most 15 s once a belt runs | met | #149 |
   | `length` **on** | the tree lasts 2.5-3.5 hours | 3.2 | #152 |
   | `empty` **on** | the mountain is empty after 3.6-5 hours, and there is something to buy for 90 % of that | 3.7 hours, 97 % | #152 |
-  | `bottleneck` **on** | no single one over 10 min | met | #152 |
+  | `pays` off | every purchase raises the flow home or the income by 2 %, or opens something new | 239 of 368 miss | #178, #179 |
   | `hires` **on** | the last 20 cost 20-60 s of income | met | #152 |
+
+- **`pays` (#177, spec 08b §8) replaced `bottleneck`** ("no single limit over 10 minutes"), which made the limit move
+  from stage to stage on purpose: the fires of the spec 08 playtest. `Balance._payoff` measures each purchase against
+  `_yard()` just before it: "gain" (the larger of the flow home and the income, after over before) and "opens" (room,
+  a depth, an era, or a new kind of hire, vehicle or machine). Something the builders put up first (`_is_built`: a
+  node or machine step with `build_seconds`) is measured over the tick in which it stands (`_built_later`). A new depth
+  can show a small loss (the crew spreads to it), but it opens something. Today (no fist) 239 of 368 purchases bring
+  under 2 %, the first being the big mallet at minute 3 (+1.4 %); with a busy fist 242.
 
 - **Haulers need a short walk:** without belts up to the face one smasher needed 11-17 haulers late. Since #149 the
   belts follow the face, so `haulers` holds for every minute (`BalanceTargets._too_far` has nothing to excuse).
@@ -350,11 +358,9 @@ machine level.
   belt starts near the shaft.
 - **Smashers** count only as many as the faces have room for (`GuideRules.crowd_per_row` per row they
   reach, per level): the "too little room" hint.
-- **The rule:** `single_bottleneck()` is the slowest stage, or -1 while the next one is within
-  `SHARED_MARGIN` (10%) of it (then fixing one only moves the limit). `play` records the stretches
-  (`bottlenecks`, from the first belt home on; before it hauling is the limit) and a `snapshot` every
-  minute (rates, limit, income, crew, levels, how far back, the walk). `test_balance` checks the ramp of
-  §6 with them, `test_balance_targets` the longest stretch and the late hires.
+- **The rule:** `bottleneck()` is the slowest stage. `play` takes a `snapshot` every minute (rates, limit, income,
+  crew, levels, how far back, the walk). `test_balance` checks the ramp of §6 with them, `test_balance_targets` the
+  targets (the stretches of one bottleneck, `single_bottleneck`, went in #177).
 - **What #95 tuned** (the model first, then the data): the first lift was weaker than the ladders it
   replaced (8 things a trip: 1/s against 25/s), so buying it cut the income from 48 to 8 a second. Now: a
   platform of 40 (Bigger platform +30/+90/+210), 400 px/s (Fast winch ×2/×4/×6), 0.5 s a stop; belts 216
