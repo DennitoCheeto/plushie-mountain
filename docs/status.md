@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-19 (spec 08 played; feedback recorded)_
+_Last updated: 2026-12-19 (spec 08 accepted; spec 08b next)_
 
 ## Where we are
 
@@ -86,8 +86,10 @@ screen, music.
      [03-spec-08-playtest.md](research/03-spec-08-playtest.md).** The biggest: upgrades feel like putting out fires
      (each one only moves the bottleneck along smash > carry > belts > lift > press); the fist is weak for long
      stretches ("too much lies around"); too much clutter at the mountain. Praise: the Quake fist is "INSANE fun".
-     Decided: remove the puddle for a better ground texture; "Send one away" stays. Open: spec 08 acceptance,
-     and whether this feedback comes before spec 09 or goes into it.
+     Decided: remove the puddle for a better ground texture; "Send one away" stays. **Spec 08 accepted by the PO
+     (2026-12-19).** Next, one at a time ("rather make it good than hasty"): **spec 08b** from this feedback, starting
+     with the biggest point; then spec 09 (draft with the PO's choices in PR #172, still needs its pictures and name
+     check).
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).
