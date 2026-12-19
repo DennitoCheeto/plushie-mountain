@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-19 (spec 08b: 1A, 2A chosen; ground pictures out)_
+_Last updated: 2026-12-19 (spec 08b choices all made: 1A, 2A, ground A)_
 
 ## Where we are
 
@@ -91,8 +91,8 @@ screen, music.
      with the biggest point; then spec 09 (draft with the PO's choices in PR #172, still needs its pictures and name
      check).
    - **Spec 08b drafted** ([08b-progress-not-fires.md](specs/08b-progress-not-fires.md)). PO chose **1A** (machines keep up,
-     the crew balances itself) and **2A** (the hand grabs junk), 2026-12-19; the ground is picked from pictures on
-     PR #175, then the PO merges it. The model shows the cause of the fires: 275 of 367 purchases raise the income by under 2 % when
+     the crew balances itself) and **2A** (the hand grabs junk), 2026-12-19; ground **A** (packed earth with rocks)
+     picked from pictures on PR #175. Waiting for the PO to merge #175; then issues and building. The model shows the cause of the fires: 275 of 367 purchases raise the income by under 2 % when
      bought, and the slowest link changes 19-23 times a game (the `bottleneck` target even demanded it).
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);

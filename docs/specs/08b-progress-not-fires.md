@@ -1,7 +1,6 @@
 # 08b — Progress, not fires
 
-Status: **choices made** (product owner, 2026-12-19: 1A, 2A; the ground (choice 3) is picked from pictures). Approved
-once the product owner merges the pull request.
+Status: **choices made** (product owner, 2026-12-19: 1A, 2A, ground A). Approved once the product owner merges the pull request.
 Milestone: **M3**, still before the machine age. Builds on [spec 08](08-fair-work-and-depth.md): what §12 lists stays.
 Based on the [spec 08 playtest](../research/03-spec-08-playtest.md), all 25 points, starting with the biggest one
 (A1). Spec 09 (a warm welcome, PR #172) comes after this one.
@@ -79,8 +78,8 @@ punching, 6 of rest, and it hardly ever runs out). Rested the fist stays worth a
 
 Decided already: the puddle goes. First pictures, in the game, are on the pull request (2026-12-19): **A** packed
 earth with stones and roots, **B** lost things pressed into the soil (keys, a ring, a boot, a cup, a gear), **C** rock
-with cracks and a few diamonds, **D** clay layers like a canyon wall. The product owner picks one (or a mix), and it is
-polished before it is built. Today the ground picture covers only the top of the earth and below it is plain dark;
+with cracks and a few diamonds, **D** clay layers like a canyon wall. **Picked (product owner, 2026-12-19): A, packed
+earth with some rocks**: "simple, some rocks, I like it". It is polished before it is built. Today the ground picture covers only the top of the earth and below it is plain dark;
 the chosen look may go deeper.
 
 ## 4. Every purchase pays off
@@ -166,7 +165,8 @@ the chosen look may go deeper.
 - [ ] With the top fist, a big thing breaks in about 3 punches; a punch at a tall wall takes things
 - [ ] At a belt's start no two signs overlap, and no sign covers another depth
 - [ ] The heap never lies over the mountain; walkway, belt and road look different; the road follows the digging
-- [ ] The product owner picked the new ground from pictures before it was built; the puddle is gone
+- [x] The product owner picked the new ground from pictures (A, packed earth)
+- [ ] The new ground is in the game at every depth; the puddle is gone
 - [ ] Locked cards look alike; finds sparkle
 - [ ] Scrolling a menu never zooms the world; the golem's Buy button works when the card says it can
 - [ ] The Depths tab is gone and a save with pins loads
@@ -180,7 +180,7 @@ The product owner playtests at the end, with one exception: the ground pictures 
 
 1. **Bugs and small things:** menu scroll zoom, golem button, locked cards, hauler keeps its load, Depths tab.
 2. **The balance check learns** the new target ("every purchase pays off") and drops the old one.
-3. **Ground pictures** for the product owner to pick from.
+3. ~~Ground pictures~~: done, A picked (2026-12-19).
 4. **Machines keep up** (1A): they grow by themselves; levels buy reach, speed and worth.
 5. **1A, step two:** the crew balances itself; one voice for hints.
 6. **The payoff made visible:** numbers on purchase, the rush, the income line.
@@ -202,7 +202,7 @@ The product owner playtests at the end, with one exception: the ground pictures 
 
 - **1A:** machines keep up by themselves, the crew balances itself.
 - **2A:** when too much lies around, the hand grabs junk instead of being weak.
-- **Choice 3:** the ground is picked from the pictures on the pull request.
+- **Choice 3: A**, packed earth with stones and roots.
 
 ## 14. Playtest questions
 
