@@ -64,7 +64,9 @@ func wait_text(missing: int) -> String:
 static func wait_words(seconds: float) -> String:
 	if seconds < 0.0:
 		return "once haulers bring things home"
-	if seconds < 1.0:
+	# Only what can be paid this moment is "now": diamonds come in lumps, so a price a fraction of
+	# a second away can still take a while (spec 08b §7, the golem's grey Buy button).
+	if seconds == 0.0:
 		return "now"
 	if seconds < 90.0:
 		return "in %d s" % ceili(seconds)

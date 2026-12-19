@@ -184,18 +184,7 @@ func test_a_punch_beside_a_machine_stays_a_punch() -> void:
 
 
 func test_the_places_in_the_pit_are_called_depths() -> void:
-	GearKit.give(_main.upgrades, {"workshop": 1, "level_1": 1, "level_2": 1})
-	_main.menus.open(Menus.Page.CREW)
-	var tab: Button = _main.menus.crew_tab_buttons[&"depths"]
-	assert_true(tab.visible)
-	assert_eq(tab.text, "Depths")
-	_main.menus.show_crew_tab(&"depths")
-	await wait_process_frames(1)
 	var texts: PackedStringArray = []
-	for label: Node in _main.menus.pin_table.find_children("*", "Label", true, false):
-		texts.append((label as Label).text)
-	assert_has(texts, "Depth 1")
-	assert_has(texts, "Depth 2")
 	texts.append_array(WorkLog.kinds_in(WorkLog.List.CARRIED).values())
 	for moment: StringName in ForemanTalk.LINES:
 		texts.append_array(ForemanTalk.lines(moment))

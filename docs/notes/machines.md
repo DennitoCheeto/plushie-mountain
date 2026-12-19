@@ -21,7 +21,7 @@
 - **Depths** take the builders `build_seconds`; `Machines.tick` digs, `finished` tells
   `MachineYard`, which shows "Depth 2 is open!" and spreads the crew.
 - **The shaft goes to the bottom** (#150): 12 depths, the last six giant; the yard says so at the last one
-  (`MachineYard.BOTTOM_NOTE`). The Crew menu's Depths tab lists them in two blocks (`PinTable.PER_BLOCK`).
+  (`MachineYard.BOTTOM_NOTE`). (The Crew menu's Depths tab that listed them went in #176.)
 - **The cards:** `MachinesPage` (a scrolling grid, three in a row; nine cards fit without scrolling,
   `test_53`) and `MachineCard`: picture, level, "Now: ...", "Next: ...", one button. Locked ones say "Needs
   Shaft, level 1" or "Opens in era 2: Garage".

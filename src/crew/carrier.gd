@@ -312,11 +312,16 @@ func _spot_in_load(place: int) -> Vector2:
 	return Vector2(randf_range(-6.0, 6.0), -LOAD_AT - place * LOAD_STEP)
 
 
-## Everything it carried flies off and lies around again.
+## Everything it carried flies off and lies around again, unless it `_keeps_load()`.
 func _was_bonked() -> void:
 	if debris == null:
 		return
 	debris.release(get_instance_id())
+	_loading = false
+	_forget_way()
+	_drop_left = 0.0
+	if _keeps_load():
+		return
 	for node: MeshInstance2D in _carried:
 		var at: Vector2 = position + _load.position + node.position * _load.scale
 		if node.get_parent() == _load:
@@ -326,6 +331,9 @@ func _was_bonked() -> void:
 	_unpack()
 	for node: MeshInstance2D in fallen:
 		debris.throw(node)
-	_loading = false
-	_forget_way()
-	_drop_left = 0.0
+
+
+## True when a bonk leaves its load where it is: in a cart, which stays standing (a hauler).
+## Being sent away always empties it.
+func _keeps_load() -> bool:
+	return false

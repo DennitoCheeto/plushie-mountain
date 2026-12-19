@@ -36,7 +36,8 @@ func test_enough_is_now() -> void:
 
 
 func test_waits_are_written_short() -> void:
-	assert_eq(Income.wait_words(0.4), "now")
+	assert_eq(Income.wait_words(0.0), "now")
+	assert_eq(Income.wait_words(0.4), "in 1 s", 'a price not yet there is never "now"')
 	assert_eq(Income.wait_words(39.2), "in 40 s")
 	assert_eq(Income.wait_words(150.0), "in 3 min")
 	assert_eq(Income.wait_words(4.0 * 3600.0), "in 4 h")

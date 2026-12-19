@@ -30,6 +30,9 @@ var kind: StringName
 var stage: Node2D = Node2D.new()
 ## Screen pixels per art pixel.
 var pixel_scale: int = 1
+## A round machine picture (shown half dark when locked), not a crew member or vehicle. The crew
+## and the round pictures share names ("golem"), so the kind alone does not say it.
+var is_round: bool = false
 var lit: bool = true:
 	set(value):
 		lit = value
@@ -83,7 +86,6 @@ func _show_lit() -> void:
 	var dark: ShaderMaterial = ShaderMaterial.new()
 	dark.shader = _silhouette
 	dark.set_shader_parameter(&"colour", SILHOUETTE)
-	var is_round: bool = PixelArt.MILESTONE_NAMES.has(kind)
 	dark.set_shader_parameter(&"hidden", HALF_HIDDEN if is_round else HIDDEN)
 	stage.material = dark
 
@@ -109,6 +111,7 @@ func _parts() -> Array[Sprite2D]:
 		&"digger":
 			parts = _digger()
 		_:
+			is_round = true
 			parts = [_machine()]
 	return parts
 
