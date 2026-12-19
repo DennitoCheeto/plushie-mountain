@@ -55,13 +55,21 @@ func test_a_hauler_walks_with_a_load_in_the_carry_pictures_facing_its_way() -> v
 	_main.bonks.rules = Main.CREW.duplicate()
 	_main.bonks.rules.bonk_chance = 0.0
 	var hauler: Hauler = _main.hauler
+	# A full load takes 39 s: quick loading, or one trip hardly fits (#145 made loading slow).
+	hauler.rules = Main.CREW.duplicate()
+	hauler.rules.load_seconds = GearKit.QUICK_LOAD
 	# A way back from the mountain, so that it walks out empty-handed first.
 	hauler.position.x -= 300.0
+	# Its own pile at the face, laid now: the smasher runs in real time but the hauler in the test's
+	# steps, so a slow or fast machine had a different amount knocked loose in time (a CI flake).
+	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
+	for i: int in 12:
+		_main.debris.lay(_loose_thing(Vector2(_main.smasher.position.x, Main.RULES.ground_y)))
 	# The test moves it on frame by frame itself, so that each step is seen on its own.
 	hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	var carried_left: int = 0
 	var walked_empty: int = 0
-	for i: int in 3000:
+	for i: int in 6000:
 		await wait_process_frames(1)
 		var before: float = hauler.position.x
 		hauler._process(1.0 / 60.0)
@@ -80,6 +88,21 @@ func test_a_hauler_walks_with_a_load_in_the_carry_pictures_facing_its_way() -> v
 			break
 	assert_gt(carried_left, 30, "it carried a load home")
 	assert_gt(walked_empty, 3, "and walked empty-handed to a loose thing")
+
+
+## A thing taken off the mountain's top, lying loose at `at`.
+func _loose_thing(at: Vector2) -> MeshInstance2D:
+	var column: int = 900
+	var cell: Vector2i = Vector2i(column, _grid.height(column) - 1)
+	while _grid.is_heavy(_grid.id_at(cell)):
+		column += 1
+		cell = Vector2i(column, _grid.height(column) - 1)
+	var kind: ThingKind = ThingLook.kind_of(_grid, _grid.id_at(cell))
+	var node: MeshInstance2D = _main.mountain.copy_of(cell)
+	assert_true(_main.mountain.remove(cell, true))
+	node.set_meta(Debris.KIND, kind.id)
+	node.position = at
+	return node
 
 
 func test_a_raccoon_standing_still_blinks_now_and_then() -> void:
