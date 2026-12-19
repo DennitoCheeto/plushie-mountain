@@ -1,7 +1,7 @@
 # 08b — Progress, not fires
 
-Status: **draft**, waiting for the product owner's choices (§3). Approved once the product owner merges the pull
-request.
+Status: **choices made** (product owner, 2026-12-19: 1A, 2A; the ground (choice 3) is picked from pictures). Approved
+once the product owner merges the pull request.
 Milestone: **M3**, still before the machine age. Builds on [spec 08](08-fair-work-and-depth.md): what §12 lists stays.
 Based on the [spec 08 playtest](../research/03-spec-08-playtest.md), all 25 points, starting with the biggest one
 (A1). Spec 09 (a warm welcome, PR #172) comes after this one.
@@ -44,7 +44,8 @@ So this spec does four things: **every purchase makes the crew visibly stronger*
 
 ## 3. Choices for the product owner
 
-⭐ is what Claude recommends.
+**Decided (product owner, 2026-12-19): 1A and 2A.** The other options stay here for the record. ⭐ is what Claude
+recommended.
 
 ### Choice 1: how do we end the fires? (A1, the biggest point)
 
@@ -76,13 +77,15 @@ punching, 6 of rest, and it hardly ever runs out). Rested the fist stays worth a
 
 ### Choice 3: the new ground (C3)
 
-Decided already: the puddle goes. Before it is built you get **three or four pictures** of a new ground texture to
-pick from (for example: packed earth with stones and roots, layers of old junk pressed into the soil, rock with
-cracks that gets darker deeper down). Same way as the tree in #142.
+Decided already: the puddle goes. First pictures, in the game, are on the pull request (2026-12-19): **A** packed
+earth with stones and roots, **B** lost things pressed into the soil (keys, a ring, a boot, a cup, a gear), **C** rock
+with cracks and a few diamonds, **D** clay layers like a canyon wall. The product owner picks one (or a mix), and it is
+polished before it is built. Today the ground picture covers only the top of the earth and below it is plain dark;
+the chosen look may go deeper.
 
 ## 4. Every purchase pays off
 
-(Written for choice 1A. With 1B or 1C this section changes; the targets stay.)
+(Choice 1A.)
 
 - **Machines never block:** a belt, lift stop or pipe that runs full grows by itself: builders come and add a lane,
   a wider platform, a faster winch. It takes a few seconds and you can watch it. Nothing waits at a machine for more
@@ -156,10 +159,10 @@ cracks that gets darker deeper down). Same way as the tree in #142.
 
 - [ ] In the balance check every purchase raises the flow home or the income by at least 2 % within a minute, or opens
       something new
-- [ ] With choice 1A: no machine holds junk back for more than about a minute; it grows by itself, and you see it
+- [ ] No machine holds junk back for more than about a minute; it grows by itself, and you see it
 - [ ] Every purchase shows what it brought ("+14 a second home"); lifting a limit sends the waiting heap through
 - [ ] The Next line, the red line and the boxes never name different things
-- [ ] The fist follows choice 2; "Let the haulers catch up" is gone (2A, 2B)
+- [ ] "Let the haulers catch up" is gone; a punch at a big pile grabs a handful and throws it onto a belt (2A)
 - [ ] With the top fist, a big thing breaks in about 3 punches; a punch at a tall wall takes things
 - [ ] At a belt's start no two signs overlap, and no sign covers another depth
 - [ ] The heap never lies over the mountain; walkway, belt and road look different; the road follows the digging
@@ -178,10 +181,10 @@ The product owner playtests at the end, with one exception: the ground pictures 
 1. **Bugs and small things:** menu scroll zoom, golem button, locked cards, hauler keeps its load, Depths tab.
 2. **The balance check learns** the new target ("every purchase pays off") and drops the old one.
 3. **Ground pictures** for the product owner to pick from.
-4. **Choice 1**, step one: machines (as chosen).
-5. **Choice 1**, step two: the crew balances itself; one voice for hints.
+4. **Machines keep up** (1A): they grow by themselves; levels buy reach, speed and worth.
+5. **1A, step two:** the crew balances itself; one voice for hints.
 6. **The payoff made visible:** numbers on purchase, the rush, the income line.
-7. **The fist:** choice 2, stamina, big things, the cliff, Quake fist earlier.
+7. **The fist:** the grab (2A), stamina, big things, the cliff, Quake fist earlier.
 8. **Easy to read:** signs, the heap, the mountain's edge, walkway and road, the new ground, finds.
 9. **Belts get loaded** (A4, A6), the start, the road.
 10. **Length and prices.**
@@ -195,7 +198,13 @@ The product owner playtests at the end, with one exception: the ground pictures 
 - Everything else from specs 04-08 stays: the big world, 12 depths, the Machines menu, the tree map, stamina, golems,
   the Work page, the pixel look, the one money and saving.
 
-## 13. Playtest questions
+## 13. Decisions (product owner, 2026-12-19)
+
+- **1A:** machines keep up by themselves, the crew balances itself.
+- **2A:** when too much lies around, the hand grabs junk instead of being weak.
+- **Choice 3:** the ground is picked from the pictures on the pull request.
+
+## 14. Playtest questions
 
 1. When you bought something, did you feel the crew get stronger? Was there a purchase that did nothing?
 2. Did you still feel you were putting out fires?
