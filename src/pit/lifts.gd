@@ -39,9 +39,28 @@ func most() -> int:
 	return mini(roundi(pit.gear.machines.bonus(&"lifts")), pit.rules.lift_spots)
 
 
-## How many things a platform carries per trip (the `lift_load` bonus: Bigger platform).
+## How many things a platform carries per trip (the `lift_load` bonus: Bigger platform), and bigger
+## for every platform the builders added by themselves (`Growth.PLATFORM`, spec 08b §4).
 func load_limit() -> int:
-	return pit.rules.lift_load + roundi(pit.gear.machines.bonus(&"lift_load"))
+	var bought: float = pit.rules.lift_load + pit.gear.machines.bonus(&"lift_load")
+	return roundi(bought * pit.growth.factor(Growth.PLATFORM))
+
+
+## How many things a second all lifts that were bought carry up out of the pit, going to every open
+## level as often (so the mean depth counts); 0 without a lift or a level below the ground.
+func per_second() -> float:
+	if most() == 0 or pit.levels() == 1:
+		return 0.0
+	var trip: float = 2.0 * pit.mean_depth() / speed() + 2.0 * pit.rules.lift_stop_seconds
+	return most() * load_limit() / trip
+
+
+## How many things wait at all lift stops together.
+func waiting() -> int:
+	var count: int = 0
+	for level: int in piles:
+		count += piles[level].size()
+	return count
 
 
 ## How fast the lifts go, in pixels per second (the `lift_speed` factor: Fast winch).
@@ -75,9 +94,11 @@ func reaches(level: int) -> bool:
 	return all.any(func(lift: Lift) -> bool: return lift.reaches(level))
 
 
-## True while the builders have work on the lifts: one to put up, or a stop for a new level.
+## True while the builders have work on the lifts: one to put up, a stop for a new level, or a
+## bigger platform or pump to add (spec 08b §4).
 func needs_builders() -> bool:
-	if all.size() < most():
+	var growing: bool = pit.growth.is_growing(Growth.PLATFORM) or pit.growth.is_growing(Growth.PUMP)
+	if all.size() < most() or growing:
 		return true
 	return all.any(
 		func(lift: Lift) -> bool: return lift.build != Pit.Build.UP or lift.stops < pit.levels()

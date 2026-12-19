@@ -16,8 +16,11 @@ extends RefCounted
 ## Pure logic: what lies on a belt is whatever the caller dropped (the game drops drawings of
 ## things). `Main` runs it; `Conveyors` draws it.
 
-## A saved belt has at most this many lanes.
-const MOST_LANES: int = 4
+## A saved belt has at most this many lanes (`PitRules.most_lanes` may be fewer).
+const MOST_LANES: int = 8
+
+## The builders add a lane or a belt home on this much ground left of where the home belts start.
+const GROW_SITE: float = 160.0
 
 var pit: Pit
 var lifts: Lifts
@@ -96,18 +99,24 @@ func _init(new_pit: Pit, new_lifts: Lifts, new_grid: MountainGrid, new_press_x: 
 	press_x = new_press_x
 
 
-## How many home belts were bought: the hand-cranked belt (era 1), or the Conveyor belt's
-## levels (the `belts` bonus: one with a motor, a second, a third).
+## How many home belts there are: the hand-cranked belt (era 1), or the Conveyor belt's levels (the
+## `belts` bonus: one with a motor, a second, a third), and those the builders added by themselves
+## (`Growth.BELT`, spec 08b §4).
 func most() -> int:
 	var count: int = roundi(pit.gear.machines.bonus(&"belts"))
 	if pit.gear.machines.bonus(&"crank_belt") > 0.0:
 		count = maxi(count, 1)
+	if count > 0:
+		count += pit.growth.of(Growth.BELT)
 	return mini(count, pit.rules.belt_spots)
 
 
-## How many lanes every belt has side by side (Wider belts: two).
+## How many lanes every belt has side by side (Wider belts: two), and one more for every lane the
+## builders added by themselves (`Growth.LANE`), up to `PitRules.most_lanes`.
 func lanes() -> int:
-	return 1 + roundi(pit.gear.machines.bonus(&"belt_lanes"))
+	var bought: int = 1 + roundi(pit.gear.machines.bonus(&"belt_lanes"))
+	var most_wide: int = clampi(pit.rules.most_lanes, bought, MOST_LANES)
+	return mini(bought + pit.growth.of(Growth.LANE), most_wide)
 
 
 ## True once there are belts along the levels (era 3).
@@ -135,9 +144,10 @@ func home_per_second() -> float:
 	return running * per_second()
 
 
-## How many things the junk pipe sucks up a second (the `pipe` bonus; 0: there is none).
+## How many things the junk pipe sucks up a second (the `pipe` bonus; 0: there is none), more for
+## every stronger pump the builders put in by themselves (`Growth.PUMP`).
 func pipe_rate() -> float:
-	return pit.gear.machines.bonus(&"pipe")
+	return pit.gear.machines.bonus(&"pipe") * pit.growth.factor(Growth.PUMP)
 
 
 ## The deepest level the junk pipe sucks from: the deepest the lifts stop at (what waits at a stop
@@ -281,9 +291,10 @@ func take_arrived() -> Array:
 	return arrived
 
 
-## True while the builders have work on the belts: laying one, lengthening one or taking one down.
+## True while the builders have work on the belts: laying one, lengthening one or taking one down,
+## or a lane or a belt home to add (spec 08b §4).
 func needs_builders() -> bool:
-	return all.any(_being_built)
+	return all.any(_being_built) or _growing()
 
 
 ## Where the builders work on the belts, on the ground: [x, width] each. A belt below the ground is
@@ -299,7 +310,42 @@ func sites() -> Array[Vector2]:
 		else:
 			var end: float = belt.left if belt.home else belt.right
 			spots.append(Vector2(end - 60.0, 120.0))
+	if _growing():
+		# A lane or a belt is added where the home belts start.
+		spots.append(Vector2(home_x() - GROW_SITE, GROW_SITE))
 	return spots
+
+
+## Spec 08b §4: a machine that runs full grows by itself. The home belts get a lane (or, once they
+## have all that fit, one more belt), so do the belts along the depths, the lifts a bigger platform and
+## the junk pipe a stronger pump (taking turns while both carry from the lift stops). Full means more
+## waits there than it carries in `grow_after` seconds; a belt or lift whose outlet is full waits for that.
+func _grow_where_full() -> void:
+	var growth: Growth = pit.growth
+	if home_running() and _backed_up(home_pile.size(), home_per_second()):
+		growth.want(growth.belt_step(lanes(), most()))
+	for belt: Belt in all:
+		if belt.home or not belt.is_running() or not _can_unload(belt):
+			continue
+		var lane: bool = growth.belt_step(lanes(), most()) == Growth.LANE
+		if lane and _backed_up(belt.pile.size(), per_second()):
+			growth.want(Growth.LANE)
+	if not lifts.top_full and _backed_up(lifts.waiting(), lifts.per_second() + pipe_rate()):
+		var pump: bool = pipe_rate() > 0.0 and growth.of(Growth.PUMP) <= growth.of(Growth.PLATFORM)
+		growth.want(Growth.PUMP if pump else Growth.PLATFORM)
+
+
+## True when `waiting` things are more than a machine that carries `rate` a second takes in
+## `grow_after` seconds, or half of all that may wait there.
+func _backed_up(waiting: int, rate: float) -> bool:
+	if rate <= 0.0:
+		return false
+	return waiting > minf(rate * pit.rules.grow_after, pit.rules.waiting_most / 2.0)
+
+
+## True while the builders add a lane or a belt home.
+func _growing() -> bool:
+	return pit.growth.is_growing(Growth.LANE) or pit.growth.is_growing(Growth.BELT)
 
 
 ## The builders lay the belts that were bought and the belts along the levels the haulers need; the
@@ -324,6 +370,8 @@ func tick(delta: float) -> void:
 		if belt.is_running() or belt.count() > 0:
 			_carry(belt, delta)
 	_pump(delta)
+	_grow_where_full()
+	pit.growth.tick(delta, pit.gear.tree.factor(&"build"))
 	_worked.clear()
 
 

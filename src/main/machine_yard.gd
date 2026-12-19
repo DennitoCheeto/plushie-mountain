@@ -6,6 +6,8 @@ extends RefCounted
 ## Shown when the shaft reaches a new depth of the pit.
 const DEPTH_NOTE: String = "Depth %d is open! The crew spreads out over the quarry."
 const BOTTOM_NOTE: String = "Depth %d is open: the very bottom of the pit!"
+## A card's line about what grew by itself (spec 08b §4).
+const GROWN: String = "Grown by itself: %s"
 ## A click this close to the middle of the junk pipe hits it, and this far above and below the band
 ## of a belt, in world pixels.
 const PIPE_REACH: float = 28.0
@@ -26,10 +28,39 @@ func _init(main: Main) -> void:
 	main.upgrades.machines.finished.connect(_on_finished)
 
 
-## What the card of a machine says about the yard right now: the belts along the depths say how much
-## further the face is than they reach.
+## What the card of a machine says about the yard right now: what the builders added by themselves
+## (spec 08b §4), and the belts along the depths say how much further the face is than they reach.
 func note_of(id: StringName) -> String:
-	return Conveyors.short_text(_main.belts.most_short) if id == DEPTH_BELTS else ""
+	var lines: Array[String] = [grown_note(id)]
+	if id == DEPTH_BELTS:
+		lines.append(Conveyors.short_text(_main.belts.most_short))
+	return "\n".join(lines.filter(func(line: String) -> bool: return not line.is_empty()))
+
+
+## What the builders added to a machine by themselves, in a few words; "" while nothing grew.
+func grown_note(id: StringName) -> String:
+	var growth: Growth = _main.pit.growth
+	var words: Array[String] = []
+	match id:
+		BELT:
+			words = [_more(growth.of(Growth.LANE), "lane"), _more(growth.of(Growth.BELT), "belt")]
+		DEPTH_BELTS:
+			words = [_more(growth.of(Growth.LANE), "lane")]
+		LIFT:
+			if growth.of(Growth.PLATFORM) > 0:
+				words = ["a platform for %s" % Short.number(_main.lifts.load_limit())]
+		PIPE:
+			if growth.of(Growth.PUMP) > 0:
+				words = ["a pump for %s/s" % Short.number(roundi(_main.belts.pipe_rate()))]
+	words = words.filter(func(each: String) -> bool: return not each.is_empty())
+	return "" if words.is_empty() else GROWN % " and ".join(words)
+
+
+## "2 more lanes", "1 more belt"; "" for none.
+static func _more(count: int, what: String) -> String:
+	if count <= 0:
+		return ""
+	return "%d more %s%s" % [count, what, "" if count == 1 else "s"]
 
 
 ## Buys the next level of a machine if the diamonds are there.

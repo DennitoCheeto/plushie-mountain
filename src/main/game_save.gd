@@ -41,6 +41,7 @@ static func data_of(main: Main) -> Dictionary:
 		"ladders": main.pit.to_save(),
 		"lifts": main.lifts.to_save(id_of),
 		"belts": main.belts.to_save(id_of),
+		"growth": main.pit.growth.to_save(),
 		"view": {"centre": main.camera.position, "zoom": main.camera.zoom.x},
 		"finds": main.finds.to_save(),
 		"stamina": main.hands.stamina.to_save(),
@@ -98,6 +99,8 @@ static func load_loose(main: Main, saved: Dictionary) -> void:
 	main.fleet.load_loads(saved, main.mountain.drawing_of, main.finds.track, is_one)
 	main.lifts.load_save(saved.get("lifts", {}), thing_of)
 	main.belts.load_save(saved.get("belts", {}), thing_of)
+	# What the machines grew by themselves (spec 08b §4); older saves have nothing grown.
+	main.pit.growth.load_save(saved.get("growth"))
 	main.finds.forget_lost()
 
 

@@ -20,6 +20,10 @@
   same to the second. `Balance` buys machine levels like tree nodes, by step id (`depth_1`, `lift_1`, `motor`).
 - **Depths** take the builders `build_seconds`; `Machines.tick` digs, `finished` tells
   `MachineYard`, which shows "Depth 2 is open!" and spreads the crew.
+- **They grow by themselves** (#178, spec 08b §4): a full belt, lift stop or pipe gets a lane, a belt, a bigger
+  platform or a stronger pump from the builders (`Growth`, [pit.md](pit.md) "Machines keep up"); the card says "Grown
+  by itself: 2 more lanes" (`MachineYard.grown_note`). Belt, lift and pipe levels bought are only a head start now
+  (what they add need not grow); Depth belts (reach) and the shaft (depths) still open new ground. See #179, #184.
 - **The shaft goes to the bottom** (#150): 12 depths, the last six giant; the yard says so at the last one
   (`MachineYard.BOTTOM_NOTE`). (The Crew menu's Depths tab that listed them went in #176.)
 - **The cards:** `MachinesPage` (a scrolling grid, three in a row; nine cards fit without scrolling,

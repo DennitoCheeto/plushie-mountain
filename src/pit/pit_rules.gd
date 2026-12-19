@@ -80,6 +80,17 @@ extends Resource
 ## On the ground the pipe goes up this far, over the lift frames, before it bends over to the home
 ## belts' pile.
 @export var pipe_rise: float = 220.0
+@export_group("Growing by themselves")
+## Spec 08b §4: a belt, lift stop or pipe grows once what waits at it would take it this many seconds
+## to carry (`Growth`), and never later than when half of `waiting_most` wait.
+@export var grow_after: float = 15.0
+## The builders add one lane, belt, platform or pump in this many seconds.
+@export var grow_seconds: float = 6.0
+## A belt grows to at most this many lanes side by side; then one more belt home is laid.
+@export var most_lanes: int = 6
+## Each bigger platform or stronger pump carries this many times as much as the one before.
+@export var grow_factor: float = 1.5
+
 @export_group("Spreading the crew")
 ## Every this many seconds the crew is spread over the levels again, moving at most
 ## `spread_moves` smashers and as many haulers.
