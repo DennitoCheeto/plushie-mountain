@@ -35,6 +35,9 @@ const PLAY_ON_STEP: float = 5.0
 const SLIDE_SECONDS: float = 60.0
 ## A golem walks along the pile to the next bundle for this long, in seconds.
 const TO_NEXT_BUNDLE: float = 2.4
+## A machine that carries less than this share of what the crew brings holds junk back (a little less
+## is only the moment before it grows).
+const HELD_SHARE: float = 0.98
 
 var crew: CrewRules
 var mountain: MountainRules
@@ -66,9 +69,17 @@ var empty_at: float = -1.0
 ## How many times its price in smashers a golem was worth when the first one could be bought during
 ## `play` (`_golem_worth`); -1 before.
 var first_golem: float = -1.0
+## The longest the belts, lifts or junk pipe carried less than the crew brought during `play`, in
+## seconds (spec 08b §4: they grow by themselves), and when that stretch began.
+var longest_held: float = 0.0
+var held_from: float = -1.0
 
 ## Purchases of `play` the builders still put up, by name: where they are in what `play` gives back.
 var _built_later: Dictionary[String, int] = {}
+## Seconds until `_grow` looks again whether a machine is too small.
+var _grow_check: float = 0.0
+## How long the machines carry less than the crew brings now, in seconds.
+var _held_for: float = 0.0
 ## Set when something was bought or built: prices and what is open may have changed.
 var _prices_changed: bool = true
 ## The last `face_back`, and the things removed, the rows below the ground and the slope it is for.
@@ -366,8 +377,7 @@ func _lift_rate() -> float:
 	if levels() == 1:
 		return INF
 	if has_lift():
-		var trip: float = 2.0 * pit.mean_depth() / lifts.speed() + 2.0 * pit.rules.lift_stop_seconds
-		return lifts.most() * lifts.load_limit() / trip
+		return lifts.per_second()
 	return _ladder_rate()
 
 
@@ -638,6 +648,7 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			if _built_later.has(id):
 				bought[_built_later[id]].merge(_payoff(yard_before), true)
 				_built_later.erase(id)
+		_grow(step, time)
 		var now: Dictionary[Stage, float] = rates()
 		if time >= first_load and empty_at < 0.0:
 			var brought: float = minf(now.values().min() * step, all - removed)
@@ -798,6 +809,33 @@ func _tick_builds(step: float, time: float) -> Array[String]:
 		finished_at[String(id)] = time
 		stood.append(String(id))
 	return stood
+
+
+## Spec 08b §4: a belt, lift or pipe that carries less than the crew brings grows by itself, as in the
+## game (`Belts`), checked once a second. Notes how long they stay too small (`longest_held`).
+func _grow(step: float, time: float) -> void:
+	var growth: Growth = pit.growth
+	growth.tick(step, gear.tree.factor(&"build"))
+	_grow_check -= step
+	if _grow_check > 0.0:
+		return
+	var since: float = 1.0 - _grow_check
+	_grow_check = 1.0
+	var brought: float = minf(haul_rate(), dig_rate())
+	var short: bool = false
+	if has_lift() and levels() > 1 and _up_the_shaft_rate() < brought:
+		short = _up_the_shaft_rate() < brought * HELD_SHARE
+		var pump: bool = (
+			belts.pipe_rate() > 0.0 and growth.of(Growth.PUMP) <= growth.of(Growth.PLATFORM)
+		)
+		growth.want(Growth.PUMP if pump else Growth.PLATFORM)
+	if has_home_belt() and belt_rate() + truck_rate() < brought:
+		short = short or belt_rate() + truck_rate() < brought * HELD_SHARE
+		growth.want(growth.belt_step(belts.lanes(), belts.most()))
+	_held_for = _held_for + since if short else 0.0
+	if _held_for > longest_held:
+		longest_held = _held_for
+		held_from = time - _held_for
 
 
 ## Seconds to walk from one place to another and back.

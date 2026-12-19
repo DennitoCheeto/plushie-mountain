@@ -188,16 +188,17 @@ machine level.
   | Target | Wanted | Today (no fist) | Reached by |
   |---|---|---|---|
   | `haulers` **on** | 2-5 per smasher, every minute in which `walk` is met (now every one) | met | #145, #149 |
-  | `step` **on** | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | x1.21-1.25 | #145 |
+  | `step` off | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | the cart at 71 min x1.01 (#178: carrying is the limit far more often) | #145, again #179 |
   | `wait` **on** | next purchase within 3 min | 106 s at most | #145 |
   | `crew` **on** | at least 75 % next to a fist held down all the time, from 30 min | 94 % at 30 min | #146 |
   | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 5.0-15.4, 0.4-1.6 | #146 |
   | `golem` **on** | the first golem is worth 1-2 times the smashers its price would hire | met | #147 |
   | `walk` **on** | pile to belt at most 15 s once a belt runs | met | #149 |
-  | `length` **on** | the tree lasts 2.5-3.5 hours | 3.2 | #152 |
-  | `empty` **on** | the mountain is empty after 3.6-5 hours, and there is something to buy for 90 % of that | 3.7 hours, 97 % | #152 |
-  | `pays` off | every purchase raises the flow home or the income by 2 %, or opens something new | 239 of 368 miss | #178, #179 |
-  | `hires` **on** | the last 20 cost 20-60 s of income | met | #152 |
+  | `length` **on** | the tree lasts 2.5-3.5 hours | 3.0 (3.2 before #178) | #152 |
+  | `empty` off | the mountain is empty after 3.6-5 hours, and there is something to buy for 90 % of that | 3.3 hours since #178 (3.7 before) | #152, again #184 |
+  | `pays` off | every purchase raises the flow home or the income by 2 %, or opens something new | 229 of 368 miss | #179, #184 |
+  | `hires` off | the last 20 cost 20-60 s of income | 15 s since #178 | #152, again #184 |
+  | `keep_up` **on** | no belt, lift or pipe carries less than the crew brings for over 60 s | 3 s at most | #178 |
 
 - **`pays` (#177, spec 08b §8) replaced `bottleneck`** ("no single limit over 10 minutes"), which made the limit move
   from stage to stage on purpose: the fires of the spec 08 playtest. `Balance._payoff` measures each purchase against
@@ -288,6 +289,36 @@ machine level.
   late save), the crew does 57-74 %. A lower `fist_extra` would close that too, but weakens the fist in era 1.
 - **What the bot says now** (real game next to the model, no fist): 60-90 % of the model's hauling up to minute 35
   and about 60 % after it, mostly because of the longer real walks (see "Targets").
+
+# Machines keep up (#178, spec 08b §4, choice 1A)
+
+- **`Growth`** (src/pit/growth.gd, pure logic, `Pit.growth`): what the builders added by themselves, in steps of
+  four kinds: `LANE` (one more lane on every belt, home and along the depths, up to `most_lanes`, 6), `BELT` (one
+  more belt home, once the lanes are full, up to `belt_spots`), `PLATFORM` and `PUMP` (the lifts' load and the
+  pipe's rate times `grow_factor`, 1.5, each). `want(kind)` starts a job, `tick` finishes it after `grow_seconds`
+  (6, quicker with the tree's `build`) and emits `grown`. One job per kind at a time. Numbers in `pit_rules.tres`
+  ("Growing by themselves").
+- **What counts it:** `Belts.lanes()`, `most()`, `pipe_rate()` and `Lifts.load_limit()` add the steps to what was
+  bought, so the signs, the flow bar, the cards and the balance model all see it. Levels bought are a head start.
+- **When it grows (game):** `Belts._grow_where_full`, every tick: more waits at the home belts, a running belt along a
+  depth (whose outlet takes) or all lift stops together than the machine carries in `grow_after` (15) seconds, but
+  never more than half of `waiting_most`. Lift stops grow the pump first while there is a pipe (they take turns),
+  else the platform; not while the lift stands full at the top (`top_full`: then the belt home grows).
+- **You see it:** the builders walk to the home belts' start (`Belts.sites`) or the shaft (`Lifts.needs_builders`);
+  `Conveyors` shows a rising board ("+1 lane", "+1 belt", "Bigger platform", "Stronger pump", `grown_boards`) for
+  `GROWN_SECONDS`; the Machines card says "Grown by itself: 2 more lanes" (`MachineYard.grown_note`). Every lane is
+  drawn `LANE_RISE` behind the one before.
+- **Saving:** `"growth"` in the save (`Growth.to_save`: the steps, then each job's progress, -1 for none). A save
+  without it (spec 08 and older) has nothing grown; it grows again within seconds if it has to.
+- **The model:** `Balance._grow` checks once a second: the lifts and pipe carry less than the crew brings
+  (`min(haul_rate, dig_rate)`), or the belts with the trucks: it wants a step, as the game does. `longest_held` is
+  the longest stretch a machine carried under `HELD_SHARE` (98 %) of that: the target `keep_up` (at most 60 s) is
+  on. Without growing it would be minutes at a time (`test_growth`).
+- **What it changed (no fist):** carrying is the limit nearly the whole game. The mountain is empty after 199
+  minutes instead of 223, the tree is bought out after 180 instead of 194; 229 of 368 purchases still bring under 2 %
+  (239 before): the belt, lift and pipe levels now only save the builders work. Late hires cost 15 s of income and
+  the cart (71 min) makes the crew carry only x1.01, because carrying is now the limit when it is bought. So `empty`,
+  `hires` and `step` are switched off: #179 (the crew balances itself) and #184 (length and prices) switch them on again.
 
 # Back-pressure: full belts and lift stops (#145)
 

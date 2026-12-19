@@ -17,8 +17,9 @@ const EMPTY: StringName = &"empty"
 const HIRES: StringName = &"hires"
 const STEP: StringName = &"step"
 const GOLEM: StringName = &"golem"
+const KEEP_UP: StringName = &"keep_up"
 const ALL: Array[StringName] = [
-	HAULERS, CREW, FIST, WALK, WAIT, LENGTH, EMPTY, PAYS, HIRES, STEP, GOLEM
+	HAULERS, CREW, FIST, WALK, WAIT, LENGTH, EMPTY, PAYS, HIRES, STEP, GOLEM, KEEP_UP
 ]
 
 ## The purchases that are hires.
@@ -86,6 +87,12 @@ const HAULER_UPGRADES: Array[String] = [
 @export var pays_least: float = 0.02
 @export var pays_on: bool = false
 
+@export_group("Machines keep up")
+## The belts, lifts and junk pipe never carry less than the crew brings for longer than this many
+## seconds: they grow by themselves (spec 08b §4, choice 1A).
+@export var keep_up_seconds: float = 60.0
+@export var keep_up_on: bool = false
+
 @export_group("Late hires")
 ## The last `late_hires` hires cost between these many seconds of income (spec 06 §6).
 @export var late_hires: int = 20
@@ -115,6 +122,7 @@ func is_on(target: StringName) -> bool:
 		HIRES: hires_on,
 		STEP: step_on,
 		GOLEM: golem_on,
+		KEEP_UP: keep_up_on,
 	}
 	return switches[target]
 
@@ -125,7 +133,7 @@ func misses(target: StringName, model: Balance, bought: Array[Dictionary]) -> Ar
 	match target:
 		WAIT:
 			return _long_waits(bought)
-		LENGTH, GOLEM, EMPTY:
+		LENGTH, GOLEM, EMPTY, KEEP_UP:
 			return _wrong_number(target, model)
 		PAYS:
 			return _small_payoffs(bought)
@@ -151,6 +159,8 @@ func _long_waits(bought: Array[Dictionary]) -> Array[String]:
 
 
 func _wrong_number(target: StringName, model: Balance) -> Array[String]:
+	if target == KEEP_UP:
+		return _held_back(model)
 	if target == GOLEM:
 		return _wrong_golem(model.first_golem)
 	if target == EMPTY:
@@ -182,6 +192,13 @@ func _wrong_end(model: Balance) -> Array[String]:
 	if model.bought_out_at < model.empty_at * buying_share:
 		return ["nothing is left to buy after %.1f hours" % (model.bought_out_at / 3600.0)]
 	return []
+
+
+func _held_back(model: Balance) -> Array[String]:
+	if model.longest_held <= keep_up_seconds:
+		return []
+	var line: Array = [model.held_from / 60.0, model.longest_held]
+	return ["%.0f min: the machines held junk back for %.0f s" % line]
 
 
 func _small_payoffs(bought: Array[Dictionary]) -> Array[String]:

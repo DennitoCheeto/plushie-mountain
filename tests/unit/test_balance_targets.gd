@@ -154,6 +154,10 @@ func test_a_play_with_the_wrong_pace_is_caught() -> void:
 		model.bought_out_at = end[1] * 3600.0
 		var found: int = TARGETS.misses(BalanceTargets.EMPTY, model, []).size()
 		assert_eq(found, end[2], "bought out after %.1f, empty after %.1f hours" % [end[1], end[0]])
+	for held: float in [61.0, 60.0]:
+		model.longest_held = held
+		var found: int = TARGETS.misses(BalanceTargets.KEEP_UP, model, []).size()
+		assert_eq(found, 1 if held > 60.0 else 0, "the machines held junk back %.0f s" % held)
 	for worth: float in [-1.0, 0.9, 2.1, 1.0]:
 		model.first_golem = worth
 		var found: int = TARGETS.misses(BalanceTargets.GOLEM, model, []).size()

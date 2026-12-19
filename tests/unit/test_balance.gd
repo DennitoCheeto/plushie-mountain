@@ -66,13 +66,14 @@ func test_three_or_four_levels_at_forty_five_minutes_with_short_walks() -> void:
 	assert_between(now["levels"] - 1, 3, 4, "levels below the ground")
 	var most: float = preload("res://data/balance_targets.tres").walk_seconds
 	assert_lt(now["to_belt"], most, "the belt keeps the walk short")
-	# Around then and in the hour after, the lift and the belt take their turns as the limit, not only
-	# the haulers.
+	# Around then and in the hour after, the lift and the belt grow by themselves (spec 08b §4): they
+	# are never the limit there, the crew is (until spec 08, they took their turns: the fires).
 	var limits: Dictionary = {}
 	for minute: int in range(30, 106):
 		limits[_at(minute)["limit"]] = true
-	assert_has(limits, Balance.Stage.LIFT, "the lift was the limit")
-	assert_has(limits, Balance.Stage.BELT, "the belt was the limit")
+	assert_does_not_have(limits, Balance.Stage.LIFT, "the lift was the limit")
+	assert_does_not_have(limits, Balance.Stage.BELT, "the belt was the limit")
+	assert_has(limits, Balance.Stage.HAUL, "carrying is")
 
 
 func test_four_levels_with_belts_along_them_at_ninety_minutes() -> void:

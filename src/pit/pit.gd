@@ -34,6 +34,8 @@ var gear: Upgrades
 var depths: Depths
 ## Oldest first; the first one stands in the shaft for good once it is dug.
 var ladders: Array[Ladder] = []
+## What the builders added to the belts, lifts and pipe by themselves (spec 08b §4).
+var growth: Growth
 
 ## Someone found every ladder full since the last `tick`.
 var _waiting: bool = false
@@ -44,6 +46,7 @@ func _init(new_rules: PitRules, new_mountain: MountainRules, new_gear: Upgrades)
 	mountain = new_mountain
 	gear = new_gear
 	depths = Depths.new(rules, mountain)
+	growth = Growth.new(rules)
 
 
 ## How many levels are open, the ground included: one more for every level node that stands
