@@ -5,8 +5,9 @@ extends RefCounted
 ## problem has lasted that long again, so it never nags. One hint at a time, the first in
 ## `Problem`'s order.
 
-## What can block the crew, the most important first.
-enum Problem { NONE, CROWDED, HAULING, BELT_FULL }
+## What can block the crew, the most important first. Too much lying around or a full belt no longer
+## does: the crew balances itself and the machines grow by themselves (spec 08b §4).
+enum Problem { NONE, CROWDED }
 
 var rules: GuideRules
 ## The problem whose hint shows now.

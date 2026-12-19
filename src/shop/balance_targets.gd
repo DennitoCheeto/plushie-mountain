@@ -86,6 +86,9 @@ const HAULER_UPGRADES: Array[String] = [
 ## made the limit move from stage to stage on purpose: the fires of the spec 08 playtest.)
 @export var pays_least: float = 0.02
 @export var pays_on: bool = false
+## Until it is switched on, at most this many purchases of a play may miss it, so that no step makes it
+## worse: lower it with every step that gets closer (#179: 223 without the fist, 231 with a busy one).
+@export var pays_misses: int = 0
 
 @export_group("Machines keep up")
 ## The belts, lifts and junk pipe never carry less than the crew brings for longer than this many

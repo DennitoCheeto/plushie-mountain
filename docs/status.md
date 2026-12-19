@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-19 (spec 08b approved, issues #176-#185; #176-#178 done)_
+_Last updated: 2026-12-19 (spec 08b approved, issues #176-#185; #176-#179 done)_
 
 ## Where we are
 
@@ -105,9 +105,14 @@ screen, music.
      - Done: #178 machines keep up: a full belt, lift stop or pipe grows by itself (a lane, a belt, a bigger platform, a
        stronger pump; builders come, a board rises, the card says so; saved). New target `keep_up` (on): in the model a
        machine holds junk back 3 s at most. Carrying is now the limit, so the game got shorter (empty 3.3 h) and `empty`,
-       `hires`, `step` are off until #179 and #184. Belt, lift and pipe levels now pay little: #179/#184 must answer that
+       `hires`, `step` are off until #184. Belt, lift and pipe levels now pay little: #184 must answer that
        ([pit.md](notes/pit.md) "Machines keep up").
-     - Next: #179 the crew balances itself, one voice for hints.
+     - Done: #179 the crew balances itself: smashers and bears help carry from half a pile on, haulers with nothing to
+       carry dig with bare paws ([crew.md](notes/crew.md) "The crew balances itself"); every hint names the same next
+       thing ([guide.md](notes/guide.md) "One voice"). **Not done: the target `pays` is still off** (223 of 368 miss: one
+       raccoon among 200 can't bring 2 %); it must not get worse (`pays_misses`), #181 and #184 finish it. The game is
+       shorter again until #184 (empty 3.0 h). Open question for the PO: hire in groups late in the game?
+     - Next: #180.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

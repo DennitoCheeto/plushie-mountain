@@ -220,19 +220,14 @@ func test_a_foreman_who_is_switched_off_stays_away_but_the_button_still_works() 
 
 func test_every_hint_names_its_menu_and_its_card_as_they_are_written_there() -> void:
 	var guide: Guide = _main.guide
-	var fixes: Array[Guide.Fix] = []
-	for problem: Hints.Problem in Hints.Problem.values():
-		if problem != Hints.Problem.NONE:
-			fixes.append(guide.fix_of(problem))
-	for link: Flow.Link in [Flow.Link.DIG, Flow.Link.CARRY, Flow.Link.LIFT, Flow.Link.BELT]:
-		fixes.append(guide.flow_fix(link))
-	for fix: Guide.Fix in fixes:
-		var card: String = ""
-		if fix.page == Menus.Page.CREW:
-			card = _main.menus.crew_cards[fix.key].name_label.text
-		else:
-			card = _main.menus.machines_page.cards[fix.key].name_label.text
-		assert_string_contains(fix.text, "%s > %s" % [Menus.TITLES[fix.page], card])
+	for id: StringName in _main.upgrades.machines.ids():
+		var card: String = _main.menus.machines_page.cards[id].name_label.text
+		assert_eq(NextStep.title(_main.upgrades, id), "Machines > %s" % card)
+	var shaft: String = NextStep.title(_main.upgrades, Pit.SHAFT)
+	assert_string_contains(guide.crowded_words(), shaft)
+	for link: Flow.Link in Guide.LIMIT_TEXTS:
+		var next: String = NextStep.title(_main.upgrades, guide.next_id)
+		assert_string_contains(guide.limit_words(link), "Next: " + next)
 	assert_eq(NextStep.title(_main.upgrades, &"workshop"), "Skill tree > The garage")
 	assert_string_contains(_main.menus.bar_buttons[Menus.Page.TREE].text, "Skill tree")
 

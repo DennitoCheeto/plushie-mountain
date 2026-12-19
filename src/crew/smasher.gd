@@ -2,8 +2,8 @@ class_name Smasher
 extends Carrier
 ## A raccoon smasher (teal) with a tool: walks up to the mountain, winds up, leaps, bonks things loose and
 ## hops back, all on its own. Better tools swing faster and knock more loose. When the pile at its face
-## is full (spec 07 §5), it breaks the big things it reaches, else it carries a load like a hauler, a
-## little slower, until there is room again.
+## is big it helps carry (spec 08b §4): one after the other takes a part of a hauler's load, a little
+## slower. When the pile is full (spec 07 §5), it breaks the big things it reaches, else it carries too.
 
 ## A thing came loose. `flyer` is its drawing, now the receiver's to animate.
 signal knocked(kind: ThingKind, flyer: MeshInstance2D)
@@ -109,30 +109,45 @@ func is_face_full() -> bool:
 	return pile_room() <= 0
 
 
-## How many things it carries at once: as much as a hauler in its paws, no cart.
+## True while the pile at its face is so big that it helps carry (spec 08b §4).
+func is_pile_big() -> bool:
+	if debris == null:
+		return false
+	return debris.loose_on(level) >= pile_limit_of(rules, gear) * rules.help_from
+
+
+## How many things it carries at once: half a hauler's load (spec 08b §4).
 func capacity() -> int:
-	return gear.carry(rules.carry, false)
+	return gear.carry(rules.carry, rules.helper_load)
 
 
 ## Where it stands between two hits: just in front of the foot of the mountain, or of its level's
 ## face in the pit (but not past the shaft's far wall).
 func stand_x() -> float:
-	var grid: MountainGrid = mountain.grid
-	var key: int = grid.get_instance_id() * 64 + level
+	var x: float = foot_x(mountain.grid, level) - rules.stand_off - spread - _stand_back()
+	return x if pit == null else maxf(x, pit.left_edge(level) + spread * 0.25)
+
+
+## Where the foot of the mountain, or of the face on this level of the pit, is.
+static func foot_x(grid: MountainGrid, on_level: int) -> float:
+	var key: int = grid.get_instance_id() * 64 + on_level
 	if _feet.get(key, Vector2i(-1, 0)).x != grid.changes:
 		# It stands at the first thing it can reach.
-		var front: Vector2i = cell_in_row(grid, floor_row())
-		var face: int = grid.face(floor_row()) if front == Mountain.NONE else front.x
+		var row: int = row_of(on_level)
+		var front: Vector2i = cell_in_row(grid, row)
+		var face: int = grid.face(row) if front == Mountain.NONE else front.x
 		_feet[key] = Vector2i(grid.changes, face)
-	var column: int = _feet[key].y
-	var foot: float = grid.rules.face_x + column * grid.rules.cell
-	var x: float = foot - rules.stand_off - spread - _stand_back()
-	return x if pit == null else maxf(x, pit.left_edge(level) + spread * 0.25)
+	return grid.rules.face_x + _feet[key].y * grid.rules.cell
+
+
+## The row of this level's floor.
+static func row_of(on_level: int) -> int:
+	return 0 if pit == null else pit.level_row(on_level)
 
 
 ## The row of the floor of the level it stands on: it aims at the rows from there up.
 func floor_row() -> int:
-	return 0 if pit == null else pit.level_row(level)
+	return row_of(level)
 
 
 ## Cracks one of its hits leaves in a big (heavy) thing: more with every better tool.
@@ -205,7 +220,7 @@ func _act(delta: float) -> void:
 	_hold_load()
 
 
-## Carrying at a full face: one load, then back to its spot to look again. With nothing left to
+## Carrying at a big pile: one load, then back to its spot to look again. With nothing left to
 ## fetch it goes back at once.
 func _carry_on(delta: float) -> void:
 	var doing: Haul = _haul(delta)
@@ -245,8 +260,7 @@ func _walk(delta: float) -> void:
 	if _look_left > 0.0:
 		idle_for += delta
 		return
-	if is_face_full():
-		_at_full_face()
+	if _sees_to_pile():
 		return
 	big_only = false
 	target = _find_target()
@@ -257,6 +271,15 @@ func _walk(delta: float) -> void:
 		return
 	idle_for = 0.0
 	_enter(State.WINDUP)
+
+
+## The pile at its face comes first: a full one stops it, a big one it may help to carry (spec 08b §4).
+## True when it does that instead of hitting the mountain.
+func _sees_to_pile() -> bool:
+	if is_face_full():
+		_at_full_face()
+		return true
+	return is_pile_big() and is_way_free() and _helps_carry()
 
 
 ## The pile at its face is full: a big thing in reach first, else a load to carry, else it waits.
@@ -273,16 +296,22 @@ func _at_full_face() -> void:
 		idle_for = 0.0
 		_look_left = LOOK_AGAIN
 		return
-	if debris.claim(get_instance_id(), level) != null:
-		idle_for = 0.0
-		if not debris.lets_help(level, rules.helper_seconds):
-			debris.release(get_instance_id())
-			_look_left = LOOK_AGAIN
-			return
-		_enter(State.CARRY)
-		return
-	# Every thing lying here is claimed already: the haulers make room soon.
-	_look_left = LOOK_AGAIN
+	if not _helps_carry():
+		# Another one just left to carry, or every thing lying here is claimed: there is room soon.
+		_look_left = LOOK_AGAIN
+
+
+## It leaves its face to carry a load, if something lies there for it and it is its turn
+## (`CrewRules.helper_seconds`).
+func _helps_carry() -> bool:
+	if debris.claim(get_instance_id(), level) == null:
+		return false
+	idle_for = 0.0
+	if not debris.lets_help(level, rules.helper_seconds):
+		debris.release(get_instance_id())
+		return false
+	_enter(State.CARRY)
+	return true
 
 
 ## A big (heavy) thing in a row it reaches, or NONE.

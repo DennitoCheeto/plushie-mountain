@@ -1,41 +1,30 @@
 class_name Guide
 extends Node
 ## Never stuck (spec 06 §7). Twice a second it sends smashers and bears that found nothing to hit
-## to a level where there is something (`Foreman.move_idle`), looks whether the crew is blocked and
-## shows the hint for it (`Hints`, `HintBox`: what fixes it, an arrow at the menu, then at the card
-## or node inside), keeps the flow bar under the counter (`Flow`, `FlowBar`) and the "Next"
-## line under it up to date (`NextStep`), and tells the Foreman what has happened so far
-## (`Mascot`).
+## to a level where there is something (`Foreman.move_idle`) and tells the Foreman what has happened so
+## far (`Mascot`).
+##
+## One voice (spec 08b §4): `NextStep.pick` decides what to buy next, once a look (`next_id`). The "Next"
+## line, the line under the flow bar (`FlowBar`) and the hint when the crew is blocked (`Hints`,
+## `HintBox`, with an arrow at the menu, then at the card inside) all name that and nothing else.
 
 ## The guide looks this often, in seconds.
 const LOOK_SECONDS: float = 0.5
 const RULES: GuideRules = preload("res://data/guide_rules.tres")
-const CROWDED_TEXT: String = "Too many raccoons, too little room. Dig %s in Machines > %s."
-const HAULING_TEXT: String = "Your haulers can't keep up. Hire more in Crew > Hauler."
-const BELT_TEXT: String = "The belt is full. Level it up in Machines > %s."
-## The flow bar's line under its red link (spec 07 §8).
-const DIG_LIMIT: String = "Digging is the limit: hire in Crew > Smasher."
-const CARRY_LIMIT: String = "Carrying is the limit: hire in Crew > Hauler."
-## The same once a pile is full and the smashers there have to stop (spec 08 §4).
-const FULL_LIMIT: String = "A pile is full, so digging stops there: hire in Crew > Hauler."
-const LIFT_LIMIT: String = "The lift is the limit: level up Machines > %s."
-const BELT_LIMIT: String = "The belt is the limit: level up Machines > %s."
+## The hint when the crew is blocked: what is wrong, the next depth and where it is bought.
+const CROWDED_TEXT: String = "Too many raccoons, too little room. Dig %s in %s."
+## The line under the flow bar (spec 07 §8): what the limit is, and who already helps there by itself.
+const LIMIT_TEXTS: Dictionary[Flow.Link, String] = {
+	Flow.Link.DIG: "Digging is the limit: haulers help dig.",
+	Flow.Link.CARRY: "Carrying is the limit: smashers help carry.",
+	Flow.Link.LIFT: "The lift is the limit: the builders make it bigger.",
+	Flow.Link.BELT: "The belt is the limit: the builders make it bigger.",
+}
+const NEXT_TEXT: String = " Next: %s"
 ## The machines that make each link faster, the one to level up first first.
 const LIFT_MACHINES: Array[StringName] = [&"lift", &"pipe"]
 const BELT: StringName = &"belt"
-
-
-## What fixes a problem: the words, and the menu and card, machine or node where it is bought.
-class Fix:
-	var text: String
-	var page: Menus.Page
-	var key: StringName
-
-	func _init(new_text: String, new_page: Menus.Page, new_key: StringName) -> void:
-		text = new_text
-		page = new_page
-		key = new_key
-
+const PRESS: StringName = &"press"
 
 var rules: GuideRules = RULES
 var main: Main
@@ -46,7 +35,7 @@ var flow_bar: FlowBar = FlowBar.new()
 var flow: Flow
 ## The link the flow bar shows red.
 var flow_limit: Flow.Link = Flow.Link.DIG
-## The node or machine the "Next" line names now (&"": none).
+## The node or machine every hint names now (&"": none).
 var next_id: StringName = &""
 
 var _left: float = 0.0
@@ -88,7 +77,9 @@ func look(seconds: float) -> void:
 	var bears: Array[Smasher] = []
 	bears.assign(main.bigs)
 	Foreman.move_idle(main.pit, grid, bears, reach, rules.idle_seconds, main.lifts)
-	_show_hint(hints.tick(seconds, problems()))
+	var problem: Hints.Problem = hints.tick(seconds, problems())
+	next_id = NextStep.pick(main.upgrades, problem == Hints.Problem.CROWDED)
+	_show_hint(problem)
 	_show_flow(seconds)
 	_show_next()
 	if main.mascot != null:
@@ -123,10 +114,6 @@ func problems() -> Array[Hints.Problem]:
 	var there: Array[Hints.Problem] = []
 	if is_crowded():
 		there.append(Hints.Problem.CROWDED)
-	if is_piling_up():
-		there.append(Hints.Problem.HAULING)
-	if is_belt_full() and main.upgrades.machines.is_open(BELT):
-		there.append(Hints.Problem.BELT_FULL)
 	return there
 
 
@@ -168,43 +155,24 @@ func is_belt_full() -> bool:
 	return waiting >= rules.belt_pile
 
 
-## The words of a problem's hint and where its fix is bought.
-func fix_of(problem: Hints.Problem) -> Fix:
-	var machines: Machines = main.upgrades.machines
-	match problem:
-		Hints.Problem.CROWDED:
-			var depth: String = machines.next_step(Pit.SHAFT).title
-			return _machine_fix(CROWDED_TEXT % [depth, "%s"], Pit.SHAFT)
-		Hints.Problem.HAULING:
-			return Fix.new(HAULING_TEXT, Menus.Page.CREW, &"hauler")
-		Hints.Problem.BELT_FULL:
-			return _machine_fix(BELT_TEXT, BELT)
-	return null
-
-
-## Levelling up this machine fixes it; its name goes into `text`.
-func _machine_fix(text: String, id: StringName) -> Fix:
-	return Fix.new(text % main.upgrades.machines.machine(id).title, Menus.Page.MACHINES, id)
-
-
-## False when a hint would point at a crew card that can't be paid for now (spec 08 §7).
-func can_hire(fix: Fix) -> bool:
-	if fix.page != Menus.Page.CREW:
-		return true
-	return main.upgrades.can_buy(Menus.CREW_ITEMS[fix.key], main.stock.diamonds)
-
-
+## The hint for what blocks the crew: its box names what is next, as every hint does.
 func _show_hint(problem: Hints.Problem) -> void:
-	var fix: Fix = null if problem == Hints.Problem.NONE else fix_of(problem)
-	# Nobody is told to hire what they can't pay for; the flow bar names the limit meanwhile.
-	if fix == null or not can_hire(fix):
+	if problem == Hints.Problem.NONE or not main.upgrades.machines.is_open(Pit.SHAFT):
 		hint_box.hide_hint()
 		main.menus.point_at(Menus.Page.NONE)
 		return
-	main.menus.point_at(fix.page, fix.key)
-	var button: Rect2 = main.menus.bar_buttons[fix.page].get_global_rect()
+	var page: Menus.Page = Menus.Page.MACHINES
+	main.menus.point_at(page, next_id)
+	var button: Rect2 = main.menus.bar_buttons[page].get_global_rect()
 	var at: Vector2 = Vector2(button.get_center().x, button.end.y + HintBox.GAP)
-	hint_box.show_hint(fix.text, at, main.menus.page != fix.page)
+	hint_box.show_hint(crowded_words(), at, main.menus.page != page)
+
+
+## "Too many raccoons, too little room. Dig Depth 2 in Machines > Shaft."
+func crowded_words() -> String:
+	var gear: Upgrades = main.upgrades
+	var depth: String = gear.machines.next_step(Pit.SHAFT).title
+	return CROWDED_TEXT % [depth, NextStep.title(gear, Pit.SHAFT)]
 
 
 ## The hint box was clicked: its menu opens.
@@ -215,7 +183,6 @@ func _open_fix() -> void:
 
 func _show_next() -> void:
 	var gear: Upgrades = main.upgrades
-	next_id = NextStep.pick(gear)
 	if next_id == &"":
 		next_line.visible = false
 		return
@@ -265,31 +232,26 @@ func flow_waiting() -> Array[bool]:
 	return [false, is_piling_up(), at_lifts >= rules.lift_pile, is_belt_full(), false]
 
 
-## What makes `link` faster: the words under the bar when it is the limit, and where it is bought.
-func flow_fix(link: Flow.Link) -> Fix:
+## The line under the bar: what the limit is, and what is next (the same as everywhere).
+func limit_words(link: Flow.Link) -> String:
+	var words: String = LIMIT_TEXTS.get(link, "")
+	if words.is_empty() or next_id == &"":
+		return words
+	return words + NEXT_TEXT % NextStep.title(main.upgrades, next_id)
+
+
+## A link of the flow bar was clicked: the menu with what it is about opens.
+func open_link(link: Flow.Link) -> void:
 	match link:
-		Flow.Link.DIG:
-			return Fix.new(DIG_LIMIT, Menus.Page.CREW, &"smasher")
-		Flow.Link.CARRY:
-			var words: String = CARRY_LIMIT if full_piles().is_empty() else FULL_LIMIT
-			return Fix.new(words, Menus.Page.CREW, &"hauler")
+		Flow.Link.DIG, Flow.Link.CARRY:
+			main.menus.open(Menus.Page.CREW)
 		Flow.Link.LIFT:
 			var open: Array[StringName] = LIFT_MACHINES.filter(main.upgrades.machines.is_open)
-			return _machine_fix(LIFT_LIMIT, LIFT_MACHINES[0] if open.is_empty() else open[0])
+			main.menus.show_machine(LIFT_MACHINES[0] if open.is_empty() else open[0])
 		Flow.Link.BELT:
-			return _machine_fix(BELT_LIMIT, BELT)
-	return Fix.new("", Menus.Page.TREE, &"press")
-
-
-## A link of the flow bar was clicked: the menu that makes it faster opens.
-func open_link(link: Flow.Link) -> void:
-	var fix: Fix = flow_fix(link)
-	if fix.page == Menus.Page.TREE:
-		main.menus.show_node(fix.key)
-	elif fix.page == Menus.Page.MACHINES:
-		main.menus.show_machine(fix.key)
-	else:
-		main.menus.open(fix.page)
+			main.menus.show_machine(BELT)
+		_:
+			main.menus.show_node(PRESS)
 
 
 func _show_flow(seconds: float) -> void:
@@ -304,7 +266,7 @@ func _show_flow(seconds: float) -> void:
 		rates,
 		in_use,
 		flow_limit,
-		flow_fix(flow_limit).text,
+		limit_words(flow_limit),
 		counter.get_global_rect(),
 		main.belts.home_per_second()
 	)

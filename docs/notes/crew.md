@@ -189,13 +189,13 @@
 - **A smasher at its spot** looks every `LOOK_AGAIN`: with the face full (`is_face_full`) it hits a big
   (heavy) thing in reach (`big_in_row`, `big_only`: that hit cracks it and takes only it once it broke,
   past the limit, so big things never block a full face), else claims a thing and goes into `State.CARRY`: one
-  load like a hauler (`carry(.., false)`: no cart), walking `smasher_carry_pace` (0.8) as fast as a hauler
+  load (a part of a hauler's, "The crew balances itself" below), walking `smasher_carry_pace` (0.8) as fast as a hauler
   (a bear also its own `big_walk_factor`), then back to its spot to look again. A hit never knocks
   loose more than the room left (`pile_room`), so the pile stops at the limit exactly. With every
   thing there claimed by haulers it waits a moment (that soon frees up). A smasher loaded from a save
   takes its load away first.
 - A sheet without carry pictures (the bear) walks with its walk while carrying (`Gremlin._show_frame`).
-- **Not all at once (#145):** at a full face one smasher leaves to carry every `helper_seconds` (4) per level
+- **Not all at once (#145):** one smasher leaves to carry every `helper_seconds` (4) per level
   (`Debris.lets_help`), and it walks back at the pace it carries. Before, all of them left together and
   strolled back while the haulers emptied the pile: at minute 40 they swung less than half the time.
 - **A smasher only helps near its face (#145):** it does not leave while the belt or lift stop it would use is full
@@ -203,7 +203,7 @@
   full belts sent the smashers of a late save all the way home: 1 in 20 was swinging. While it waits there it does
   not count as idle (the guide would send it to a level where it waits just the same).
 - **No sign (#145):** the heap itself shows a full pile, and the flow bar's red link says what is missing
-  (`Guide.FULL_LIMIT`, from `Guide.full_piles`). The "PILE FULL" board is gone.
+  (`Guide.limit_words`). The "PILE FULL" board is gone.
 - Golems bring down at most the room left on their level (`Golem.pile_room`), then pack the pile ("Golems" above).
 - The catapult waits too while the ground's pile is full (`Catapult.has_room`, #145).
 - Not limited: your fist (always yours to use, but it gets tired: "Stamina" above).
@@ -211,7 +211,27 @@
   breaks big things first, one more hauler raises the carry number and shrinks a big pile, piles and
   smasher loads survive save and reload.
 
-## Crew control: send away (#123, spec 07 §10, choice 3A); level pins removed (#176, spec 08b §7)
+## The crew balances itself (#179, spec 08b §4)
+
+- **Smashers and bears carry earlier:** not only at a full face (`_at_full_face`) but from `CrewRules.help_from` (0.5)
+  of the limit on (`Smasher.is_pile_big`, `_sees_to_pile`), one every `helper_seconds` per level as before, and
+  only while the belt or stop takes loads (`is_way_free`). Their load is `helper_load` (0.25) of a hauler's, cart
+  and all, plus the back rack (`Upgrades.carry(bare, help)`), so baskets and carts help them too.
+- **Haulers dig with bare paws:** with nothing to claim a hauler goes into `Hauler.State.DIG`: up to the face
+  (`Smasher.foot_x`, each a little further back, `spread`), the cart parked behind it, one swipe as often as a smasher
+  swings, worth `paw_share` (0.35) of a smasher's hit (`_paw_things`). It uses the WORK pictures. After each swipe it
+  looks: half a load lying there (or a full pile) sends it back to carrying (`_is_worth_loading`), so it does not
+  run off for each single thing; after `DIG_MOST` (25 s) it fetches whatever lies there, so a lone find never stays. A hauler built without `mountain` (tests) waits as before.
+- Golems help as before: they pack the piles into bundles ("Golems" above).
+- **A test that needs an idle hauler** sets `hauler.mountain = null`, and one that needs smashers to keep digging
+  beside a big pile raises `help_from` to 1 on a copy of the rules.
+- The model: `Balance.haul_rate` lets so many smashers carry that the rest digs just what is carried, and the
+  haulers with nothing to carry dig (`_paw_rate`). More tools and more hires of any kind raise it (`test_balance_targets`).
+- The Work page lists side jobs only once somebody did one (`WorkLog.is_side_job`).
+- `test_59_crew_balances` covers all of it in the real game.
+
+## Crew control: send away
+ (#123, spec 07 §10, choice 3A); level pins removed (#176, spec 08b §7)
 
 - `CrewControl` (src/main/crew_control.gd) does it for `Main` (kept out of main.gd, which is near the
   linter's 1000 lines) and listens to the menus' `sent_away`.

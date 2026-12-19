@@ -59,7 +59,8 @@ func test_knocked_loose_is_what_really_came_loose_whoever_did_it() -> void:
 	get_tree().process_frame.connect(watch)
 	var all_worked: Callable = func() -> bool:
 		return WorkLog.LOOSE_KINDS.keys().all(
-			func(kind: StringName) -> bool: return _work.total(LOOSE, kind) > 1
+			func(kind: StringName) -> bool:
+				return WorkLog.is_side_job(LOOSE, kind) or _work.total(LOOSE, kind) > 1
 		)
 	assert_true(await wait_until(all_worked, 60.0), "everyone knocked something loose")
 	get_tree().process_frame.disconnect(watch)
@@ -105,6 +106,9 @@ func test_the_work_tab_shows_a_row_for_everyone_and_marks_the_best_per_head() ->
 	_work.add(CARRIED, &"smasher", 5)
 	_main.menus.refresh()
 	assert_has(_rows(CARRIED), &"smasher", "once it carried something")
+	_work.add(LOOSE, &"hauler", 2)
+	_main.menus.refresh()
+	assert_has(_rows(LOOSE), &"hauler", "once it dug something loose")
 	# The page stays inside the window, with a row for everyone there can be.
 	for list: WorkLog.List in WorkTable.TITLES:
 		for kind: StringName in WorkLog.kinds_in(list):
@@ -164,6 +168,9 @@ func test_who_carried_what_is_counted_where_they_set_it_down() -> void:
 
 
 func test_a_hauler_gets_credit_for_what_it_brings_home_not_for_what_it_drops() -> void:
+	# It only carries here: nothing new comes loose.
+	_main.hauler.mountain = null
+	_main.hauler.state = Hauler.State.IDLE
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	var foot: Vector2 = _main.mountain.grid.centre(Vector2i(_main.mountain.grid.face(0), 0))
 	_main.mountain.loosen(foot, 400.0, 6, _main._on_loose, false)

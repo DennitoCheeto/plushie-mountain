@@ -188,16 +188,16 @@ machine level.
   | Target | Wanted | Today (no fist) | Reached by |
   |---|---|---|---|
   | `haulers` **on** | 2-5 per smasher, every minute in which `walk` is met (now every one) | met | #145, #149 |
-  | `step` off | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | the cart at 71 min x1.01 (#178: carrying is the limit far more often) | #145, again #179 |
+  | `step` off | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | three steps just miss it (x1.20), the cart x1.03 next to a busy fist | #145, again #184 |
   | `wait` **on** | next purchase within 3 min | 106 s at most | #145 |
   | `crew` **on** | at least 75 % next to a fist held down all the time, from 30 min | 94 % at 30 min | #146 |
   | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 5.0-15.4, 0.4-1.6 | #146 |
   | `golem` **on** | the first golem is worth 1-2 times the smashers its price would hire | met | #147 |
   | `walk` **on** | pile to belt at most 15 s once a belt runs | met | #149 |
-  | `length` **on** | the tree lasts 2.5-3.5 hours | 3.0 (3.2 before #178) | #152 |
-  | `empty` off | the mountain is empty after 3.6-5 hours, and there is something to buy for 90 % of that | 3.3 hours since #178 (3.7 before) | #152, again #184 |
-  | `pays` off | every purchase raises the flow home or the income by 2 %, or opens something new | 229 of 368 miss | #179, #184 |
-  | `hires` off | the last 20 cost 20-60 s of income | 15 s since #178 | #152, again #184 |
+  | `length` **on** | the tree lasts 2.5-3.5 hours | 2.7, 2.5 next to a busy fist (3.0 before #179) | #152 |
+  | `empty` off | the mountain is empty after 3.6-5 hours, and there is something to buy for 90 % of that | 3.0 hours since #179 (3.7 before #178) | #152, again #184 |
+  | `pays` off | every purchase raises the flow home or the income by 2 %, or opens something new | 223 of 368 miss, 231 with a busy fist | #181, #184 |
+  | `hires` off | the last 20 cost 20-60 s of income | 13-18 s since #178 | #152, again #184 |
   | `keep_up` **on** | no belt, lift or pipe carries less than the crew brings for over 60 s | 3 s at most | #178 |
 
 - **`pays` (#177, spec 08b §8) replaced `bottleneck`** ("no single limit over 10 minutes"), which made the limit move
@@ -207,6 +207,12 @@ machine level.
   node or machine step with `build_seconds`) is measured over the tick in which it stands (`_built_later`). A new depth
   can show a small loss (the crew spreads to it), but it opens something. Today (no fist) 239 of 368 purchases bring
   under 2 %, the first being the big mallet at minute 3 (+1.4 %); with a busy fist 242.
+- **Why #179 did not switch `pays` on:** now every hire and tool helps, but not by 2 %. What misses: one more raccoon
+  in a crew of 100-200 (under 1 %, pure arithmetic), the fist's nodes (#181 gives the fist its own work), belt, lift
+  and pipe levels (they grow by themselves, #178), vehicles, and comfort (helmets, cheaper hires, builders). #184
+  answers that with prices and numbers. Until then `pays_misses` (235) is a ratchet: no step may miss more often.
+- **Length and haulers pull against each other:** helping smashers made the tree last 2.4 hours at `helper_load` 0.5;
+  a longer `load_seconds` needs over 5 haulers per smasher. `helper_load` 0.25 with `load_seconds` 39.0 meets both.
 
 - **Haulers need a short walk:** without belts up to the face one smasher needed 11-17 haulers late. Since #149 the
   belts follow the face, so `haulers` holds for every minute (`BalanceTargets._too_far` has nothing to excuse).
@@ -293,7 +299,7 @@ machine level.
 # Machines keep up (#178, spec 08b §4, choice 1A)
 
 - **`Growth`** (src/pit/growth.gd, pure logic, `Pit.growth`): what the builders added by themselves, in steps of
-  four kinds: `LANE` (one more lane on every belt, home and along the depths, up to `most_lanes`, 6), `BELT` (one
+  four kinds: `LANE` (one more lane on every belt, home and along the depths, up to `most_lanes`, 7 since #179), `BELT` (one
   more belt home, once the lanes are full, up to `belt_spots`), `PLATFORM` and `PUMP` (the lifts' load and the
   pipe's rate times `grow_factor`, 1.5, each). `want(kind)` starts a job, `tick` finishes it after `grow_seconds`
   (6, quicker with the tree's `build`) and emits `grown`. One job per kind at a time. Numbers in `pit_rules.tres`
@@ -318,7 +324,7 @@ machine level.
   minutes instead of 223, the tree is bought out after 180 instead of 194; 229 of 368 purchases still bring under 2 %
   (239 before): the belt, lift and pipe levels now only save the builders work. Late hires cost 15 s of income and
   the cart (71 min) makes the crew carry only x1.01, because carrying is now the limit when it is bought. So `empty`,
-  `hires` and `step` are switched off: #179 (the crew balances itself) and #184 (length and prices) switch them on again.
+  `hires` and `step` are switched off until #184 (length and prices).
 
 # Back-pressure: full belts and lift stops (#145)
 

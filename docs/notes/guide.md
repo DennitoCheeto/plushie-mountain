@@ -8,21 +8,19 @@
   idle for `idle_seconds` goes to the level with the most work for it (`Pit.work_at`) per worker already
   sent there. With nowhere better, it keeps waiting and keeps counting.
   The 4-second `Foreman.spread` never sends anyone to a level without work for it.
+- **One voice (#179, spec 08b §4):** `NextStep.pick(gear, crowded)` is asked once a look and kept in `Guide.next_id`.
+  The "Next" line, the red line under the flow bar and the hint box all name that one thing, with
+  `NextStep.title` ("Machines > Depth belts"). Never let a hint work out its own advice.
 - **Hints** (`Hints`, pure logic): a problem shows after it lasted `hint_seconds` without a break, goes
-  the moment it is gone, and comes back only after lasting that long again. One at a time, in
-  `Hints.Problem` order: CROWDED (more smashers than `crowd_per_row` per workable row
-  and the shaft has a level left this era; points at its card), HAULING (a face's pile at least
-  `pile_full_share` of its limit, `Smasher.pile_limit_of`, #116; Crew > Hauler), BELT_FULL (`belt_pile` things
-  waiting at a belt; Faster belts, else a second belt). The HEAVY hint is gone since #117: every
-  raccoon cracks big things now.
-- **Pointing:** `Guide.fix_of` gives the words, the menu page and the card (`Menus.CREW_ITEMS` key or machine) or
-  node. `Menus.point_at` makes that card show a still arrow over its buy button
-  while it can be paid for (`Card.pointed`, #141: cards never flash) or that node get a blinking
+  the moment it is gone, and comes back only after lasting that long again. Only CROWDED is left (more
+  smashers than `crowd_per_row` per workable row and the shaft has a level left this era): then `pick` says the
+  shaft, so the other lines say it too. HAULING and BELT_FULL are gone: the crew and the machines see to it
+  themselves.
+- **Pointing:** `Menus.point_at` makes the card of `next_id` show a still arrow over its buy button
+  while it can be paid for (`Card.pointed`, #141: cards never flash) or a node get a blinking
   gold ring (`TreeMap.blinking`), and opening the tree looks at the node. `HintBox` (top right, under the
   menu buttons) draws a bobbing pixel arrow up at the menu's button, hidden while that menu is open;
   clicking the box opens the menu.
-- A hint at a crew card shows only while the next one can be paid for (`Guide.can_hire`); the flow bar
-  names the limit meanwhile.
 - **The "Next" line** (`NextLine` under the counter, `NextStep`, pure logic): big steps are tree nodes
   and machine levels with `opens` (eras, depths, More ladders, the lift, belts, depth belts, the drill; #94 draws them
   bigger). The cheapest big step this era allows, not bought and not being built, is the goal; the line
@@ -39,7 +37,9 @@
 - **`FlowBar`** (src/guide/flow_bar.gd) sits centred under the counter; the "Next" line now sits under
   the bar (`Guide._show_next` passes the bar's rect). Five clickable boxes, Dig > Carry > Lift > Belt >
   Press, each "things a second"; a link not there yet (no lift standing, no belt running home) shows "-"
-  in grey. The limit has the red `danger` frame, and a boxed red line under the bar says what to buy.
+  in grey. The limit has the red `danger` frame, and a boxed red line under the bar says what the limit is, who
+  helps there by itself, and what is next (`Guide.limit_words`: "Carrying is the limit: smashers help carry.
+  Next: Machines > Belt home").
 - **Measured, not modelled:** `Flow` (src/guide/flow.gd, pure logic) samples running totals every
   `Guide.LOOK_SECONDS` and gives the rate over the last `GuideRules.flow_seconds` (10). The totals:
   `Main.loosened` (every `_on_loose`: fist, crew, vehicles), `Debris.carried` (every `take` by haulers,
@@ -48,14 +48,14 @@
   `Belts.brought` (off the home belts at the press) and `Stock.arrived` (pressed, also the overflow
   pressing of spec 07 §4). None is saved: only differences count, so a loaded save starts at 0/s.
 - **The limit** (`Flow.limit`): of the links in use, the one furthest along the chain with things
-  waiting in front of it: piles at the faces (`Guide.is_piling_up`, the HAULING hint's rule), at the
+  waiting in front of it: piles at the faces (`Guide.is_piling_up`), at the
   lift stops (`lift_pile`, 80, all levels together), at a belt (`is_belt_full`, `belt_pile`). A jam
   further up only grows because of it. With nothing waiting, digging is the limit. The press presses
   at once, so it is never the limit; its box opens the tree at the bigger press.
-- **Clicking** (`Guide.open_link`, `flow_fix`): dig and carry open the Crew menu; lift and belt open
-  the tree at the first of `LIFT_NODES` / `BELT_NODES` that can be bought (`menus.show_node`).
+- **Clicking** (`Guide.open_link`): dig and carry open the Crew menu, lift and belt their card in the Machines
+  menu, the press its tree node.
 - Since #116 a full face stops digging (see [crew.md](crew.md) "Piles"), so Dig and Carry move together
-  and the faces' piles stay at their limit; Carry is red while a face is full.
+  and the faces' piles stay near their limit; Carry is red while a face is full.
 
 # The Foreman (#122, spec 07 §9)
 

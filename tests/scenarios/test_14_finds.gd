@@ -86,6 +86,9 @@ func test_a_clicked_find_flies_home_and_becomes_a_statue_that_helps_and_is_worsh
 
 
 func test_an_unclicked_find_is_carried_home_and_still_becomes_a_statue() -> void:
+	# It only carries here; a digging hauler that finds one is in test_59.
+	_main.hauler.mountain = null
+	_main.hauler.state = Hauler.State.IDLE
 	var out: Finds.Out = _place_find(Vector2i(_main.mountain.grid.face(0), 0))
 	# Knocked loose like any other thing (here by hand): it lies around until a hauler comes.
 	var mountain: Mountain = _main.mountain

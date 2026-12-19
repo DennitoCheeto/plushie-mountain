@@ -109,6 +109,8 @@ func test_a_raccoon_standing_still_blinks_now_and_then() -> void:
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	var hauler: Hauler = _main.hauler
 	hauler.process_mode = Node.PROCESS_MODE_DISABLED
+	hauler.state = Hauler.State.IDLE
+	hauler._walked = false
 	var open: int = PixelArt.raccoon_frame(PixelArt.Kind.HAULER, PixelArt.Anim.IDLE, 0)
 	var shut: int = open + 1
 	var seen: Dictionary[int, bool] = {}

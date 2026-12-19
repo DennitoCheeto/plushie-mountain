@@ -246,7 +246,7 @@ func _seen() -> Dictionary:
 		"big hit": _main.upgrades.big_things(Main.CREW.big_things_per_hit),
 		"stomp": _main.upgrades.stomp_factor(),
 		"bundles": _main.upgrades.tree.factor(&"pack"),
-		"paws": _main.upgrades.carry(Main.CREW.carry, false),
+		"paws": _main.upgrades.carry(Main.CREW.carry, Main.CREW.helper_load),
 	}
 
 

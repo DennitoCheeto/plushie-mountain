@@ -35,7 +35,7 @@ const LINES: Dictionary[StringName, Array] = {
 	START:
 	[
 		"Hey, new boss! I'm the Foreman. See that mountain of junk? Hold the mouse on it to knock things loose.",
-		"Hire raccoons in the Crew menu (C). Smashers dig, haulers carry.",
+		"Hire raccoons in the Crew menu (C). Smashers dig, haulers carry, and they help each other out.",
 		"Haulers bring the junk home to the press. The press turns it into diamonds!",
 	],
 	&"kind_bear":
@@ -108,9 +108,9 @@ const LINES: Dictionary[StringName, Array] = {
 	],
 	FULL_PILE:
 	[
-		"A pile is full! The smashers can't dig there until it gets smaller.",
-		"Get more in Crew > Hauler, or a better belt in Machines > Belt home.",
-		"The flow bar at the top shows what holds you back.",
+		"A pile is full! Don't worry: the smashers help carry until it gets smaller.",
+		"Every raccoon goes where the work is, so anyone you hire helps.",
+		"The bar at the top shows what holds you back, and what to buy next.",
 	],
 }
 const ERA_LINE: String = "The %s stands! Era %d begins."

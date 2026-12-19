@@ -90,28 +90,35 @@ func test_crowded_faces_point_at_the_shaft_in_the_machines_menu() -> void:
 	assert_false(_main.menus.machines_page.cards[&"truck"].picked, "no other")
 
 
-func test_things_piling_up_point_at_the_haulers() -> void:
-	_guide.rules.pile_full_share = 0.0
+## One voice (spec 08b §4): whatever the limit is, the "Next" line, the red line and the hint box name the
+## same thing, as it is written in the menu.
+func test_the_next_line_the_red_line_and_the_box_always_name_the_same() -> void:
+	_era_2()
+	var gear: Upgrades = _main.upgrades
+	GearKit.add(gear, &"level_1")
+	GearKit.add(gear, &"level_2")
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
-	_lay(Vector2(_main.crew.home_x + 900.0, Main.RULES.ground_y + 10.0))
-	Engine.time_scale = 4.0
-	var shown: Callable = func() -> bool: return _guide.hint_box.visible
-	assert_true(await wait_until(shown, 10.0), "no hint")
-	assert_string_contains(_guide.hint_box.label.text, "Crew > Hauler")
-	assert_eq(_main.menus.pointed, &"hauler")
-
-
-func test_a_full_belt_points_at_the_belt_home() -> void:
-	_era_2()
-	var levels: Dictionary = GearKit.bought(_main.upgrades)
-	levels.merge({"ladders": 1, "lift": 1, "belt": 1}, true)
-	GearKit.give(_main.upgrades, levels)
-	_guide.rules.belt_pile = 0
-	var fix: Guide.Fix = _guide.fix_of(Hints.Problem.BELT_FULL)
-	assert_string_contains(fix.text, "Machines > Belt home")
-	assert_eq(fix.page, Menus.Page.MACHINES)
-	assert_eq(fix.key, &"belt")
+	_guide.process_mode = Node.PROCESS_MODE_DISABLED
+	var seen: Dictionary[StringName, bool] = {}
+	for crowded: bool in [false, true]:
+		_guide.rules.crowd_per_row = 0.01 if crowded else 1000.0
+		for full: bool in [false, true]:
+			_guide.rules.pile_full_share = 0.0 if full else 2.0
+			if full and _main.debris.lying_on(0) == 0:
+				_lay(Vector2(_main.crew.home_x + 900.0, Main.RULES.ground_y + 10.0))
+			_guide.look(_guide.rules.hint_seconds)
+			assert_eq(_guide.flow_limit, Flow.Link.CARRY if full else Flow.Link.DIG)
+			var place: String = NextStep.title(gear, _guide.next_id)
+			assert_string_contains(_guide.next_line.text(), "Next: " + place)
+			assert_string_contains(_guide.flow_bar.hint_label.text, "Next: " + place)
+			assert_false(_guide.flow_bar.hint_label.text.contains("Crew >"), "nothing else")
+			assert_eq(_guide.hint_box.visible, crowded, "a big pile blocks nobody")
+			if crowded:
+				assert_string_contains(_guide.hint_box.label.text, place)
+				assert_eq(_main.menus.pointed, _guide.next_id, "and the arrow points there")
+			seen[_guide.next_id] = true
+	assert_eq(seen.size(), 2, "a crowded crew needs something else: %s" % [seen.keys()])
 
 
 func test_the_next_line_shows_the_next_big_step_and_opens_its_menu_there() -> void:
@@ -151,8 +158,9 @@ func test_the_next_line_shows_the_next_big_step_and_opens_its_menu_there() -> vo
 
 
 func test_every_hint_and_the_line_use_letters_the_font_has() -> void:
-	for text: String in [Guide.CROWDED_TEXT, Guide.HAULING_TEXT, Guide.BELT_TEXT]:
-		assert_true(PixelFont.can_write(text), text)
+	assert_true(PixelFont.can_write(_guide.crowded_words()), _guide.crowded_words())
+	for link: Flow.Link in Guide.LIMIT_TEXTS:
+		assert_true(PixelFont.can_write(_guide.limit_words(link)), _guide.limit_words(link))
 
 
 ## Level 1 is open, with its shaft.

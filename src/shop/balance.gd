@@ -295,20 +295,27 @@ func _mean_trip() -> float:
 
 
 ## Things all haulers and trucks bring to the press, the lift or a belt per second. Every level
-## gives the same share; trucks only load on the ground, the haulers carry the rest. Smashers whose
-## digging is not needed (their faces' piles are full, #116) carry too, a little slower; a busy fist
-## fills the piles for them. Golems whose stomps are not needed pack the piles (`_packing`).
+## gives the same share; trucks only load on the ground, the haulers carry the rest. Smashers and bears
+## whose digging is not needed (their faces' piles are big, spec 08b §4) carry too, a little less than a
+## hauler; a busy fist fills the piles for them. Golems whose stomps are not needed pack the piles
+## (`_packing`).
 func haul_rate() -> float:
 	var alone: float = _haul_rate(haulers())
 	var crew_dug: float = smash_rate()
 	var dug: float = dig_rate()
-	if crew_dug <= 0.0 or alone >= dug:
+	if alone >= dug:
+		# The haulers with nothing to carry dig: all that comes loose is carried home.
+		return dug + _paw_rate()
+	if crew_dug <= 0.0:
 		return alone
 	var packed: float = _packing(alone, dug)
-	alone = minf(_with_bundles(alone, packed), dug)
-	var needed: float = maxf(alone - (dug - crew_dug), 0.0) / crew_dug
-	var spare: float = smashers() * (1.0 - needed) * _smasher_carries()
-	return minf(_with_bundles(_haul_rate(haulers() + spare), packed), dug)
+	var helpers: float = smashers() * _helper_carries(1.0)
+	helpers += gear.level(Upgrades.Item.BIG) * _helper_carries(crew.big_walk_factor)
+	var none_help: float = minf(_with_bundles(alone, packed), dug)
+	var all_help: float = _with_bundles(_haul_rate(haulers() + helpers), packed)
+	# Who carries does not dig: so many help that the rest knocks loose just what is carried.
+	var share: float = (dug - none_help) / (all_help - none_help + crew_dug)
+	return minf(lerpf(none_help, all_help, clampf(share, 0.0, 1.0)), dug)
 
 
 ## Things a second that golems pack into bundles, which a hauler takes along without loading (spec 08
@@ -330,9 +337,14 @@ func _pack_seconds() -> float:
 	return crew.pack_seconds * gear.tree.factor(&"pack") + TO_NEXT_BUNDLE
 
 
-## What a smasher carries next to a hauler: only its paws full, and walking slower.
-func _smasher_carries() -> float:
-	return crew.smasher_carry_pace * gear.carry(crew.carry, false) / carried()
+## What a smasher or bear who helps out carries a second next to a hauler: a smaller load, loaded as
+## fast, and a slower walk (a bear `pace` times as fast as a smasher).
+func _helper_carries(pace: float) -> float:
+	var share: float = float(gear.carry(crew.carry, crew.helper_load)) / carried()
+	var trip: float = _mean_trip()
+	var loading: float = _load_seconds()
+	var mine: float = (trip - loading) / (crew.smasher_carry_pace * pace) + loading * share
+	return share * trip / mine
 
 
 func _haul_rate(carriers: float) -> float:
@@ -460,6 +472,17 @@ func _golem_worth() -> float:
 	return _one_golem_rate() / (_one_smasher_rate() * hired)
 
 
+## Things a second haulers with nothing to carry knock loose with their bare paws (spec 08b §4): as many of
+## them dig as it takes for the others to carry all of it home.
+func _paw_rate() -> float:
+	var alone: float = _haul_rate(haulers())
+	var spare: float = alone - dig_rate()
+	if spare <= 0.0:
+		return 0.0
+	var paws: float = _one_smasher_rate() * crew.paw_share
+	return paws * minf(spare / (paws + alone / haulers()), haulers())
+
+
 ## Things a second that come loose: the crew's work, and the fist's when it is busy.
 func dig_rate() -> float:
 	return smash_rate() + (_fist_rate() if busy_fist else 0.0)
@@ -488,7 +511,7 @@ func rates() -> Dictionary[Stage, float]:
 		if hauled > belted:
 			belted += (hauled - belted) * short / (short + _walk(home_drop_x(), crew.home_x))
 	return {
-		Stage.DIG: dig_rate(),
+		Stage.DIG: dig_rate() + _paw_rate(),
 		Stage.HAUL: hauled,
 		Stage.LIFT: lifted,
 		Stage.BELT: belted,

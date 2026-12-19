@@ -89,6 +89,10 @@ func test_hired_haulers_each_fetch_their_own_thing() -> void:
 		_main.debris.throw(piece)
 	var apart: bool = false
 	var fetched: Array[bool] = [false, false, false]
+	# They only carry here: nothing new comes loose.
+	for hauler: Hauler in _main.haulers:
+		hauler.mountain = null
+		hauler.state = Hauler.State.IDLE
 	for frame: int in 900:
 		await wait_process_frames(1)
 		var targets: Dictionary[MeshInstance2D, bool] = {}
@@ -230,6 +234,9 @@ func test_quick_feet_make_haulers_walk_faster() -> void:
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_give(RICH)
 	var hauler: Hauler = _main.hauler
+	# It only walks to what lies there, it does not dig.
+	hauler.mountain = null
+	hauler.state = Hauler.State.IDLE
 	var bare: float = await _walking_speed(hauler)
 	await _click_node(&"quick_feet")
 	var quick: float = await _walking_speed(hauler)

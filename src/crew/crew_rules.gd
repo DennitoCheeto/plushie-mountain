@@ -30,10 +30,17 @@ extends Resource
 ## Your fist has no pile limit, but with this many things lying beyond the crew's full piles its punches
 ## are weak until the haulers catch up. Together with `piles_most` it stays below `most_loose` too (#146).
 @export var fist_extra: int = 1700
-## A smasher carrying at a full face walks this many times as fast as a hauler.
+## The crew balances itself (spec 08b §4): a smasher or bear who helps carry brings this share of a
+## hauler's load, and walks this many times as fast as one.
+@export var helper_load: float = 0.25
 @export var smasher_carry_pace: float = 0.8
-## At a full face one smasher leaves to carry every this many seconds, not all at once (#145).
+## They start to help once a face's pile holds this share of its limit, one every this many seconds on a
+## level, not all at once (#145).
+@export var help_from: float = 0.5
 @export var helper_seconds: float = 4.0
+## With nothing to carry, a hauler knocks things loose with its bare paws, this many times as many a
+## second as a smasher.
+@export var paw_share: float = 0.35
 
 @export_group("Smashing")
 @export var windup_seconds: float = 0.42
