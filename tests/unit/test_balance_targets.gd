@@ -30,8 +30,9 @@ func _report(name: String) -> void:
 	var model: Balance = _plays[name]["model"]
 	for each: Dictionary in _plays[name]["bought"]:
 		var buy: Array = [each["at"], each["wait"], each["name"], each["price"], each["income"]]
-		buy.append_array([each["limit"], ", ".join(each["cheap"])])
-		gut.p("%5.0f s  wait %4.0f s  %-14s %6d  (%.2f diamonds/s, limit %s) cheap: %s" % buy)
+		var pays: String = "opens" if each["opens"] else "%+.1f %%" % (each["gain"] * 100.0)
+		buy.append_array([pays, each["limit"], ", ".join(each["cheap"])])
+		gut.p("%5.0f s  wait %4.0f s  %-14s %6d  (%.2f diamonds/s, %s, limit %s) cheap: %s" % buy)
 	gut.p(
 		(
 			"--- %s: minute, haulers per smasher, crew's share, walk to belt, mountain gone, fist"
@@ -153,15 +154,10 @@ func test_a_play_with_the_wrong_pace_is_caught() -> void:
 		model.bought_out_at = end[1] * 3600.0
 		var found: int = TARGETS.misses(BalanceTargets.EMPTY, model, []).size()
 		assert_eq(found, end[2], "bought out after %.1f, empty after %.1f hours" % [end[1], end[0]])
-	assert_eq(TARGETS.misses(BalanceTargets.BOTTLENECK, model, []).size(), 1, "no belt ever")
 	for worth: float in [-1.0, 0.9, 2.1, 1.0]:
 		model.first_golem = worth
 		var found: int = TARGETS.misses(BalanceTargets.GOLEM, model, []).size()
 		assert_eq(found, 0 if worth == 1.0 else 1, "a golem worth %.1f" % worth)
-	for stretch: Array in [[-1, 700.0, 0], [Balance.Stage.HAUL, 590.0, 0], [1, 610.0, 1]]:
-		model.bottlenecks = [{"stage": stretch[0], "from": 0.0, "to": stretch[1]}]
-		var found: int = TARGETS.misses(BalanceTargets.BOTTLENECK, model, []).size()
-		assert_eq(found, stretch[2], "stage %d for %.0f s" % [stretch[0], stretch[1]])
 
 
 func test_a_hauler_upgrade_that_hardly_helps_is_caught() -> void:
@@ -284,3 +280,37 @@ func test_a_play_stops_when_nothing_is_left_to_buy_unless_it_is_whole() -> void:
 	assert_eq(model.removed, 0.0, "it stopped at once")
 	model.play(3600.0, 0.25, true)
 	assert_gt(model.removed, 0.0, "it plays on")
+
+
+func test_a_purchase_that_brings_too_little_is_caught() -> void:
+	var model: Balance = _new_model()
+	var good: Dictionary = {"at": 60.0, "name": "baskets", "gain": 0.02, "opens": false}
+	var bought: Array[Dictionary] = [good, good.merged({"gain": 0.0, "opens": true}, true)]
+	assert_eq(TARGETS.misses(BalanceTargets.PAYS, model, bought).size(), 0, "2 %, or opens")
+	for bad: Dictionary in [{"gain": 0.019}, {"gain": -1.0}]:
+		var with_bad: Array[Dictionary] = [good, good.merged(bad, true)]
+		assert_eq(TARGETS.misses(BalanceTargets.PAYS, model, with_bad).size(), 1, str(bad))
+
+
+## Spec 08b §1: what every purchase brings is measured; a building only once it stands.
+func test_the_play_measures_what_every_purchase_brings() -> void:
+	var bought: Array[Dictionary] = _plays["no fist"]["bought"]
+	var small: int = 0
+	var opened: Array[String] = []
+	for each: Dictionary in bought:
+		assert_ne(each["gain"], -1.0, each["name"] + " was measured")
+		small += int(not each["opens"] and each["gain"] < TARGETS.pays_least)
+		if each["opens"]:
+			opened.append(each["name"])
+	for name: String in ["tents", "depth_1", "workshop"]:
+		assert_has(opened, name, "opens something new")
+	gut.p("purchases that bring under 2 %%: %d of %d" % [small, bought.size()])
+	assert_gt(small, 0, "spec 08b §1: today many do (the fires)")
+	var first_smasher: Dictionary = bought[bought.find_custom(_named.bind("SMASHER"))]
+	assert_gt(
+		first_smasher["gain"], 0.02, "the second smasher digs more while digging is the limit"
+	)
+
+
+func _named(each: Dictionary, name: String) -> bool:
+	return each["name"] == name

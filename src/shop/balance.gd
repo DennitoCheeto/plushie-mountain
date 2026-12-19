@@ -2,8 +2,8 @@ class_name Balance
 extends RefCounted
 ## A rough model of the economy: how fast diamonds come in for the crew and gear bought so far, and
 ## a player who always buys the cheapest next thing. The balance check plays it through the data to
-## prove the next purchase is never far away (spec 04 §9) and that no single limit holds the crew
-## back for long (spec 06 §6), and that the tree never comes in heaps (spec 07 §7).
+## prove the next purchase is never far away (spec 04 §9), that the tree never comes in heaps (spec 07
+## §7), and that every purchase pays off (spec 08b §8: `_purchase` "gain" and "opens").
 ##
 ## A thing passes four stages on its way to the press, each with its own limit (`Stage`): it is
 ## knocked loose, carried (walking, and climbing out of the pit while there is no lift), lifted out
@@ -26,8 +26,6 @@ const SMASH_SHARE: float = 0.8
 const PILE_BEFORE_FACE: float = 150.0
 ## `play` takes a `snapshot` this often, in seconds.
 const SNAPSHOT_SECONDS: float = 60.0
-## Two stages within this share of each other both hold the crew back: no single bottleneck.
-const SHARED_MARGIN: float = 0.1
 ## Tree nodes and machine levels that cost at most this many seconds of income count as coming
 ## within reach together.
 const PACE_SECONDS: float = 30.0
@@ -57,11 +55,6 @@ var removed: float = 0.0
 var sliding: float = 0.0
 ## When each building last stood during `play`, by node id, and each depth, by its step's, in seconds.
 var finished_at: Dictionary[String, float] = {}
-## Each stretch of `play` with one bottleneck, oldest first: {"stage" (`single_bottleneck`: a
-## `Stage`, or -1 while two share the limit), "from", "to"}
-## in seconds. Only counted once the first belt home runs (before it, hauling is the limit) and
-## while there is something left to buy against it.
-var bottlenecks: Array[Dictionary] = []
 ## `snapshot` once a minute during `play`, the first at its start.
 var snapshots: Array[Dictionary] = []
 ## When `play` bought the last thing there is, the last of the tree, dug out all that the open
@@ -74,6 +67,8 @@ var empty_at: float = -1.0
 ## `play` (`_golem_worth`); -1 before.
 var first_golem: float = -1.0
 
+## Purchases of `play` the builders still put up, by name: where they are in what `play` gives back.
+var _built_later: Dictionary[String, int] = {}
 ## Set when something was bought or built: prices and what is open may have changed.
 var _prices_changed: bool = true
 ## The last `face_back`, and the things removed, the rows below the ground and the slope it is for.
@@ -503,20 +498,6 @@ func _slowest_of(all: Dictionary[Stage, float]) -> Stage:
 	return slowest
 
 
-## The stage that alone holds the crew back, or -1 when the next slowest is within
-## `SHARED_MARGIN` of it: then fixing one only moves the limit to the other.
-func single_bottleneck() -> int:
-	return _single_of(rates())
-
-
-func _single_of(all: Dictionary[Stage, float]) -> int:
-	var slowest: Stage = _slowest_of(all)
-	for stage: Stage in all:
-		if stage != slowest and all[stage] < all[slowest] * (1.0 + SHARED_MARGIN):
-			return -1
-	return slowest
-
-
 ## Things that reach the press per second: what the slowest stage lets through.
 func flow() -> float:
 	return rates().values().min()
@@ -605,8 +586,9 @@ func next_purchases() -> Dictionary[String, int]:
 ## seconds have passed, always buying the cheapest next thing as soon as it can be paid. When all
 ## that the open levels reach is gone (`reach_end_at`), a `whole` play goes on from the far end as if
 ## there were a deeper level. Each purchase: {"at", "name", "price", "wait" (seconds since the
-## purchase before), "income" (diamonds per second after it), "limit" (the bottleneck's name after
-## it), "cheap" (`_cheap_nodes` of `PACE_SECONDS` after it)}.
+## purchase before), "income" (diamonds per second after it), "limit" (the slowest stage's name after
+## it), "cheap" (`_cheap_nodes` of `PACE_SECONDS` after it), "gain" and "opens" (`_payoff`: for
+## something the builders put up first, measured the moment it stands; "gain" -1 until then)}.
 func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictionary]:
 	var bought: Array[Dictionary] = []
 	var stock: Stock = Stock.new()
@@ -638,15 +620,24 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			stock.diamonds = floori(money)
 			var price: int = next[cheapest]
 			var before: Dictionary[Stage, float] = rates()
+			var yard: Dictionary = _yard()
 			_buy(cheapest, stock)
 			money -= price
 			bought.append(_purchase(cheapest, price, time, time - last, before))
+			if _is_built(cheapest):
+				_built_later[cheapest] = bought.size() - 1
+			else:
+				bought[-1].merge(_payoff(yard), true)
 			if gear.tree.node(cheapest) != null:
 				tree_done_at = time
 			last = time
 			continue
 		time += step
-		_tick_builds(step, time)
+		var yard_before: Dictionary = {} if _built_later.is_empty() else _yard()
+		for id: String in _tick_builds(step, time):
+			if _built_later.has(id):
+				bought[_built_later[id]].merge(_payoff(yard_before), true)
+				_built_later.erase(id)
 		var now: Dictionary[Stage, float] = rates()
 		if time >= first_load and empty_at < 0.0:
 			var brought: float = minf(now.values().min() * step, all - removed)
@@ -654,8 +645,6 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			removed += brought
 			sliding = lerpf(sliding, brought / step, 1.0 - exp(-step / SLIDE_SECONDS))
 			_note_gone(time, all)
-		if bought_out_at < 0.0:
-			_note_bottleneck(time, now)
 		if time >= snapshots.size() * SNAPSHOT_SECONDS:
 			snapshots.append(snapshot(time))
 	gear.changed.disconnect(note)
@@ -686,7 +675,59 @@ func _purchase(
 		"cheap": _cheap_nodes(PACE_SECONDS),
 		"was": Stage.keys()[_slowest_of(before)],
 		"carry": rates()[Stage.HAUL] / before[Stage.HAUL],
+		"gain": -1.0,
+		"opens": false,
 	}
+
+
+## True when the builders put `name` up first: it only works once it stands.
+func _is_built(name: String) -> bool:
+	var node: SkillNode = gear.tree.node(StringName(name))
+	if node != null:
+		return node.build_seconds > 0.0
+	var machine_step: MachineStep = gear.machines.step_named(StringName(name))
+	return machine_step != null and machine_step.build_seconds > 0.0
+
+
+## What a purchase is measured by (`_payoff`): the flow home, the income, and what is open.
+func _yard() -> Dictionary:
+	return {
+		"flow": flow(),
+		"income": income(),
+		"room": gear.room(),
+		"levels": levels(),
+		"era": gear.tree.era(),
+		"open": _open_kinds(),
+	}
+
+
+## The hires, vehicles and machines that can be had (bought out or not).
+func _open_kinds() -> Array[String]:
+	var open: Array[String] = []
+	for item: Upgrades.Item in Upgrades.Item.values():
+		if gear.is_open(item):
+			open.append(Upgrades.Item.keys()[item])
+	for id: StringName in gear.machines.ids():
+		if gear.machines.level(id) > 0 or gear.machines.is_open(id):
+			open.append(String(id))
+	return open
+
+
+## What a purchase brought, against the yard `before` it (`_yard`), spec 08b §8: "gain", how much
+## more comes home a second or is earned (the larger, 0.02 is 2 %), and "opens", whether it opened
+## something new: room for more crew, a depth, an era, or a kind of hire, vehicle or machine.
+func _payoff(before: Dictionary) -> Dictionary:
+	var now: Dictionary = _yard()
+	var flow_gain: float = now["flow"] / maxf(before["flow"], 1e-9) - 1.0
+	var income_gain: float = now["income"] / maxf(before["income"], 1e-9) - 1.0
+	var opens: bool = (
+		now["room"] > before["room"]
+		or now["levels"] > before["levels"]
+		or now["era"] > before["era"]
+	)
+	for kind: String in now["open"]:
+		opens = opens or not kind in before["open"]
+	return {"gain": maxf(flow_gain, income_gain), "opens": opens}
 
 
 ## No node of the tree is left to buy, now or later.
@@ -741,8 +782,8 @@ func _buy(name: String, stock: Stock) -> void:
 		gear.buy_node(StringName(name), stock)
 
 
-## The builders work on; whatever stands is noted with its time.
-func _tick_builds(step: float, time: float) -> void:
+## The builders work on; whatever stands is noted with its time. Gives the ids that stand now.
+func _tick_builds(step: float, time: float) -> Array[String]:
 	var done: Array[StringName] = []
 	var note: Callable = func(id: StringName) -> void: done.append(id)
 	gear.tree.finished.connect(note)
@@ -752,17 +793,11 @@ func _tick_builds(step: float, time: float) -> void:
 	gear.tree.finished.disconnect(note)
 	if digging != &"" and gear.machines.stands(digging):
 		done.append(digging)
+	var stood: Array[String] = []
 	for id: StringName in done:
 		finished_at[String(id)] = time
-
-
-func _note_bottleneck(time: float, now: Dictionary[Stage, float]) -> void:
-	if not has_home_belt():
-		return
-	var stage: int = _single_of(now)
-	if bottlenecks.is_empty() or bottlenecks[-1]["stage"] != stage:
-		bottlenecks.append({"stage": stage, "from": time, "to": time})
-	bottlenecks[-1]["to"] = time
+		stood.append(String(id))
+	return stood
 
 
 ## Seconds to walk from one place to another and back.
