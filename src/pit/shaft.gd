@@ -2,19 +2,19 @@ class_name Shaft
 extends Node2D
 ## Draws the quarry's machinery (spec 06 §4, §5): the shaft dug into the hard ground in front of the
 ## pit, its headframe, the ladders in it (growing rung by rung while the builders put one up), a
-## plank landing at every level and the walkway out to that level's face, on a floor of packed junk
-## (spec 07 §8) and posts down to the junk below. Raccoons walk on the planks. Left of the ladders
+## landing at every level and the walkway out to that level's face: a thin metal grid (spec 08b §6) on
+## struts down to the junk below. Raccoons walk on it. Left of the ladders
 ## hang the lifts, each in its own well under its frame, with a ledge at every stop, its rope, its
 ## platform and a sign of how full it is. The things waiting at the lift stops and riding the
 ## platforms are its children. Everything in art pixels from `tools/art/pit.js`.
 
-## The walkway's planks start this far below a level's floor line (the crew walks a little below
+## The walkway starts this far below a level's floor line (the crew walks a little below
 ## it, `Main.GREMLIN_DEPTH`).
 const PLANK_BELOW: float = 4.0
-## A post every this many columns, under a walkway that has air below it.
-const POST_EVERY: int = 3
-## From far away there are fewer posts: at most this many across the view.
-const POSTS_IN_VIEW: int = 160
+## A strut every this many columns, under a walkway that has air below it.
+const STRUT_EVERY: int = 6
+## From far away there are fewer struts: at most this many across the view.
+const STRUTS_IN_VIEW: int = 80
 ## The inside of the shaft: a little lighter than the deep ground around it, so that it reads as
 ## a hole lined with timber.
 const HOLE: Color = Color("#262b44")
@@ -49,8 +49,6 @@ var view: Rect2 = Rect2(0, 0, 1920, 1080)
 var _floors: Dictionary[int, Vector2] = {}
 ## How many things each lift had on board when last looked.
 var _loads: Dictionary[Lift, int] = {}
-## How many columns from the shaft on were dug out below the ground when last looked.
-var _dug: int = 0
 
 
 func _init(new_pit: Pit, new_lifts: Lifts, new_grid: MountainGrid) -> void:
@@ -63,24 +61,13 @@ func _init(new_pit: Pit, new_lifts: Lifts, new_grid: MountainGrid) -> void:
 
 ## True once there is a shaft: a level below the ground is open or being dug.
 func is_dug() -> bool:
-	return pit.levels() > 1 or pit.digging() >= 0.0
+	return pit.is_dug()
 
 
 ## Where the walkway of a level runs (world x): from the shaft's far wall to the level's face.
-## Level 0's runs over the part of the pit dug out below the ground, if any.
+## Level 0's runs over the pit the same way: where the ground was is dug out, or dug flat.
 func walkway(level: int) -> Vector2:
-	var row: int = pit.level_row(level)
-	var face: int = grid.face(row)
-	var to: float = grid.rules.face_x + face * grid.rules.cell
-	if level == 0:
-		# From where it was last time: late in the game more than a thousand columns are dug out.
-		_dug = mini(_dug, face)
-		while _dug > 0 and grid.height(_dug - 1) >= 0:
-			_dug -= 1
-		while _dug < face and grid.height(_dug) < 0:
-			_dug += 1
-		to = grid.rules.face_x + _dug * grid.rules.cell
-	return Vector2(pit.shaft_left(), maxf(to, pit.shaft_right()))
+	return Vector2(pit.shaft_left(), maxf(pit.face_x(grid, level), pit.shaft_right()))
 
 
 ## How long each ladder shows (from the top down), oldest first, in world units.
@@ -247,13 +234,13 @@ func _draw_lift(lift: Lift) -> void:
 	var post: Texture2D = PixelArt.texture(PixelArt.POST)
 	var post_width: float = PixelArt.POST_TILE.x * PixelArt.ART
 	_tile(post, Rect2(left, top - 16.0, post_width, depth + 16.0))
-	var planks: Texture2D = PixelArt.texture(PixelArt.PLANKS)
-	var plank: Vector2 = Vector2(PixelArt.PLANKS_TILE) * PixelArt.ART
+	var grate: Texture2D = PixelArt.texture(PixelArt.GRATE)
+	var ledge: Vector2 = Vector2(PixelArt.GRATE_TILE) * PixelArt.ART
 	for level: int in range(1, lift.stops):
 		var y: float = pit.level_y(level) + PLANK_BELOW
-		_tile(planks, Rect2(left, y, plank.x, plank.y))
-		_tile(planks, Rect2(left + width - plank.x, y, plank.x, plank.y))
-	_tile(planks, Rect2(left, top + PLANK_BELOW, width, plank.y))
+		_tile(grate, Rect2(left, y, ledge.x, ledge.y))
+		_tile(grate, Rect2(left + width - ledge.x, y, ledge.x, ledge.y))
+	_tile(grate, Rect2(left, top + PLANK_BELOW, width, ledge.y))
 	if lift.share < 0.5:
 		return
 	var frame_size: Vector2 = Vector2(PixelArt.LIFT_FRAME_CELL) * PixelArt.ART
@@ -295,8 +282,8 @@ func floor_drawn(level: int) -> Vector2:
 	return _floors.get(level, Vector2.ZERO)
 
 
-## The planks of a level from the shaft's far wall to its face, the packed junk under them, and
-## posts down to the junk where there is air below.
+## The walkway of a level from the shaft's far wall to its face, and struts down to the junk where there
+## is air below.
 func _draw_walkway(level: int) -> void:
 	var span: Vector2 = walkway(level)
 	var y: float = pit.level_y(level) + PLANK_BELOW
@@ -304,31 +291,27 @@ func _draw_walkway(level: int) -> void:
 	var to: float = minf(span.y, view.end.x + grid.rules.cell)
 	if to <= from or y > view.end.y + 40.0 or y < view.position.y - 40.0 - pit.spacing(level + 1):
 		return
-	var planks: Texture2D = PixelArt.texture(PixelArt.PLANKS)
-	_tile(planks, Rect2(from, y, to - from, PixelArt.PLANKS_TILE.y * PixelArt.ART))
-	var packed: float = y + PixelArt.PLANKS_TILE.y * PixelArt.ART
-	var floor_tile: Texture2D = PixelArt.texture(PixelArt.FLOOR)
-	_tile(floor_tile, Rect2(from, packed, to - from, PixelArt.FLOOR_TILE.y * PixelArt.ART))
+	var tall: float = PixelArt.GRATE_TILE.y * PixelArt.ART
+	_tile(PixelArt.texture(PixelArt.GRATE), Rect2(from, y, to - from, tall))
 	_floors[level] = Vector2(from, to)
-	var post: Texture2D = PixelArt.texture(PixelArt.POST)
-	# The floor's ragged bottom row hangs down; the posts start just above it.
-	var below: float = packed + (PixelArt.FLOOR_TILE.y - 1) * PixelArt.ART
+	var strut: Texture2D = PixelArt.texture(PixelArt.STRUT)
+	var below: float = y + tall
 	var first: int = maxi(0, floori((from - grid.rules.face_x) / grid.rules.cell))
 	var last: int = floori((to - grid.rules.face_x) / grid.rules.cell)
-	var every: int = post_every()
+	var every: int = strut_every()
 	for column: int in range(first - first % every, last, every):
 		var surface: float = grid.rules.ground_y - grid.height(column) * grid.rules.cell
 		if surface <= below:
 			continue
 		var x: float = grid.rules.face_x + (column + 0.5) * grid.rules.cell
-		x -= PixelArt.POST_TILE.x * PixelArt.ART / 2.0
-		_tile(post, Rect2(x, below, PixelArt.POST_TILE.x * PixelArt.ART, surface - below))
+		x -= PixelArt.STRUT_TILE.x * PixelArt.ART / 2.0
+		_tile(strut, Rect2(x, below, PixelArt.STRUT_TILE.x * PixelArt.ART, surface - below))
 
 
-## Every how many columns a post stands in the view of now (`POSTS_IN_VIEW`).
-func post_every() -> int:
+## Every how many columns a strut stands in the view of now (`STRUTS_IN_VIEW`).
+func strut_every() -> int:
 	var columns: float = view.size.x / grid.rules.cell
-	return POST_EVERY * maxi(1, ceili(columns / POST_EVERY / POSTS_IN_VIEW))
+	return STRUT_EVERY * maxi(1, ceili(columns / STRUT_EVERY / STRUTS_IN_VIEW))
 
 
 ## A repeating tile over a world rectangle, on whole art pixels.

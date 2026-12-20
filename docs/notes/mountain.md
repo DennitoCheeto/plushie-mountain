@@ -51,6 +51,13 @@
   look; **`tools/far_check.gd` (run with a window) checks the real GPU** against `ThingLook.far_colour`:
   0 wrong of ~37,000 (a wrong salt gives ~13,000).
 
+## A clear edge (#182, spec 08b §6)
+
+- `ShadowWall.outline(grid, first, last, bottom)` gives the rim as world rects one art pixel thick: light on tops,
+  darker on sides. The dark fill reaches all the way to it, so the mountain ends in a line and not in loose things.
+- **Nothing loose lies over the mountain:** `Debris` clamps what comes to rest to `_right_of(level)`, just in front of
+  the face. When a slide moves the face left, `_push_along` shifts the whole heap and the bundles with it.
+
 ## Heavy things (#30) and cracks (#117, spec 07 §6)
 
 - Suitcases and armchairs (`ThingBook.heavy()`, `ThingKind.heavy`). Like a thing's look, being heavy follows

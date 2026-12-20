@@ -2,7 +2,7 @@ extends GutTest
 ## Spec 08 §7 (#141): easier on the eyes. A hinted hiring card never flashes: it has a still arrow,
 ## and only while the next one can be paid for. There is one sun at every zoom stop, and nothing in
 ## the sky's heaps shows twice. The road changes with each road upgrade. What waits at a belt lies
-## behind it as a heap that keeps growing, with a sign of how many wait.
+## behind it as a heap that keeps growing; its board says how many wait.
 
 const RICH: int = 10_000_000
 const SHORT_ROAD_HOME: float = -300.0
@@ -136,10 +136,7 @@ func test_what_waits_at_a_belt_is_a_heap_behind_it_that_keeps_growing() -> void:
 		for batch: ThingBatch in conveyors._heap_batches.values():
 			assert_true(batch.show_behind_parent, "behind the belt")
 		var waiting: int = _main.belts.home_pile.size()
-		assert_eq(conveyors.waiting_sign(belt), "%s waiting" % Short.number(waiting))
-		var board: Rect2 = conveyors.waiting_rect(belt)
-		assert_lt(board.end.x, conveyors.sign_rect(belt).position.x, "beside the belt's sign")
-		assert_lt(board.end.y, conveyors.band_y(belt), "over the belt")
+		assert_string_contains(conveyors.signs.details(belt), "%s waiting" % Short.number(waiting))
 
 
 func test_the_heap_lies_still_while_the_belt_takes_from_it() -> void:

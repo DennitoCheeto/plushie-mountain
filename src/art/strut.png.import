@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djkpui1utiyyc"
-path="res://.godot/imported/floor.png-c1c60a5cb7cfd6ff1c33791208e4f2d4.ctex"
+uid="uid://ii4p84y84cjh"
+path="res://.godot/imported/strut.png-e97b4f6c3092e3be0b3b2ba14231e6b8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/art/floor.png"
-dest_files=["res://.godot/imported/floor.png-c1c60a5cb7cfd6ff1c33791208e4f2d4.ctex"]
+source_file="res://src/art/strut.png"
+dest_files=["res://.godot/imported/strut.png-e97b4f6c3092e3be0b3b2ba14231e6b8.ctex"]
 
 [params]
 

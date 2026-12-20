@@ -163,11 +163,11 @@ the chosen look may go deeper.
 - [ ] The Next line, the red line and the boxes never name different things
 - [x] "Let the haulers catch up" is gone; a punch at a big pile grabs a handful and throws it onto a belt (2A)
 - [x] With the top fist, a big thing breaks in about 3 punches; a punch at a tall wall takes things
-- [ ] At a belt's start no two signs overlap, and no sign covers another depth
-- [ ] The heap never lies over the mountain; walkway, belt and road look different; the road follows the digging
+- [x] At a belt's start no two signs overlap, and no sign covers another depth
+- [x] The heap never lies over the mountain; walkway, belt and road look different; the road follows the digging
 - [x] The product owner picked the new ground from pictures (A, packed earth)
-- [ ] The new ground is in the game at every depth; the puddle is gone
-- [ ] Locked cards look alike; finds sparkle
+- [x] The new ground is in the game at every depth; the puddle is gone
+- [x] Locked cards look alike; finds sparkle
 - [ ] Scrolling a menu never zooms the world; the golem's Buy button works when the card says it can
 - [ ] The Depths tab is gone and a save with pins loads
 - [ ] The mountain is empty after 3.6-5 hours in the model; no wait over 3 minutes

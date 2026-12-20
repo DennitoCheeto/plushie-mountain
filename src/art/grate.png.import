@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://comsjgffx2tvk"
-path="res://.godot/imported/planks.png-a22b39b1e55fc299364bcfc465f723f3.ctex"
+uid="uid://bf0kfkqecs3po"
+path="res://.godot/imported/grate.png-92d4366d6e77d2c0d586966464c9f2a2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/art/planks.png"
-dest_files=["res://.godot/imported/planks.png-a22b39b1e55fc299364bcfc465f723f3.ctex"]
+source_file="res://src/art/grate.png"
+dest_files=["res://.godot/imported/grate.png-92d4366d6e77d2c0d586966464c9f2a2.ctex"]
 
 [params]
 

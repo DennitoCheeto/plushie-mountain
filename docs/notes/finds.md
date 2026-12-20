@@ -45,6 +45,8 @@
   slides down from above the screen to `TOP` (under the "Next" line), shows `SHOW_SECONDS` and slides
   back; finds that land meanwhile wait their turn. The old text note for a find at home is gone; the
   note when a find turns up ("Something sparkles") stays.
+- **Glints (#182):** `Finds.GLINTS` small pixel stars twinkle around a find, one after the other (`glint_picture(i)`:
+  which picture of `sparkle.png` now, or none).
 - **The statue list (#121):** `StatueList` (src/menus) is the `Menus.Page.STATUES` page (no bar button):
   every kind with `PixelArt.find_picture`, name, "(1 / 2)" for pairs and what it gives now; unfound ones
   are dark shapes, "Not found yet". Opened by a left click on the museum or garden (`Shrine.contains`,

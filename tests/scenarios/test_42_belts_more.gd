@@ -136,7 +136,7 @@ func test_the_junk_pipe_brings_what_waits_below_up_past_the_lift_to_the_press() 
 	assert_true(seen_in_pipe[0], "they shot up the pipe")
 	assert_eq(_main.belts.pumped, 3)
 	assert_eq(_main.lifts.lifted, 0, "not on the lift")
-	assert_string_contains(_main.conveyors.pipe_sign(), "/s")
+	assert_string_contains(_main.conveyors.signs.pipe_sign(), "/s")
 
 
 func test_the_flow_bar_shows_how_much_the_belts_can_carry() -> void:

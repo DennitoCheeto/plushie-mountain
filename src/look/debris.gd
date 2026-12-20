@@ -46,6 +46,12 @@ const UNDER_PILE: float = 50.0
 const BUNDLE_BELOW: float = 24.0
 ## What comes loose up the slope over a deep level lands at most this far in front of its face.
 const DOWN_THE_SLOPE: float = 220.0
+## Things come to rest up to this far below the floor line, so that a heap has some depth; down in the
+## pit less, as nothing may hang under the thin walkway.
+const FLOOR_DEEP: float = 30.0
+const WALKWAY_DEEP: float = 8.0
+## What the mountain slides over is pushed along, at most this far in front of the face.
+const PUSHED: float = 2.0 * SPOT
 
 
 class Bit:
@@ -125,6 +131,8 @@ var _pile: Node2D = Node2D.new()
 var _bundles: Bundles = Bundles.new()
 var _batches: Dictionary[int, ThingBatch] = {}
 var _slots: Dictionary[int, int] = {}
+## Per level, how far right things could lie when last looked (`_push_along`).
+var _edges: Dictionary[int, float] = {}
 
 
 func _init(new_ground_y: float, new_left_edge: float) -> void:
@@ -147,8 +155,9 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	bit.spin = randf_range(-9.0, 9.0)
 	bit.level = 0 if pit == null else pit.level_under(bit.position.y)
 	bit.left = _left_of(bit.level)
-	bit.right = INF if pit == null else maxf(pit.right_edge(grid, bit.level), bit.left)
-	bit.floor_y = floor_of(bit.level) + randf_range(0.0, 30.0)
+	bit.right = _right_of(bit.level)
+	bit.floor_y = floor_of(bit.level)
+	bit.floor_y += randf_range(0.0, FLOOR_DEEP if bit.level == 0 else WALKWAY_DEEP)
 	if bit.position.x > bit.right:
 		# Loose high up the slope over a deep level's face: it tumbles down to the foot of that face.
 		if is_nan(land_x):
@@ -264,7 +273,7 @@ func to_save() -> Dictionary:
 		turns.append(node.rotation)
 	for bit: Bit in _flying:
 		ids.append(bit.node.get_meta(Mountain.THING, -1))
-		spots.append(Vector2(bit.position.x, bit.floor_y))
+		spots.append(Vector2(minf(bit.position.x, _right_of(bit.level)), bit.floor_y))
 		turns.append(bit.rotation)
 		packs.append(-1)
 	# What your fist threw lies where it was: it is thrown again after loading.
@@ -382,8 +391,9 @@ func bundle_up(things: Array[MeshInstance2D], level: int, x: float) -> void:
 	for spot: int in heaps:
 		_spots[spot] = (_spots.get(spot, []) as Array).filter(left)
 		_settle(_spots[spot])
-	var right: float = INF if pit == null else maxf(pit.right_edge(grid, level), _left_of(level))
-	_bundles.make(things, level, x, floor_of(level) + BUNDLE_BELOW, _left_of(level), right)
+	_bundles.make(
+		things, level, x, floor_of(level) + BUNDLE_BELOW, _left_of(level), _bundles_right(level)
+	)
 
 
 ## Not what a hauler is on its way to, and no find: that is clicked or carried home as it is.
@@ -610,6 +620,7 @@ func bounce_off(node: MeshInstance2D) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_push_along()
 	_move_handfuls(delta)
 	var still_flying: Array[Bit] = []
 	for bit: Bit in _flying:
@@ -670,6 +681,8 @@ func _move(bit: Bit, delta: float) -> bool:
 func _lie(node: MeshInstance2D) -> void:
 	node.set_meta(LYING, true)
 	var level: int = 0 if pit == null else pit.level_at(node.position.y)
+	# The face may have moved on while it flew.
+	node.position.x = minf(node.position.x, _right_of(level))
 	node.set_meta(LEVEL, level)
 	node.set_meta(ORDER, _next_order)
 	_next_order += 1
@@ -682,6 +695,48 @@ func _lie(node: MeshInstance2D) -> void:
 		_place(node, here.size() - 1)
 	else:
 		_unshow(node)
+
+
+## Where the mountain slid over what lies there, it pushes the heap along: nothing loose ever lies over
+## the mountain (spec 08b §6). Whole spots move at once, so that each stays oldest first.
+func _push_along() -> void:
+	for level: int in _on_level:
+		var right: float = _right_of(level)
+		var before: float = _edges.get(level, INF)
+		_edges[level] = right
+		if right >= before or lying_on(level) == 0:
+			continue
+		var moved: Array[MeshInstance2D] = []
+		for node: MeshInstance2D in _by_level.get(level, []):
+			if node.position.x > right:
+				moved.append(node)
+		_bundles.push_along(level, _left_of(level), _bundles_right(level))
+		if moved.is_empty():
+			continue
+		var left: Array[int] = []
+		for node: MeshInstance2D in moved:
+			var spot: int = _spot_of(node)
+			if not spot in left:
+				left.append(spot)
+		for spot: int in left:
+			_spots[spot] = _spots[spot].filter(
+				func(node: MeshInstance2D) -> bool: return node.position.x <= right
+			)
+		var into: Dictionary[int, bool] = {}
+		for node: MeshInstance2D in moved:
+			_unshow(node)
+			# Always the same for the same thing: chance here would change every seeded test.
+			var back: float = fmod(node.get_meta(ORDER, 0) * 7.0, PUSHED)
+			node.position.x = maxf(right - back, _left_of(level))
+			(_spots.get_or_add(_spot_of(node), []) as Array).append(node)
+			into[_spot_of(node)] = true
+		for spot: int in into:
+			_spots[spot].sort_custom(_is_older)
+			for i: int in range(SHOWN_PER_SPOT, _spots[spot].size()):
+				_unshow(_spots[spot][i])
+			_settle(_spots[spot])
+		for spot: int in left:
+			_settle(_spots[spot])
 
 
 ## The thing is gone from its heap (picked up or packed): the next hidden one in its spot comes to the
@@ -766,6 +821,16 @@ func _spot_of(node: MeshInstance2D) -> int:
 ## Where things land on a level: the ground, or the level's planks in the pit.
 func floor_of(level: int) -> float:
 	return ground_y if pit == null else ground_y + pit.level_y(level) - pit.level_y(0)
+
+
+## Nothing on this level lies further right than this: just in front of its face.
+func _right_of(level: int) -> float:
+	return INF if pit == null else maxf(pit.right_edge(grid, level), _left_of(level))
+
+
+## The middle of a bundle on this level stands at most here, so that all of it is in front of the face.
+func _bundles_right(level: int) -> float:
+	return maxf(_right_of(level) - Bundles.SIZE.x / 2.0, _left_of(level))
 
 
 ## Nothing on this level flies or lies further left than this.

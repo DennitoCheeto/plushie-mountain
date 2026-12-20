@@ -2,14 +2,12 @@ class_name Conveyors
 extends Node2D
 ## Draws the conveyor belts (spec 06 §5): a rubber band sliding over a wooden frame on legs, a drum
 ## spinning at each end, the things riding on it and behind it the heap waiting at its start (spec
-## 08 §7: it grows with what waits), with a sign of how many things a second it carries (a wooden
-## board on a post high above its start, spec 07 §8) and one beside it of how many wait. The second
-## and third home belts run on longer legs above the first. A wider belt shows each further
-## lane a little behind and above the one before; the hand-cranked belt (era 1) has a crank turning on
-## its start drum. The junk pipe (era 3) is a glass tube from the
-## deepest lift stop up and over to the home belts' pile, the junk shooting up inside it. What
-## reaches the press is tipped in once a second (`delivered`). The things on the belts wait outside
-## the scene; they are drawn in batches. Everything in art pixels from `tools/art/pit.js`.
+## 08 §7: it grows with what waits). Its signs are `BeltSigns`. The second and third home belts run on
+## longer legs above the first. A wider belt shows each further lane a little behind and above the one
+## before; the hand-cranked belt (era 1) has a crank turning on its start drum. The junk pipe (era 3)
+## is a glass tube from the deepest lift stop up and over to the home belts' pile, the junk shooting up
+## inside it. What reaches the press is tipped in once a second (`delivered`). The things on the belts
+## wait outside the scene; they are drawn in batches. Everything in art pixels from `tools/art/pit.js`.
 
 ## These things (the ids of their kinds) came off the home belts at the press.
 signal delivered(kinds: Array[StringName])
@@ -21,6 +19,7 @@ const TIP_SECONDS: float = 1.0
 const RAISE: PackedFloat32Array = [16.0, 72.0, 128.0]
 ## Each further lane of a wider belt lies this many art pixels behind (above) the one before.
 const LANE_RISE: float = 3.0
+const LANE_SHIFT: float = 5.0
 ## A leg under the frame every this many pixels, and one at each end.
 const LEG_EVERY: float = 200.0
 ## A thing on the band lies this far above the band's top; a heap lies this far above the floor.
@@ -38,40 +37,11 @@ const HEAP_STEP: Vector2 = Vector2(14.0, -12.0)
 const HEAP_BACK: float = 24.0
 const HEAP_STEEP: float = 3.0
 const HEAP_RISE: float = 1.4
-## From this many on, a sign says how many wait, this far left of the belt's own sign.
-const WAITING_FROM: int = 12
-const SIGN_APART: float = 8.0
-const SIGN: Color = Color("#fee761")
-## The sign of what a belt carries: a board of wood with a darker edge on a post, its bottom this
-## many art pixels above the band, so that the pile and the raccoons never hide it. Its letters
-## have a dark shadow, so that the number reads bold, and at every near zoom stop each of their
-## pixels is at least `SIGN_SCREEN_PIXELS` screen pixels (bigger letters further out).
-const SIGN_RISE: float = 30.0
-const SIGN_SCREEN_PIXELS: float = 3.0
-const SIGN_BOARD: Color = Color("#b86f50")
-const SIGN_EDGE: Color = Color("#733e39")
-const SIGN_SHADOW: Color = Color("#181425")
-## Room around the letters on the board, in font pixels.
-const SIGN_ROOM: Vector2 = Vector2(3.0, 2.0)
-## Beside the sign of a belt along a level that can't be made long enough (spec 08 §5): how much
-## further the face is.
-const TOO_SHORT: String = "The face is %s further on"
 ## Seen from far away only every so many things on a belt are drawn, so that they are at least this many
 ## view pixels apart: on a belt to the far end all of them would be a grey line, and slow.
 const APART: float = 6.0
 ## Set on a thing in a pile while it waits outside the scene (`_set_aside`).
 const ASIDE: StringName = &"set_aside"
-## When a machine grew by itself (spec 08b §4) a board says so above it, rising this many world pixels
-## a second for `GROWN_SECONDS`.
-const GROWN_WORDS: Dictionary[StringName, String] = {
-	Growth.LANE: "+1 lane",
-	Growth.BELT: "+1 belt",
-	Growth.PLATFORM: "Bigger platform",
-	Growth.PUMP: "Stronger pump",
-}
-const GROWN_SECONDS: float = 3.0
-const GROWN_RISE: float = 20.0
-
 ## Where the things of a heap lie, in steps from its middle, the first to come first.
 static var _heap_places: PackedVector2Array = []
 
@@ -80,6 +50,7 @@ var belts: Belts
 var view: Rect2 = Rect2(0, 0, 1920, 1080)
 ## How many view pixels an art pixel is wide at the zoom of now; `Main` keeps it up to date.
 var art_on_screen: float = PixelArt.ART
+var signs: BeltSigns
 
 ## How far the belts have run, in world pixels (slides the band, spins the drums).
 var _run: float = 0.0
@@ -96,13 +67,12 @@ var _batches: Dictionary[int, ThingBatch] = {}
 var _heap_batches: Dictionary[int, ThingBatch] = {}
 var _heaps_drawn: Dictionary[int, Vector3] = {}
 var _heap_shapes: Dictionary[int, Array] = {}
-## The boards of what grew, [words, where their bottom middle started (world), seconds shown] each.
-var _grown: Array[Array] = []
 
 
 func _init(new_belts: Belts) -> void:
 	belts = new_belts
-	belts.pit.growth.grown.connect(_on_grown)
+	signs = BeltSigns.new(self)
+	add_child(signs)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
@@ -119,40 +89,8 @@ func _process(delta: float) -> void:
 			var kinds: Array[StringName] = _kinds
 			_kinds = []
 			delivered.emit(kinds)
-	for board: Array in _grown:
-		board[2] += delta
-	_grown = _grown.filter(func(board: Array) -> bool: return board[2] < GROWN_SECONDS)
 	_place_things()
 	queue_redraw()
-
-
-## The words on the boards of what grew that show now.
-func grown_boards() -> Array[String]:
-	var words: Array[String] = []
-	for board: Array in _grown:
-		words.append(board[0])
-	return words
-
-
-## Where the board of what grew starts (world, its bottom middle): above the sign of the home belts,
-## over the lift wells, or over the pipe's sign.
-func grown_at(kind: StringName) -> Vector2:
-	if kind == Growth.PUMP and not belts.pipe_path().is_empty():
-		var pipe_board: Rect2 = pipe_sign_rect(belts.pipe_path())
-		return Vector2(pipe_board.get_center().x, pipe_board.position.y - SIGN_APART * PixelArt.ART)
-	var ground: float = belts.pit.level_y(0)
-	if kind == Growth.PLATFORM or kind == Growth.PUMP:
-		var above: float = (PixelArt.LIFT_FRAME_CELL.y + SIGN_RISE) * PixelArt.ART
-		return Vector2(belts.lifts.middle(0), ground - above)
-	for belt: Belt in signed_belts():
-		if belt.home:
-			var sign: Rect2 = sign_rect(belt)
-			return Vector2(sign.get_center().x, sign.position.y - SIGN_APART * PixelArt.ART)
-	return Vector2(belts.home_x(), ground - 2.0 * SIGN_RISE * PixelArt.ART)
-
-
-func _on_grown(kind: StringName) -> void:
-	_grown.append([GROWN_WORDS.get(kind, ""), grown_at(kind), 0.0])
 
 
 ## The world y of a belt's floor: the ground or the planks of its level.
@@ -199,94 +137,6 @@ static func heap_places() -> PackedVector2Array:
 	for i: int in HEAP_MOST:
 		_heap_places.append(Vector2(places[i].x, places[i].y))
 	return _heap_places
-
-
-## The text of a belt's sign: how many things a second it carries (spec 06 §5: the limit you can see).
-func belt_sign() -> String:
-	var rate: float = snappedf(belts.per_second(), 0.1)
-	return ("%d/s" % roundi(rate)) if rate == roundf(rate) else ("%.1f/s" % rate)
-
-
-## How many art pixels each pixel of the sign's letters is at the zoom of now: at least
-## `SIGN_SCREEN_PIXELS` view pixels.
-func sign_scale() -> int:
-	return maxi(1, ceili(SIGN_SCREEN_PIXELS / maxf(art_on_screen, 0.001) - 0.001))
-
-
-## Where the sign of `belt` stands (world): a board around the text, its middle above the belt's
-## start, its bottom `SIGN_RISE` art pixels above the band.
-func sign_rect(belt: Belt) -> Rect2:
-	return board_rect(belt_sign(), belt.right, band_y(belt) - SIGN_RISE * PixelArt.ART)
-
-
-## How many things wait at the start of `belt`, for the sign beside its own.
-func waiting_sign(belt: Belt) -> String:
-	return "%s waiting" % Short.number(belts.pile_of(belt).size())
-
-
-## Where the sign of what waits at `belt` stands (world): left of the belt's own sign.
-func waiting_rect(belt: Belt) -> Rect2:
-	var own: Rect2 = sign_rect(belt)
-	var board: Rect2 = board_rect(waiting_sign(belt), belt.right, own.end.y)
-	board.position.x = _snap(own.position - Vector2(board.size.x + SIGN_APART, 0.0)).x
-	return board
-
-
-## A sign's board around `text`, its middle at `middle`, its bottom at `bottom` (world).
-func board_rect(text: String, middle: float, bottom: float) -> Rect2:
-	var pixel: float = sign_scale() * PixelArt.ART
-	var font_size: int = PixelFont.size(sign_scale() * int(PixelArt.ART))
-	var words: Vector2 = PixelFont.font().get_string_size(
-		text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size
-	)
-	var size: Vector2 = _snap(words + 2.0 * SIGN_ROOM * pixel)
-	return Rect2(_snap(Vector2(middle - size.x / 2.0, bottom - size.y)), size)
-
-
-## How much further the face is than `belt` reaches, for the sign at its end; "" when it reaches it.
-func short_sign(belt: Belt) -> String:
-	if belt.home or belt.extending:
-		return ""
-	return short_text(belts.short_by(belt.level))
-
-
-## "The face is 800 further on"; "" when nothing is missing.
-static func short_text(missing: float) -> String:
-	return "" if missing <= 0.0 else TOO_SHORT % Short.number(roundi(missing))
-
-
-## Where that sign stands (world): right of the belt's own, towards the face.
-func short_rect(belt: Belt) -> Rect2:
-	var own: Rect2 = sign_rect(belt)
-	var board: Rect2 = board_rect(short_sign(belt), belt.right, own.end.y)
-	board.position.x = _snap(Vector2(own.end.x + SIGN_APART, 0.0)).x
-	return board
-
-
-## The text of the junk pipe's sign: how many things a second it sucks up.
-func pipe_sign() -> String:
-	return "%d/s" % roundi(belts.pipe_rate())
-
-
-## Where the junk pipe's sign hangs (world): on the pipe where it bends over, above the top.
-func pipe_sign_rect(path: PackedVector2Array) -> Rect2:
-	var bend: Vector2 = path[2]
-	return board_rect(pipe_sign(), bend.x, bend.y - PixelArt.PIPE_TILE.x * PixelArt.ART)
-
-
-## The belts that show a sign: one for the home belts (the highest that runs, as they share their
-## pile), one per belt along a level.
-func signed_belts() -> Array[Belt]:
-	var by_key: Dictionary[int, Belt] = {}
-	for belt: Belt in belts.all:
-		if not belt.is_running():
-			continue
-		var key: int = -1 if belt.home else belt.level
-		if not by_key.has(key) or band_y(belt) < band_y(by_key[key]):
-			by_key[key] = belt
-	var result: Array[Belt] = []
-	result.assign(by_key.values())
-	return result
 
 
 ## How many things are drawn right now: on the belts and in the heaps, in view.
@@ -459,7 +309,6 @@ func _draw() -> void:
 		_draw_belt(belt)
 	_draw_pipe()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_draw_signs()
 
 
 ## A belt: legs down to the floor, the frame, the band sliding along it and a drum at each end;
@@ -499,7 +348,9 @@ func _draw_belt(belt: Belt) -> void:
 	# Every further lane: the band again, a little behind the one before; the furthest first.
 	for lane: int in range(belts.lanes() - 1, -1, -1):
 		var back: Vector2 = Vector2(0.0, -LANE_RISE * PixelArt.ART * lane)
-		draw_texture_rect_region(band, _in_art(Rect2(corner + back, end - corner)), source)
+		# The cleats of the lanes are not in line: they would look like a fence.
+		var shifted: Rect2 = Rect2(source.position + Vector2(lane * LANE_SHIFT, 0.0), source.size)
+		draw_texture_rect_region(band, _in_art(Rect2(corner + back, end - corner)), shifted)
 	var drum: Texture2D = PixelArt.texture(PixelArt.BELT_DRUM)
 	var cell: Vector2 = Vector2(PixelArt.BELT_DRUM_CELL)
 	var spin: int = 0 if not belt.is_running() else int(_run / PixelArt.ART / 2.0) % 2
@@ -511,56 +362,6 @@ func _draw_belt(belt: Belt) -> void:
 		draw_texture_rect_region(drum, Rect2(at / PixelArt.ART, cell), picture)
 	if belt.home and not belts.has_motor and belt.right >= from - 40.0 and belt.right <= to + 40.0:
 		_draw_crank(belt, top)
-
-
-## The signs in pixel letters: above each belt's start how many things a second it carries, and
-## beside that how many wait there.
-func _draw_signs() -> void:
-	for belt: Belt in signed_belts():
-		var board: Rect2 = sign_rect(belt)
-		var band: float = band_y(belt)
-		if not view.grow(200.0).intersects(board.merge(Rect2(belt.right, band, 1.0, 1.0))):
-			continue
-		_draw_post(board, band)
-		_draw_board(board, belt_sign())
-		if belts.pile_of(belt).size() >= WAITING_FROM:
-			_draw_post(waiting_rect(belt), band)
-			_draw_board(waiting_rect(belt), waiting_sign(belt))
-		if not short_sign(belt).is_empty():
-			_draw_post(short_rect(belt), floor_y(belt))
-			_draw_board(short_rect(belt), short_sign(belt))
-	var path: PackedVector2Array = belts.pipe_path()
-	if not path.is_empty() and view.grow(200.0).intersects(pipe_sign_rect(path)):
-		_draw_board(pipe_sign_rect(path), pipe_sign())
-	for board: Array in _grown:
-		var start: Vector2 = board[1]
-		var rect: Rect2 = board_rect(board[0], start.x, start.y - board[2] * GROWN_RISE)
-		if view.grow(200.0).intersects(rect):
-			_draw_board(rect, board[0])
-
-
-## The post under the middle of a sign's board, down to the belt's band.
-func _draw_post(board: Rect2, band: float) -> void:
-	var wide: float = PixelArt.POST_TILE.x * PixelArt.ART
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PixelArt.ART)
-	_tile(
-		PixelArt.texture(PixelArt.POST),
-		Rect2(board.get_center().x - wide / 2.0, board.end.y, wide, band - board.end.y)
-	)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-## A sign's board of wood with `text` on it in bold pixel letters.
-func _draw_board(board: Rect2, text: String) -> void:
-	var font: Font = PixelFont.font()
-	var pixel: float = sign_scale() * PixelArt.ART
-	var size: int = PixelFont.size(sign_scale() * int(PixelArt.ART))
-	draw_rect(board, SIGN_EDGE)
-	draw_rect(board.grow(-PixelArt.ART), SIGN_BOARD)
-	var at: Vector2 = board.position + SIGN_ROOM * pixel + Vector2(0.0, font.get_ascent(size))
-	var shadow: Vector2 = _snap(at + Vector2.ONE * pixel)
-	draw_string(font, shadow, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN_SHADOW)
-	draw_string(font, _snap(at), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN)
 
 
 ## The crank on the start drum of the hand-cranked belt, turning while it runs.

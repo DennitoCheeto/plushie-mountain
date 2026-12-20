@@ -1,5 +1,5 @@
-// The quarry in the pit (spec 06 §4, §5): the ladder, the plank walkways of the levels, the posts
-// under them, the headframe over the shaft, and the lift: its platform and the frame over its well. Ladder, planks and post are tiles that repeat
+// The quarry in the pit (spec 06 §4, §5): the ladder, the metal walkways of the levels, the struts
+// under them, the headframe over the shaft, and the lift: its platform and the frame over its well. Ladder, grate, strut and post are tiles that repeat
 // (`Shaft` draws them as long as they need to be); the headframe stands on the middle of its
 // bottom row. Layouts are mirrored in src/art/pixel_art.gd.
 'use strict';
@@ -16,44 +16,29 @@ function ladder() {
   return cv;
 }
 
-// A plank of the walkway: boards on a beam, a nail, and a crack now and then. Repeats sideways.
-function planks() {
-  const cv = new Canvas(10, 4);
+// The walkway of a level (spec 08b §6): a thin metal grid, a bright rail to walk on and a zigzag of
+// wire under it that the ground shows through. Nothing else in the pit looks like it. Repeats sideways.
+function grate() {
+  const cv = new Canvas(8, 5);
   sprite(cv, [
-    'tttttsttts',
-    'ssrssssrss',
-    'rrqrrrrqrr',
-    'kkkkkkkkkk',
+    'DCCCDCCC',
+    'kkkkkkkk',
+    'C..CC..C',
+    '.BB..BB.',
+    'AAAAAAAA',
   ], 0, 0);
-  cv.set(2, 1, P.metal[3]);
-  cv.set(7, 1, P.metal[2]);
   return cv;
 }
 
-// The floor under a level (spec 07 §8): junk packed hard under the planks, lumps of wood, tin and
-// cloth in dark colours with black seams, a ragged edge at the bottom. Repeats sideways.
-function floor() {
-  const cv = new Canvas(16, 7);
-  // Each lump: x, y, width, height, colour. Dark ends of the ramps, so that it reads as packed ground.
-  const lumps = [
-    [0, 0, 4, 2, P.wood[1]], [4, 0, 3, 3, P.metal[0]], [7, 0, 5, 2, P.wood[0]], [12, 0, 4, 3, P.red[1]],
-    [0, 2, 3, 3, P.metal[1]], [3, 3, 4, 2, P.green[1]], [7, 2, 3, 3, P.wood[1]], [10, 2, 2, 3, P.purple[1]],
-    [12, 3, 4, 2, P.metal[0]], [0, 5, 5, 1, P.wood[0]], [5, 5, 4, 1, P.metal[0]], [9, 5, 4, 1, P.red[0]],
-    [13, 5, 3, 1, P.wood[1]],
-  ];
-  for (const [x0, y0, w, h, c] of lumps) {
-    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) cv.set(x, y, c);
-    // A black seam on the right and the bottom of each lump, a lighter pixel at its top left.
-    for (let y = y0; y < y0 + h; y++) cv.set(x0 + w - 1, y, P.k);
-    if (h > 1) for (let x = x0; x < x0 + w; x++) cv.set(x, y0 + h - 1, P.k);
-    if (w > 2 && h > 1) cv.set(x0, y0, P.up[c]);
-  }
-  // The ragged bottom edge: black where it hangs down, nothing between.
-  sprite(cv, ['kk.kkk..kkkk.kk.'], 0, 6);
+// What holds a walkway up: a thin dark rod of steel with a clamp. Repeats downwards.
+function strut() {
+  const cv = new Canvas(2, 12);
+  for (let y = 0; y < 12; y++) sprite(cv, ['Ak'], 0, y);
+  sprite(cv, ['BA', 'kk'], 0, 5);
   return cv;
 }
 
-// A post under the walkway, down to the junk: a beam with a band of metal. Repeats downwards.
+// A post of the shaft, the lift wells and the belts' legs: a beam with a band of metal. Repeats downwards.
 function post() {
   const cv = new Canvas(4, 10);
   for (let y = 0; y < 10; y++) sprite(cv, ['ksrk'], 0, y);
@@ -148,30 +133,30 @@ function liftframe() {
   return cv;
 }
 
-// The conveyor belt's band: dark rubber with a lit top and a ridge every 4 pixels, so that it can be
-// seen moving. Repeats sideways (`Conveyors` slides it along as the belt runs). 8 wide, 4 tall.
+// The conveyor belt's band: black rubber with a yellow cleat every 8 pixels, so that it can be told from
+// the metal walkway and seen moving. Repeats sideways (`Conveyors` slides it along as the belt runs). 8
+// wide, 4 tall.
 function belt() {
   const cv = new Canvas(8, 4);
   sprite(cv, [
     'kkkkkkkk',
-    'BBBDBBBD',
-    'AAAkAAAk',
+    'AAAAAAAG',
+    '11111111',
     'kkkkkkkk',
   ], 0, 0);
   return cv;
 }
 
-// The belt's frame under the band: a wooden rail with the hubs of the rollers in it. Repeats
-// sideways, standing still. 8 wide, 4 tall.
+// The belt's frame under the band: a wooden rail with the rollers the band runs on. Repeats sideways,
+// standing still. 8 wide, 4 tall.
 function beltframe() {
   const cv = new Canvas(8, 4);
   sprite(cv, [
-    'tttttttt',
-    'rrCrrrrr',
-    'qqqqqqqq',
+    'kDCkssss',
+    'kCBkrrrr',
+    'qkkqqqqq',
     'kkkkkkkk',
   ], 0, 0);
-  cv.set(2, 2, P.metal[1]);
   return cv;
 }
 
@@ -235,4 +220,5 @@ function pipeside() {
   return cv;
 }
 
-module.exports = { sheets: { ladder, planks, floor, post, headframe, lift, liftframe, belt, beltframe, beltdrum, beltcrank, pipe, pipeside } };
+const SHEETS = { ladder, grate, strut, post, headframe, lift, liftframe, belt, beltframe, beltdrum, beltcrank, pipe, pipeside };
+module.exports = { sheets: SHEETS, ...SHEETS };

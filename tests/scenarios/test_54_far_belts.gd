@@ -70,7 +70,7 @@ func test_a_belt_that_is_too_short_says_so_at_its_end_and_on_its_card() -> void:
 	var belt: Belt = _main.belts.level_belt(0)
 	page.refresh()
 	var card: MachineCard = page.cards[MachineYard.DEPTH_BELTS]
-	assert_eq(_main.conveyors.short_sign(belt), "", "it reaches the face")
+	assert_eq(_main.conveyors.signs.short_sign(belt), "", "it reaches the face")
 	assert_false(card.line_label.text.contains("further on"), card.line_label.text)
 	# As if the last levels were not bought yet.
 	var machines: Machines = _main.upgrades.machines
@@ -81,11 +81,10 @@ func test_a_belt_that_is_too_short_says_so_at_its_end_and_on_its_card() -> void:
 	page.refresh()
 	var missing: String = Short.number(roundi(_main.belts.short_by(0)))
 	assert_gt(_main.belts.short_by(0), 1000.0)
-	assert_eq(_main.conveyors.short_sign(belt), "The face is %s further on" % missing)
+	assert_eq(_main.conveyors.signs.short_sign(belt), "The face is %s further on" % missing)
 	var most: String = Short.number(roundi(_main.belts.most_short))
 	assert_true(card.line_label.text.ends_with("The face is %s further on" % most))
-	var sign: Rect2 = _main.conveyors.short_rect(belt)
-	assert_false(sign.intersects(_main.conveyors.sign_rect(belt)), "beside the belt's own sign")
+	assert_eq(_main.conveyors.signs.small_sign(belt), BeltSigns.SHORT_OF, "its small board warns")
 
 
 func test_a_belt_full_from_end_to_end_is_saved_and_comes_back_exactly() -> void:

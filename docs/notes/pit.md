@@ -18,10 +18,10 @@ machine level.
   `level_under` (first floor at or below a y: where a loose thing lands), `left_edge` (the shaft's
   far wall, for every level below the ground).
 - **Walking on a level:** a level is a flat floor like the ground: `Gremlin.floor_of(level)` =
-  `level_y + walk_depth` (the lane). `Shaft` (src/pit) draws plank walkways from the shaft's far wall
-  to each level's face (`walkway`), under them a floor of packed junk (`floor` tile, #114: nobody walks on
-  air; `floor_drawn(level)` says where it was drawn, `test_37` checks everyone below stands on it), posts
-  down to the junk where there is air below, the timbered hole, the ladders and the headframe (`tools/art/pit.js`: `ladder`, `planks`, `post`, `headframe`).
+  `level_y + walk_depth` (the lane). `Shaft` (src/pit) draws thin metal walkways (`grate`, #182) from the
+  shaft's far wall to each level's face (`walkway`; `floor_drawn(level)` says where it was drawn, `test_37` checks
+  everyone below stands on it), struts under them (`strut`, `strut_every()` apart), the timbered hole, the ladders
+  and the headframe (`tools/art/pit.js`). Level 0 has one too, from the shaft to the face.
 - **Climbing:** `Gremlin._travel(to)`: walk to the middle of the shaft, `Pit.enter` (a ladder with
   room, or NAN: wait), walk to the ladder, climb at `Pit.climb_speed()`, `Pit.leave`. While on a
   ladder `floor_y` is its y, it cannot be bonked (`is_climbing`), and it shows `Anim.CLIMB` (from
@@ -97,13 +97,15 @@ machine level.
 - **A belt** carries to the left: things go on at `right`, come off at `left`. Each lane is a `BeltLane` (#149,
   "Belts to the far end" below); `Belt.advance` moves them, lets the first off if it can unload, closes the
   rest up never nearer than `belt_gap`, and puts the next of its pile on once there is room. So a belt
-  carries at most `speed() / belt_gap` things a second (`per_second`, the "3/s" sign: since #114 a wooden
-  board on a post `SIGN_RISE` art pixels above the start, one for the home belts and one per level belt
-  (`signed_belts`); its letters grow at farther stops so a font pixel is at least `SIGN_SCREEN_PIXELS`
-  screen pixels (`sign_scale`, `Main` sets `art_on_screen`), with a dark shadow; the rest waits in
-  the pile at its start, a heap behind the belt
+  carries at most `speed() / belt_gap` things a second (`per_second`, "Signs" below); the rest waits in the pile at its
+  start, a heap behind the belt
   (#141: `heap_shown` of them in `heap_places`, in batches filled again only when the count changes; each
-  place keeps its shape, so the heap does not flicker while the belt takes from it) and a "N waiting" sign.
+  place keeps its shape, so the heap does not flicker while the belt takes from it).
+- **Signs (`BeltSigns`, #182, child `Conveyors.signs`):** one small board per start (`signed_belts`): `<`, or a red `!`
+  when the belt is too short. Pointing at the start (`pointer`, set by `Main._follow_view`) opens one details board:
+  the rate, "N waiting", "The face is X further on". Only one is ever open and it stays under the walkway above
+  (`ceiling`), so no board overlaps another or covers another depth (`test_62`). The pipe's board works the same.
+  From the far stops (an art pixel under `NEAR` screen pixels) there are none. "It grew" boards still rise unasked.
 - **Home belts** start at `home_x()` (left of both lift wells, with room for the pile) and end at
   `press_x` (`crew.home_x + Camp.PRESS_X`). The builders lay them towards the press at `belt_lay_speed`
   (site: the moving end); they run once there. Both share `home_pile`. What comes off at the press
@@ -146,7 +148,7 @@ machine level.
   stop where most wait (`_fullest_stop`), so it carries past the lifts from every level. Things shoot up at
   `pipe_speed` (`streams`: one `BeltLane` per stop since #150, all in it move as one), drawn in front of the tube; at the mouth they join
   `home_pile` (`pumped` counts them; the flow bar's Lift link counts them with the lifts). Its sign
-  (`pipe_sign`) hangs where it bends over. Art: `pipe`, `pipeside` in `tools/art/pit.js`.
+  (`BeltSigns.pipe_sign`) shows when you point at its top. Art: `pipe`, `pipeside` in `tools/art/pit.js`.
 - **Flow bar:** the Belt link reads "Belt 8/s of 24": what all running home belts can carry
   (`home_per_second`).
 - **Saving:** each belt's entry has an 11th value, the lane of each thing (10 in older saves: all in lane
@@ -345,7 +347,7 @@ machine level.
 - **Reach:** Depth belts come in era 2 now and reach 4,000; 17 more levels (era 3) add 4,000 each, the last one ends
   at column 1,800 (`belt_reach` in `machines.tres`). Steps of 4,000 because a player who buys each when the model does
   then never walks over 15 s, and a smasher always keeps at least 2 haulers busy. Old saves keep their levels and reach further.
-- **Too short:** `Belts.short_by(level)`, `most_short`. A sign at the belt's end (`Conveyors.short_sign`) and the
+- **Too short:** `Belts.short_by(level)`, `most_short`. A sign at the belt's end (`BeltSigns.short_sign`, when pointed at) and the
   Depth belts card (`MachineYard.note_of` through `MachinesPage.note_of`) say "The face is 800 further on".
 - **`BeltLane`** holds thousands of things without touching each one every frame: they all move as one (`run`), only the
   ones closed up before a full outlet are kept apart. `test_far_belts` compares it with moving every thing.

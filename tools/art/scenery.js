@@ -120,32 +120,48 @@ function starsSheet() {
 }
 
 // ---------------------------------------------------------------- the ground and the road
-// The dirt under the world: a lit top edge, darker further down, with pebbles, scrap and weeds.
-const GROUND_W = 480, GROUND_H = 70;
+// The packed earth under the world (spec 08b §6, choice A): strips of `GROUND_H` rows under each other,
+// each repeating to the side. The first has the surface: a lit edge and weeds. The others are the
+// earth further down, each darker than the one before, with stones pressed into it; the game puts them
+// under each other as deep as the world goes, so no stone may cross the edge of its strip.
+const GROUND_W = 480, GROUND_H = 80;
+// How bright a strip is at its top and bottom: 2 is GROUND[2], 1 is GROUND[1], 0 is GROUND[0].
+const EARTH = [[2.0, 1.2], [1.2, 1.0], [1.0, 1.0], [0.94, 0.94], [0.82, 0.82]];
 function groundSheet() {
-  const cv = new Strip(GROUND_W, GROUND_H), rnd = random(23);
+  const sheet = new Canvas(GROUND_W, GROUND_H * EARTH.length);
+  EARTH.forEach(([top, bottom], i) => sheet.paste(earth(i, top, bottom), 0, i * GROUND_H));
+  return sheet;
+}
+function earth(strip, top, bottom) {
+  const cv = new Strip(GROUND_W, GROUND_H), rnd = random(23 + strip * 7), m = P.metal;
   for (let y = 0; y < GROUND_H; y++) {
-    const f = y / GROUND_H;
-    for (let x = 0; x < GROUND_W; x++) {
-      if (y === 0) { cv.set(x, y, GROUND[3]); continue; }
-      const lv = Math.max(0, Math.min(2, Math.floor((1 - f) * 2.6 + bay(x, y) - 0.5)));
-      cv.set(x, y, y < 3 ? GROUND[2] : GROUND[lv]);
+    const lv = top + (bottom - top) * Math.min(1, y / 72);
+    for (let x = 0; x < GROUND_W; x++) cv.set(x, y, GROUND[Math.max(0, Math.min(2, Math.floor(lv + bay(x, y))))]);
+  }
+  // Crumbs: a lighter pixel over a darker one.
+  for (let i = 0; i < 90; i++) {
+    const x = Math.floor(rnd() * GROUND_W), y = 4 + Math.floor(rnd() * (GROUND_H - 7)), w = 1 + Math.floor(rnd() * 3);
+    for (let j = 0; j < w; j++) { cv.set(x + j, y, strip < 3 ? GROUND[2] : GROUND[1]); cv.set(x + j, y + 1, GROUND[0]); }
+  }
+  // Stones, lit from the top left, duller further down.
+  const stone = strip < 2 ? [m[0], m[1], m[2]] : strip < 4 ? [P.ui[1], m[0], m[1]] : [P.ui[1], m[0], m[0]];
+  for (let i = 0; i < 15; i++) {
+    const rx = 2 + rnd() * rnd() * 7, ry = Math.max(1.5, rx * (0.5 + rnd() * 0.25));
+    const cx = Math.floor(i * GROUND_W / 15 + rnd() * 22), cy = Math.round(ry + 9 + rnd() * (GROUND_H - 2 * ry - 13));
+    const reach = Math.ceil(rx) + 1;
+    for (let y = -reach; y <= reach; y++) for (let x = -reach; x <= reach; x++) {
+      const d = (x / rx) ** 2 + (y / ry) ** 2;
+      if (d <= 1) cv.set(cx + x, cy + y, (x / rx) + (y / ry) < -0.6 ? stone[2] : (x / rx) + (y / ry) > 0.7 ? stone[0] : stone[1]);
+      else if (y > 0 && (x / (rx + 1)) ** 2 + (y / (ry + 1)) ** 2 <= 1) cv.set(cx + x, cy + y, GROUND[0]);
     }
   }
-  for (let i = 0; i < 70; i++) { const x = rnd() * GROUND_W, y = 3 + Math.floor(rnd() * 40); cv.set(x, y, GROUND[2]); cv.set(x + 1, y, GROUND[1]); }
-  for (let i = 0; i < 40; i++) {
-    const x = Math.floor(rnd() * GROUND_W), y = 4 + Math.floor(rnd() * 36);
-    if (rnd() < 0.5) { cv.set(x, y, P.metal[2]); cv.set(x + 1, y, P.metal[0]); cv.set(x, y + 1, P.k); }
-    else { cv.set(x, y, P.green[1]); cv.set(x + 1, y - 1, P.green[2]); cv.set(x - 1, y - 1, P.green[1]); }
+  if (strip > 0) return cv;
+  // The lit edge at the top, and weeds on it.
+  for (let x = 0; x < GROUND_W; x++) { cv.set(x, 0, GROUND[3]); cv.set(x, 1, GROUND[2]); cv.set(x, 2, GROUND[2]); }
+  for (let i = 0; i < 26; i++) {
+    const x = Math.floor(rnd() * GROUND_W), y = 3 + Math.floor(rnd() * 3);
+    cv.set(x, y, P.green[1]); cv.set(x + 1, y - 1, P.green[2]); cv.set(x - 1, y - 1, P.green[1]);
   }
-  // A puddle with the sunset in it.
-  const px = 300, py = 30;
-  for (let y = -3; y <= 3; y++) for (let x = -18; x <= 18; x++) {
-    const v = (x / 18) ** 2 + (y / 3) ** 2;
-    if (v <= 1) cv.set(px + x, py + y, Math.abs(x + 8) < 3 && y < 2 ? SUN[0] : y < 0 ? SKY[4] : bay(px + x, py + y) < 0.5 ? SKY[3] : SKY[4]);
-    else if (v <= 1.25) cv.set(px + x, py + y, GROUND[0]);
-  }
-  for (let x = -12; x <= 12; x += 6) cv.set(px + x, py - 1, P.eyeW);
   return cv;
 }
 // The road from the base to the mountain, a strip per road level under each other (spec 08 §7):
