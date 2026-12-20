@@ -111,7 +111,8 @@ screen, music.
        carry dig with bare paws ([crew.md](notes/crew.md) "The crew balances itself"); every hint names the same next
        thing ([guide.md](notes/guide.md) "One voice"). **Not done: the target `pays` is still off** (223 of 368 miss: one
        raccoon among 200 can't bring 2 %); it must not get worse (`pays_misses`), #181 and #184 finish it. The game is
-       shorter again until #184 (empty 3.0 h). Open question for the PO: hire in groups late in the game?
+       shorter again until #184 (empty 3.0 h). **Decided by the PO (2026-12-20): late in the game one purchase hires a group**
+       (for example 5 raccoons at once for a bigger price); built in #184.
      - Next: #180.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
