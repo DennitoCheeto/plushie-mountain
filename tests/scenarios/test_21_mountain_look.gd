@@ -134,16 +134,25 @@ func test_falling_things_tumble_by_quarter_turns_on_whole_pixels() -> void:
 	assert_gt(turned, 0, "some tumbled on their way")
 
 
-func test_a_find_twinkles_through_every_sparkle_picture() -> void:
+func test_a_find_glints_a_few_stars_one_after_the_other() -> void:
 	var finds: Finds = _main.finds
 	var at: Vector2i = Vector2i(_grid.face(Main.CREW.reach_rows + 2), Main.CREW.reach_rows + 2)
 	assert_true(finds.place(at))
 	assert_eq(_mountain.look_of(_grid.id_at(at)), Color(0, 1, 1, 0), "a find is always bright")
 	var frames: Dictionary[int, bool] = {}
-	for i: int in 40:
-		await wait_process_frames(1)
-		frames[finds.sparkle_frame()] = true
-	assert_eq(frames.size(), PixelArt.SPARKLE_FRAMES, "every picture of the twinkle showed")
+	var lit: Dictionary[int, bool] = {}
+	for i: int in roundi(Finds.GLINT_ROUND * 20.0):
+		finds._time = i / 20.0
+		var at_once: int = 0
+		for glint: int in Finds.GLINTS.size():
+			var picture: int = finds.glint_picture(glint)
+			if picture >= 0:
+				at_once += 1
+				lit[glint] = true
+				frames[picture] = true
+		assert_lte(at_once, 2, "never a shimmer of many at once")
+	assert_eq(lit.size(), Finds.GLINTS.size(), "every glint lights up")
+	assert_eq(frames.size(), PixelArt.SPARKLE_FRAMES, "every picture of the star showed")
 
 
 func test_the_sky_sits_on_the_ground_line_in_whole_pixels_at_every_stop() -> void:

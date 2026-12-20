@@ -1,17 +1,23 @@
 class_name Backdrop
 extends Node2D
 ## The dusk junkyard (spec 05 §8): a dithered sky with stars and a low sun, far junk heaps, cranes
-## and power lines behind the world, and the dirt ground with the road from home to the mountain in
+## and power lines behind the world, and the packed earth with the road from home to the mountain in
 ## it. All pixel art from `tools/art/scenery.js`.
 ## The sky sits behind the world, its horizon always on the ground line. Sky, stars and the one sun
 ## (spec 08 §7) stand still when the view moves; the heaps slide a little (they are far away). Its
 ## art pixels are as big as the world's, on whole screen pixels, but never smaller than one screen
 ## pixel. The ground and the road belong to the world; the road shows its level (`show_road`).
+## Both follow the digging (spec 08b §6): the road leads to the face until the shaft is dug, then to the
+## shaft's edge. Over the dug pit there is no ground any more: its back wall of darker earth starts under
+## the walkway and goes down to the pit's bottom.
 
 const SCREEN: Vector2 = Vector2(1920, 1080)
-## How far the ground reaches to both sides and downwards, in world units.
-const GROUND_REACH: float = 150000.0
-const GROUND_DEPTH: float = 60000.0
+## The strip of earth (`PixelArt.GROUND`) that starts this many strips below the surface: the first has
+## the surface, the last goes on for ever.
+const EARTH_FROM: PackedInt32Array = [0, 1, 2, 12, 36]
+## Every strip starts somewhere else in its picture, by this many pixels more than the one above, so that
+## no stone stands under itself (a multiple of the dither).
+const EARTH_SHIFT: int = 172
 ## The ground line, where the dirt starts and the sky's horizon sits: this far above `ground_y`.
 const GROUND_LINE_ABOVE: float = 16.0
 ## The road's top lies this far below the ground line.
@@ -22,13 +28,19 @@ const PARALLAX: float = 0.2
 const SUN_ACROSS: float = 0.2
 ## Above the sky's bands: their top colour.
 const TOP: Color = Color("#262b44")
-## Below the dirt picture: the darkest colour.
-const DEEP: Color = Color("#181425")
+## The earth from so far away that its stones would only flicker.
+const FAR_EARTH: Color = Color("#3e2731")
+## Between the horizon and the walkway over the dug pit: the near heaps' colour goes on.
+const OVER_PIT: Color = Color("#181425")
 
 var ground_y: float
-## Where the road starts (home) and ends (the foot of the mountain).
+## Where the road starts (home).
 var road_from: float
-var road_to: float
+## The quarry and the mountain, for what was dug away.
+var pit: Pit
+var grid: MountainGrid
+## The road; `Main` puts it into the world in front of the mountain, as it leads over what is dug flat.
+var road: Sprite2D
 ## Screen units (of the 1920x1080 view) per art pixel of the sky.
 var sky_pixel: float = PixelArt.ART
 
@@ -36,14 +48,21 @@ var _sky: Sprite2D
 var _stars: Sprite2D
 var _sun: Sprite2D
 var _heaps: Sprite2D
-var _road: Sprite2D
 var _screen_scale: float = 1.0
 
 
-func _init(new_ground_y: float, new_road_from: float, new_road_to: float) -> void:
+func _init(new_ground_y: float, new_road_from: float, new_pit: Pit, new_grid: MountainGrid) -> void:
 	ground_y = new_ground_y
 	road_from = new_road_from
-	road_to = new_road_to
+	pit = new_pit
+	grid = new_grid
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	road = _strip(PixelArt.ROAD)
+	road.region_rect.size.y = PixelArt.ROAD_TALL
+	road.scale = Vector2.ONE * PixelArt.ART
+	road.position = Vector2(snappedf(road_from, PixelArt.ART), ground_line() + ROAD_BELOW)
+	_lay_road()
 
 
 func _ready() -> void:
@@ -64,31 +83,43 @@ func _ready() -> void:
 	layer.add_child(_sun)
 	_heaps = _strip(PixelArt.HEAPS)
 	layer.add_child(_heaps)
-	var ground: Sprite2D = _strip(PixelArt.GROUND)
-	var ground_size: Vector2 = Vector2(PixelArt.texture(PixelArt.GROUND).get_size())
-	ground.region_rect = Rect2(0, 0, 2.0 * GROUND_REACH / PixelArt.ART, ground_size.y)
-	ground.scale = Vector2.ONE * PixelArt.ART
-	ground.position = Vector2(-GROUND_REACH, ground_line())
-	add_child(ground)
-	_road = _strip(PixelArt.ROAD)
-	var from: float = snappedf(road_from, PixelArt.ART)
-	var road_long: float = roundf((snappedf(road_to, PixelArt.ART) - from) / PixelArt.ART)
-	_road.region_rect = Rect2(0, 0, road_long, PixelArt.ROAD_TALL)
-	_road.scale = Vector2.ONE * PixelArt.ART
-	_road.position = Vector2(from, ground_line() + ROAD_BELOW)
-	add_child(_road)
 	_place_sky()
 
 
 ## The road looks like its level in the tree: 0 dirt, 1 gravel, 2 paved.
 func show_road(level: int) -> void:
 	var strip: int = clampi(level, 0, PixelArt.ROAD_LEVELS - 1)
-	_road.region_rect.position.y = strip * PixelArt.ROAD_TALL
+	road.region_rect.position.y = strip * PixelArt.ROAD_TALL
 
 
 ## The level the road shows now.
 func road_level() -> int:
-	return int(_road.region_rect.position.y) / PixelArt.ROAD_TALL
+	return int(road.region_rect.position.y) / PixelArt.ROAD_TALL
+
+
+## Where the road ends (world x): at the mountain's face, or at the edge of the shaft once there is one
+## (the walkway goes on from there).
+func road_to() -> float:
+	return pit.face_x(grid, 0) if not pit.is_dug() else pit.shaft_left()
+
+
+## From where to where (world x) there is no ground any more: from the shaft to the mountain's far end;
+## an empty span while nothing is dug. The mountain stands in front of what is not dug yet.
+func pit_span() -> Vector2:
+	if not pit.is_dug():
+		return Vector2.ZERO
+	return Vector2(pit.shaft_left(), grid.rules.face_x + grid.rules.columns * grid.rules.cell)
+
+
+## The strip of `PixelArt.GROUND` drawn `below` strips under the surface, in the back wall of the pit one
+## darker.
+static func earth_strip(below: int, in_pit: bool = false) -> int:
+	var strip: int = EARTH_FROM.bsearch(below + 1) - 1
+	return mini(strip + int(in_pit), PixelArt.GROUND_STRIPS - 1)
+
+
+func _lay_road() -> void:
+	road.region_rect.size.x = maxf(0.0, roundf((road_to() - road.position.x) / PixelArt.ART))
 
 
 ## Where the sun is drawn, on the screen of the 1920x1080 view.
@@ -120,6 +151,8 @@ func horizon() -> Vector2:
 
 func _process(_delta: float) -> void:
 	_place_sky()
+	_lay_road()
+	queue_redraw()
 
 
 ## Puts the sky's horizon on the ground line wherever the view is, on whole screen pixels.
@@ -166,8 +199,62 @@ func _strip(sheet: String) -> Sprite2D:
 	return strip
 
 
-## The dark under the dirt picture, as deep as the world goes.
+## The earth in view: the ground on both sides of the pit and under it, and the pit's back wall.
 func _draw() -> void:
-	var size: float = PixelArt.texture(PixelArt.GROUND).get_size().y * PixelArt.ART
-	var top: float = ground_line() + size
-	draw_rect(Rect2(-GROUND_REACH, top, 2.0 * GROUND_REACH, GROUND_DEPTH), DEEP)
+	var view: Rect2 = (
+		get_viewport().get_canvas_transform().affine_inverse() * Rect2(Vector2.ZERO, SCREEN)
+	)
+	# The world may shake.
+	view = view.grow(PixelArt.ART * 16.0)
+	var line: float = ground_line()
+	var span: Vector2 = pit_span()
+	if span == Vector2.ZERO:
+		_draw_earth(view, Rect2(view.position.x, line, view.size.x, view.end.y - line), false)
+		return
+	var bottom: float = ground_y + grid.rules.pit_rows * grid.rules.cell
+	var wall: float = ground_y + Shaft.PLANK_BELOW
+	_draw_earth(
+		view, Rect2(view.position.x, line, span.x - view.position.x, view.end.y - line), false
+	)
+	_draw_earth(view, Rect2(span.y, line, view.end.x - span.y, view.end.y - line), false)
+	_draw_earth(view, Rect2(span.x, bottom, span.y - span.x, view.end.y - bottom), false)
+	_draw_earth(view, Rect2(span.x, wall, span.y - span.x, bottom - wall), true)
+	var gap: Rect2 = Rect2(span.x, line, span.y - span.x, wall - line).intersection(view)
+	if gap.has_area():
+		draw_rect(gap, OVER_PIT)
+
+
+## The part of `area` in view, strip by strip.
+func _draw_earth(view: Rect2, area: Rect2, in_pit: bool) -> void:
+	if area.size.x <= 0.0 or area.size.y <= 0.0:
+		return
+	var seen: Rect2 = area.intersection(view)
+	if not seen.has_area():
+		return
+	if not _shows_stones():
+		draw_rect(seen, FAR_EARTH)
+		return
+	# On whole art pixels.
+	var from: Vector2 = (seen.position / PixelArt.ART).round()
+	var to: Vector2 = (seen.end / PixelArt.ART).round()
+	var line: float = ground_line() / PixelArt.ART
+	var ground: Texture2D = PixelArt.texture(PixelArt.GROUND)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * PixelArt.ART)
+	var tall: int = PixelArt.GROUND_TALL
+	for below: int in range(floori((from.y - line) / tall), ceili((to.y - line) / tall)):
+		var top: float = maxf(from.y, line + below * tall)
+		var end: float = minf(to.y, line + (below + 1) * tall)
+		var picture_y: float = earth_strip(below, in_pit) * tall + top - line - below * tall
+		var size: Vector2 = Vector2(to.x - from.x, end - top)
+		draw_texture_rect_region(
+			ground,
+			Rect2(Vector2(from.x, top), size),
+			Rect2(Vector2(from.x + below * EARTH_SHIFT, picture_y), size)
+		)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## True while an art pixel of the world is at least a pixel of the screen.
+func _shows_stones() -> bool:
+	var zoom: float = get_viewport().get_canvas_transform().x.x
+	return zoom * PixelArt.ART * _screen_scale > 0.99

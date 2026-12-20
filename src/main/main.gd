@@ -183,9 +183,6 @@ func _ready() -> void:
 	get_window().size_changed.connect(_on_window_resized)
 	camera.position = SCREEN / 2.0
 	add_child(camera)
-	backdrop = Backdrop.new(RULES.ground_y, crew.home_x, RULES.face_x)
-	world.add_child(backdrop)
-	backdrop.fit(pixels.screen_scale)
 	mountain = Mountain.new(RULES)
 	mountain.slid.connect(_on_slid)
 	mountain.cracked.connect(_on_cracked)
@@ -200,7 +197,10 @@ func _ready() -> void:
 	spread_left = PIT.spread_seconds
 	mountain.grid.shaft_bottom = pit.shaft_bottom()
 	mountain.view = view_rect()
-	world.add_child(mountain)
+	backdrop = Backdrop.new(RULES.ground_y, crew.home_x, pit, mountain.grid)
+	for each: Node2D in [backdrop, mountain, backdrop.road]:
+		world.add_child(each)
+	backdrop.fit(pixels.screen_scale)
 	shaft = Shaft.new(pit, lifts, mountain.grid)
 	world.add_child(shaft)
 	belts = Belts.new(pit, lifts, mountain.grid, crew.home_x + Camp.PRESS_X)
@@ -219,7 +219,7 @@ func _ready() -> void:
 	for kind: StringName in upgrades.statues.order:
 		shrine.raise(kind, upgrades.statues.level(kind), true)
 	upgrades.tree.finished.connect(_on_built)
-	for behind: CanvasItem in [backdrop, mountain, shaft, conveyors, camp, shrine]:
+	for behind: CanvasItem in [backdrop, mountain, backdrop.road, shaft, conveyors, camp, shrine]:
 		behind.z_index = BEHIND_DOTS_Z
 	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
 	debris.pit = pit
@@ -924,6 +924,9 @@ func _follow_view() -> void:
 	shaft.view = view_rect()
 	conveyors.view = view_rect()
 	conveyors.art_on_screen = zoom * PixelArt.ART
+	# What the mouse points at says more about itself, but not while the fist works there.
+	var points: bool = _mouse_known and not hands.holding
+	conveyors.signs.pointer = to_world(_mouse) if points else Vector2.INF
 	hands.zoom = zoom
 	finds.zoom = zoom
 	Gremlin.dot_size = Gremlin.DOT_PIXELS / zoom

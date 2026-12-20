@@ -99,8 +99,8 @@ func test_a_belt_that_is_too_short_knows_how_much_further_the_face_is() -> void:
 
 
 func test_the_words_for_a_belt_that_is_too_short() -> void:
-	assert_eq(Conveyors.short_text(800.0), "The face is 800 further on")
-	assert_eq(Conveyors.short_text(0.0), "")
+	assert_eq(BeltSigns.short_text(800.0), "The face is 800 further on")
+	assert_eq(BeltSigns.short_text(0.0), "")
 
 
 func test_a_dug_mountain_holds_what_is_left_and_stands_still() -> void:

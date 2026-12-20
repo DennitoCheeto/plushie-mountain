@@ -100,7 +100,7 @@ func test_a_full_belt_makes_a_growing_pile_and_its_sign_shows_how_much_it_carrie
 	await _belt_standing()
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
-	assert_eq(_main.conveyors.belt_sign(), "17.8/s")
+	assert_eq(_main.conveyors.signs.belt_sign(), "17.8/s")
 	var things: Array = []
 	for i: int in Conveyors.HEAP_ALL + 20:
 		things.append(_lay(Vector2(560.0, Main.RULES.ground_y)))
@@ -130,7 +130,7 @@ func test_a_full_belt_makes_a_growing_pile_and_its_sign_shows_how_much_it_carrie
 	await wait_process_frames(1)
 	assert_gt(_main.belts.home_pile.size(), waiting, "it grows")
 	GearKit.add(_main.upgrades, &"fast_belt")
-	assert_eq(_main.conveyors.belt_sign(), "26.7/s", "a faster belt carries more")
+	assert_eq(_main.conveyors.signs.belt_sign(), "26.7/s", "a faster belt carries more")
 
 
 func test_in_era_three_a_hauler_below_leaves_its_load_at_the_belt_along_its_level() -> void:

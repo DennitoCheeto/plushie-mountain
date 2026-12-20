@@ -22,7 +22,7 @@
   for each `PixelArt.Kind`, the smasher once per tool; the feet at `RACCOON_FOOT`; `crew.js` throws if a frame sticks
   out of its cell), `things.png` (one row of 16x16 cells, named in `PixelArt.THING_PICTURES`: 30
   junk pictures, then the 14 finds as `find_<id>`), `heavy.png` (24x24, standing on the cell bottom),
-  `clock.png` (16x40), `sparkle.png` (four 7x7 frames), `shades.png`, `pile.png`, `sky.png`, `stars.png`,
+  `clock.png` (16x40), `sparkle.png` (four 11x11 stars), `shades.png`, `pile.png`, `sky.png`, `stars.png`,
   `ground.png`, `road.png`, `bear.png` (72x80), `golem.png` (80x100; a last row with the four smoke
   frames and the shut eyes). Bear and golem have 5 cells to a row and their own frame counts
   (`BIG_FRAMES`, `big.js`'s `ANIMS`): each `Sheet` knows its `frames` and `columns`. `big.js` throws unless a frame's lowest row is the foot row.
@@ -188,8 +188,14 @@
   as big as the world's at the pixel stops and 1 screen pixel further out.
 - `road.png` has a strip of `ROAD_TALL` rows per road level (dirt, gravel, paved);
   `Backdrop.show_road(level)` picks it, called by `Main._show_base` with the built level of `paved_road`.
-- The ground (`ground.png`, 70 rows) and the road (home to the foot of the mountain) are repeating
-  sprites in the world; below them the darkest colour.
+- **The earth (#182, PO picked "A"):** `ground.png` is `GROUND_STRIPS` strips of `GROUND_TALL` rows, darker the
+  deeper; `Backdrop.earth_strip` picks one (`EARTH_FROM`). Only strips in view are drawn, shifted sideways per strip
+  (`EARTH_SHIFT`) so no pattern stacks up. Where the mountain was dug away a darker back wall of the same earth shows
+  (`pit_span`). From far away (an art pixel under one screen pixel) it is one flat colour, or it would flicker.
+- **The road follows the digging (#182):** `road_to()` is the mountain's face, or the shaft's edge once it is dug.
+  `road` is its own sprite, which `Main` puts in front of the mountain's shadow.
+- Three surfaces that must never look alike: the road (dirt, gravel, paved), the walkway (thin metal grid,
+  `grate.png`) and the belt (black rubber on visible rollers, small yellow cleats, staggered per lane).
 
 ## Zoom stops (`PixelZoom`)
 

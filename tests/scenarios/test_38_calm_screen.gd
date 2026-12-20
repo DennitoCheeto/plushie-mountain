@@ -110,7 +110,7 @@ func test_the_shake_slider_goes_from_off_to_full_and_is_saved() -> void:
 	assert_eq(again.settings.shake_label.text, "50%")
 
 
-func test_the_belt_sign_stands_high_above_the_belts_start_and_reads_at_every_near_stop() -> void:
+func test_the_belt_sign_stands_above_the_belts_start_and_reads_at_every_near_stop() -> void:
 	var rules: PitRules = Main.PIT.duplicate()
 	rules.lift_build_seconds = 1.0
 	rules.stop_build_seconds = 1.0
@@ -129,7 +129,8 @@ func test_the_belt_sign_stands_high_above_the_belts_start_and_reads_at_every_nea
 	var runs: Callable = func() -> bool: return _main.belts.home_running()
 	assert_true(await wait_until(runs, 10.0), "the belt never ran")
 	var conveyors: Conveyors = _main.conveyors
-	var signed: Array[Belt] = conveyors.signed_belts()
+	var signs: BeltSigns = conveyors.signs
+	var signed: Array[Belt] = signs.signed_belts()
 	assert_eq(signed.size(), 1, "one sign for the belt home")
 	var belt: Belt = signed[0]
 	for stop: float in _main.pixels.stops():
@@ -137,11 +138,11 @@ func test_the_belt_sign_stands_high_above_the_belts_start_and_reads_at_every_nea
 			continue
 		_main.camera.zoom = Vector2.ONE * stop
 		await wait_process_frames(1)
-		var board: Rect2 = conveyors.sign_rect(belt)
-		var font_pixel: float = conveyors.sign_scale() * PixelArt.ART * stop
-		assert_gte(font_pixel, Conveyors.SIGN_SCREEN_PIXELS, "letters big enough at %.2f" % stop)
+		var board: Rect2 = signs.small_rect(belt)
+		var font_pixel: float = signs.sign_scale() * PixelArt.ART * stop
+		assert_gte(font_pixel, BeltSigns.SCREEN_PIXELS, "letters big enough at %.2f" % stop)
 		assert_almost_eq(board.get_center().x, belt.right, PixelArt.ART, "above the belt's start")
-		assert_lt(board.end.y, conveyors.band_y(belt) - 100.0, "high above the band")
+		assert_lt(board.end.y, conveyors.band_y(belt) - 30.0, "above the band")
 
 
 func _start() -> Main:

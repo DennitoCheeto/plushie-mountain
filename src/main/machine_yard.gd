@@ -33,7 +33,7 @@ func _init(main: Main) -> void:
 func note_of(id: StringName) -> String:
 	var lines: Array[String] = [grown_note(id)]
 	if id == DEPTH_BELTS:
-		lines.append(Conveyors.short_text(_main.belts.most_short))
+		lines.append(BeltSigns.short_text(_main.belts.most_short))
 	return "\n".join(lines.filter(func(line: String) -> bool: return not line.is_empty()))
 
 

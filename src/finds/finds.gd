@@ -26,8 +26,14 @@ const CLICK_SCREEN: float = 40.0
 const FLY_SECONDS: float = 2.6
 const FLY_HEIGHT: float = 1400.0
 const TWINKLE_SECONDS: float = 0.45
-## How many pictures of the twinkle over a find show per second.
-const SPARKLE_FPS: float = 8.0
+## A find glints (spec 08b §6): small stars flash up one after the other at these spots around its middle
+## (art pixels), each running through these pictures of the sparkle sheet, so many a second. Then a short
+## pause, and again from the first.
+const GLINTS: Array[Vector2] = [Vector2(6, -6), Vector2(-7, -2), Vector2(4, 6), Vector2(-3, -8)]
+const GLINT_PICTURES: PackedInt32Array = [0, 1, 2, 2, 3, 0]
+const GLINT_FPS: float = 10.0
+const GLINT_APART: float = 0.4
+const GLINT_ROUND: float = 2.2
 ## Not in the mountain: no cell.
 const NOWHERE: Vector2i = Vector2i(-1, -1)
 
@@ -304,17 +310,22 @@ func _add_twinkle(at: Vector2, grow: float) -> void:
 	add_child(twinkle)
 
 
-## A twinkling pixel star over every find out there (spec 05 §7: a find sparkles).
+## A few clear glints on every find out there.
 func _draw() -> void:
 	var pixel: float = PixelArt.ART * roundf(_grow())
 	for out: Out in _out:
 		var at: Vector2 = position_of(out)
 		if is_nan(at.x):
 			continue
-		var over: Vector2 = (at + Vector2(0, -46) * _grow()).snapped(Vector2.ONE * PixelArt.ART)
-		Sparkle.draw_frame(self, over, sparkle_frame(), pixel)
+		for i: int in GLINTS.size():
+			var picture: int = glint_picture(i)
+			if picture >= 0:
+				var spot: Vector2 = (at + GLINTS[i] * pixel).snapped(Vector2.ONE * PixelArt.ART)
+				Sparkle.draw_frame(self, spot, picture, pixel)
 
 
-## The picture of the twinkle over the finds right now.
-func sparkle_frame() -> int:
-	return floori(_time * SPARKLE_FPS) % PixelArt.SPARKLE_FRAMES
+## The picture of the sparkle sheet glint `i` of every find shows now; -1: it is dark.
+func glint_picture(i: int) -> int:
+	var since: float = fposmod(_time - i * GLINT_APART, GLINT_ROUND)
+	var frame: int = floori(since * GLINT_FPS)
+	return GLINT_PICTURES[frame] if frame < GLINT_PICTURES.size() else -1

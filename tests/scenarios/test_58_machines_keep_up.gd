@@ -32,7 +32,7 @@ func test_a_full_belt_home_gets_a_lane_and_you_see_it() -> void:
 	GearKit.give(_main.upgrades, {"big_mallet": 1, "level_1": 1, "ladders": 1, "crank_belt": 1})
 	assert_true(await wait_until(_main.belts.home_running, 10.0), "the belt was never laid")
 	var narrow: float = _main.belts.home_per_second()
-	var sign: String = _main.conveyors.belt_sign()
+	var sign: String = _main.conveyors.signs.belt_sign()
 	assert_eq(_main.belts.lanes(), 1)
 	_main.belts.drop_home(_things(_main.pit.rules.waiting_most / 2 + 10))
 	var called: Callable = func() -> bool:
@@ -42,15 +42,15 @@ func test_a_full_belt_home_gets_a_lane_and_you_see_it() -> void:
 	assert_true(await wait_until(called, 2.0), "the builders were never sent to the belt")
 	var wider: Callable = func() -> bool: return _main.belts.lanes() == 2
 	assert_true(await wait_until(wider, _main.pit.rules.grow_seconds + 2.0), "it never grew")
-	assert_has(_main.conveyors.grown_boards(), "+1 lane", "a board says so")
+	assert_has(_main.conveyors.signs.grown_boards(), "+1 lane", "a board says so")
 	assert_almost_eq(_main.belts.home_per_second(), 2.0 * narrow, 0.001, "it carries twice as much")
-	assert_ne(_main.conveyors.belt_sign(), sign, "its sign says so too")
+	assert_ne(_main.conveyors.signs.belt_sign(), sign, "its sign says so too")
 	_main.menus.open(Menus.Page.MACHINES)
 	await wait_process_frames(2)
 	var card: MachineCard = _main.menus.machines_page.cards[MachineYard.BELT]
 	assert_string_contains(card.line_label.text, "Grown by itself: 1 more lane")
-	await wait_seconds(Conveyors.GROWN_SECONDS + 0.2)
-	assert_eq(_main.conveyors.grown_boards(), [] as Array[String], "the board goes again")
+	await wait_seconds(BeltSigns.GROWN_SECONDS + 0.2)
+	assert_eq(_main.conveyors.signs.grown_boards(), [] as Array[String], "the board goes again")
 
 
 func test_a_full_lift_stop_gets_a_bigger_platform() -> void:
@@ -65,7 +65,7 @@ func test_a_full_lift_stop_gets_a_bigger_platform() -> void:
 	_main.lifts.drop(1, _things(rules.waiting_most / 2 + 10))
 	var bigger: Callable = func() -> bool: return _main.lifts.load_limit() > platform
 	assert_true(await wait_until(bigger, rules.grow_seconds + 2.0), "it never grew")
-	assert_has(_main.conveyors.grown_boards(), "Bigger platform")
+	assert_has(_main.conveyors.signs.grown_boards(), "Bigger platform")
 	var note: String = _main.yard.note_of(MachineYard.LIFT)
 	assert_string_contains(note, "a platform for %d" % _main.lifts.load_limit())
 

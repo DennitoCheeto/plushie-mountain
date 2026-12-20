@@ -732,19 +732,19 @@ const PICTURES = {
   // A new level of the pit: its walkway, a post under it, a ladder down and junk at the face.
   level(cv) {
     rock(cv);
-    const planks = pit.planks(), ladder = pit.ladder(), post = pit.post();
+    const grate = pit.grate(), ladder = pit.ladder(), post = pit.post();
     tile(cv, ladder, 8, 0, 1, 5);
-    tile(cv, planks, 0, 30, 5, 1);
-    tile(cv, post, 20, 34, 1, 2);
-    tile(cv, post, 40, 34, 1, 2);
+    tile(cv, grate, 0, 30, 7, 1);
+    tile(cv, post, 20, 35, 1, 2);
+    tile(cv, post, 40, 35, 1, 2);
     junk(cv, 22, 30, 5);
     for (let y = 0; y < 30; y++) for (let x = 40; x < MILESTONE; x++) if (x - 40 > (30 - y) / 3) cv.set(x, y, (x + y) % 3 ? P.metal[1] : P.metal[0]);
   },
   // More ladders: two ladders side by side, down to a walkway.
   ladders(cv) {
     rock(cv);
-    const planks = pit.planks(), ladder = pit.ladder();
-    tile(cv, planks, 0, 36, 5, 1);
+    const grate = pit.grate(), ladder = pit.ladder();
+    tile(cv, grate, 0, 36, 7, 1);
     tile(cv, ladder, 14, 0, 1, 4);
     tile(cv, ladder, 28, 0, 1, 4);
     sprite(cv, ['..S..', '.SSS.', 'SSSSS', '..S..', '..S..'], 40, 8);
@@ -771,8 +771,8 @@ const PICTURES = {
   // Belts along the levels: a belt on a level's walkway, in the pit.
   level_belts(cv) {
     rock(cv);
-    const planks = pit.planks(), band = pit.belt(), frame = pit.beltframe(), drum = cellOf(pit.beltdrum(), [8, 8], 0, 0);
-    tile(cv, planks, 0, 34, 5, 1);
+    const grate = pit.grate(), band = pit.belt(), frame = pit.beltframe(), drum = cellOf(pit.beltdrum(), [8, 8], 0, 0);
+    tile(cv, grate, 0, 34, 7, 1);
     tile(cv, band, 6, 26, 5, 1);
     tile(cv, frame, 6, 30, 5, 1);
     cv.paste(drum, 2, 26);

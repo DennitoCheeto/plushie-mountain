@@ -272,15 +272,16 @@ function clockSheet() {
 }
 // The twinkle over a find: dot, small cross, star, small cross (7x7 frames).
 function sparkleSheet() {
-  const cv = new Canvas(28, 7);
-  const cross = (x0, r, tip) => {
-    for (let i = -r; i <= r; i++) { cv.set(x0 + 3 + i, 3, Math.abs(i) === r ? tip : GOLD[3]); cv.set(x0 + 3, 3 + i, Math.abs(i) === r ? tip : GOLD[3]); }
-    cv.set(x0 + 3, 3, P.eyeW);
+  const cv = new Canvas(44, 11);
+  // A star `r` pixels long each way: white, its tips gold, a black edge so that it shows on any junk.
+  const star = (frame, r) => {
+    const mid = frame * 11 + 5, body = [[0, 0]];
+    for (let i = 1; i <= r; i++) body.push([i, 0], [-i, 0], [0, i], [0, -i]);
+    if (r > 3) body.push([1, 1], [-1, 1], [1, -1], [-1, -1]);
+    for (const [x, y] of body) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.abs(x + a) < 6 && Math.abs(y + b) < 6) cv.set(mid + x + a, 5 + y + b, P.k);
+    for (const [x, y] of body) cv.set(mid + x, 5 + y, Math.abs(x) + Math.abs(y) === r && r > 1 ? GOLD[3] : P.eyeW);
   };
-  cv.set(3, 3, P.eyeW); cv.set(3, 2, GOLD[2]); cv.set(3, 4, GOLD[2]);
-  cross(7, 2, GOLD[2]);
-  cross(14, 3, GOLD[1]); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cv.set(17 + a, 3 + b, GOLD[3]);
-  cross(21, 2, GOLD[2]);
+  [1, 2, 4, 2].forEach((r, frame) => star(frame, r));
   return cv;
 }
 // The inside of the mountain between and behind the things: a tile of junk two and three steps darker

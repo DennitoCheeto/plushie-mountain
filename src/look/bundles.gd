@@ -80,6 +80,21 @@ func take_out(node: MeshInstance2D) -> void:
 	bundle.picture.queue_free()
 
 
+## The bundles on `level` further right than `right` move to a stack left of it (the face moved).
+func push_along(level: int, left: float, right: float) -> void:
+	for bundle: Bundle in on(level):
+		if bundle.at.x <= right:
+			continue
+		(_stacks[_key(bundle)] as Array).erase(bundle)
+		_settle(bundle)
+		bundle.stack = _free_stack(level, right, left, right)
+		bundle.at.x = clampf(bundle.stack * SIZE.x, left, right)
+		(_stacks.get_or_add(_key(bundle), []) as Array).append(bundle)
+		for node: MeshInstance2D in bundle.things:
+			node.position = bundle.at
+		_settle(bundle)
+
+
 ## A bundle's picture, standing on its position; `pick` chooses which of them.
 static func picture(pick: int) -> Sprite2D:
 	var made: Sprite2D = PixelArt.part(

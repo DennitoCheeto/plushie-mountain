@@ -363,7 +363,7 @@ const CLOCK: String = "res://src/art/clock.png"
 
 ## The twinkle over a find: frames of `SPARKLE_FRAME` pixels, side by side.
 const SPARKLE: String = "res://src/art/sparkle.png"
-const SPARKLE_FRAME: int = 7
+const SPARKLE_FRAME: int = 11
 const SPARKLE_FRAMES: int = 4
 
 ## How a thing deeper in the mountain is darkened: column i is palette colour i, row n is that
@@ -383,7 +383,11 @@ const STARS_ABOVE: int = 130
 const SUN: String = "res://src/art/sun.png"
 const SUN_ABOVE: int = 24
 const HEAPS: String = "res://src/art/heaps.png"
+## The earth: strips of `GROUND_TALL` rows under each other, each repeating sideways. The first has the
+## surface, each next one is darker: for further down.
 const GROUND: String = "res://src/art/ground.png"
+const GROUND_TALL: int = 80
+const GROUND_STRIPS: int = 5
 ## A strip of `ROAD_TALL` rows per level of the road, under each other: dirt, gravel, paved.
 const ROAD: String = "res://src/art/road.png"
 const ROAD_TALL: int = 14
@@ -514,16 +518,16 @@ const BIG_RADIUS: int = 26
 const BIG_FRAME_WIDTH: int = 3
 const BIG_FRAME: int = 6
 
-## The quarry in the pit (spec 06 §4, §5), drawn by `tools/art/pit.js`: a ladder rung, a plank of a
-## level's walkway and a post under it are tiles that repeat (the ladder and post downwards, the
-## planks sideways); the headframe over the shaft stands on the middle of its bottom row.
+## The quarry in the pit (spec 06 §4, §5), drawn by `tools/art/pit.js`: a ladder rung, a post,
+## a piece of a level's walkway and of a strut under it are tiles that repeat (the walkway sideways,
+## the others downwards); the headframe over the shaft stands on the middle of its bottom row.
 const LADDER: String = "res://src/art/ladder.png"
 const LADDER_TILE: Vector2i = Vector2i(8, 10)
-const PLANKS: String = "res://src/art/planks.png"
-const PLANKS_TILE: Vector2i = Vector2i(10, 4)
-## The floor under a level (spec 07 §8): packed junk under the planks, a tile that repeats sideways.
-const FLOOR: String = "res://src/art/floor.png"
-const FLOOR_TILE: Vector2i = Vector2i(16, 7)
+## A walkway is a thin metal grid (spec 08b §6).
+const GRATE: String = "res://src/art/grate.png"
+const GRATE_TILE: Vector2i = Vector2i(8, 5)
+const STRUT: String = "res://src/art/strut.png"
+const STRUT_TILE: Vector2i = Vector2i(2, 12)
 const POST: String = "res://src/art/post.png"
 const POST_TILE: Vector2i = Vector2i(4, 10)
 const HEADFRAME: String = "res://src/art/headframe.png"
@@ -562,8 +566,8 @@ const SHEETS: PackedStringArray = [
 	PIPE,
 	PIPE_SIDE,
 	LADDER,
-	PLANKS,
-	FLOOR,
+	GRATE,
+	STRUT,
 	POST,
 	HEADFRAME,
 	LIFT,

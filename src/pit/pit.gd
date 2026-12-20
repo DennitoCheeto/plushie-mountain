@@ -108,10 +108,10 @@ func left_edge(level: int) -> float:
 	return -INF if level == 0 else shaft_left() + mountain.cell * 0.25
 
 
-## Nothing on a level below the ground goes further right than this: its work face, where its
-## floor ends (no limit on the ground, where the mountain is a slope).
+## Nothing loose on a level lies further right than this: its work face, where its floor ends. On the
+## ground too (spec 08b §6): the heap lies in front of the mountain, never over it.
 func right_edge(grid: MountainGrid, level: int) -> float:
-	return INF if level == 0 or grid == null else face_x(grid, level) - mountain.cell * 0.25
+	return INF if grid == null else face_x(grid, level) - mountain.cell * 0.5
 
 
 ## The row the shaft is dug down to (0: not dug): the deepest open level.
@@ -133,6 +133,11 @@ func face_x(grid: MountainGrid, level: int) -> float:
 ## How far the shaft is dug towards the next level (0..1), or -1 when nobody digs.
 func digging() -> float:
 	return gear.machines.progress(SHAFT)
+
+
+## True once there is a shaft: a level below the ground is open or being dug.
+func is_dug() -> bool:
+	return levels() > 1 or digging() >= 0.0
 
 
 ## True while the builders have work at the shaft: digging it deeper, a ladder going up or down.
