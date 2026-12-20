@@ -83,3 +83,21 @@
   `test_46_foreman` checks his `covered()` rects against every visible button.
 - The settings corner has "Foreman: on/off" (`SettingsCorner.foreman_changed` -> `Mascot.set_on`).
 - Clip: `tools/clip.gd -- mode=foreman seconds=12` (the bottom left of the screen), `gif.js ... 2 5`.
+
+# The payoff made visible (#180, spec 08b §3)
+
+- **`Payoff`** (src/shop, pure logic) says what a purchase brought: the balance model (`Balance`) on the player's real
+  `Upgrades` and `Growth`, before and after. **Worked out, not measured:** what comes home swings too much from second
+  to second to see one raccoon in it. The first that is at least 0.05 counts: something opened (era, depth, room), things
+  home, diamonds (the press), knocked loose, your fist; else the words of what it does. Machines grow by themselves, so
+  what the crew brings counts even while a belt is still too small.
+- **`PayoffFloats`** (src/main, a Node) listens to `Upgrades.item_bought`, the tree and the machines, and lets the words
+  rise (`RisingWords`) from the card or node and from the place in the yard (`yard_at`). The yard's wait until the menu is
+  closed. Two at one place within 0.8 s add up. A building says "The builders are on it" and shows its number once it
+  stands. `_look` (about 1 ms) renews the "before" every 2 s. **Whatever changes the yard without being a purchase
+  must call `_look`**, as sending away, statues and growing do, or the next number counts it too.
+- **The rush** (`Growth.rush`): when a machine grew or got a new level and at least `rush_from` (40) things wait, belts,
+  lifts and pipe run `rush_factor` (4) times as fast until nothing waits, `rush_seconds` (8) at most. Only movement uses
+  `Growth.pace()`; signs, flow bar and balance model keep the usual speed. Not saved.
+- **The income line:** `Income.line()`, a point per 10 s, ten minutes, drawn by `IncomeLine` on the Work page. Not
+  saved: it starts afresh after loading. The Work page is full now: a new row there needs room from somewhere.

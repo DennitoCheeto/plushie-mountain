@@ -72,6 +72,21 @@ func level_up(id: StringName) -> bool:
 	return true
 
 
+## Where the builders have work: x where each site starts, how wide it is, and how high it stands (an
+## upper level of a stack at the base), in the world.
+func build_sites() -> Array[Vector3]:
+	var pit: Pit = _main.pit
+	var lifts: Lifts = _main.lifts
+	var sites: Array[Vector3] = _main.camp.build_spans()
+	if pit.needs_builders() or lifts.needs_builders():
+		# The shaft and the lift wells beside it.
+		var left: float = lifts.left(lifts.all.size() - 1)
+		sites.append(Vector3(left, pit.shaft_right() - left, 0.0))
+	for span: Vector2 in _main.belts.sites():
+		sites.append(Vector3(span.x, span.y, 0.0))
+	return sites
+
+
 ## The shaft reached a new depth: the crew spreads out at once.
 func _on_finished(id: StringName) -> void:
 	if id == Pit.SHAFT:

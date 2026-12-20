@@ -90,6 +90,11 @@ extends Resource
 @export var most_lanes: int = 7
 ## Each bigger platform or stronger pump carries this many times as much as the one before.
 @export var grow_factor: float = 1.5
+## Once it has grown (or was levelled up), what waited rushes through: for at most `rush_seconds` the
+## belts, lifts and pipe run this many times as fast, if at least `rush_from` things wait at them.
+@export var rush_factor: float = 4.0
+@export var rush_seconds: float = 8.0
+@export var rush_from: int = 40
 
 @export_group("Spreading the crew")
 ## Every this many seconds the crew is spread over the levels again, moving at most

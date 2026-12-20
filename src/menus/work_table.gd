@@ -18,6 +18,8 @@ const HELP: String = (
 ## How wide the columns are at least, so that they stay put while the numbers grow.
 const WIDTHS: PackedInt32Array = [176, 70, 130, 150, 80, 80]
 
+## The income over the last minutes (spec 08b §3), under the lists.
+var income_line: IncomeLine = IncomeLine.new()
 ## Per list and kind (`ALL`: everything together), the labels of its row, in `HEADS` order.
 var rows: Dictionary[WorkLog.List, Dictionary] = {}
 
@@ -30,6 +32,7 @@ func _init() -> void:
 	add_child(lists)
 	for list: WorkLog.List in TITLES:
 		lists.add_child(_build_list(list))
+	add_child(income_line)
 	var help: Label = MenuStyle.label(HELP, MenuStyle.TEXT_SIZE, MenuStyle.GREY)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(help)

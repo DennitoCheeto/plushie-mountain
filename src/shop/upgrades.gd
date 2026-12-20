@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Something was bought, in a menu or in the tree.
 signal changed
+## This hire, vehicle or level of one was bought.
+signal item_bought(item: Item)
 
 ## The hires and vehicles the Crew and Machines menus sell.
 enum Item {
@@ -151,6 +153,7 @@ func buy(item: Item, stock: Stock) -> bool:
 		return false
 	_levels[item] += 1
 	changed.emit()
+	item_bought.emit(item)
 	return true
 
 

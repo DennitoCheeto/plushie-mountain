@@ -25,6 +25,8 @@ var rules: PitRules
 var steps: Dictionary[StringName, int] = {LANE: 0, BELT: 0, PLATFORM: 0, PUMP: 0}
 ## The steps the builders work on, by kind: how much of it stands (0..1).
 var jobs: Dictionary[StringName, float] = {}
+## How long what waited still rushes through, in seconds (`rush`). Not saved.
+var rush_left: float = 0.0
 
 
 func _init(new_rules: PitRules) -> void:
@@ -60,6 +62,28 @@ func belt_step(lanes: int, home: int) -> StringName:
 ## True while the builders work on a step of `kind` (any kind when none is given).
 func is_growing(kind: StringName = &"") -> bool:
 	return not jobs.is_empty() if kind == &"" else jobs.has(kind)
+
+
+## A limit was lifted while `waiting` things waited: they rush through (spec 08b §3), unless they are
+## too few to see.
+func rush(waiting: int) -> void:
+	if waiting >= rules.rush_from:
+		rush_left = rules.rush_seconds
+
+
+func is_rushing() -> bool:
+	return rush_left > 0.0
+
+
+## How many times as fast as usual the belts, lifts and pipe run now. What their signs and the balance
+## model say they carry is without it.
+func pace() -> float:
+	return rules.rush_factor if is_rushing() else 1.0
+
+
+## The rush goes on for `delta` seconds at most; it ends once nothing waits any more.
+func tick_rush(delta: float, waiting: int) -> void:
+	rush_left = maxf(0.0, rush_left - delta) if waiting > 0 else 0.0
 
 
 ## The builders work on; `build` is the tree's `build` factor (below 1: they are quicker).

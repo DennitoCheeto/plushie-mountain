@@ -441,6 +441,7 @@ func _refresh_tabs() -> void:
 			MenuStyle.tint(crew_tab_buttons[tab], look)
 	if work_table.visible:
 		work_table.show_work(work, how_many.call())
+		work_table.income_line.show_line(income.line())
 
 
 ## Shows this tab of the Crew menu (`CREW_TABS`): hiring or the Work page.
