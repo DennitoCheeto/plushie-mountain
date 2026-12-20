@@ -5,11 +5,20 @@ extends RefCounted
 
 ## Diamonds of the last this many seconds count.
 const WINDOW: int = 60
+## The line of the last minutes (`line`): a point is the mean of this many seconds, and it keeps this
+## many points: ten minutes.
+const POINT_SECONDS: int = 10
+const POINTS: int = 60
 
 ## Diamonds that came in during each second of the window, the newest last.
 var _seconds: Array[int] = [0]
 var _part: float = 0.0
 var _elapsed: float = 0.0
+## Diamonds per second during each stretch of `POINT_SECONDS` that is over, the newest last.
+var _points: PackedFloat32Array = []
+## Diamonds and whole seconds of the stretch that runs now.
+var _stretch: int = 0
+var _stretch_seconds: int = 0
 
 
 ## Time passes.
@@ -18,6 +27,7 @@ func tick(delta: float) -> void:
 	_part += delta
 	while _part >= 1.0:
 		_part -= 1.0
+		_note_second()
 		_seconds.append(0)
 		if _seconds.size() > WINDOW:
 			_seconds.pop_front()
@@ -26,6 +36,24 @@ func tick(delta: float) -> void:
 ## Diamonds came in.
 func add(diamonds: int) -> void:
 	_seconds[-1] += maxi(diamonds, 0)
+	_stretch += maxi(diamonds, 0)
+
+
+## One more second is over: after `POINT_SECONDS` of them the line gets its next point.
+func _note_second() -> void:
+	_stretch_seconds += 1
+	if _stretch_seconds < POINT_SECONDS:
+		return
+	_points.append(_stretch / float(POINT_SECONDS))
+	if _points.size() > POINTS:
+		_points.remove_at(0)
+	_stretch = 0
+	_stretch_seconds = 0
+
+
+## Diamonds per second over the last minutes, a point per `POINT_SECONDS`, the newest last.
+func line() -> PackedFloat32Array:
+	return _points
 
 
 ## Diamonds per second lately (0 before the first ones).

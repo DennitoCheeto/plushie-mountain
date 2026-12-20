@@ -108,7 +108,7 @@ func _init(new_belts: Belts) -> void:
 
 
 func _process(delta: float) -> void:
-	_run += belts.speed() * delta
+	_run += belts.speed() * belts.pit.growth.pace() * delta
 	for node: Variant in belts.take_arrived():
 		_kinds.append((node as Node).get_meta(Debris.KIND, &""))
 		(node as Node).queue_free()

@@ -111,6 +111,8 @@ var belts: Belts
 var conveyors: Conveyors
 ## Never stuck (spec 06 §7): idle workers move on, the hints, the "Next" line.
 var guide: Guide
+## What every purchase brought, in small rising words (spec 08b §3).
+var payoff: PayoffFloats
 ## Everything that shakes on a hit (all but the interface).
 var world: Node2D = Node2D.new()
 ## Looks at the world; zoom and position say what part of it the player sees.
@@ -304,6 +306,8 @@ func _ready() -> void:
 	settings.pin_bottom_right(30.0)
 	GameSave.load_loose(self, saved)
 	add_child(guide)
+	payoff = PayoffFloats.new(self)
+	add_child(payoff)
 	var view: Dictionary = saved.get("view", {})
 	zoom_to(pixels.nearest(view.get("zoom", bounds.closest)))
 	_zoom_goal = camera.zoom.x
@@ -504,8 +508,7 @@ func world_rect() -> Rect2:
 
 ## The part of the world on screen (without the screen shake).
 func view_rect() -> Rect2:
-	var size: Vector2 = SCREEN / camera.zoom
-	return Rect2(camera.position - size / 2.0, size)
+	return Rect2(camera.position - SCREEN / camera.zoom / 2.0, SCREEN / camera.zoom)
 
 
 ## The world point under a point on the screen.
@@ -925,8 +928,7 @@ func _follow_view() -> void:
 
 
 func _show_counts() -> void:
-	var share: String = Percent.text(stock.arrived, mountain.grid.total)
-	percent_label.text = "Mountain removed: " + share
+	percent_label.text = "Mountain removed: " + Percent.text(stock.arrived, mountain.grid.total)
 	hud.show_counts(stock.diamonds, income.rate(), upgrades.statues.count(), FINDS.order.size())
 	menus.refresh()
 
@@ -946,16 +948,7 @@ func _show_base() -> void:
 ## a ladder put up or taken down, a lift or a lift stop put up) and the belts; with nothing to
 ## build they live their little lives.
 func _send_builders() -> void:
-	# Each site: x where it starts, how wide it is, and how high it stands (an upper level of a
-	# stack at the base), in the world.
-	var sites: Array[Vector3] = camp.build_spans()
-	if pit.needs_builders() or lifts.needs_builders():
-		# The shaft and the lift wells beside it.
-		var left: float = lifts.left(lifts.all.size() - 1)
-		sites.append(Vector3(left, pit.shaft_right() - left, 0.0))
-	for span: Vector2 in belts.sites():
-		sites.append(Vector3(span.x, span.y, 0.0))
-	Builder.share_out(builders, sites)
+	Builder.share_out(builders, yard.build_sites())
 
 
 ## A level of a building stands now. A new era is a big moment: the whole crew cheers and every

@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-19 (spec 08b approved, issues #176-#185; #176-#179 done)_
+_Last updated: 2026-12-20 (spec 08b approved, issues #176-#185; #176-#180 done)_
 
 ## Where we are
 
@@ -113,7 +113,11 @@ screen, music.
        raccoon among 200 can't bring 2 %); it must not get worse (`pays_misses`), #181 and #184 finish it. The game is
        shorter again until #184 (empty 3.0 h). **Decided by the PO (2026-12-20): late in the game one purchase hires a group**
        (for example 5 raccoons at once for a bigger price); built in #184.
-     - Next: #180.
+     - Done: #180 the payoff made visible: after a purchase "+14 a second home" rises from the card and, once the menu is
+       closed, from the place in the yard; a machine that grew lets the waiting heap rush home at 4 times the speed; the
+       Work page draws the income of the last 10 minutes ([guide.md](notes/guide.md) "The payoff made visible"). Late
+       hires still show small numbers until #184 hires in groups.
+     - Next: #181.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

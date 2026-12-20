@@ -258,13 +258,13 @@ func load_save(data: Dictionary, thing_of: Callable) -> void:
 func _run(lift: Lift, delta: float) -> void:
 	if lift.at != float(lift.target):
 		var stop: float = pit.level_y(lift.target)
-		var y: float = move_toward(floor_y(lift), stop, speed() * delta)
+		var y: float = move_toward(floor_y(lift), stop, speed() * pit.growth.pace() * delta)
 		lift.at = float(lift.target) if is_equal_approx(y, stop) else pit.depths.levels_down(y)
 		if lift.at == float(lift.target):
 			_swap(lift)
 			lift.wait = pit.rules.lift_stop_seconds
 		return
-	lift.wait = maxf(0.0, lift.wait - delta)
+	lift.wait = maxf(0.0, lift.wait - delta * pit.growth.pace())
 	if lift.wait > 0.0:
 		return
 	var next: int = _next_stop(lift)
