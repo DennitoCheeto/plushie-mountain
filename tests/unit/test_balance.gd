@@ -333,3 +333,18 @@ func test_a_full_belt_still_lets_more_haulers_bring_more_home() -> void:
 	var more: float = model.rates()[Balance.Stage.BELT] - before
 	assert_gt(more, 0.0, "a bit more comes home")
 	assert_lt(more, model.haul_rate() - hauled, "less than it picks up: the way is longer")
+
+
+## Spec 08b §5 (#181): a busy fist grabs when carrying is the limit, once a belt can take what it throws.
+func test_a_busy_fist_helps_carry_once_there_is_a_belt() -> void:
+	var model: Balance = _new_model()
+	GearKit.give(model.gear, {"workshop": 1, "level_1": 1})
+	model.busy_fist = true
+	assert_eq(model._grab_rate(), 0.0, "nowhere to throw it")
+	GearKit.give(model.gear, {"workshop": 1, "level_1": 1, "belt": 1})
+	assert_gt(model._grab_rate(), 0.0)
+	assert_lt(model._grab_rate(), model._fist_rate(), "slower than punching")
+	var helped: float = model.haul_rate()
+	model.busy_fist = false
+	assert_gt(helped, model.haul_rate())
+	assert_eq(model._grab_rate(), 0.0)

@@ -366,6 +366,9 @@ func load_save(data: Dictionary) -> void:
 		machines.load_old(saved_tree, data.get("building", []))
 	if data.has("tree"):
 		tree.load_save(saved_tree)
+		# Before spec 08b the Quake fist was one node of era 3: now its first part is a node of its own.
+		if tree.is_bought(&"quake_fist") and not tree.is_bought(&"small_quake"):
+			tree.set_level(&"small_quake", 1)
 		tree.load_jobs(data.get("building", []))
 		tree.load_fresh(data.get("tree_new", PackedStringArray()))
 		return

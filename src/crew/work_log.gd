@@ -28,6 +28,7 @@ const CARRIED_KINDS: Dictionary[StringName, String] = {
 	&"lift": "Lifts",
 	&"pipe": "Junk pipe",
 	&"belt": "Belts home",
+	&"fist": "Your fist",
 }
 ## "The last minute", in seconds.
 const MINUTE: int = 60
@@ -121,6 +122,7 @@ func watch_worker(who: Gremlin) -> void:
 ## Counts what your fist (a find you click out of the mountain too) and the vehicles do from now on.
 func watch_rest(hands: Hands, finds: Finds, fleet: Fleet) -> void:
 	hands.pulled.connect(_on_knocked.bind(&"fist"))
+	hands.threw.connect(_on_dropped_off.bind(&"fist"))
 	finds.dug_out.connect(add.bind(List.LOOSE, &"fist"))
 	fleet.knocked.connect(
 		func(_kind: ThingKind, _flyer: MeshInstance2D, _land_x: float) -> void:

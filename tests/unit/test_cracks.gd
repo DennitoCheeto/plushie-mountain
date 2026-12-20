@@ -115,3 +115,39 @@ func test_crack_lines_grow_with_the_cracks() -> void:
 
 func _top_of(column: int) -> int:
 	return _grid.id_at(Vector2i(column, _grid.height(column) - 1))
+
+
+## Spec 08b §5 (#181): every fist level cracks more; with the top fist a big thing takes 3 punches.
+func test_every_fist_level_adds_a_crack_and_the_top_fist_needs_three_punches() -> void:
+	var rules: MountainRules = Main.RULES
+	var gear: Upgrades = Upgrades.new(Main.SHOP, Main.TREE)
+	var mountain: Mountain = autofree(Mountain.new(rules))
+	var debris: Debris = autofree(Debris.new(0.0, 0.0))
+	var hands: Hands = autofree(Hands.new(mountain, gear, debris, Main.CREW))
+	assert_eq(hands.cracks(), rules.hand_cracks, "bare hands")
+	var last: int = hands.cracks()
+	var bought: Dictionary = {}
+	for node: String in ["strong_fist", "giant_fist", "small_quake", "quake_fist"]:
+		for level: int in (
+			Main.TREE.nodes.filter(func(n: SkillNode) -> bool: return n.id == node)[0].prices.size()
+		):
+			bought[node] = level + 1
+			gear.tree.load_save(bought)
+			assert_eq(hands.cracks(), last + 1, "%s %d" % [node, level + 1])
+			last = hands.cracks()
+	assert_eq(ceili(float(rules.heavy_hits) / last), 3, "punches with the top fist")
+
+
+## Before #181 a big thing took 12 hits: what was half broken then is half broken now.
+func test_cracks_of_an_older_save_count_for_as_much_as_they_did() -> void:
+	var id: int = _top_of(1)
+	_grid.crack(id, 1)
+	var old: Dictionary = _grid.to_save()
+	old.erase("heavy_hits")
+	old["crack_hits"] = PackedInt32Array([6])
+	var again: MountainGrid = MountainGrid.new(_rules)
+	assert_true(again.load_save(old))
+	assert_almost_eq(again.crack_share(id), 0.5, 0.001)
+	var twice: MountainGrid = MountainGrid.new(_rules)
+	assert_true(twice.load_save(again.to_save()))
+	assert_eq(twice.cracks, again.cracks, "converted once only")

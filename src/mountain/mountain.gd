@@ -170,32 +170,44 @@ func pick(point: Vector2) -> Vector2i:
 	return here if grid.is_solid(here) else NONE
 
 
-## What a fist pointed at `point` shakes before its punch: the thing drawn under the pointer if it
-## can be reached and lies still (a heavy one only shakes), else the nearest such thing within
-## `radius` that hands can take, else the nearest heavy one. NONE when nothing in the circle can be
-## reached.
+## What a fist pointed at `point` shakes before its punch: the nearest heavy thing within `radius`, so
+## that a big circle hits the big things too (spec 08b §5); without one the thing drawn under the
+## pointer, else the nearest one in the circle. Only what lies still and the fist gets at
+## (`MountainGrid.is_in_fist_reach`); NONE when that is nothing.
 func aim(point: Vector2, radius: float) -> Vector2i:
+	var heavy: Vector2i = _heavy_near(point, radius)
+	if heavy != NONE:
+		return heavy
 	var under: Vector2i = pick(point)
 	if under != NONE and _can_grab(under):
 		return under
-	var heavy: Vector2i = NONE
 	for at: Vector2i in _cells_within(point, radius):
-		if not _can_grab(at):
-			continue
-		if not grid.is_heavy(grid.id_at(at)):
+		if _can_grab(at):
 			return at
-		if heavy == NONE:
-			heavy = at
-	return heavy
+	return NONE
 
 
-## The cells within `radius` of `centre` whose things can be reached, nearest first.
-func reachable_within(centre: Vector2, radius: float) -> Array[Vector2i]:
-	var cells: Array[Vector2i] = []
-	for at: Vector2i in _cells_within(centre, radius):
-		if grid.is_reachable(at):
-			cells.append(at)
-	return cells
+## The nearest heavy thing within `radius` of `point` that the fist gets at, or NONE. It only looks
+## along the surface: a big circle is mostly filled with buried things.
+func _heavy_near(point: Vector2, radius: float) -> Vector2i:
+	var best: Vector2i = NONE
+	var nearest: float = radius
+	var from: Vector2i = grid.cell_at(point + Vector2(-radius, radius))
+	var to: Vector2i = grid.cell_at(point + Vector2(radius, -radius))
+	for column: int in range(from.x, to.x + 1):
+		var lowest: int = grid.height(column)
+		for side: int in [-2, -1, 1, 2]:
+			lowest = mini(lowest, grid.height(column + side))
+		if column <= 1 and from.y < 0:
+			# Beside the shaft every row is open.
+			lowest = mini(lowest, from.y)
+		for row: int in range(maxi(from.y, lowest - 2), mini(to.y + 1, grid.height(column))):
+			var at: Vector2i = Vector2i(column, row)
+			var away: float = grid.centre(at).distance_to(point)
+			if away <= nearest and grid.is_heavy(grid.id_at(at)) and _can_grab(at):
+				best = at
+				nearest = away
+	return best
 
 
 ## True when anything at all (buried too) lies within `radius` of `point`.
@@ -207,7 +219,7 @@ func has_any(point: Vector2, radius: float) -> bool:
 
 
 func _can_grab(at: Vector2i) -> bool:
-	return grid.is_reachable(at) and is_resting(grid.id_at(at))
+	return grid.is_in_fist_reach(at) and is_resting(grid.id_at(at))
 
 
 ## Hides the thing while the hands hold it.
@@ -263,9 +275,17 @@ func remove(at: Vector2i, even_buried: bool = false) -> bool:
 
 ## Takes out what can be reached within `radius` of `centre`, nearest first, at most `most` things
 ## (taking one can bare the next). Each one's kind and a loose drawing of it go to `each`
-## (kind: ThingKind, flyer: MeshInstance2D). Heavy things only come loose when `strong`. Returns how
-## many came loose.
-func loosen(centre: Vector2, radius: float, most: int, each: Callable, strong: bool = false) -> int:
+## (kind: ThingKind, flyer: MeshInstance2D). Heavy things only come loose when `strong`; a `fist` also
+## gets at what lies one thing behind those (`MountainGrid.is_in_fist_reach`). Returns how many came
+## loose.
+func loosen(
+	centre: Vector2,
+	radius: float,
+	most: int,
+	each: Callable,
+	strong: bool = false,
+	fist: bool = false
+) -> int:
 	# The cells within reach, nearest first, worked out once: looking through the whole circle again
 	# for every thing taken froze the game for a moment with the quake fist.
 	var spots: Array[Vector2i] = _cells_within(centre, radius).duplicate()
@@ -276,7 +296,7 @@ func loosen(centre: Vector2, radius: float, most: int, each: Callable, strong: b
 			if not grid.is_solid(spots[i]):
 				# Columns only get shorter here, so an empty cell stays empty.
 				spots.remove_at(i)
-			elif grid.can_take(spots[i], strong):
+			elif _comes_loose(spots[i], strong, fist):
 				best = spots[i]
 				break
 			else:
@@ -285,9 +305,15 @@ func loosen(centre: Vector2, radius: float, most: int, each: Callable, strong: b
 			return taken
 		var kind: ThingKind = ThingLook.kind_of(grid, grid.id_at(best))
 		var flyer: MeshInstance2D = copy_of(best)
-		remove(best)
+		remove(best, fist)
 		each.call(kind, flyer)
 	return most
+
+
+func _comes_loose(at: Vector2i, strong: bool, fist: bool) -> bool:
+	if not fist:
+		return grid.can_take(at, strong)
+	return grid.is_in_fist_reach(at) and (strong or not grid.is_heavy(grid.id_at(at)))
 
 
 ## The cells of a piece of the wall (a golem's stomp, spec 08 §4): `tall` rows from `floor_row` up, in

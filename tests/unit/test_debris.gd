@@ -190,3 +190,42 @@ func _laid(at: Vector2) -> MeshInstance2D:
 	var node: MeshInstance2D = _thing(at)
 	_debris.lay(node)
 	return node
+
+
+## Spec 08b §5 (#181): what the fist throws stays a loose thing until it lands, then whoever waits for it
+## gets all of it, once.
+func test_a_tossed_handful_stays_loose_until_it_is_handed_over() -> void:
+	for x: float in [300.0, 310.0, 320.0]:
+		_laid(Vector2(x, GROUND))
+	var handful: Array[MeshInstance2D] = _debris.take(310.0, 100.0, 2, 0)
+	assert_eq(handful.size(), 2)
+	var got: Array[MeshInstance2D] = []
+	var landed: Callable = func(things: Array[MeshInstance2D]) -> void: got.append_array(things)
+	_debris.toss(handful, Vector2(-500, GROUND), landed)
+	assert_eq(_debris.count(), 3, "still loose")
+	assert_eq(_debris.loose_on(0), 1, "but in no pile")
+	assert_eq((_debris.to_save()["ids"] as PackedInt32Array).size(), 3, "and saved")
+	var highest: float = GROUND
+	for frame: int in 600:
+		if not got.is_empty():
+			break
+		_debris._process(1.0 / 60.0)
+		highest = minf(highest, handful[0].position.y)
+	assert_eq(got, handful)
+	assert_lt(highest, GROUND - Debris.TOSS_ARC.x * 0.9, "in an arc")
+	assert_eq(got[1].position, Vector2(-500, GROUND))
+	assert_eq(_debris.count(), 1, "handed over")
+	for node: MeshInstance2D in got:
+		node.free()
+
+
+func test_a_pile_is_where_it_is_drawn() -> void:
+	assert_false(_debris.is_pile_at(Vector2(300, GROUND), 0), "nothing there")
+	_laid(Vector2(300, GROUND))
+	assert_true(_debris.is_pile_at(Vector2(305, GROUND), 0))
+	assert_false(_debris.is_pile_at(Vector2(305, GROUND - 200.0), 0), "far above a flat one")
+	assert_false(_debris.is_pile_at(Vector2(500, GROUND), 0), "beside it")
+	for i: int in 30:
+		_laid(Vector2(300, GROUND))
+	assert_true(_debris.is_pile_at(Vector2(305, GROUND - 200.0), 0), "a heap is higher")
+	assert_false(_debris.is_pile_at(Vector2(305, GROUND + 200.0), 0), "below the floor")

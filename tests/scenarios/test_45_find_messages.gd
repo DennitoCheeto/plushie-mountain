@@ -1,6 +1,6 @@
 extends GutTest
 ## Spec 07 §8, step 9 (#121): when a find comes home a message slides in at the top with its
-## picture, its name and what it gives; the museum (or the statue counter, or M) opens a list of
+## picture, its name and what it gives; the museum (or the statue counter, or S) opens a list of
 ## every statue and what it gives; the statues in front of the museum stand in tidy rows.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
@@ -35,6 +35,9 @@ func test_a_find_that_comes_home_slides_in_at_the_top_with_its_picture_name_and_
 	assert_eq(_toast.showing, &"duck")
 	assert_eq(_toast.title_label.text, "A rubber duck is home!")
 	assert_eq(_toast.hint_label.text, "The press makes 20% more diamonds.")
+	assert_string_contains(
+		FindToast.MORE, "press %s " % Menus.KEY_NAMES[Menus.Page.STATUES], "its key"
+	)
 	var picture: AtlasTexture = _toast.picture.texture as AtlasTexture
 	assert_eq(picture.region, Rect2(PixelArt.thing_cell("find_duck")), "the duck's own picture")
 	assert_lt(_toast.position.y, 0.0, "it starts above the screen")
@@ -107,7 +110,7 @@ func test_the_statue_list_shows_every_kind_with_what_it_gives() -> void:
 	assert_false(list.hints[&"shoe"].text.contains(StatueList.PAIR_LEFT))
 
 
-func test_the_museum_the_counter_the_message_and_m_open_the_statue_list() -> void:
+func test_the_museum_the_counter_the_message_and_s_open_the_statue_list() -> void:
 	_home(&"duck")
 	await wait_process_frames(2)
 	# A click on the museum in the world.

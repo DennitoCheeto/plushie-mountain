@@ -191,12 +191,12 @@ machine level.
   | `step` off | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | three steps just miss it (x1.20), the cart x1.03 next to a busy fist | #145, again #184 |
   | `wait` **on** | next purchase within 3 min | 106 s at most | #145 |
   | `crew` **on** | at least 75 % next to a fist held down all the time, from 30 min | 94 % at 30 min | #146 |
-  | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 5.0-15.4, 0.4-1.6 | #146 |
+  | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 7.0-14.8, 0.6-1.2 | #146, #181 |
   | `golem` **on** | the first golem is worth 1-2 times the smashers its price would hire | met | #147 |
   | `walk` **on** | pile to belt at most 15 s once a belt runs | met | #149 |
-  | `length` **on** | the tree lasts 2.5-3.5 hours | 2.7, 2.5 next to a busy fist (3.0 before #179) | #152 |
+  | `length` **on** | the tree lasts 2.5-3.5 hours | 2.7, 2.5 next to a busy fist (just) | #152 |
   | `empty` off | the mountain is empty after 3.6-5 hours, and there is something to buy for 90 % of that | 3.0 hours since #179 (3.7 before #178) | #152, again #184 |
-  | `pays` off | every purchase raises the flow home or the income by 2 %, or opens something new | 223 of 368 miss, 231 with a busy fist | #181, #184 |
+  | `pays` off | every purchase raises the flow home or the income by 2 %, or opens something new | 224 of 369 miss, 229 with a busy fist | #184 |
   | `hires` off | the last 20 cost 20-60 s of income | 13-18 s since #178 | #152, again #184 |
   | `keep_up` **on** | no belt, lift or pipe carries less than the crew brings for over 60 s | 3 s at most | #178 |
 
@@ -208,9 +208,9 @@ machine level.
   can show a small loss (the crew spreads to it), but it opens something. Today (no fist) 239 of 368 purchases bring
   under 2 %, the first being the big mallet at minute 3 (+1.4 %); with a busy fist 242.
 - **Why #179 did not switch `pays` on:** now every hire and tool helps, but not by 2 %. What misses: one more raccoon
-  in a crew of 100-200 (under 1 %, pure arithmetic), the fist's nodes (#181 gives the fist its own work), belt, lift
+  in a crew of 100-200 (under 1 %, pure arithmetic), the fist's nodes (for who never uses it, or mostly grabs), belt, lift
   and pipe levels (they grow by themselves, #178), vehicles, and comfort (helmets, cheaper hires, builders). #184
-  answers that with prices and numbers. Until then `pays_misses` (235) is a ratchet: no step may miss more often.
+  answers that with prices and numbers. Until then `pays_misses` (229) is a ratchet: no step may miss more often.
 - **Length and haulers pull against each other:** helping smashers made the tree last 2.4 hours at `helper_load` 0.5;
   a longer `load_seconds` needs over 5 haulers per smasher. `helper_load` 0.25 with `load_seconds` 39.0 meets both.
 
@@ -231,8 +231,10 @@ machine level.
 - **Two fists (#146):** `crew` measures against a fist held down without a break, as spec 08 §4 says: it is tired
   nearly all the time. `busy_fist` plays the best player there can be, who lets go whenever it is tired. Next to that
   one the crew does about 60 % at 30 minutes and 80 % and more from minute 40 on (printed as "best", no target).
-- **The busy fist hardly makes the model faster** (4 min of 3.7 hours): carrying is the limit, so it only frees the smashers
-  to carry. Real players needed about an hour: see the next section.
+- **The busy fist and grabbing (#181):** carrying is the limit, so grabbing is worth much more than punching:
+  `Balance._grab_rate` (once there is a belt) and `_fist_dig_share` (the best player does what there is too little of). At
+  first (3 things in the time of 4 punches) the tree lasted only 2.1 hours; at `grab_times` / `grab_pull` = 1.5 / 6 it
+  lasts 2.5. That is right at the edge of `length`: a stronger fist or grab needs #184's new prices first.
 - **Measures** in each `snapshot`: `needed` (`haulers_per_smasher`: without trucks and helping smashers),
   `share` (`crew_share`), `best`, `rested` and `tired` (the fist, in smashers),
   `to_belt` (`walk_to_belt`: one way, on the level where it is longest), `gone`.
@@ -288,11 +290,10 @@ machine level.
 - **The crew's part is closed (#145):** all piles together hold at most 3,000, the catapult and the golems wait for
   room, and at most `PitRules.waiting_most` (400) things wait at each belt's start, level belt and lift stop. A bot
   playing 50 minutes without the fist: nothing is paid without being carried, in any minute.
-- **The fist's part is closed in normal play (#146):** with stamina it knocks loose far less, and while
-  `CrewRules.fist_extra` (1,700) things lie beyond the crew's full piles, its punches are weak (`Hands.is_crowded`).
-  The bot held down (`fist=1`): nothing paid uncarried in 40 minutes, the crew does 89 % and more from minute 30.
-  With perfect rhythm (`fist=best`): once in 46 minutes (about 600 things; without `fist_extra` every minute on the
-  late save), the crew does 57-74 %. A lower `fist_extra` would close that too, but weakens the fist in era 1.
+- **The fist's part is closed (#146, #181):** with stamina it knocks loose far less, and at a full pile it grabs and
+  throws home instead. The rule that made punches weak over 1,700 extra things is gone (#181). With perfect rhythm
+  (`tools/play.gd` `fist=best`, which grabs while the ground's pile is full) nothing is paid uncarried in 60 minutes,
+  and at most about 2,700 things lie around (3,700 before).
 - **What the bot says now** (real game next to the model, no fist): 60-90 % of the model's hauling up to minute 35
   and about 60 % after it, mostly because of the longer real walks (see "Targets").
 

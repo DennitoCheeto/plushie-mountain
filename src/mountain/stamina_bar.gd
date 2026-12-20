@@ -20,7 +20,7 @@ const FRESH: Color = Color("#63c74d")
 const TIRED: Color = Color("#e43b44")
 
 var stamina: Stamina
-## Punches are weak now: too little is left, or too much lies around.
+## Punches are weak now: too little is left.
 var tired: bool = false
 
 

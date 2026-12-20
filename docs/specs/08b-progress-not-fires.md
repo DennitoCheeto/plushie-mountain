@@ -161,8 +161,8 @@ the chosen look may go deeper.
 - [ ] No machine holds junk back for more than about a minute; it grows by itself, and you see it
 - [ ] Every purchase shows what it brought ("+14 a second home"); lifting a limit sends the waiting heap through
 - [ ] The Next line, the red line and the boxes never name different things
-- [ ] "Let the haulers catch up" is gone; a punch at a big pile grabs a handful and throws it onto a belt (2A)
-- [ ] With the top fist, a big thing breaks in about 3 punches; a punch at a tall wall takes things
+- [x] "Let the haulers catch up" is gone; a punch at a big pile grabs a handful and throws it onto a belt (2A)
+- [x] With the top fist, a big thing breaks in about 3 punches; a punch at a tall wall takes things
 - [ ] At a belt's start no two signs overlap, and no sign covers another depth
 - [ ] The heap never lies over the mountain; walkway, belt and road look different; the road follows the digging
 - [x] The product owner picked the new ground from pictures (A, packed earth)

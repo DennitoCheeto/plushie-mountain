@@ -80,24 +80,38 @@
 - Spending diamonds never touches `Stock.arrived`, so the percentage still only goes up.
 - Tools: level 0 is the little mallet, then big mallet, pickaxe, drill. Better tools crack heavy things faster
   ([mountain.md](mountain.md)).
-- **The fist hits an area (#93, spec 06 §9).** `Mountain.aim(pointer, radius)` picks what shakes first:
-  the thing drawn under the pointer if reachable and lying still (heavy too), else the nearest light
-  one in the circle, else the nearest heavy one. After one pull (`pull_seconds`) the punch lands:
-  the shaking thing comes off (a heavy one stays and shakes on) and `Mountain.loosen(pointer, ...)`
-  takes the rest, nearest the pointer first, `fist_most` in all. A quick click still lands its punch
-  (a press while one is on its way only keeps the fist going); holding punches again and again.
-  Nothing reachable in the circle: `buried` when anything lies in it (`Mountain.has_any`), else
-  `puffed` (a small dust ring, `Main.PUFF_SIZE`). Held over nothing, the circle is looked through
-  again every `LOOK_AGAIN` s. Bare hands already have a circle (`hand_radius` in `shop_rules.tres`);
-  how many a punch takes is `ShopRules.fist_most`, by how many fist and shockwave levels are bought. Trap: a thing that gets buried while it shakes must not be thrown, or it comes
-  home twice (`Hands._still_there`, and `_pop` checks `Mountain.remove`). The ring shows the circle in
-  world size; its line keeps its width on screen (`Hands.zoom`), so it works at any zoom.
+- **The fist hits an area (#93, spec 06 §9; #181, spec 08b §5).** `Mountain.aim(pointer, radius)` picks what shakes
+  first: the nearest big thing in the circle, else the thing under the pointer, else the nearest one. After one pull
+  (`pull_seconds`) the punch lands: the shaking thing comes off (a heavy one stays and shakes on) and
+  `Mountain.loosen(pointer, ...)` takes the rest, nearest the pointer first, `fist_most` in all. A quick click still
+  lands its punch (a press while one is on its way only keeps the fist going); holding punches again and again.
+  - A punch gets at what touches the air **and the thing behind it** (`MountainGrid.is_in_fist_reach`); the crew
+    still takes only what touches the air.
+  - `Hands.cracks()`: `hand_cracks` (2) plus one for every fist level bought; the top fist breaks a big thing in 3.
+  - Nothing reachable in the circle: `buried` when anything lies in it (`Mountain.has_any`), else `puffed` (a small
+    dust ring, `Main.PUFF_SIZE`). Held over nothing, the circle is looked through again every `LOOK_AGAIN` s.
+  - Bare hands already have a circle (`hand_radius` in `shop_rules.tres`); how many a punch takes is
+    `ShopRules.fist_most`, by how many fist and shockwave levels are bought. The ring shows the circle in world size;
+    its line keeps its width on screen (`Hands.zoom`), so it works at any zoom.
+  - Trap: a thing that gets buried while it shakes must not be thrown, or it comes home twice
+    (`Hands._still_there`, and `_pop` checks `Mountain.remove`).
+- **The fist grabs (#181, choice 2A).** There is no more "Let the haulers catch up". With the pointer on a pile
+  (`Debris.is_pile_at`) that is big (`CrewRules.help_from`, what the crew calls big too) the hand closes (an orange
+  ring) and throws a handful: `grab_times` (1.5) as many things as a punch takes, in `grab_pull` (6) times as long, for
+  the same stamina per second. A small pile is grabbed only when nothing in the circle can be punched.
+  - Where to (`Hands._throw_x`): the nearest of the running belts and the lift stop with room on that level, or
+    straight into the press from at most `throw_home_reach` (1,200) away. Nowhere: `NOWHERE_NOTE`, three times a game.
+  - In the air it is a `Debris.Handful` (`toss`): still a loose thing (counted, saved where it lay), but in no pile, and
+    nobody is bonked by it. When all have landed, `Hands._on_landed` hands them to the press, the lift stop or the
+    belt; if that is full or gone by then, they lie around again.
+  - It counts as carried by "Your fist" on the Work page (`Hands.threw`).
+- **Two Quake fists (#181):** `small_quake` ("Quake fist", era 2) and `quake_fist` ("Mega quake", era 3). Together
+  they are worth what the one node was; an old save with `quake_fist` gets the first as well (`Upgrades.load_save`).
 - **Stamina (#146, spec 08 §4):** `Stamina` (src/mountain, `Hands.stamina`) is a share from 0 to 1: full punches
-  spend it (`stamina_seconds`, 8), a fist that does nothing gets it back (`rest_seconds`, 6). With less than one
+  spend it (`stamina_seconds`, 6), a fist that does nothing gets it back (`rest_seconds`, 12; #181, the PO: "there is like no downtime"). With less than one
   punch left the next one is weak: `tired_pull` (6) times as long, `tired_share` (0.5) of the things, no shockwave
   ring. Nodes: Deep breath and Iron arms (effect `stamina`), Second wind and Power naps (`rest`). `StaminaBar` under the pointer
   shows only while the fist is busy or not rested; the note "Your fist is tired" comes three times a game at most.
-  Far too much on the ground makes punches weak too, at no cost ([pit.md](pit.md), `fist_extra`).
   - Trap: resting starts only after `Stamina.PAUSE` (0.3 s). The thing aimed at often slides away, and the single
     idle frames between two punches gave a fist held down most of its strength back.
   - Trap: a punch whose thing slid away goes on with the next thing (`Hands._kept`), else a tired fist's slow
@@ -260,7 +274,7 @@
 - `WorkLog` (src/crew/work_log.gd, pure counting, `Main.work`) has two lists, LOOSE and CARRIED, with a total
   per kind (`LOOSE_KINDS`, `CARRIED_KINDS`: order and names on the page). It listens by itself:
   `watch_worker` (called in `Main._place` for every gremlin: `knocked`, `Carrier.dropped_off`), `watch_rest`
-  (`Hands.pulled`, `Finds.dug_out`, `Fleet.knocked`, `Fleet.dropped_off`), and `tick` takes over the machines'
+  (`Hands.pulled`, `Hands.threw`, `Finds.dug_out`, `Fleet.knocked`, `Fleet.dropped_off`), and `tick` takes over the machines'
   own counters (`Lifts.lifted`, `Belts.brought`, `brought_along`, `pumped`), which start at 0 with every game.
 - **Knocked loose** adds up to `MountainGrid.removed_count` at every moment (a find clicked out of the mountain is
   the fist's). A new way to take things out of the mountain must report here; `test_49` checks the sum.

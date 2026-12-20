@@ -75,6 +75,19 @@ func test_enough_punches_break_it_into_junk_that_comes_off() -> void:
 	assert_false(_main.note_label.text.contains("broke"), "without words (spec 08 §7)")
 
 
+## Spec 08b §5 (#181): a big circle with a big thing in it hits the big thing, wherever the pointer is in it.
+func test_a_big_thing_anywhere_in_the_circle_is_hit() -> void:
+	_main.upgrades.tree.load_save({"strong_fist": 3})
+	var beside: Vector2 = _grid.centre(_at) + Vector2(-_main.hands.radius() * 0.7, 0.0)
+	assert_ne(_main.mountain.pick(beside), _at, "the pointer is not on it")
+	_main.hands.press(beside)
+	assert_eq(_main.hands.target_id, _id)
+	_main.hands.release()
+	var cracked: Callable = func() -> bool: return _grid.cracks.has(_id)
+	assert_true(await wait_until(cracked, 2.0))
+	assert_eq(_grid.cracks[_id], Main.RULES.hand_cracks + 3, "a crack more for each fist level")
+
+
 func test_a_little_mallet_breaks_it_in_the_end() -> void:
 	var smasher: Smasher = _main.smasher
 	assert_eq(smasher.crack_power(), Main.CREW.tool_cracks[0])
