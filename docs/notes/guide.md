@@ -100,4 +100,4 @@
   lifts and pipe run `rush_factor` (4) times as fast until nothing waits, `rush_seconds` (8) at most. Only movement uses
   `Growth.pace()`; signs, flow bar and balance model keep the usual speed. Not saved.
 - **The income line:** `Income.line()`, a point per 10 s, ten minutes, drawn by `IncomeLine` on the Work page. Not
-  saved: it starts afresh after loading. The Work page is full now: a new row there needs room from somewhere.
+  saved: it starts afresh after loading. The Work page is nearly full (#181 made its rows closer for "Your fist").

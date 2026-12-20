@@ -1,7 +1,7 @@
 extends GutTest
-## Spec 08 §4 (#146): held down, the fist punches at full strength for about 8 seconds, then it is
+## Spec 08 §4 (#146): held down, the fist punches at full strength for about 6 seconds, then it is
 ## tired: weak punches, a red bar under the pointer and a word about it, but it never stops. Let go
-## and it is rested after about 6 seconds. Stamina survives closing the game.
+## and it is rested after about 12 seconds. Stamina survives closing the game.
 
 const PATH: String = "user://test_fist_stamina.dat"
 const ROW: int = 3
@@ -47,11 +47,11 @@ func test_a_fist_held_down_gets_tired_but_never_stops() -> void:
 	assert_eq(_hands.bar.colour(), StaminaBar.FRESH)
 	assert_eq(_hands.bar.position, _hands.pointer, "by the pointer")
 	var fresh: float = _grid.removed_count / spent
-	assert_false(_main.note_label.visible)
+	assert_ne(_main.note_label.text, Hands.TIRED_NOTE, "not yet")
 	var tired: Callable = func() -> bool: return _hands.is_tired()
 	while not tired.call() and spent < full * 2.0:
 		spent += await _hold(0.2)
-	assert_between(spent, full * 0.9, full * 1.4, "about 8 seconds of punches")
+	assert_between(spent, full * 0.9, full * 1.4, "about 6 seconds of punches")
 	await _hold(1.5)
 	assert_eq(_main.note_label.text, Hands.TIRED_NOTE, "it says so")
 	assert_eq(_hands.bar.colour(), StaminaBar.TIRED, "the bar is red")
@@ -73,34 +73,6 @@ func test_a_weak_punch_lands_even_when_its_thing_slides_away() -> void:
 	_hands._process(0.001)
 	assert_ne(_hands.target, Mountain.NONE, "it aims at the next thing")
 	assert_gte(_hands.progress, 0.8, "and the punch goes on")
-
-
-## While far too much lies around the fist cannot fill the ground further: what is pressed for lack of
-## room is paid although nobody carried it.
-func test_punches_are_weak_while_too_much_lies_around() -> void:
-	var all: int = Main.CREW.piles_most + Main.CREW.fist_extra
-	assert_lt(all, Main.RULES.most_loose, "the crew and the fist together")
-	_main.crew.pile_limit = 1
-	_main.crew.pile_per_carry = 0
-	_main.crew.fist_extra = 3
-	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
-	while not _hands.is_crowded():
-		await _hold(0.1)
-	_hands.stamina.share = 1.0
-	_hands.release()
-	await wait_until(func() -> bool: return _hands.target == Mountain.NONE, 2.0)
-	_main.note_label.text = ""
-	_hands.stamina.share = 1.0
-	await wait_process_frames(2)
-	_hands.press(_grid.centre(Vector2i(_grid.face(ROW), ROW)))
-	assert_true(_hands.is_crowded())
-	assert_eq(_main.note_label.text, Hands.FULL_NOTE, "it says why")
-	assert_gt(_hands._this_pull(), _hands.pull_seconds(), "a weak punch")
-	await _hold(0.5)
-	assert_eq(_hands.stamina.share, 1.0, "that costs nothing")
-	assert_eq(_hands.bar.colour(), StaminaBar.TIRED)
-	_main.crew.fist_extra = 1000
-	assert_false(_hands.is_crowded(), "room again")
 
 
 func test_letting_go_rests_the_fist() -> void:

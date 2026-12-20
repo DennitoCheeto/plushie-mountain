@@ -27,6 +27,10 @@ extends Resource
 @export var critical_percent: int = 60
 ## Seconds between two waves of sliding.
 @export var slide_seconds: float = 0.07
+## A wall: a column standing more than `crumble_step` things higher than its neighbour crumbles
+## (spec 08b §5). It slides up to `crumble_waves` more times in every wave, until a slope is left.
+@export var crumble_step: int = 7
+@export var crumble_waves: int = 3
 ## How fast falling things speed up, in pixels per second per second.
 @export var gravity: float = 2600.0
 
@@ -45,14 +49,16 @@ extends Resource
 @export var clock_column: int = -1
 @export var clock_growth: float = 2.6
 ## Cracks a heavy thing takes before it breaks into normal junk (spec 07 §6); the clock takes
-## `clock_hits`. A little mallet adds one crack per hit, better tools, bears and stomps more
-## (`CrewRules.tool_cracks`, `big_cracks`, `stomp_cracks`), a punch `hand_cracks`.
-@export var heavy_hits: int = 12
-@export var clock_hits: int = 24
-@export var hand_cracks: int = 1
+## `clock_hits`. A little mallet adds two cracks per hit, better tools, bears and stomps more
+## (`CrewRules.tool_cracks`, `big_cracks`, `stomp_cracks`), a punch of bare hands `hand_cracks`, and one
+## more for every fist level (`Hands.cracks`). A save keeps these two numbers, so that its
+## cracks still mean the same when they change (`MountainGrid.load_save`).
+@export var heavy_hits: int = 24
+@export var clock_hits: int = 48
+@export var hand_cracks: int = 2
 ## A heavy thing that slides down this many rows or more at once cracks `fall_cracks` times.
 @export var fall_crack_rows: int = 6
-@export var fall_cracks: int = 6
+@export var fall_cracks: int = 12
 
 @export_group("Hands")
 ## Seconds of holding before a thing pops loose.

@@ -230,7 +230,7 @@ func _swipe() -> bool:
 			pawed.emit(grid.centre(cell))
 		landed = true
 		var id: int = grid.id_at(cell)
-		if grid.is_heavy(id) and not mountain.crack(cell, 1):
+		if grid.is_heavy(id) and not mountain.crack(cell, rules.tool_cracks[0]):
 			break
 		var kind: ThingKind = ThingLook.kind_of(grid, id)
 		var flyer: MeshInstance2D = mountain.copy_of(cell)

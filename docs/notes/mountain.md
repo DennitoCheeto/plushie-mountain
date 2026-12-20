@@ -6,6 +6,9 @@
 - Removing drops what lay above. A column more than `max_step` above a neighbour slides, in waves
   (`slide_seconds`); the steeper, the more things per wave. With one thing per wave, fast digging outran the
   slides and left cliffs standing.
+- **Walls crumble (#181, spec 08b §5):** a column more than `crumble_step` (7) above where it slides to goes again up to
+  `crumble_waves` (3) times in the same wave (`MountainGrid.settle_step`), so a wall becomes a slope in a moment.
+  `Balance._slope` knows it: the steps at the face stay near `crumble_step` until the digging outruns that too.
 - The untouched face is partly at the limit (`critical_percent`), so digging sets things sliding. One removal at
   the face: median 8 slides, 90th percentile 25, most 33.
 - Reachable = touches open space on one of four sides. Only those can be removed, so **one hit drops only the
@@ -55,13 +58,15 @@
   `mountain_rules.tres`). A find is never heavy. Drawn `heavy_growth` bigger, a little brighter, in the
   top layer.
 - **Cracks:** every hit cracks a heavy thing instead of taking it. `MountainGrid.crack(id, hits)` adds to
-  `cracks[id]`; at `heavy_hits` (12; the clock `clock_hits`, 24) it moves to `broken` and is normal junk
+  `cracks[id]`; at `heavy_hits` (24; the clock `clock_hits`, 48) it moves to `broken` and is normal junk
   from then on: `is_heavy` is false, `ThingLook.kind_of` gives a junk kind (so it is drawn, taken and
   pressed as junk) and `big_kind_of` still says what it was. Its cached picture key is reset.
   `cracks` and `broken` are saved with the grid (`crack_ids`, `crack_hits`, `broken`); older saves have none.
-- How hard each hitter cracks (data): `CrewRules.tool_cracks` by tool level (1, 2, 3, 4: the drill
-  breaks one in 3 hits), `big_cracks` (a bear, 4), `stomp_cracks` (a golem, every heavy thing in its
-  circle, 4), `MountainRules.hand_cracks` (a punch, 1). A heavy thing that slides down `fall_crack_rows`
+  The numbers were doubled in #181, so that one fist level can be one crack. The save says how many hits a big thing
+  took (`heavy_hits`); without it, it was 12 and the cracks are converted (`MountainGrid.load_save`).
+- How hard each hitter cracks (data): `CrewRules.tool_cracks` by tool level (2, 4, 6, 8: the drill
+  breaks one in 3 hits), `big_cracks` (a bear, 8), `stomp_cracks` (a golem, every heavy thing in its
+  circle, 8), `MountainRules.hand_cracks` (a punch, 2, and 1 more per fist level). A heavy thing that slides down `fall_crack_rows`
   rows or more at once gets `fall_cracks` (`settle_step` fills `fell_cracked`: id -> landing column).
 - `Mountain.crack(at, hits)`: cracks it, makes it jolt, redraws it as junk when it broke (`_redraw`, shared
   with `make_find`) and emits `cracked(at, kind, broke)`. `Main._on_cracked`: a small orange flash and

@@ -313,3 +313,56 @@ func _depth_by_search(at: Vector2i, most: int) -> int:
 			if _grid.is_open(spot):
 				nearest = mini(nearest, maxi(absi(x - at.x), absi(y - at.y)) - 1)
 	return nearest
+
+
+## Spec 08b §5 (#181): a punch gets at what touches the air and at the thing behind it, no deeper.
+func test_the_fist_reaches_two_things_deep() -> void:
+	for row: int in [0, 1, 4, 7]:
+		_grid.remove(_face(row))
+	for column: int in range(-_grid.rules.apron, _grid.rules.columns):
+		for row: int in _grid.height(column):
+			var at: Vector2i = Vector2i(column, row)
+			var next_to: Callable = func(side: Vector2i) -> bool:
+				return _grid.is_reachable(at + side)
+			var wanted: bool = _grid.is_reachable(at) or MountainGrid.SIDES.any(next_to)
+			assert_eq(_grid.is_in_fist_reach(at), wanted, "%s" % at)
+	assert_false(_grid.is_in_fist_reach(_face(3) + Vector2i(6, 0)))
+	assert_false(_grid.is_in_fist_reach(Vector2i(0, 30)), "air")
+
+
+## Spec 08b §5 (#181): a wall much taller than its neighbour crumbles much faster than a slope settles,
+## and nothing is lost in it.
+func test_a_wall_crumbles_into_a_slope_in_a_few_waves() -> void:
+	var waves: Array[int] = []
+	for crumbles: bool in [true, false]:
+		var grid: MountainGrid = _cliff(crumbles)
+		var before: int = grid.count()
+		waves.append(0)
+		while _steepest(grid) > grid.rules.crumble_step and waves[-1] < 1000:
+			grid.settle_step()
+			waves[-1] += 1
+		assert_eq(grid.count(), before)
+		_settle(grid)
+		_assert_nowhere_too_steep(grid)
+	assert_lte(waves[0] * 2, waves[1], "waves until no wall is left: %s" % [waves])
+
+
+## A mountain whose first 20 columns were dug away at once.
+func _cliff(crumbles: bool) -> MountainGrid:
+	var rules: MountainRules = MountainRules.new()
+	rules.columns = 60
+	rules.rows = 60
+	if not crumbles:
+		rules.crumble_waves = 0
+	var grid: MountainGrid = MountainGrid.new(rules)
+	for column: int in range(-rules.apron, 20):
+		while grid.height(column) > 0:
+			grid.remove(Vector2i(column, 0), true)
+	return grid
+
+
+func _steepest(grid: MountainGrid) -> int:
+	var most: int = 0
+	for column: int in range(-grid.rules.apron, grid.rules.columns - 1):
+		most = maxi(most, absi(grid.height(column + 1) - grid.height(column)))
+	return most

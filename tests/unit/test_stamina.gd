@@ -11,10 +11,10 @@ func before_each() -> void:
 	_stamina = Stamina.new(_gear)
 
 
-func test_it_lasts_about_eight_seconds_and_comes_back_in_about_six() -> void:
+func test_it_lasts_about_six_seconds_and_comes_back_in_about_twelve() -> void:
 	assert_true(_stamina.is_full(), "a new game starts rested")
-	assert_almost_eq(_seconds_until_tired(), 8.0, 0.5)
-	assert_almost_eq(_seconds_until_rested(), 6.0 + Stamina.PAUSE, 0.5)
+	assert_almost_eq(_seconds_until_tired(), 6.0, 0.5)
+	assert_almost_eq(_seconds_until_rested(), 12.0 + Stamina.PAUSE, 0.5)
 
 
 func test_weak_punches_cost_nothing_but_do_not_let_it_rest() -> void:

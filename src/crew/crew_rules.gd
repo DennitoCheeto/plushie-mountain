@@ -27,9 +27,9 @@ extends Resource
 @export var pile_limit: int = 60
 @export var pile_per_carry: int = 8
 @export var piles_most: int = 3000
-## Your fist has no pile limit, but with this many things lying beyond the crew's full piles its punches
-## are weak until the haulers catch up. Together with `piles_most` it stays below `most_loose` too (#146).
-@export var fist_extra: int = 1700
+## Your fist throws a handful straight into the press from at most this far away (spec 08b §5); else onto
+## the nearest belt or lift stop of its level.
+@export var throw_home_reach: float = 1200.0
 ## The crew balances itself (spec 08b §4): a smasher or bear who helps carry brings this share of a
 ## hauler's load, and walks this many times as fast as one.
 @export var helper_load: float = 0.25
@@ -52,7 +52,7 @@ extends Resource
 @export var reach_rows: int = 6
 ## Cracks one hit leaves in a heavy thing, by tool level (the little mallet first, the drill
 ## last): any raccoon breaks one in the end, the drill in a few hits (spec 07 §6).
-@export var tool_cracks: PackedInt32Array = [1, 2, 3, 4]
+@export var tool_cracks: PackedInt32Array = [2, 4, 6, 8]
 
 @export_group("Bonks")
 ## Chance that a thing coming down on a head bonks it.
@@ -73,7 +73,7 @@ extends Resource
 @export var big_things_per_hit: int = 10
 @export var big_chunk_rows: int = 4
 ## Cracks one of its hits leaves in a heavy thing.
-@export var big_cracks: int = 4
+@export var big_cracks: int = 8
 ## It walks this many times as fast as a gremlin.
 @export var big_walk_factor: float = 0.6
 
@@ -91,7 +91,7 @@ extends Resource
 @export var pack_seconds: float = 10.0
 @export var stomp_rows: int = 10
 @export var stomp_columns: float = 10.0
-@export var stomp_cracks: int = 4
+@export var stomp_cracks: int = 8
 ## At a full pile a stomp presses what lies within this many pixels into a bundle: a hauler's load.
 @export var pack_reach: float = 200.0
 

@@ -33,6 +33,15 @@ const LIFTED: StringName = &"lifted"
 ## Above `MountainRules.most_loose`, so many of it stay: pressing a few every frame would look through
 ## every list every frame.
 const PRESS_DOWN_TO: float = 0.9
+## A handful your fist threw flies this fast (pixels per second), for at least and at most so long; its
+## things leave one after the other within `TOSS_SPREAD` seconds, in an arc at least and at most so high.
+const TOSS_SPEED: float = 2500.0
+const TOSS_SECONDS: Vector2 = Vector2(0.45, 1.2)
+const TOSS_SPREAD: float = 0.25
+const TOSS_ARC: Vector2 = Vector2(90.0, 320.0)
+## Pointing so far over the top of a heap, or so far under its floor line, still means the heap.
+const OVER_PILE: float = 30.0
+const UNDER_PILE: float = 50.0
 ## Bundles stand this far below the floor line, in front of the heap.
 const BUNDLE_BELOW: float = 24.0
 ## What comes loose up the slope over a deep level lands at most this far in front of its face.
@@ -61,6 +70,22 @@ class Bit:
 	var landed: bool = false
 
 
+## A handful on its way through the air to a belt, a lift stop or the press (`toss`).
+class Handful:
+	var things: Array[MeshInstance2D] = []
+	## Where each of them lay, and where they all come down.
+	var from: PackedVector2Array = []
+	var to: Vector2
+	var time: float = 0.0
+	## How long one of them flies, and how much later than the one before each leaves.
+	var seconds: float
+	var apart: float
+	## How high the arc goes over the straight line.
+	var arc: float
+	## Gets the things once all have landed.
+	var landed: Callable
+
+
 var ground_y: float
 ## Nothing flies or lies further left than this.
 var left_edge: float
@@ -73,6 +98,8 @@ var grid: MountainGrid
 var carried: int = 0
 
 var _flying: Array[Bit] = []
+## What your fist threw and has not landed yet (`toss`).
+var _handfuls: Array[Handful] = []
 ## In the order they came to rest.
 var _lying: Array[MeshInstance2D] = []
 ## The same, one list per level, so that a hauler never looks through other levels' piles
@@ -121,7 +148,7 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	bit.level = 0 if pit == null else pit.level_under(bit.position.y)
 	bit.left = _left_of(bit.level)
 	bit.right = INF if pit == null else maxf(pit.right_edge(grid, bit.level), bit.left)
-	bit.floor_y = _floor_of(bit.level) + randf_range(0.0, 30.0)
+	bit.floor_y = floor_of(bit.level) + randf_range(0.0, 30.0)
 	if bit.position.x > bit.right:
 		# Loose high up the slope over a deep level's face: it tumbles down to the foot of that face.
 		if is_nan(land_x):
@@ -142,6 +169,76 @@ func throw(node: MeshInstance2D, land_x: float = NAN) -> void:
 	bit.batch = _batch_of(node)
 	_flying.append(bit)
 	_flying_to[bit.level] = _flying_to.get(bit.level, 0) + 1
+
+
+## Throws the `things` just taken from here (`take`) in an arc to `to`. They stay loose things of this
+## `Debris` until all have landed; then `landed` gets them (things: Array[MeshInstance2D]). No one can be
+## bonked by them, and they belong to no pile on the way.
+func toss(things: Array[MeshInstance2D], to: Vector2, landed: Callable) -> void:
+	var handful: Handful = Handful.new()
+	handful.things = things
+	handful.to = to
+	handful.landed = landed
+	var far: float = 0.0
+	for node: MeshInstance2D in things:
+		handful.from.append(node.position)
+		far = maxf(far, node.position.distance_to(to))
+		node.visible = false
+		_show(node)
+	handful.seconds = clampf(far / TOSS_SPEED, TOSS_SECONDS.x, TOSS_SECONDS.y)
+	handful.apart = TOSS_SPREAD / maxi(things.size(), 1)
+	handful.arc = clampf(far * 0.3, TOSS_ARC.x, TOSS_ARC.y)
+	_handfuls.append(handful)
+
+
+## How many things your fist threw are in the air.
+func tossed_count() -> int:
+	var count_all: int = 0
+	for handful: Handful in _handfuls:
+		count_all += handful.things.size()
+	return count_all
+
+
+## Moves the handfuls on; those that are all down go to whoever waits for them.
+func _move_handfuls(delta: float) -> void:
+	var down: Array[Handful] = []
+	for handful: Handful in _handfuls:
+		handful.time += delta
+		for i: int in handful.things.size():
+			var node: MeshInstance2D = handful.things[i]
+			var share: float = (handful.time - i * handful.apart) / handful.seconds
+			share = clampf(share, 0.0, 1.0)
+			node.position = handful.from[i].lerp(handful.to, share)
+			node.position.y -= 4.0 * handful.arc * share * (1.0 - share)
+			# Whole quarter turns, so that its pixels stay square.
+			node.rotation = floorf(share * 6.0) * PI / 2.0
+			_batch_of(node).place(_slots[node.get_instance_id()], node.transform)
+		if handful.time >= handful.seconds + TOSS_SPREAD:
+			down.append(handful)
+	for handful: Handful in down:
+		_handfuls.erase(handful)
+		for node: MeshInstance2D in handful.things:
+			_unshow(node)
+			node.visible = true
+		handful.landed.call(handful.things)
+
+
+## True when `point` is on what lies on `level`: in the heap as it is drawn, or a little above it.
+func is_pile_at(point: Vector2, level: int) -> bool:
+	if lying_on(level) == 0:
+		return false
+	var floor_y: float = floor_of(level)
+	if point.y > floor_y + UNDER_PILE or point.y < floor_y - rise_of(SHOWN_PER_SPOT) - OVER_PILE:
+		return false
+	for bundle: Bundles.Bundle in _bundles.on(level):
+		if absf(bundle.at.x - point.x) <= OVER_PILE and point.y >= floor_y - 2.0 * OVER_PILE:
+			return true
+	for side: int in [0, -1, 1]:
+		var x: float = point.x + side * SPOT
+		var here: Array = _spots.get(floori(x / SPOT) * 128 + level, [])
+		if not here.is_empty() and point.y >= floor_y - rise_of(here.size()) - OVER_PILE:
+			return true
+	return false
 
 
 ## Puts a loose thing straight down where it is, as if it had landed there.
@@ -170,14 +267,23 @@ func to_save() -> Dictionary:
 		spots.append(Vector2(bit.position.x, bit.floor_y))
 		turns.append(bit.rotation)
 		packs.append(-1)
+	# What your fist threw lies where it was: it is thrown again after loading.
+	for handful: Handful in _handfuls:
+		for i: int in handful.things.size():
+			ids.append(handful.things[i].get_meta(Mountain.THING, -1))
+			spots.append(handful.from[i])
+			turns.append(0.0)
+			packs.append(-1)
 	return {"ids": ids, "spots": spots, "turns": turns, "packs": packs}
 
 
-## The drawings of everything loose: lying, then flying.
+## The drawings of everything loose: lying, flying, then thrown.
 func things() -> Array[MeshInstance2D]:
 	var all: Array[MeshInstance2D] = _lying.duplicate()
 	for bit: Bit in _flying:
 		all.append(bit.node)
+	for handful: Handful in _handfuls:
+		all.append_array(handful.things)
 	return all
 
 
@@ -190,7 +296,7 @@ func _notification(what: int) -> void:
 
 ## Everything loose, in the air or on the ground.
 func count() -> int:
-	return _flying.size() + _lying.size()
+	return _flying.size() + _lying.size() + tossed_count()
 
 
 func lying_count() -> int:
@@ -277,7 +383,7 @@ func bundle_up(things: Array[MeshInstance2D], level: int, x: float) -> void:
 		_spots[spot] = (_spots.get(spot, []) as Array).filter(left)
 		_settle(_spots[spot])
 	var right: float = INF if pit == null else maxf(pit.right_edge(grid, level), _left_of(level))
-	_bundles.make(things, level, x, _floor_of(level) + BUNDLE_BELOW, _left_of(level), right)
+	_bundles.make(things, level, x, floor_of(level) + BUNDLE_BELOW, _left_of(level), right)
 
 
 ## Not what a hauler is on its way to, and no find: that is clicked or carried home as it is.
@@ -467,6 +573,14 @@ func pick(node: MeshInstance2D) -> bool:
 			node.scale = Vector2.ONE * bit.size
 			_unshow(node)
 			return true
+	for handful: Handful in _handfuls:
+		var at: int = handful.things.find(node)
+		if at >= 0:
+			handful.things.remove_at(at)
+			handful.from.remove_at(at)
+			_unshow(node)
+			node.visible = true
+			return true
 	if not node.has_meta(LYING) or not _lying.has(node):
 		return false
 	_forget(node)
@@ -496,6 +610,7 @@ func bounce_off(node: MeshInstance2D) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_move_handfuls(delta)
 	var still_flying: Array[Bit] = []
 	for bit: Bit in _flying:
 		var flying: bool = _move(bit, delta)
@@ -649,7 +764,7 @@ func _spot_of(node: MeshInstance2D) -> int:
 
 
 ## Where things land on a level: the ground, or the level's planks in the pit.
-func _floor_of(level: int) -> float:
+func floor_of(level: int) -> float:
 	return ground_y if pit == null else ground_y + pit.level_y(level) - pit.level_y(0)
 
 

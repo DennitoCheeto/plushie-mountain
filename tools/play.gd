@@ -3,7 +3,7 @@ extends SceneTree
 ## cheapest next thing as soon as it can pay, like `Balance.play`, and prints every minute what the
 ## crew really did (the Work page's numbers) next to what the model says for the same crew.
 ##   Godot_..._console.exe --headless --path . --fixed-fps 30 -s tools/play.gd -- minutes=120 fist=1 finds=1
-## `fist=1`: the fist is held on the ground's face all the time (0.3: for 30 % of every 20 seconds);
+## `fist=1`: the fist is held on the ground's face (on a full pile: it grabs) all the time (0.3: for 30 % of every 20 seconds);
 ## `fist=best`: it is held until it is tired, then rests until it has all its stamina back;
 ## `finds=1`: every find is clicked at once; `save=<path>`: goes on from a save (only read); `buy=0`
 ## buys nothing. Saves nothing. "overflow" is what was pressed and paid without anyone carrying it.
@@ -132,7 +132,8 @@ func _shop() -> void:
 		print("BUY %6.1f min  %-16s %d" % [_time / MINUTE, name, next[name]])
 
 
-## Holds the fist on the ground's face, a little up the slope.
+## Holds the fist on the ground's face, a little up the slope; while the pile there is full and can be
+## thrown somewhere, on the pile instead (spec 08b §5).
 func _punch() -> void:
 	var hands: Hands = _main.hands
 	var pause: bool = fmod(_time, FIST_SECONDS) >= _fist * FIST_SECONDS
@@ -143,6 +144,13 @@ func _punch() -> void:
 		return
 	var grid: MountainGrid = _main.mountain.grid
 	var at: Vector2 = grid.centre(Vector2i(grid.face(1), 1))
+	var pile: MeshInstance2D = _main.debris.oldest_on(0)
+	if (
+		pile != null
+		and _main.debris.loose_on(0) >= Smasher.pile_limit_of(_main.crew, _main.upgrades)
+	):
+		if hands._grab_level_at(pile.position) == 0:
+			at = pile.position
 	if not _main.hands.holding:
 		_main.hands.press(at)
 	elif _main.hands.pointer.distance_to(at) > grid.rules.cell:

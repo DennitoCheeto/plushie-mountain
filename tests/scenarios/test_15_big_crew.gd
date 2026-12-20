@@ -21,6 +21,7 @@ const ERA_TWO_PATH: Dictionary = {
 	"heavy_hitters": 1,
 	"strong_fist": 1,
 	"shockwave": 1,
+	"small_quake": 1,
 	"giant_fist": 1,
 	"aftershock": 1,
 	"tents": 1,

@@ -171,3 +171,16 @@ func test_an_old_mountain_that_does_not_add_up_is_left_alone() -> void:
 	var broken: Dictionary = _saved.duplicate(true)
 	broken["mountain"]["ids"] = PackedInt32Array([1, 2, 3])
 	assert_eq_deep(OldSave.converted(broken, _big), broken)
+
+
+## Spec 08b §5 (#181): the Quake fist's first part became a node of era 2. Who had it keeps all of it.
+func test_a_save_with_the_old_quake_fist_gets_the_first_one_too() -> void:
+	var gear: Upgrades = Upgrades.new(Main.SHOP, Main.TREE)
+	var old: Dictionary = {"strong_fist": 3, "giant_fist": 2, "aftershock": 1, "workshop": 1}
+	old.merge({"factory": 1, "quake_fist": 1})
+	gear.load_save({"tree": old})
+	assert_true(gear.tree.is_bought(&"small_quake"))
+	assert_eq(gear.tree.level(&"quake_fist"), 1)
+	old.erase("quake_fist")
+	gear.load_save({"tree": old})
+	assert_false(gear.tree.is_bought(&"small_quake"), "who had none buys it")

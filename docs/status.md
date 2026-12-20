@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-20 (spec 08b approved, issues #176-#185; #176-#180 done)_
+_Last updated: 2026-12-20 (spec 08b approved, issues #176-#185; #176-#181 done)_
 
 ## Where we are
 
@@ -117,7 +117,12 @@ screen, music.
        closed, from the place in the yard; a machine that grew lets the waiting heap rush home at 4 times the speed; the
        Work page draws the income of the last 10 minutes ([guide.md](notes/guide.md) "The payoff made visible"). Late
        hires still show small numbers until #184 hires in groups.
-     - Next: #181.
+     - Done: #181 the fist is always useful: no more "Let the haulers catch up"; on a big pile it grabs a handful and throws
+       it onto the nearest belt or lift stop, or into the press; a crack more per fist level (top fist: 3 punches), two
+       things deep, walls crumble into a slope; stamina 6 s of punching, 12 s of rest; the Quake fist costs 14,000 in era 2,
+       "Mega quake" follows in era 3 ([crew.md](notes/crew.md) "The fist grabs"). Next to a busy fist the tree lasts just
+       2.5 h: a stronger fist needs #184's prices first. The new-statue message names the right key (S).
+     - Next: #182.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

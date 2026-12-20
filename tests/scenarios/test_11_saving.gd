@@ -441,6 +441,7 @@ func test_a_save_from_spec_07_has_its_belts_and_lifts_as_machines() -> void:
 	assert_true(SaveFile.write(PATH, old))
 	var first: Main = _start(false)
 	var now: Dictionary = first.save_data()
+	_cracks_as_today(old)
 	for key: String in ["mountain", "stock", "finds", "foreman", "settings"]:
 		assert_eq_deep(now[key], old[key])
 	_tree_became_machines(old["upgrades"], now["upgrades"])
@@ -473,6 +474,7 @@ func test_a_save_from_spec_07_with_everything_bought_loads_and_plays_on() -> voi
 	assert_true(SaveFile.write(PATH, old))
 	var first: Main = _start(false)
 	var now: Dictionary = first.save_data()
+	_cracks_as_today(old)
 	for key: String in ["mountain", "finds", "foreman", "settings", "view"]:
 		assert_eq_deep(now[key], old[key])
 	# A little more lay around than the game keeps: the ones lying longest went to the press.
@@ -485,6 +487,9 @@ func test_a_save_from_spec_07_with_everything_bought_loads_and_plays_on() -> voi
 	assert_gt(first.stock.diamonds, int(old["stock"]["diamonds"]), "and paid")
 	for key: String in ["smashers", "haulers", "bigs", "golems", "trucks", "diggers", "catapults"]:
 		assert_eq((now[key] as Array).size(), (old[key] as Array).size(), "the same " + key)
+	# The old Quake fist is two nodes since spec 08b: both are there.
+	assert_eq(now["upgrades"]["tree"]["small_quake"], 1)
+	(now["upgrades"]["tree"] as Dictionary).erase("small_quake")
 	_tree_became_machines(old["upgrades"], now["upgrades"])
 	var tree: Dictionary = old["upgrades"]["tree"]
 	# The spec 07 tree had 56 nodes; the camp, which every game starts with, is not saved.
@@ -512,6 +517,16 @@ func _dug_share(old: Dictionary) -> float:
 	assert_eq(job[0], "level_6")
 	var machines: Machines = Upgrades.new(Main.SHOP, Main.TREE).machines
 	return 1.0 - float(job[1]) / machines.step_named(&"depth_6").build_seconds
+
+
+## Before spec 08b a big thing took 12 hits: the cracks of `old`'s mountain counted as today (#181).
+func _cracks_as_today(old: Dictionary) -> void:
+	var mountain: Dictionary = old["mountain"]
+	var hits: PackedInt32Array = mountain["crack_hits"]
+	for i: int in hits.size():
+		hits[i] = hits[i] * Main.RULES.heavy_hits / 12
+	mountain["crack_hits"] = hits
+	mountain["heavy_hits"] = Main.RULES.heavy_hits
 
 
 ## The saved upgrades are the same, but the nodes that moved to the Machines menu (#148) are

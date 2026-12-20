@@ -97,6 +97,10 @@ extends Resource
 ## (the fists and shockwaves), on average: 1.5 is now one, now two. Rested, the fist stays worth about
 ## 10 smashers (spec 08 §4).
 @export var fist_most: Array[float] = [1.0, 1.5]
+## At a pile the fist grabs a handful instead (spec 08b §5, choice 2A): `grab_times` as many things as a
+## punch takes, in `grab_pull` times as long. A tired fist only grabs what its punch would take.
+@export var grab_times: float = 3.0
+@export var grab_pull: float = 4.0
 ## A fist that does nothing gets this many seconds of full punches back in `rest_seconds`; the
 ## stamina nodes make more of the first and less of the second.
 @export var stamina_seconds: float = 8.0

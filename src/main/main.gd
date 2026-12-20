@@ -252,6 +252,7 @@ func _ready() -> void:
 	fleet.blasted.connect(_on_blasted)
 	_add_crew(saved)
 	hands = Hands.new(mountain, upgrades, debris, crew)
+	hands.belts = belts
 	world.add_child(hands)
 	_show_base()
 	effects = Effects.new()
@@ -262,7 +263,9 @@ func _ready() -> void:
 	hands.pulled.connect(_on_pulled)
 	hands.buried.connect(_on_hand_note.bind(BURIED_NOTE))
 	hands.too_heavy.connect(_on_hand_note.bind(TOO_HEAVY_NOTE))
-	hands.weakened.connect(_on_hand_note)
+	hands.noted.connect(_on_hand_note)
+	hands.threw.connect(func(_count: int) -> void: sounds.bump(ThingKind.Stuff.METAL, 0.4))
+	hands.delivered.connect(_on_delivered)
 	hands.punched.connect(_on_punched)
 	hands.puffed.connect(_on_puffed)
 	add_child(_ui)

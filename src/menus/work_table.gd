@@ -48,7 +48,9 @@ func show_work(work: WorkLog, have: Dictionary[StringName, int]) -> void:
 			var total: int = work.total(list, kind)
 			# What a kind does only now and then gets no empty row.
 			var side_job: bool = WorkLog.is_side_job(list, kind)
-			var shown: bool = total > 0 or kind == &"fist" or (count > 0 and not side_job)
+			var shown: bool = (
+				total > 0 or (kind == &"fist" and not side_job) or (count > 0 and not side_job)
+			)
 			_show_row(list, kind, shown)
 			if not shown:
 				continue
@@ -83,7 +85,7 @@ func _build_list(list: WorkLog.List) -> Control:
 	column.add_child(MenuStyle.label(TITLES[list], MenuStyle.BIG_SIZE))
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = HEADS.size()
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.add_theme_constant_override("v_separation", 8)
 	column.add_child(grid)
 	_add_row(grid, HEADS, MenuStyle.GREY)
 	rows[list] = {}

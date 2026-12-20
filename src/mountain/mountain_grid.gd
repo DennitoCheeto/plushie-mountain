@@ -8,6 +8,8 @@ extends RefCounted
 ## falls. No drawing here.
 
 const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+## The hits a big thing took in saves that do not say it.
+const OLD_HEAVY_HITS: int = 12
 ## Keeps the low 32 bits of a number: `noise` works like 32-bit unsigned numbers in a shader.
 const LOW_32: int = 0xFFFFFFFF
 
@@ -268,6 +270,21 @@ func is_reachable(at: Vector2i) -> bool:
 	return false
 
 
+## True when your fist gets at the thing in this cell: it touches open space, or only one thing lies
+## between (a punch reaches two things deep into a wall, spec 08b §5). Columns have no holes, so their
+## heights are enough.
+func is_in_fist_reach(at: Vector2i) -> bool:
+	if not is_solid(at):
+		return false
+	for side: int in range(-2, 3):
+		var column: int = at.x + side
+		if column >= rules.columns:
+			continue
+		if absi(side) + maxi(0, height(column) - at.y) <= 2 or _in_shaft(Vector2i(column, at.y)):
+			return true
+	return false
+
+
 ## Removes the thing for good; the things above drop by one. False when there is none or it is
 ## buried (unless `even_buried`: a clicked find comes out from anywhere).
 func remove(at: Vector2i, even_buried: bool = false) -> bool:
@@ -288,16 +305,37 @@ func is_settled() -> bool:
 
 
 ## One wave of sliding: each too steep column lets things off its top tumble one column down, more of
-## them the steeper it is, so that fast digging never leaves a cliff standing for long.
+## them the steeper it is, so that fast digging never leaves a cliff standing for long. Where a wall much
+## taller than its neighbour is left (`MountainRules.crumble_step`), it crumbles on in the same wave.
 ## Returns the columns that changed.
 func settle_step() -> PackedInt32Array:
 	slid_from.clear()
 	fell_cracked = {}
 	var waiting: Array[int] = []
 	waiting.assign(_unsettled.keys())
-	waiting.sort()
 	var next: Dictionary[int, bool] = {}
 	var changed: Dictionary[int, bool] = {}
+	_slide_wave(waiting, next, changed)
+	for again: int in rules.crumble_waves:
+		waiting.assign(next.keys().filter(_is_wall))
+		if waiting.is_empty():
+			break
+		_slide_wave(waiting, next, changed)
+	_unsettled = next
+	return PackedInt32Array(changed.keys())
+
+
+## True when the column slides and stands more than `MountainRules.crumble_step` higher than where to.
+func _is_wall(column: int) -> bool:
+	return height(column) - height(_slide_target(column)) > rules.crumble_step
+
+
+## The too steep ones of the columns `waiting` slide once. Those to look at again go into `next`, those
+## that changed into `changed`.
+func _slide_wave(
+	waiting: Array[int], next: Dictionary[int, bool], changed: Dictionary[int, bool]
+) -> void:
+	waiting.sort()
 	for column: int in waiting:
 		var to: int = _slide_target(column)
 		if to == column:
@@ -326,8 +364,6 @@ func settle_step() -> PackedInt32Array:
 		for moved: int in [column, to]:
 			changed[moved] = true
 			_disturb(moved, next)
-	_unsettled = next
-	return PackedInt32Array(changed.keys())
 
 
 ## Everything needed to build this grid again. A column keeps its first things where they were
@@ -362,6 +398,7 @@ func to_save() -> Dictionary:
 	return {
 		"crack_ids": crack_ids,
 		"crack_hits": crack_hits,
+		"heavy_hits": rules.heavy_hits,
 		"broken": broken_ids,
 		"kept": kept,
 		"tail_sizes": tail_sizes,
@@ -428,9 +465,11 @@ func load_save(data: Dictionary) -> bool:
 	broken.clear()
 	var crack_ids: PackedInt32Array = data.get("crack_ids", PackedInt32Array())
 	var crack_hits: PackedInt32Array = data.get("crack_hits", PackedInt32Array())
+	# Before spec 08b a big thing took 12 hits: every crack counts for as much of it as it did then.
+	var saved_hits: int = maxi(1, data.get("heavy_hits", OLD_HEAVY_HITS))
 	for i: int in mini(crack_ids.size(), crack_hits.size()):
 		if crack_ids[i] >= 0 and crack_ids[i] < cells() and crack_hits[i] > 0:
-			cracks[crack_ids[i]] = crack_hits[i]
+			cracks[crack_ids[i]] = ceili(float(crack_hits[i]) * rules.heavy_hits / saved_hits)
 	for id: int in data.get("broken", PackedInt32Array()) as PackedInt32Array:
 		if id >= 0 and id < cells():
 			broken[id] = true

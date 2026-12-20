@@ -25,6 +25,8 @@
   old game is never saved again) and reloads the scene.
 - Settings (#114): `"settings"` = `ScreenShake.to_save()` (the shake slider); missing in old saves = full.
 - The fist's stamina (#146): `"stamina"` = `Stamina.to_save()` (the share left); missing = rested.
+- Cracks (#181): the mountain says `"heavy_hits"`; missing = 12, its cracks are converted. A handful in the air is saved as
+  lying where it was grabbed. `quake_fist` without `small_quake` (before #181) gets that one too.
 - The Foreman (#122): `"foreman"` = `ForemanTalk.to_save()` (`on`, `said`). A save **without** it
   (from before #122, `Main._ready`) sets `catching_up`: on his first look everything that already
   happened counts as said, so an old game is not explained from the start. Missing = on.

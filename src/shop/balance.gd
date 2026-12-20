@@ -166,8 +166,18 @@ func face_back() -> float:
 func _slope() -> float:
 	var rest: float = mountain.max_step
 	var hill: float = sliding * mountain.rows / (mountain.rows + _deep_rows())
-	var steeper: float = 2.0 * mountain.slide_seconds * hill / rest
-	return rest if steeper < 0.001 else rest * steeper / log(1.0 + steeper)
+	var steeper: float = 2.0 * mountain.slide_seconds * hill
+	if steeper < 0.001:
+		return rest
+	# A wall higher than `crumble_step` slides `waves` times as often: there the steps stay that high
+	# until even that is not enough. Summed up from the top (0) to the foot (`steeper`).
+	var wall: float = maxf(mountain.crumble_step, rest)
+	var waves: float = 1.0 + mountain.crumble_waves
+	var columns: float = log((rest + minf(steeper, wall - rest)) / rest)
+	columns += maxf(0.0, minf(steeper, waves * (wall - rest)) - (wall - rest)) / wall
+	if steeper > waves * (wall - rest):
+		columns += waves * log((rest + steeper / waves) / wall)
+	return steeper / columns
 
 
 ## How many columns the faces move back for `gone` things with `deep` rows of the pit open. The
@@ -297,22 +307,23 @@ func _mean_trip() -> float:
 ## Things all haulers and trucks bring to the press, the lift or a belt per second. Every level
 ## gives the same share; trucks only load on the ground, the haulers carry the rest. Smashers and bears
 ## whose digging is not needed (their faces' piles are big, spec 08b §4) carry too, a little less than a
-## hauler; a busy fist fills the piles for them. Golems whose stomps are not needed pack the piles
-## (`_packing`).
+## hauler; a busy fist fills the piles for them, or grabs out of them itself (`_fist_dig_share`). Golems
+## whose stomps are not needed pack the piles (`_packing`).
 func haul_rate() -> float:
 	var alone: float = _haul_rate(haulers())
+	var grabbed: float = _grab_rate() * (1.0 - _fist_dig_share())
 	var crew_dug: float = smash_rate()
 	var dug: float = dig_rate()
-	if alone >= dug:
+	if alone + grabbed >= dug:
 		# The haulers with nothing to carry dig: all that comes loose is carried home.
 		return dug + _paw_rate()
 	if crew_dug <= 0.0:
-		return alone
-	var packed: float = _packing(alone, dug)
+		return alone + grabbed
+	var packed: float = _packing(alone + grabbed, dug)
 	var helpers: float = smashers() * _helper_carries(1.0)
 	helpers += gear.level(Upgrades.Item.BIG) * _helper_carries(crew.big_walk_factor)
-	var none_help: float = minf(_with_bundles(alone, packed), dug)
-	var all_help: float = _with_bundles(_haul_rate(haulers() + helpers), packed)
+	var none_help: float = minf(_with_bundles(alone, packed) + grabbed, dug)
+	var all_help: float = _with_bundles(_haul_rate(haulers() + helpers), packed) + grabbed
 	# Who carries does not dig: so many help that the rest knocks loose just what is carried.
 	var share: float = (dug - none_help) / (all_help - none_help + crew_dug)
 	return minf(lerpf(none_help, all_help, clampf(share, 0.0, 1.0)), dug)
@@ -485,7 +496,25 @@ func _paw_rate() -> float:
 
 ## Things a second that come loose: the crew's work, and the fist's when it is busy.
 func dig_rate() -> float:
-	return smash_rate() + (_fist_rate() if busy_fist else 0.0)
+	return smash_rate() + (_fist_rate() * _fist_dig_share() if busy_fist else 0.0)
+
+
+## Things a second a busy fist throws home when it only grabs (spec 08b §5, choice 2A): 0 while there is
+## no belt to throw onto.
+func _grab_rate() -> float:
+	if not busy_fist or not has_home_belt():
+		return 0.0
+	return _fist_rate() * gear.rules.grab_times / gear.rules.grab_pull
+
+
+## The share of its time a busy fist punches the mountain; the rest it grabs from the piles. The best
+## player does whatever there is too little of, so that all that comes loose is carried home.
+func _fist_dig_share() -> float:
+	var grabs: float = _grab_rate()
+	if grabs <= 0.0:
+		return 1.0
+	var spare: float = _haul_rate(haulers()) + grabs - smash_rate()
+	return clampf(spare / (_fist_rate() + grabs), 0.0, 1.0)
 
 
 ## How many things a second each stage could let through to the press, the whole quarry counted:

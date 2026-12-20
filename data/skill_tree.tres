@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="TreeRules" load_steps=53 format=3]
+[gd_resource type="Resource" script_class="TreeRules" load_steps=54 format=3]
 
 [ext_resource type="Script" path="res://src/tree/tree_rules.gd" id="1"]
 [ext_resource type="Script" path="res://src/tree/skill_node.gd" id="2"]
@@ -388,7 +388,7 @@ icon = &"eye"
 title = "Sharp eyes"
 branch = &"you"
 era = 2
-cell = Vector2(3, 0)
+cell = Vector2(1, 0)
 needs = Array[StringName]([&"quick_hands"])
 prices = Array[int]([5800, 350000])
 effect = &"find_time"
@@ -541,18 +541,32 @@ effect = &"hire_price"
 values = Array[float]([0.6])
 hint = "A Ferris-wheel fair at the factory: raccoons come from far away, and every hire costs much less."
 
+[sub_resource type="Resource" id="small_quake"]
+script = ExtResource("2")
+id = &"small_quake"
+icon = &"quake_fist"
+title = "Quake fist"
+branch = &"you"
+era = 2
+cell = Vector2(3, 0)
+needs = Array[StringName]([&"giant_fist"])
+prices = Array[int]([14000])
+effect = &"fist"
+values = Array[float]([55.0])
+hint = "Your punch makes the mountain shake: a wide circle comes loose, and big things crack faster."
+
 [sub_resource type="Resource" id="quake_fist"]
 script = ExtResource("2")
 id = &"quake_fist"
 icon = &"quake_fist"
-title = "Quake fist"
+title = "Mega quake"
 branch = &"you"
 era = 3
 cell = Vector2(4, 0)
-needs = Array[StringName]([&"aftershock"])
+needs = Array[StringName]([&"small_quake"])
 prices = Array[int]([140000, 270000])
 effect = &"fist"
-values = Array[float]([110.0, 240.0])
+values = Array[float]([55.0, 185.0])
 hint = "Your punch makes the mountain quake: a huge circle comes loose."
 
 [sub_resource type="Resource" id="iron_arms"]
@@ -653,7 +667,7 @@ side = 1
 
 [resource]
 script = ExtResource("1")
-nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("deep_breath"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("aftershock"), SubResource("second_wind"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist"), SubResource("iron_arms"), SubResource("golem_drill"), SubResource("power_naps"), SubResource("polisher")])
+nodes = Array[ExtResource("2")]([SubResource("camp"), SubResource("tents"), SubResource("press"), SubResource("big_mallet"), SubResource("harder_hits"), SubResource("mega_hit"), SubResource("quick_feet"), SubResource("baskets"), SubResource("helmets"), SubResource("bounce_back"), SubResource("cheap_hires"), SubResource("strong_fist"), SubResource("quick_hands"), SubResource("shockwave"), SubResource("deep_breath"), SubResource("workshop"), SubResource("bunk_huts"), SubResource("sorting_table"), SubResource("quick_builders"), SubResource("pickaxe"), SubResource("chunk_hits"), SubResource("lanterns"), SubResource("pile_pickers"), SubResource("lamp_helmets"), SubResource("posters"), SubResource("giant_fist"), SubResource("small_quake"), SubResource("aftershock"), SubResource("second_wind"), SubResource("sharp_eyes"), SubResource("heavy_hitters"), SubResource("factory"), SubResource("flats"), SubResource("furnace"), SubResource("drill"), SubResource("jackhammers"), SubResource("paved_road"), SubResource("back_racks"), SubResource("stomps"), SubResource("gremlin_fair"), SubResource("quake_fist"), SubResource("iron_arms"), SubResource("golem_drill"), SubResource("power_naps"), SubResource("polisher")])
 areas = Array[ExtResource("3")]([SubResource("area_you"), SubResource("area_crew"), SubResource("area_base"), SubResource("area_smash"), SubResource("area_haul")])
 mega_hit_times = 4
 era_price_factors = Array[float]([1.0, 1.5, 2.0])

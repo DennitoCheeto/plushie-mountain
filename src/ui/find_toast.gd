@@ -15,7 +15,7 @@ const SHOW_SECONDS: float = 6.0
 ## The find's picture, this many screen pixels per art pixel.
 const PICTURE_SCALE: int = 5
 const TITLE: String = "%s is home!"
-const MORE: String = "A new statue at the museum. Click here or press M to see them all."
+const MORE: String = "A new statue at the museum. Click here or press S to see them all."
 
 ## The find showing now (empty: none).
 var showing: StringName = &""
