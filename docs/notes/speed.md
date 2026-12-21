@@ -332,3 +332,19 @@ Everything bought (every tree node, every machine level), 200 raccoons. 1920x108
 
 The spec 08 §5 target (60 fps with the pit dug to the bottom and the belts at full length) is met everywhere, with
 room to spare; nothing needed fixing. The tightest stop is still the 1-pixel stop (most single things in view).
+
+## Easy to read at the mountain (#182, 2026-12-21)
+
+Same setups as at the end of spec 08, 200 raccoons, 1920x1080, vsync off, through `tools/hidden.ps1`, 15 s each. Average fps,
+worst frame, slowest 1 %, scripts per frame:
+
+| | 4 px (1) | 1 px (0.25) |
+|---|---|---|
+| pit dug to the bottom, depth 12 (`dug=700 level=12 warm=40`), the commit before #182 | 77, 33.8, 28.8, 10.8 ms | 67, 33.9, 31.9, 12.5 ms |
+| the same with #182 | 82, 32.7, 26.4, 10.3 ms | 62, 44.0, 40.4, 13.5 ms |
+| belts at full length, at the ground (`dug=1400 warm=50`), with #182 | 89, 28.3, 24.6, 9.8 ms | 67, 41.4, 33.1, 12.9 ms |
+
+#182 itself costs nothing to speak of (the two rows above differ by run-to-run noise). Since #154 the scripts take about 3 ms
+more a frame (7.4 → 10.3 ms at zoom 1): that came with #178-#181 (machines that grow, a crew that balances itself, the fist
+that grabs), not with this step. Every stop still averages 60 fps or more; the 1-pixel stop is the tightest. #185's final
+speed check should look at the scripts first.
