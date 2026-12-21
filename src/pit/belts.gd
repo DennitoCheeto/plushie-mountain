@@ -85,6 +85,8 @@ var piped_at: PackedFloat32Array:
 		return spots
 ## Things the pipe has brought up in all (the flow bar counts them with the lifts).
 var pumped: int = 0
+## Sets loads down beside the depth belts and catches what falls onto them (#183).
+var loader: BeltLoader
 
 ## Things the pipe may still suck in (it sucks `pipe_rate` a second).
 var _pipe_due: float = 0.0
@@ -99,6 +101,7 @@ func _init(new_pit: Pit, new_lifts: Lifts, new_grid: MountainGrid, new_press_x: 
 	lifts = new_lifts
 	grid = new_grid
 	press_x = new_press_x
+	loader = BeltLoader.new(self)
 	pit.growth.grown.connect(_rush.unbind(1))
 	pit.gear.machines.leveled.connect(_on_leveled)
 
@@ -353,8 +356,13 @@ func _grow_where_full() -> void:
 		if lane and _backed_up(belt.pile.size(), per_second()):
 			growth.want(Growth.LANE)
 	if not lifts.top_full and _backed_up(lifts.waiting(), lifts.per_second() + pipe_rate()):
-		var pump: bool = pipe_rate() > 0.0 and growth.of(Growth.PUMP) <= growth.of(Growth.PLATFORM)
-		growth.want(Growth.PUMP if pump else Growth.PLATFORM)
+		# A bigger platform only helps a lift that goes up full (#183).
+		var more_pump: bool = growth.of(Growth.PUMP) <= growth.of(Growth.PLATFORM)
+		var pump: bool = pipe_rate() > 0.0 and (more_pump or not lifts.ran_full)
+		if pump:
+			growth.want(Growth.PUMP)
+		elif lifts.ran_full:
+			growth.want(Growth.PLATFORM)
 
 
 ## True when `waiting` things are more than a machine that carries `rate` a second takes in

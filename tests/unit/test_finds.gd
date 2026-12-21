@@ -89,9 +89,9 @@ func test_statues_make_the_crew_stronger() -> void:
 
 func test_sharp_eyes_make_finds_turn_up_sooner() -> void:
 	var gear: Upgrades = Upgrades.new(Main.SHOP, Main.TREE, FINDS)
-	assert_eq(gear.find_factor(), 1.0)
+	assert_eq(gear.factor(&"find_time"), 1.0)
 	gear.tree.set_level(&"sharp_eyes", 1)
-	assert_lt(gear.find_factor(), 1.0)
+	assert_lt(gear.factor(&"find_time"), 1.0)
 
 
 func test_statues_are_saved_in_order() -> void:

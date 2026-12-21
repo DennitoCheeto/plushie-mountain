@@ -62,9 +62,11 @@ func test_a_full_lift_stop_gets_a_bigger_platform() -> void:
 	var stands: Callable = func() -> bool: return _main.lifts.reaches(1)
 	assert_true(await wait_until(stands, 5.0), "the lift was never put up")
 	var platform: int = _main.lifts.load_limit()
-	_main.lifts.drop(1, _things(rules.waiting_most / 2 + 10))
+	# It grows only once a trip went up full (#183), so more waits than one trip takes.
+	_main.lifts.drop(1, _things(rules.waiting_most))
 	var bigger: Callable = func() -> bool: return _main.lifts.load_limit() > platform
-	assert_true(await wait_until(bigger, rules.grow_seconds + 2.0), "it never grew")
+	assert_true(await wait_until(bigger, rules.grow_seconds + 20.0), "it never grew")
+	assert_true(_main.lifts.ran_full, "it went up full")
 	assert_has(_main.conveyors.signs.grown_boards(), "Bigger platform")
 	var note: String = _main.yard.note_of(MachineYard.LIFT)
 	assert_string_contains(note, "a platform for %d" % _main.lifts.load_limit())

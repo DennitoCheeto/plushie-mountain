@@ -6,6 +6,8 @@
 script = ExtResource("1")
 smasher_price = 12
 hauler_price = 10
+start_hires = 8
+start_hire_share = 0.6
 smasher_growth = 1.22
 hauler_growth = 1.076
 hire_era_factors = Array[float]([1.0, 12.0, 143.0])

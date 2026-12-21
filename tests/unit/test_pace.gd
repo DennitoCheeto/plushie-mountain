@@ -54,7 +54,7 @@ func test_past_the_top_speed_loads_get_bigger_and_hits_stronger() -> void:
 	tree["quick_feet"] = 1
 	GearKit.give(slow, tree)
 	GearKit.give(_gear, FAST)
-	var walked: float = _gear.tree.factor(&"walk") / Main.SHOP.walk_top
+	var walked: float = _gear.tree.factor(&"walk") * _gear.factor(&"road") / Main.SHOP.walk_top
 	assert_almost_eq(_gear._load_factor(), walked, 0.0001, "what is left over makes loads bigger")
 	assert_gt(_gear.carry(Main.CREW.carry), slow.carry(Main.CREW.carry), "a bigger load")
 	var full: int = 10 + Main.SHOP.cart_holds(0)

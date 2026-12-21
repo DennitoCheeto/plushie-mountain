@@ -12,6 +12,8 @@ const GROWN: String = "Grown by itself: %s"
 ## of a belt, in world pixels.
 const PIPE_REACH: float = 28.0
 const BELT_REACH: float = 30.0
+## The builders laying the road (spec 08b §7) work on this much of it behind where they have got to.
+const ROAD_SITE: float = 120.0
 ## The card of the machines the pit is made of.
 const LIFT: StringName = &"lift"
 const BELT: StringName = &"belt"
@@ -72,6 +74,19 @@ func level_up(id: StringName) -> bool:
 	return true
 
 
+## Spec 08b §7 (A9): shows how far the builders have laid the road, and tells the raccoons where it is.
+func lay_road() -> void:
+	_main.backdrop.lay_road(road_laid())
+	Gremlin.road = Vector2(_main.backdrop.road_from, _main.backdrop.road_to())
+
+
+## How much of the paved road's next level the builders have laid (0..1, spec 08b §7); below 0 while
+## they lay none.
+func road_laid() -> float:
+	var going: Array[float] = _main.upgrades.tree.progress(&"paved_road")
+	return -1.0 if going.is_empty() else going[0]
+
+
 ## Where the builders have work: x where each site starts, how wide it is, and how high it stands (an
 ## upper level of a stack at the base), in the world.
 func build_sites() -> Array[Vector3]:
@@ -84,6 +99,11 @@ func build_sites() -> Array[Vector3]:
 		sites.append(Vector3(left, pit.shaft_right() - left, 0.0))
 	for span: Vector2 in _main.belts.sites():
 		sites.append(Vector3(span.x, span.y, 0.0))
+	var laid: float = road_laid()
+	if laid >= 0.0:
+		# Spec 08b §7 (A9): they lay the road, where they have got to.
+		var front: float = _main.backdrop.laid_to(laid)
+		sites.append(Vector3(front - ROAD_SITE, ROAD_SITE, 0.0))
 	return sites
 
 

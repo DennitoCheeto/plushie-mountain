@@ -78,6 +78,7 @@ func test_a_full_lift_stop_gets_a_bigger_platform_and_with_a_pipe_a_stronger_pum
 	_run(_rules.lift_build_seconds + 2.0 * _rules.stop_build_seconds + STEP)
 	var platform: int = _lifts.load_limit()
 	_lifts.drop(2, range(_rules.waiting_most))
+	_lifts.ran_full = true  # it went up full (#183: only then does the platform grow)
 	_run(_rules.grow_seconds + STEP)
 	assert_eq(_pit.growth.of(Growth.PLATFORM), 1)
 	assert_eq(_lifts.load_limit(), roundi(platform * _rules.grow_factor), "a bigger platform")

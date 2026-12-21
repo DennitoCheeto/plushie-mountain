@@ -183,12 +183,12 @@ static func is_hire(item: Item) -> bool:
 
 ## The chance to be bonked is multiplied by this.
 func bonk_factor() -> float:
-	return _factor(&"helmet")
+	return factor(&"helmet")
 
 
 ## Seeing stars lasts this many times as long.
 func daze_factor() -> float:
-	return _factor(&"daze")
+	return factor(&"daze")
 
 
 ## How big the helmets are (0: none).
@@ -204,18 +204,18 @@ func tool_level() -> int:
 ## A smasher's swing takes this many times as long: never shorter than the top speed allows
 ## (`ShopRules.swing_top`, spec 07 §7).
 func tool_time_factor() -> float:
-	return maxf(_factor(&"tool"), rules.swing_top)
+	return maxf(factor(&"tool"), rules.swing_top)
 
 
 ## Every hit knocks loose this many times as much: what the tools would speed the swing up past its
 ## top speed (1 below it).
 func _hit_factor() -> float:
-	return maxf(1.0, rules.swing_top / _factor(&"tool"))
+	return maxf(1.0, rules.swing_top / factor(&"tool"))
 
 
 ## Things a smasher's hit knocks loose on average: 1.5 is now one, now two (`Smasher.roll`).
 func things_per_hit(bare: float) -> float:
-	return bare * _factor(&"hit_things") * _hit_factor()
+	return bare * factor(&"hit_things") * _hit_factor()
 
 
 ## The chance that a hit is a mega hit.
@@ -230,29 +230,29 @@ func carry(bare: int, help: float = 0.0) -> int:
 	var holds: float = bare + rules.cart_holds(level(Item.CART))
 	if help > 0.0:
 		holds = holds * help + _bonus(&"rack")
-	return maxi(1, roundi(holds * _factor(&"carry") * _load_factor()))
+	return maxi(1, roundi(holds * factor(&"carry") * _load_factor()))
 
 
 ## Every load is this many times as big: what walking and climbing upgrades would add past their
 ## top speeds (1 below them).
 func _load_factor() -> float:
-	var walk: float = maxf(1.0, _factor(&"walk") / rules.walk_top)
+	var walk: float = maxf(1.0, factor(&"walk") * factor(&"road") / rules.walk_top)
 	return walk * maxf(1.0, machines.factor(&"climb") / rules.climb_top)
 
 
 ## Haulers walk this many times as fast, up to the top speed (`ShopRules.walk_top`).
 func walk_factor() -> float:
-	return minf(_factor(&"walk"), rules.walk_top)
+	return minf(factor(&"walk"), rules.walk_top)
 
 
 ## The press makes this many times as many diamonds of each thing.
 func press_factor() -> float:
-	return _factor(&"press")
+	return factor(&"press")
 
 
 ## Pulling a thing loose by hand takes this many times as long.
 func pull_factor() -> float:
-	return _factor(&"pull")
+	return factor(&"pull")
 
 
 func has_shockwave() -> bool:
@@ -277,16 +277,13 @@ func big_things(bare: int) -> int:
 
 ## A junk golem's stomp brings down a piece of the wall this many times as deep (`Golem.columns`).
 func stomp_factor() -> float:
-	return _factor(&"stomp")
+	return factor(&"stomp")
 
 
-## The next find turns up this many times as soon.
-func find_factor() -> float:
-	return tree.factor(&"find_time")
-
-
-## The tree's factor of this effect times the statues'.
-func _factor(effect: StringName) -> float:
+## The tree's factor of this effect times the statues'. For `&"road"` (spec 08b §7, A9): on the paved road
+## home raccoons walk this many times as fast again, past the top speed (`_load_factor` counts it too).
+## For `&"find_time"`: the next find turns up this many times as soon.
+func factor(effect: StringName) -> float:
 	return tree.factor(effect) * statues.factor(effect)
 
 
@@ -296,7 +293,8 @@ func _bonus(effect: StringName) -> float:
 
 
 ## The next hire of this kind (or the one after `at` of them): each costs more than the one
-## before, cheaper hires (the tree) make them all cheaper.
+## before, cheaper hires (the tree) make them all cheaper, and the first few are cheaper still (spec 08b
+## §7).
 func _hire_price(item: Item, at: int = -1) -> int:
 	var first: Dictionary[Item, int] = {
 		Item.SMASHER: rules.smasher_price,
@@ -310,8 +308,11 @@ func _hire_price(item: Item, at: int = -1) -> int:
 		Item.BIG: rules.big_gremlin_growth,
 		Item.GOLEM: rules.golem_growth,
 	}
-	var bare: float = first[item] * pow(growth[item], level(item) if at < 0 else at)
+	var index: int = level(item) if at < 0 else at
+	var bare: float = first[item] * pow(growth[item], index)
 	bare *= rules.hire_era_factor(tree.era())
+	if item in [Item.SMASHER, Item.HAULER] and index < rules.start_hires and tree.era() == 1:
+		bare *= rules.start_hire_share
 	return maxi(1, roundi(bare * tree.factor(&"hire_price")))
 
 

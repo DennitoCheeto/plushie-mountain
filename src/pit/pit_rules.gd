@@ -69,6 +69,9 @@ extends Resource
 @export var belt_min_length: float = 160.0
 ## The builders lengthen a belt along a level once the face has moved on this far past its end.
 @export var belt_extend_at: float = 200.0
+## Spec 08b §4 (A4): where a belt along a level reaches its face, this share of what is knocked loose over
+## its band falls straight onto it (`Belts.catch`); the rest lies in the heap for the haulers.
+@export var belt_catch: float = 0.2
 ## A belt along a level nobody used for this long is taken down.
 @export var belt_idle_seconds: float = 45.0
 ## Before the belt gets a motor (era 2), the hand-cranked belt (era 1) runs this share of the speed.

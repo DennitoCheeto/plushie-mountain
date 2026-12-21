@@ -256,13 +256,13 @@ func trip_seconds(level: int = 0) -> float:
 	if not is_nan(belt_end):
 		return _walk(from, minf(from, belt_end)) + pickup
 	if level == 0:
-		return _walk(from, home_drop_x()) + pickup
+		return _road_walk(from, home_drop_x()) + pickup
 	if has_lift():
 		var trip: float = _walk(from, lifts.drop_x()) + pickup
 		if not has_home_belt():
-			trip += _walk(lifts.left(0), home_drop_x()) + pickup
+			trip += _road_walk(lifts.left(0), home_drop_x()) + pickup
 		return trip
-	return _walk(from, _shaft_x()) + _climb(level) + _walk(_shaft_x(), home_drop_x()) + pickup
+	return _walk(from, _shaft_x()) + _climb(level) + _road_walk(_shaft_x(), home_drop_x()) + pickup
 
 
 func _shaft_x() -> float:
@@ -308,17 +308,19 @@ func _mean_trip() -> float:
 ## gives the same share; trucks only load on the ground, the haulers carry the rest. Smashers and bears
 ## whose digging is not needed (their faces' piles are big, spec 08b §4) carry too, a little less than a
 ## hauler; a busy fist fills the piles for them, or grabs out of them itself (`_fist_dig_share`). Golems
-## whose stomps are not needed pack the piles (`_packing`).
+## whose stomps are not needed pack the piles (`_packing`). What falls straight onto a belt at the face
+## (`caught_share`) needs no carrying.
 func haul_rate() -> float:
+	var left: float = 1.0 - caught_share()
 	var alone: float = _haul_rate(haulers())
 	var grabbed: float = _grab_rate() * (1.0 - _fist_dig_share())
-	var crew_dug: float = smash_rate()
-	var dug: float = dig_rate()
+	var crew_dug: float = smash_rate() * left
+	var dug: float = dig_rate() * left
 	if alone + grabbed >= dug:
 		# The haulers with nothing to carry dig: all that comes loose is carried home.
-		return dug + _paw_rate()
+		return dig_rate() + _paw_rate()
 	if crew_dug <= 0.0:
-		return alone + grabbed
+		return (alone + grabbed) / left
 	var packed: float = _packing(alone + grabbed, dug)
 	var helpers: float = smashers() * _helper_carries(1.0)
 	helpers += gear.level(Upgrades.Item.BIG) * _helper_carries(crew.big_walk_factor)
@@ -326,7 +328,21 @@ func haul_rate() -> float:
 	var all_help: float = _with_bundles(_haul_rate(haulers() + helpers), packed) + grabbed
 	# Who carries does not dig: so many help that the rest knocks loose just what is carried.
 	var share: float = (dug - none_help) / (all_help - none_help + crew_dug)
-	return minf(lerpf(none_help, all_help, clampf(share, 0.0, 1.0)), dug)
+	return minf(lerpf(none_help, all_help, clampf(share, 0.0, 1.0)), dug) / left
+
+
+## Spec 08b §4 (A4): the share of what comes loose that falls straight onto a belt at the face,
+## `PitRules.belt_catch` on every level whose belt along it reaches its face.
+func caught_share() -> float:
+	if pit.rules.belt_catch <= 0.0:
+		return 0.0
+	var reaching: int = 0
+	for level: int in levels():
+		var right: float = _level_belt_end(level)
+		var face: float = mountain.face_x + face_back()
+		var gap: float = pit.rules.belt_face_gap + pit.rules.belt_extend_at
+		reaching += int(not is_nan(right) and right >= face - gap)
+	return pit.rules.belt_catch * reaching / levels()
 
 
 ## Things a second that golems pack into bundles, which a hauler takes along without loading (spec 08
@@ -486,12 +502,13 @@ func _golem_worth() -> float:
 ## Things a second haulers with nothing to carry knock loose with their bare paws (spec 08b §4): as many of
 ## them dig as it takes for the others to carry all of it home.
 func _paw_rate() -> float:
+	var left: float = 1.0 - caught_share()
 	var alone: float = _haul_rate(haulers())
-	var spare: float = alone - dig_rate()
+	var spare: float = alone - dig_rate() * left
 	if spare <= 0.0:
 		return 0.0
 	var paws: float = _one_smasher_rate() * crew.paw_share
-	return paws * minf(spare / (paws + alone / haulers()), haulers())
+	return paws * minf(spare / (paws * left + alone / haulers()), haulers())
 
 
 ## Things a second that come loose: the crew's work, and the fist's when it is busy.
@@ -513,8 +530,9 @@ func _fist_dig_share() -> float:
 	var grabs: float = _grab_rate()
 	if grabs <= 0.0:
 		return 1.0
-	var spare: float = _haul_rate(haulers()) + grabs - smash_rate()
-	return clampf(spare / (_fist_rate() + grabs), 0.0, 1.0)
+	var left: float = 1.0 - caught_share()
+	var spare: float = _haul_rate(haulers()) + grabs - smash_rate() * left
+	return clampf(spare / (_fist_rate() * left + grabs), 0.0, 1.0)
 
 
 ## How many things a second each stage could let through to the press, the whole quarry counted:
@@ -538,7 +556,7 @@ func rates() -> Dictionary[Stage, float]:
 		else:
 			belted = belted * count / (count - 1)
 		if hauled > belted:
-			belted += (hauled - belted) * short / (short + _walk(home_drop_x(), crew.home_x))
+			belted += (hauled - belted) * short / (short + _road_walk(home_drop_x(), crew.home_x))
 	return {
 		Stage.DIG: dig_rate() + _paw_rate(),
 		Stage.HAUL: hauled,
@@ -893,3 +911,8 @@ func _grow(step: float, time: float) -> void:
 ## Seconds to walk from one place to another and back.
 func _walk(from: float, to: float) -> float:
 	return 2.0 * absf(from - to) / walk_speed()
+
+
+## There and back on the road home on the ground, faster once it is paved (spec 08b §7).
+func _road_walk(from: float, to: float) -> float:
+	return _walk(from, to) / gear.factor(&"road")

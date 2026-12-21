@@ -247,6 +247,7 @@ func _seen() -> Dictionary:
 		"stomp": _main.upgrades.stomp_factor(),
 		"bundles": _main.upgrades.tree.factor(&"pack"),
 		"paws": _main.upgrades.carry(Main.CREW.carry, Main.CREW.helper_load),
+		"road": [_main.yard.road_laid(), _main.upgrades.factor(&"road")],
 	}
 
 

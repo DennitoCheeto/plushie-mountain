@@ -224,6 +224,7 @@ func _ready() -> void:
 	debris = Debris.new(RULES.ground_y, crew.home_x + 90.0)
 	debris.pit = pit
 	debris.grid = mountain.grid
+	debris.belts = belts
 	shaft.debris = debris
 	world.add_child(debris)
 	finds = Finds.new(FINDS, mountain, debris, upgrades)
@@ -335,6 +336,7 @@ func _process(delta: float) -> void:
 	upgrades.tree.tick(delta)
 	upgrades.machines.tick(delta)
 	camp.sync(upgrades.tree)
+	yard.lay_road()
 	pit.tick(delta)
 	lifts.tick(delta)
 	belts.tick(delta)
@@ -693,8 +695,7 @@ func _on_big_hit(at: Vector2) -> void:
 	sounds.thud(1.0)
 
 
-## A golem's stomp, or its landing in the shaft: the ground shakes, a green ring as wide as what came
-## loose.
+## A golem's stomp or landing in the shaft: the ground shakes, a green ring as wide as what came loose.
 func _on_stomped(at: Vector2, radius: float) -> void:
 	effects.impact(at, Golem.GREEN, radius, minf(1.0, 2.0 / sqrt(golems.size())))
 	mountain.jolt(at, radius + RULES.cell)

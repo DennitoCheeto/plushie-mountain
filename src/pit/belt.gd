@@ -75,6 +75,19 @@ func put(thing: Variant, at: float, lane: int = 0) -> void:
 	lanes[lane].put(thing, at)
 
 
+## Sets a thing down on it `at` from the left end, in the first of `lane_count` lanes with room there
+## (`BeltLane.has_room`). False when none has.
+func set_down(thing: Variant, at: float, gap: float, lane_count: int) -> bool:
+	if at < 0.0 or at > length():
+		return false
+	_need_lanes(lane_count)
+	for i: int in lane_count:
+		if lanes[i].has_room(at, gap):
+			lanes[i].set_down(thing, at)
+			return true
+	return false
+
+
 ## True while things go on and come off it.
 func is_running() -> bool:
 	return build == Pit.Build.UP

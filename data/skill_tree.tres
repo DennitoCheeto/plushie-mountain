@@ -494,10 +494,11 @@ branch = &"haul"
 era = 3
 cell = Vector2(4, 2)
 needs = Array[StringName]([&"pile_pickers"])
-prices = Array[int]([85000, 740000])
-effect = &"walk"
+prices = Array[int]([65000, 600000])
+effect = &"road"
 values = Array[float]([1.25, 1.57])
-hint = "First gravel on the road home, then flattened junk with a line down the middle: haulers already walk at their top speed, so they carry bigger loads."
+hint = "The builders pave the road home, first with gravel, then with flattened junk: on it raccoons walk faster than their top speed, and every load gets bigger."
+build_seconds = 40.0
 
 [sub_resource type="Resource" id="back_racks"]
 script = ExtResource("2")
