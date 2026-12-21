@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-20 (spec 08b approved, issues #176-#185; #176-#182 done)_
+_Last updated: 2026-12-21 (spec 08b approved, issues #176-#185; #176-#182 done)_
 
 ## Where we are
 
@@ -125,8 +125,9 @@ screen, music.
      - Done: #182 easy to read at the mountain: one small board per belt (point at its start for the details), the heap
        stays in front of the face, the mountain has a clear edge, the road follows the digging, a thin metal walkway, belts
        on rollers, packed earth at every depth instead of the puddle, finds twinkle ([pit.md](notes/pit.md) "Signs",
-       [pixel.md](notes/pixel.md), [mountain.md](notes/mountain.md) "A clear edge").
-     - Next: #183.
+       [pixel.md](notes/pixel.md), [mountain.md](notes/mountain.md) "A clear edge"). It costs no speed; the scripts grew about
+       3 ms a frame since #154 (from #178-#181), every stop still 60 fps or more ([speed.md](notes/speed.md) "Easy to read").
+     - Next: #183 belts get loaded, the start, the road.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

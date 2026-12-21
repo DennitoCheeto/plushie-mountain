@@ -51,12 +51,13 @@ func test_a_big_pile_is_thrown_into_the_press_when_that_is_near() -> void:
 func test_a_handful_lands_on_the_belt_home_and_rides_to_the_press() -> void:
 	await _start(SHORT_ROAD_HOME)
 	await _belt_standing()
-	_pile(LIMIT, 0, 600.0)
+	var x: float = _by_face(0)
+	_pile(LIMIT, 0, x)
 	var all: int = _everything()
 	var rode: Array[bool] = [false]
 	var watch: Callable = func() -> void: rode[0] = rode[0] or _main.belts.all[0].count() > 0
 	get_tree().process_frame.connect(watch)
-	_hands.press(_on_pile(0, 600.0))
+	_hands.press(_on_pile(0, x))
 	assert_true(_hands.grabbing)
 	_hands.release()
 	Engine.time_scale = 4.0
@@ -74,8 +75,9 @@ func test_a_handful_lands_on_the_belt_home_and_rides_to_the_press() -> void:
 func test_below_a_handful_lands_at_the_lift_stop_and_comes_up() -> void:
 	await _start(SHORT_ROAD_HOME)
 	await _belt_standing()
-	_pile(LIMIT, 1, 600.0)
-	_hands.press(_on_pile(1, 600.0))
+	var x: float = _by_face(1)
+	_pile(LIMIT, 1, x)
+	_hands.press(_on_pile(1, x))
 	assert_true(_hands.grabbing)
 	assert_eq(_hands.grab_level, 1)
 	_hands.release()
@@ -202,6 +204,12 @@ func _pile(count: int, level: int, x: float) -> void:
 		node.set_meta(Debris.KIND, kind.id)
 		node.position = Vector2(x + i % 5 * 4.0, _main.debris.floor_of(level) + 10.0)
 		_main.debris.lay(node)
+
+
+## Just in front of the face of `level`: nothing loose lies over the mountain (spec 08b §6), and here a
+## belt or the lift stop is nearer than the press.
+func _by_face(level: int) -> float:
+	return _main.pit.face_x(_main.mountain.grid, level) - 2.0 * Debris.SPOT
 
 
 func _on_pile(level: int, x: float) -> Vector2:

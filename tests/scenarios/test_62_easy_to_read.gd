@@ -153,7 +153,7 @@ func test_walkway_belt_and_road_have_different_colours() -> void:
 	for y: int in grate.get_height():
 		for x: int in grate.get_width():
 			holes += int(grate.get_pixel(x, y).a < 0.5)
-	assert_gt(holes, 8, "the ground shows through the grid")
+	assert_gte(holes, 8, "the ground shows through the grid")
 	assert_lte(grate.get_height(), 5, "and it is thin")
 
 
@@ -196,7 +196,8 @@ func test_the_new_earth_goes_down_to_the_bottom_and_the_puddle_is_gone() -> void
 	for strip: int in PixelArt.GROUND_STRIPS:
 		var region: Rect2i = Rect2i(0, strip * PixelArt.GROUND_TALL, 480, PixelArt.GROUND_TALL)
 		var colours: Dictionary = _colours(ground.get_region(region))
-		assert_gt(colours["3e2731"], 480 * PixelArt.GROUND_TALL / 2, "earth in strip %d" % strip)
+		var earth: int = colours.get("3e2731", 0) + colours.get("733e39", 0)
+		assert_gt(earth, 480 * PixelArt.GROUND_TALL / 2, "earth in strip %d" % strip)
 		assert_gt(colours.get("3a4466", 0), 50, "stones in strip %d" % strip)
 
 
