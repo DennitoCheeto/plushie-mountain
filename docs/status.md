@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-21 (spec 08b approved, issues #176-#185; #176-#182 done)_
+_Last updated: 2026-12-21 (spec 08b approved, issues #176-#185; #176-#183 done)_
 
 ## Where we are
 
@@ -127,7 +127,12 @@ screen, music.
        on rollers, packed earth at every depth instead of the puddle, finds twinkle ([pit.md](notes/pit.md) "Signs",
        [pixel.md](notes/pixel.md), [mountain.md](notes/mountain.md) "A clear edge"). It costs no speed; the scripts grew about
        3 ms a frame since #154 (from #178-#181), every stop still 60 fps or more ([speed.md](notes/speed.md) "Easy to read").
-     - Next: #183 belts get loaded, the start, the road.
+     - Done: #183 belts get loaded: the real cause of empty belts was the lift (one stop a trip, its platform grew until
+       it overflowed); now it picks up on the way up. Haulers put loads on the belt beside them, 20 % of what comes loose
+       falls onto a belt that reaches its face, the first 8 hires cost 60 % (first 5 min: +35 % income), the paved road is
+       cheaper, builders lay it and raccoons are faster on it ([pit.md](notes/pit.md) "Belts get loaded"). The tree is
+       2.4 h next to a busy fist: `length` allows 2.3 h until #184.
+     - Next: #184 length and prices (hiring in groups).
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

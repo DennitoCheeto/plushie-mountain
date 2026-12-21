@@ -81,6 +81,24 @@ func put(new_thing: Variant, new_at: float) -> void:
 	_marks.append(new_at + run)
 
 
+## True when a thing can be set down `new_at` from the left end between the others: at least `gap` from
+## both neighbours and behind those closed up before a left end that takes nothing (spec 08b §4).
+func has_room(new_at: float, gap: float) -> bool:
+	var index: int = first_from(new_at)
+	if index < _closed or new_at < 0.0:
+		return false
+	if index > 0 and at(index - 1) > new_at - gap:
+		return false
+	return index >= count() or at(index) >= new_at + gap
+
+
+## Sets a thing down `new_at` from the left end, between the others (`has_room` must be true).
+func set_down(new_thing: Variant, new_at: float) -> void:
+	var index: int = _first + first_from(new_at)
+	_things.insert(index, new_thing)
+	_marks.insert(index, new_at + run)
+
+
 ## Moves everything `step` to the left. What reaches the left end is added to `off` when `can_unload`;
 ## else it stops there and the rest close up behind it, `gap` apart.
 func move(step: float, gap: float, can_unload: bool, off: Array) -> void:

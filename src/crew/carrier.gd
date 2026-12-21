@@ -94,9 +94,10 @@ func _carrying() -> bool:
 	return carried() > 0
 
 
-## How fast it walks while hauling.
+## How fast it walks while hauling: faster on the paved road (spec 08b §7).
 func _haul_speed() -> float:
-	return rules.walk_speed * gear.walk_factor()
+	var road: float = gear.factor(&"road") if on_road() else 1.0
+	return rules.walk_speed * gear.walk_factor() * road
 
 
 ## One frame of hauling: fetch the thing it claimed on its level until full, then take the load
@@ -227,9 +228,16 @@ func _go_home(delta: float) -> void:
 
 
 ## Takes its load to the end of the nearest belt on its level if that is nearer than `other_x`
-## (home on the ground, the lift stop below); else home or to the lift stop. Where it finds no room it
-## keeps its load and goes on.
+## (home on the ground, the lift stop below); else home or to the lift stop. Beside a belt along its
+## level it sets the load down on it where it stands. Where it finds no room it keeps its load and goes
+## on.
 func _leave_load(other_x: float, delta: float) -> void:
+	# Spec 08b §4 (A6): beside a belt along its level it sets the load down on the band right there,
+	# instead of pushing it along the belt to its start.
+	var by: Belt = belts.loader.beside(level, position.x) if belts != null else null
+	if by != null and not by in _past_belts and not belts.is_full(by):
+		belts.loader.set_down(by, _hand_over(), position.x)
+		return
 	var belt: Belt = belts.nearest(level, position.x, _past_belts) if belts != null else null
 	if belt != null and absf(belt.right - position.x) < absf(other_x - position.x):
 		if not _step_towards(belt.right, _haul_speed(), delta):

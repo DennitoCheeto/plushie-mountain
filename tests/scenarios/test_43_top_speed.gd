@@ -1,7 +1,8 @@
 extends GutTest
 ## Spec 07 §7 (#119): raccoons never look frantic. With every walking and tool upgrade bought (far
 ## past the top speeds), a hauler never walks faster than its top speed and a smasher never swings
-## faster than its; the upgrades past it show as bigger loads and stronger hits instead.
+## faster than its; the upgrades past it show as bigger loads and stronger hits instead. Only the paved
+## road makes raccoons on it faster again (spec 08b §7, test_63).
 
 const PATH: String = "user://test_43_top_speed.dat"
 const RICH: int = 10_000_000
@@ -59,7 +60,10 @@ func test_a_fully_upgraded_hauler_walks_at_its_top_speed_and_carries_more() -> v
 	var last: Array[float] = [hauler.position.x, 0.0]
 	var track: Callable = func() -> void:
 		if last[1] > 0.0 and not hauler.is_riding():
-			fastest[0] = maxf(fastest[0], absf(hauler.position.x - last[0]) / last[1])
+			# The paved road makes it faster again (spec 08b §7): that is test_63.
+			var road: float = gear.factor(&"road") if hauler.on_road() else 1.0
+			var speed: float = absf(hauler.position.x - last[0]) / last[1] / road
+			fastest[0] = maxf(fastest[0], speed)
 		last[0] = hauler.position.x
 		last[1] = get_process_delta_time()
 	get_tree().process_frame.connect(track)

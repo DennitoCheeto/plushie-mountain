@@ -63,6 +63,9 @@ static var pit: Pit
 static var lifts: Lifts
 ## The conveyor belts (spec 06 §5); set by `Main`. Haulers leave their loads at a belt's end.
 static var belts: Belts
+## Where the road home runs on the ground (world x from, to; spec 08b §7): once it is paved, raccoons walk
+## faster on it (`Upgrades.factor(&"road")`). Set by `Main`; nothing while from is past to.
+static var road: Vector2 = Vector2(INF, -INF)
 
 ## The colour of its job (its hit sparks).
 var tint: Color
@@ -701,3 +704,8 @@ func _bonk_frame() -> Vector2i:
 			if _up_left > 0.0:
 				at = PixelArt.BONK_GETTING_UP
 	return Vector2i(PixelArt.Anim.BONK if at >= 0 else -1, maxi(at, 0))
+
+
+## True while it walks on the road home on the ground (`road`).
+func on_road() -> bool:
+	return level == 0 and not is_climbing() and position.x >= road.x and position.x <= road.y

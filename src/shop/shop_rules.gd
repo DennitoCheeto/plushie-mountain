@@ -7,6 +7,10 @@ extends Resource
 @export_group("Hiring")
 @export var smasher_price: int = 20
 @export var hauler_price: int = 15
+## Spec 08b §7 (A7): a quicker start. The first this many smashers and haulers each cost this share of
+## their price in era 1.
+@export var start_hires: int = 0
+@export var start_hire_share: float = 1.0
 ## Each hire of the same job costs this many times the one before. Haulers grow dearer about a third
 ## as fast, so that whoever buys what is cheapest ends up with about three for every smasher (spec 08
 ## §4).

@@ -196,7 +196,7 @@ machine level.
   | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 7.0-14.8, 0.6-1.2 | #146, #181 |
   | `golem` **on** | the first golem is worth 1-2 times the smashers its price would hire | met | #147 |
   | `walk` **on** | pile to belt at most 15 s once a belt runs | met | #149 |
-  | `length` **on** | the tree lasts 2.5-3.5 hours | 2.7, 2.5 next to a busy fist (just) | #152 |
+  | `length` **on** | the tree lasts 2.3-3.5 hours (2.5 before #183; #184 raises it again) | 2.6, 2.4 next to a busy fist | #152, again #184 |
   | `empty` off | the mountain is empty after 3.6-5 hours, and there is something to buy for 90 % of that | 3.0 hours since #179 (3.7 before #178) | #152, again #184 |
   | `pays` off | every purchase raises the flow home or the income by 2 %, or opens something new | 224 of 369 miss, 229 with a busy fist | #184 |
   | `hires` off | the last 20 cost 20-60 s of income | 13-18 s since #178 | #152, again #184 |
@@ -302,7 +302,7 @@ machine level.
 # Machines keep up (#178, spec 08b §4, choice 1A)
 
 - **`Growth`** (src/pit/growth.gd, pure logic, `Pit.growth`): what the builders added by themselves, in steps of
-  four kinds: `LANE` (one more lane on every belt, home and along the depths, up to `most_lanes`, 7 since #179), `BELT` (one
+  four kinds: `LANE` (one more lane on every belt, home and along the depths, up to `most_lanes`, 7 since #179, 8 since #183), `BELT` (one
   more belt home, once the lanes are full, up to `belt_spots`), `PLATFORM` and `PUMP` (the lifts' load and the
   pipe's rate times `grow_factor`, 1.5, each). `want(kind)` starts a job, `tick` finishes it after `grow_seconds`
   (6, quicker with the tree's `build`) and emits `grown`. One job per kind at a time. Numbers in `pit_rules.tres`
@@ -328,6 +328,31 @@ machine level.
   (239 before): the belt, lift and pipe levels now only save the builders work. Late hires cost 15 s of income and
   the cart (71 min) makes the crew carry only x1.01, because carrying is now the limit when it is bought. So `empty`,
   `hires` and `step` are switched off until #184 (length and prices).
+
+# Belts get loaded, the start, the road (#183, spec 08b §4, §7)
+
+- **Found in the running game (A6):** a bot game (`tools/play.gd`) showed empty depth belts beside full heaps from
+  minute 46. The cause was the lift: it loaded at one stop a trip, so its stops stayed full, the platform grew
+  nonstop (it was never full) until its load overflowed and the lift took nothing more. Now a loaded lift with room
+  goes on to the stops above that have something waiting (`Lifts._next_stop`), of equal piles it picks the deepest, the
+  platform grows only when a lift went up full (`Lifts.ran_full`), and a load is never more than `Lifts.MOST_LOAD`.
+  Replaying the save from minute 55: the jam cleared within a minute, the depth belts were blocked 0-4 % of the time.
+- **Set down beside the belt:** a hauler whose load is beside a running depth belt (`BeltLoader.beside`, `Belts.loader`) puts it on the
+  band there (`BeltLoader.set_down`, `BeltLane.has_room`/`set_down`, within `SET_DOWN_REACH`), not on the heap at its start.
+  What has no room goes to the start as before.
+- **Things fall onto the belt (A4):** where a depth belt reaches its face (`BeltLoader.reaches_face`), a share of what comes
+  loose over its band or just past its start (`belt_catch`, 0.2, in `pit_rules.tres`) lands on the band
+  (`Debris._caught`, `BeltLoader.catch`, counted in `caught`); finds never do. The model knows it
+  (`Balance.caught_share`: less is carried by paw). 0.3 made the home belts too short late in the game (`keep_up`
+  missed), so `most_lanes` is 8 now.
+- **A better start (A7):** the first `start_hires` (8) smashers and haulers of era 1 cost `start_hire_share` (0.6) of
+  their price (`shop_rules.tres`); later ones cost as before. The first 5 minutes earn about 35 % more.
+- **The paved road (A9):** 65,000 and 600,000 instead of 85,000 and 740,000; it is a building now (40 s): the builders
+  lay it from home outwards (`Backdrop.lay_road`, `MachineYard.build_sites`), and on it raccoons walk `road` times
+  as fast (1.25, 1.57; `Upgrades.factor(&"road")`, `Gremlin.on_road`), past their top speed, so their loads also grow
+  (`_load_factor`). The model counts the road in every walk on the ground (`Balance._road_walk`).
+- **Length:** the catch and the cheap start make the game a bit shorter: the tree lasts 2.6 hours, 2.4 next to a busy
+  fist. The `length` target is 2.3 hours at least until #184 (prices and length) lengthens it again.
 
 # Back-pressure: full belts and lift stops (#145)
 

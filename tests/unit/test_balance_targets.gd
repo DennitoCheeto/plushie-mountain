@@ -147,7 +147,7 @@ func test_a_play_with_the_wrong_pace_is_caught() -> void:
 	for price: int in [190, 610]:
 		var wrong: Dictionary = hire.merged({"price": price}, true)
 		assert_eq(TARGETS.misses(BalanceTargets.HIRES, model, [hire, wrong]).size(), 1, "a hire")
-	for hours: float in [-1.0, 2.4, 3.6, 3.0]:
+	for hours: float in [-1.0, 2.2, 3.6, 3.0]:
 		model.tree_done_at = hours * 3600.0
 		var found: int = TARGETS.misses(BalanceTargets.LENGTH, model, []).size()
 		assert_eq(found, 0 if hours == 3.0 else 1, "the tree lasts %.1f hours" % hours)
@@ -181,9 +181,10 @@ func test_a_hauler_upgrade_that_hardly_helps_is_caught() -> void:
 			names.append(each["name"])
 	for name: String in ["quick_feet", "baskets", "tents"]:
 		assert_has(names, name, "bought while carrying was the limit")
-	# Later ones come while the belt or the lift is (#149), and still help the haulers.
+	# Later ones come while the belt or the lift is (#149), and still help the haulers. The paved road
+	# is built after it is bought (#183), so it helps only once it is laid.
 	for each: Dictionary in _plays["no fist"]["bought"]:
-		if each["name"] in ["paved_road", "lanterns", "pile_pickers"]:
+		if each["name"] in ["lanterns", "pile_pickers"]:
 			assert_gt(each["carry"], 1.1, each["name"])
 
 

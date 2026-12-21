@@ -114,10 +114,14 @@ func test_the_road_changes_with_each_road_upgrade() -> void:
 	assert_eq(_tree.node(&"paved_road").prices.size(), PixelArt.ROAD_LEVELS - 1)
 	_main.stock.diamonds = RICH
 	GearKit.give(_main.upgrades, {"tents": 3, "workshop": 1, "factory": 1, "pile_pickers": 1})
+	# The builders lay it (#183): faster time, so the test needs not wait the whole build.
+	Engine.time_scale = 8.0
+	var build: float = _tree.node(&"paved_road").build_seconds + 5.0
 	for level: int in range(1, PixelArt.ROAD_LEVELS):
 		assert_true(_main.buy_node(&"paved_road"), "level %d" % level)
 		var there: Callable = func() -> bool: return _main.backdrop.road_level() == level
-		assert_true(await wait_until(there, 5.0), "the road shows level %d" % level)
+		assert_true(await wait_until(there, build), "the road shows level %d" % level)
+	Engine.time_scale = 1.0
 
 
 func test_what_waits_at_a_belt_is_a_heap_behind_it_that_keeps_growing() -> void:

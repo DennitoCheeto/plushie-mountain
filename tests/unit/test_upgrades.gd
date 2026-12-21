@@ -19,7 +19,9 @@ func test_nothing_is_bought_at_the_start() -> void:
 		assert_eq(_gear.level(item), 0)
 	assert_eq(_gear.gremlins(), _rules.start_gremlins)
 	assert_eq(_gear.room(), _rules.start_room)
-	assert_eq(_gear.price(Upgrades.Item.SMASHER), _rules.smasher_price)
+	assert_eq(
+		_gear.price(Upgrades.Item.SMASHER), roundi(_rules.smasher_price * _rules.start_hire_share)
+	)
 	assert_eq(_gear.tool_level(), 0)
 	assert_eq(_gear.helmet_level(), 0)
 	assert_eq(_gear.fist_radius(), _rules.hand_radius, "bare hands reach a little")

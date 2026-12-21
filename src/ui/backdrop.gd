@@ -41,6 +41,8 @@ var pit: Pit
 var grid: MountainGrid
 ## The road; `Main` puts it into the world in front of the mountain, as it leads over what is dug flat.
 var road: Sprite2D
+## The road's next level while the builders lay it (spec 08b §7): from home as far as they got.
+var laying: Sprite2D
 ## Screen units (of the 1920x1080 view) per art pixel of the sky.
 var sky_pixel: float = PixelArt.ART
 
@@ -62,6 +64,9 @@ func _init(new_ground_y: float, new_road_from: float, new_pit: Pit, new_grid: Mo
 	road.region_rect.size.y = PixelArt.ROAD_TALL
 	road.scale = Vector2.ONE * PixelArt.ART
 	road.position = Vector2(snappedf(road_from, PixelArt.ART), ground_line() + ROAD_BELOW)
+	laying = _strip(PixelArt.ROAD)
+	laying.visible = false
+	road.add_child(laying)
 	_lay_road()
 
 
@@ -90,6 +95,23 @@ func _ready() -> void:
 func show_road(level: int) -> void:
 	var strip: int = clampi(level, 0, PixelArt.ROAD_LEVELS - 1)
 	road.region_rect.position.y = strip * PixelArt.ROAD_TALL
+
+
+## Spec 08b §7 (A9): the builders lay the road's next level from home towards the mountain; `share` (0..1)
+## of it is laid. Below 0: nobody lays the road.
+func lay_road(share: float) -> void:
+	laying.visible = share >= 0.0
+	if not laying.visible:
+		return
+	var strip: int = clampi(road_level() + 1, 0, PixelArt.ROAD_LEVELS - 1)
+	laying.region_rect = Rect2(
+		0.0, strip * PixelArt.ROAD_TALL, roundf(road.region_rect.size.x * share), PixelArt.ROAD_TALL
+	)
+
+
+## The world x the builders laying the road have got to (`lay_road`): `share` of the way to its end.
+func laid_to(share: float) -> float:
+	return lerpf(road.position.x, road_to(), clampf(share, 0.0, 1.0))
 
 
 ## The level the road shows now.

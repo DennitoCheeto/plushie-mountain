@@ -8,6 +8,9 @@ extends RefCounted
 ## carries is whatever the caller dropped (the game drops drawings of things). `Pit` runs it; `Shaft`
 ## draws it.
 
+## A platform never holds more than this, however often it grew (#183: it overflowed once).
+const MOST_LOAD: float = 1_000_000.0
+
 var pit: Pit
 ## The lifts, in the order they were put up (each in its own well, `Lift.spot`).
 var all: Array[Lift] = []
@@ -19,6 +22,9 @@ var lifted: int = 0
 ## No room at the top for what the lifts bring up: they stand there loaded until there is (`Shaft`),
 ## and go down only for riders.
 var top_full: bool = false
+## True when the last load tipped out at the top filled the platform: only then does a bigger platform
+## help (#183: before, it grew while the lift's trips were the limit, until the load overflowed).
+var ran_full: bool = false
 
 ## What the lifts tipped out at the top since the last `take_unloaded`: [thing, lift spot] each.
 var _unloaded: Array = []
@@ -43,7 +49,7 @@ func most() -> int:
 ## for every platform the builders added by themselves (`Growth.PLATFORM`, spec 08b §4).
 func load_limit() -> int:
 	var bought: float = pit.rules.lift_load + pit.gear.machines.bonus(&"lift_load")
-	return roundi(bought * pit.growth.factor(Growth.PLATFORM))
+	return roundi(minf(bought * pit.growth.factor(Growth.PLATFORM), MOST_LOAD))
 
 
 ## How many things a second all lifts that were bought carry up out of the pit, going to every open
@@ -275,16 +281,15 @@ func _run(lift: Lift, delta: float) -> void:
 
 
 ## Where a lift standing at its stop goes next: riders to where they go; a load up to the top
-## (after taking more here while there is room); else to a rider waiting, or to the biggest pile no
-## other lift is going for. Its own stop when there is nothing to do.
+## (after taking more here and at the stops on the way while there is room); else to a rider waiting,
+## or to the biggest pile no other lift is going for. Its own stop when there is nothing to do.
 func _next_stop(lift: Lift) -> int:
 	if not lift.riders.is_empty():
 		return lift.riders.values()[0]
 	var here: int = lift.target
 	var stuck: bool = top_full and here == 0 and not lift.load.is_empty()
 	if not lift.load.is_empty() and not stuck:
-		var room: bool = lift.load.size() < load_limit()
-		return here if room and here > 0 and waiting_at(here) > 0 else 0
+		return _loaded_stop(lift, here)
 	for call: Vector2i in _calls.values():
 		if lift.reaches(call.x) and lift.reaches(call.y):
 			return call.x
@@ -293,10 +298,26 @@ func _next_stop(lift: Lift) -> int:
 	var best: int = here
 	var most_waiting: int = waiting_at(here) if here > 0 else 0
 	for level: int in range(1, lift.stops):
-		if waiting_at(level) > most_waiting and not _bound_for(level, lift):
+		var waiting: int = waiting_at(level)
+		# Of equal piles the deepest: on its way up it takes the others along (#183).
+		var more: bool = waiting > most_waiting or (waiting == most_waiting and level > best)
+		if waiting > 0 and more and not _bound_for(level, lift):
 			best = level
-			most_waiting = waiting_at(level)
+			most_waiting = waiting
 	return best
+
+
+## Where a loaded lift at `here` goes: on, while there is room on the platform, to where more waits on its
+## way up (#183, A6), else to the top.
+func _loaded_stop(lift: Lift, here: int) -> int:
+	if lift.load.size() >= load_limit():
+		return 0
+	if here > 0 and waiting_at(here) > 0:
+		return here
+	for level: int in range(here - 1, 0, -1):
+		if waiting_at(level) > 0 and not _bound_for(level, lift):
+			return level
+	return 0
 
 
 ## True when a lift other than `lift` goes to or stands at `level`.
@@ -310,6 +331,7 @@ func _swap(lift: Lift) -> bool:
 	var level: int = lift.target
 	var moved: bool = false
 	if level == 0 and not lift.load.is_empty() and not top_full:
+		ran_full = lift.load.size() >= load_limit()
 		for thing: Variant in lift.load:
 			_unloaded.append([thing, lift.spot])
 			lifted += 1

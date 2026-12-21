@@ -12,6 +12,7 @@ const FACTORS: Array[StringName] = [
 	&"tool",
 	&"hit_things",
 	&"walk",
+	&"road",
 	&"carry",
 	&"helmet",
 	&"daze",

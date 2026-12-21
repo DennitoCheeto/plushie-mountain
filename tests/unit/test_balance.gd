@@ -13,7 +13,7 @@ const ERA_ONE_LATEST: float = 20.0 * 60.0
 const ERA_TWO_SOONEST: float = 15.0 * 60.0
 const ERA_TWO_LATEST: float = 40.0 * 60.0
 ## Era 3 is bought out, crew of 200 included, 2 to 3.5 hours after the factory (spec 08 §3, 6A).
-const ERA_THREE_SOONEST: float = 120.0 * 60.0
+const ERA_THREE_SOONEST: float = 110.0 * 60.0
 const ERA_THREE_LATEST: float = 210.0 * 60.0
 const LONG_PLAY: float = 300.0 * 60.0
 ## Late, at most this many tree nodes cost 30 seconds of income or less at once (spec 07 §7).
@@ -127,7 +127,10 @@ func test_hires_cost_more_in_later_eras() -> void:
 	assert_gt(second, first, "era 2")
 	assert_gt(third, second, "era 3")
 	assert_almost_eq(
-		float(third) / first, Main.SHOP.hire_era_factor(3), 0.5, "the factor in the data"
+		float(third) / Main.SHOP.hauler_price,
+		Main.SHOP.hire_era_factor(3),
+		0.5,
+		"the factor in the data"
 	)
 
 

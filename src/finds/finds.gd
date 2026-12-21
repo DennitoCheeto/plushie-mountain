@@ -89,7 +89,7 @@ func _init(
 func _process(delta: float) -> void:
 	_time += delta
 	if spawned < rules.order.size() and waiting() == null:
-		left -= delta / gear.find_factor()
+		left -= delta / gear.factor(&"find_time")
 		if left <= 0.0:
 			turn_up()
 	_twinkle -= delta
@@ -165,7 +165,7 @@ func flights() -> int:
 
 ## How many seconds apart finds turn up now.
 func seconds_between() -> float:
-	return rules.every_seconds * gear.find_factor()
+	return rules.every_seconds * gear.factor(&"find_time")
 
 
 ## Where the find is now in the world; NAN when it is gone.

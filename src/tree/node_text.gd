@@ -31,6 +31,8 @@ static func value(each: SkillNode, level: int) -> String:
 			return "a swing takes %s of the time" % percent(v)
 		&"walk":
 			return "haulers walk %s as fast" % times(v)
+		&"road":
+			return "on the road raccoons walk %s as fast" % times(v)
 		&"helmet":
 			return "bonked %s as often" % percent(v)
 		&"daze":

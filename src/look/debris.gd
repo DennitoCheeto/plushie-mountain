@@ -99,6 +99,8 @@ var left_edge: float
 var pit: Pit
 ## The mountain, for where each level's face is (with `pit`).
 var grid: MountainGrid
+## The belts: some of what comes down over one at its face falls onto it (spec 08b §4); may be null.
+var belts: Belts
 
 ## Things taken from the faces in all, not what the lift brought up (the flow bar, `Flow`).
 var carried: int = 0
@@ -637,7 +639,8 @@ func _process(delta: float) -> void:
 			_flying_to[bit.level] -= 1
 			bit.node.rotation = snappedf(bit.rotation, PI / 2.0)
 			bit.node.scale = Vector2.ONE * bit.size
-			_lie(bit.node)
+			if not _caught(bit):
+				_lie(bit.node)
 	_flying = still_flying
 
 
@@ -675,6 +678,20 @@ func _move(bit: Bit, delta: float) -> bool:
 		return false
 	bit.speed = Vector2(bit.speed.x * 0.6, -bit.speed.y * 0.35)
 	bit.spin *= 0.5
+	return true
+
+
+## Spec 08b §4 (A4): a thing that came down over a belt reaching its face may fall onto the band
+## (`Belts.catch`); then it is the belt's and true. Finds lie, to be clicked.
+func _caught(bit: Bit) -> bool:
+	if belts == null or (grid != null and grid.finds.has(bit.node.get_meta(Mountain.THING, -1))):
+		return false
+	if not belts.loader.catch(bit.level, bit.position.x, bit.node):
+		return false
+	_unshow(bit.node)
+	bit.node.visible = true
+	if not bit.node.has_meta(LIFTED):
+		carried += 1
 	return true
 
 
