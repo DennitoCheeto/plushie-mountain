@@ -142,7 +142,12 @@ the chosen look may go deeper.
 ## 8. Balance and length
 
 - **New target:** every purchase either raises what comes home a second (or the income) by at least **2 %** within a
-  minute, or opens something new (a depth, room for more crew). Today 3 in 4 miss this; afterwards none may.
+  minute, opens something new (a depth, room for more crew), or makes **its own job** at least 2 % better: a fist
+  upgrade the fist, a helmet keeps more bonks away, cheaper hires the prices, a truck what trucks carry (product
+  owner, 2026-12-22). Today 3 in 4 miss this; afterwards none may.
+- **Machine levels also pay:** every level of the lift, the belts and the junk pipe makes junk pay 2.5 % more
+  at the press, because the machines keep up by themselves (product owner, 2026-12-22).
+- **Hiring in groups** (product owner, 2026-12-20): from 40 raccoons on, one purchase hires 7 at once.
 - **The old rule goes:** "the slowest link must change every 10 minutes" (target `bottleneck`).
 - **The length stays** as you accepted it (2026-12-16): the mountain is empty after about 3.7 hours. Because every
   purchase now helps, prices are retuned so it does not get much shorter.
@@ -156,8 +161,8 @@ the chosen look may go deeper.
 
 ## 10. Acceptance criteria
 
-- [ ] In the balance check every purchase raises the flow home or the income by at least 2 % within a minute, or opens
-      something new
+- [ ] In the balance check every purchase raises the flow home, the income or its own job by at least 2 % within a
+      minute, or opens something new
 - [ ] No machine holds junk back for more than about a minute; it grows by itself, and you see it
 - [ ] Every purchase shows what it brought ("+14 a second home"); lifting a limit sends the waiting heap through
 - [ ] The Next line, the red line and the boxes never name different things
