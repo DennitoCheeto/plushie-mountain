@@ -147,10 +147,11 @@ the chosen look may go deeper.
   owner, 2026-12-22). Today 3 in 4 miss this; afterwards none may.
 - **Machine levels also pay:** every level of the lift, the belts and the junk pipe makes junk pay 2.5 % more
   at the press, because the machines keep up by themselves (product owner, 2026-12-22).
-- **Hiring in groups** (product owner, 2026-12-20): from 40 raccoons on, one purchase hires 7 at once.
+- **Hiring in groups** (product owner, 2026-12-20): from 40 raccoons on, one purchase hires 9 at once.
 - **The old rule goes:** "the slowest link must change every 10 minutes" (target `bottleneck`).
-- **The length stays** as you accepted it (2026-12-16): the mountain is empty after about 3.7 hours. Because every
-  purchase now helps, prices are retuned so it does not get much shorter.
+- **The length is about 3 hours** (product owner, 2026-12-23; before: 3.7). Now that every purchase helps,
+  keeping 3.7 hours would have made the middle of the game drag. The lift comes at about 25 minutes, the factory
+  at about 1 h 15, and the crew is about 60 at 90 minutes.
 - The waits between purchases stay under 3 minutes.
 
 ## 9. Saving
@@ -175,7 +176,7 @@ the chosen look may go deeper.
 - [x] Locked cards look alike; finds sparkle
 - [ ] Scrolling a menu never zooms the world; the golem's Buy button works when the card says it can
 - [ ] The Depths tab is gone and a save with pins loads
-- [ ] The mountain is empty after 3.6-5 hours in the model; no wait over 3 minutes
+- [ ] The mountain is empty after 2.8-5 hours in the model; no wait over 3 minutes
 - [ ] 60 fps on the product owner's PC, as at the end of spec 08
 - [ ] A spec 08 save loads with everything kept; save, reload and compare test
 
