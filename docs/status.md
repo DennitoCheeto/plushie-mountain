@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-21 (spec 08b approved, issues #176-#185; #176-#183 done)_
+_Last updated: 2026-12-23 (spec 08b: #176-#184 done; next #185)_
 
 ## Where we are
 
@@ -132,7 +132,11 @@ screen, music.
        falls onto a belt that reaches its face, the first 8 hires cost 60 % (first 5 min: +35 % income), the paved road is
        cheaper, builders lay it and raccoons are faster on it ([pit.md](notes/pit.md) "Belts get loaded"). The tree is
        2.4 h next to a busy fist: `length` allows 2.3 h until #184.
-     - Next: #184 length and prices (hiring in groups).
+     - Done: #184 length and prices: from 40 raccoons one purchase hires 9; decided by the PO (2026-12-22): a purchase
+       also counts when its own job gets 2 % better, and lift, belt and pipe levels make junk pay 2.5 % more. `pays`
+       and `empty` are on. **PO (2026-12-23): keep the pace, a game of about 3 h** (empty 3.0 h, 2.8 h next to a busy
+       fist; lift at 25 min, factory at 1 h 15) ([pit.md](notes/pit.md) "Length and prices, hiring in groups").
+     - Next: #185 final speed check and old saves, then the PO plays spec 08b.
    Order agreed by the PO (2026-12-13): spec 08 work, depth and the tree (A, B, D);
    spec 09 a warm welcome: guided start, Foreman quests, title screen, options, music, sounds (C, F, #26);
    spec 10 the village and decorations (E).

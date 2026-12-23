@@ -124,6 +124,15 @@ func next_step(id: StringName) -> MachineStep:
 	return null
 
 
+## Junk pays this many times as much for the levels bought of the machines that make it pay more.
+func pays_factor() -> float:
+	var count: int = 0
+	for each: Machine in _machines.values():
+		if each.levels_pay:
+			count += level(each.id)
+	return pow(1.0 + rules.level_pays, count)
+
+
 ## The machines (and how many levels of each) it still needs before its first level; empty once it has
 ## one.
 func missing(id: StringName) -> Dictionary[StringName, int]:

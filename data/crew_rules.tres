@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-walk_speed = 200.0
+walk_speed = 256.0
 stand_off = 120.0
 home_x = -5300.0
 carry = 3
-load_seconds = 39.0
+load_seconds = 37.0
 pickup_reach = 60.0
 pile_limit = 60
 pile_per_carry = 8

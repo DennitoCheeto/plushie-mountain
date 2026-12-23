@@ -168,7 +168,7 @@ func test_every_tree_effect_reaches_the_crew() -> void:
 	assert_lt(after["bonk"], before["bonk"])
 	assert_lt(after["swing"], before["swing"])
 	assert_gt(after["fist_most"], before["fist_most"])
-	assert_true(_gear.has_shockwave())
+	assert_gt(_gear.tree.levels_of(&"shockwave"), 0)
 
 
 func test_a_shockwave_widens_the_punch() -> void:

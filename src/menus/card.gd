@@ -86,7 +86,9 @@ func show_closed(why: String) -> void:
 
 ## What it costs now and how long until it can be paid. `price` -1: nothing more to buy, with
 ## `full_text` saying why.
-func show_offer(count: String, price: int, can_pay: bool, wait: String, full_text: String) -> void:
+func show_offer(
+	count: String, price: int, can_pay: bool, wait: String, full_text: String, buys: int = 1
+) -> void:
 	picture.lit = true
 	name_label.modulate = Color.WHITE
 	count_label.text = count
@@ -96,7 +98,8 @@ func show_offer(count: String, price: int, can_pay: bool, wait: String, full_tex
 		buy_button.disabled = true
 		wait_label.text = ""
 		return
-	buy_button.text = "Buy · %s diamonds" % Short.number(price)
+	var many: String = "" if buys == 1 else " %d" % buys
+	buy_button.text = "Buy%s · %s diamonds" % [many, Short.number(price)]
 	_can_pay(buy_button, can_pay)
 	wait_label.text = "" if can_pay else wait
 

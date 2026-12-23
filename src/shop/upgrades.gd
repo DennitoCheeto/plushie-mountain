@@ -69,7 +69,7 @@ func _init(new_rules: ShopRules, tree_rules: TreeRules, find_rules: FindRules = 
 	_levels.fill(0)
 
 
-## How often it was bought (for hiring: how many were hired).
+## How often it was bought (for hiring: how many were hired, a group counting each of them).
 func level(item: Item) -> int:
 	return _levels[item]
 
@@ -140,7 +140,20 @@ func is_maxed(item: Item) -> bool:
 func price(item: Item) -> int:
 	if is_maxed(item):
 		return -1
-	return _hire_price(item) if is_hire(item) else _vehicle_price(item)
+	return _group_price(item) if is_hire(item) else _vehicle_price(item)
+
+
+## How many the next purchase of `item` brings: a group of raccoons once the crew is big (`ShopRules`),
+## else one. When fewer than two groups fit, they are shared between two purchases, so no small rest is
+## left over and the last ones do not cost a fortune at once.
+func buys(item: Item) -> int:
+	if not is_hire(item) or gremlins() < rules.group_from_crew:
+		return 1
+	var free: int = room() - gremlins()
+	var size: int = maxi(1, rules.group_size)
+	if free >= 2 * size or free <= 1:
+		return size if free >= 2 * size else 1
+	return free if free <= size else ceili(free / 2.0)
 
 
 func can_buy(item: Item, diamonds: int) -> bool:
@@ -149,9 +162,10 @@ func can_buy(item: Item, diamonds: int) -> bool:
 
 ## Pays for the next level out of `stock`. False (and nothing changes) when that is not possible.
 func buy(item: Item, stock: Stock) -> bool:
+	var count: int = buys(item)
 	if not can_buy(item, stock.diamonds) or not stock.spend(price(item)):
 		return false
-	_levels[item] += 1
+	_levels[item] += count
 	changed.emit()
 	item_bought.emit(item)
 	return true
@@ -245,18 +259,15 @@ func walk_factor() -> float:
 	return minf(factor(&"walk"), rules.walk_top)
 
 
-## The press makes this many times as many diamonds of each thing.
+## The press makes this many times as many diamonds of each thing: what the tree built, and a little more
+## for every machine level (`Machines.pays_factor`).
 func press_factor() -> float:
-	return factor(&"press")
+	return factor(&"press") * machines.pays_factor()
 
 
 ## Pulling a thing loose by hand takes this many times as long.
 func pull_factor() -> float:
 	return factor(&"pull")
-
-
-func has_shockwave() -> bool:
-	return tree.levels_of(&"shockwave") > 0
 
 
 ## How far around the pointer a punch reaches, in pixels: bare hands already reach a little.
@@ -314,6 +325,14 @@ func _hire_price(item: Item, at: int = -1) -> int:
 	if item in [Item.SMASHER, Item.HAULER] and index < rules.start_hires and tree.era() == 1:
 		bare *= rules.start_hire_share
 	return maxi(1, roundi(bare * tree.factor(&"hire_price")))
+
+
+## What the next purchase of hires costs: each of the group costs what it would on its own.
+func _group_price(item: Item) -> int:
+	var total: int = 0
+	for i: int in buys(item):
+		total += _hire_price(item, level(item) + i)
+	return total
 
 
 ## One more truck, digger or catapult costs more each time; levels and carts cost what the data says.

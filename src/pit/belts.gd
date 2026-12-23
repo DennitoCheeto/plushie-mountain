@@ -17,7 +17,7 @@ extends RefCounted
 ## things). `Main` runs it; `Conveyors` draws it.
 
 ## A saved belt has at most this many lanes (`PitRules.most_lanes` may be fewer).
-const MOST_LANES: int = 8
+const MOST_LANES: int = 10
 
 ## The builders add a lane or a belt home on this much ground left of where the home belts start.
 const GROW_SITE: float = 160.0
