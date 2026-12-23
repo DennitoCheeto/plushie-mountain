@@ -42,3 +42,5 @@
   copy of the rules, e.g. `gravity`) instead of hoping for short frames (#77: `test_05`, `test_25`).
 - `tools/check.sh` can mark a script ✗ with no error under it (`test_39_flow_bar`): Godot crashes while
   quitting (exit code 139), on `main` too. The script is fine; CI does not show it.
+- To run one test script: `tools/test.sh --shard=scenarios -gselect=test_11_saving`. GUT's `-gtest` does **not**
+  narrow the run: `.gutconfig.json` still adds both test folders, and the whole suite takes over 20 minutes.

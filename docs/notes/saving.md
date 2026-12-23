@@ -99,3 +99,12 @@
   [machines.md](machines.md) "Saving"), the spec 08 nodes wait to be bought, the fist is rested, the Work page
   starts at zero, and it saves and loads again the same. The full save has a little more lying around than the
   game keeps (`Debris.press_goal`): 147 things go to the press while loading and count.
+
+## Saves from spec 08 (#185)
+
+- A spec 08 save loads as it is. Changed on the way, on purpose: big things take 24 hits instead of 12 (cracks are
+  counted anew), whoever had the Quake fist also has its new first part (`small_quake`), the level pins are dropped,
+  and no machine has grown by itself yet (`"growth"` missing).
+- `tests/data/spec08_save.dat` was written by the spec 08 game (c3e41a2, a worktree, a one-off script not kept)
+  from the spec 07 full save: spec 08 nodes and machine levels bought, two golems, raccoons pinned to Depth 2,
+  the fist tired, two minutes of play.

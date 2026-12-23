@@ -19,6 +19,8 @@ const SPEC_06_SAVE: String = "res://tests/data/spec06_save.dat"
 const SPEC_07_SAVE: String = "res://tests/data/spec07_save.dat"
 ## Written by the spec 07 game with everything bought (#154), see the test that loads it.
 const SPEC_07_FULL_SAVE: String = "res://tests/data/spec07_full_save.dat"
+## Written by the spec 08 game (#185), see the test that loads it.
+const SPEC_08_SAVE: String = "res://tests/data/spec08_save.dat"
 
 
 func before_each() -> void:
@@ -508,6 +510,42 @@ func test_a_save_from_spec_07_with_everything_bought_loads_and_plays_on() -> voi
 	assert_true(first.hands.stamina.is_full(), "the fist starts rested")
 	assert_eq(first.work.all_total(WorkLog.List.LOOSE), 0, "the Work page counts from now")
 	assert_eq(first.work.all_total(WorkLog.List.CARRIED), 0)
+	await _plays_on_and_loads_again(first)
+
+
+## Spec 08b §9 (#185): a save written by the spec 08 game (made with its code at c3e41a2, played on
+## from the spec 07 full save with spec 08 nodes and machine levels bought, two golems, raccoons
+## pinned to depth 2 and the fist tired; a one-off script, not kept) loads with everything kept.
+## The pins are dropped quietly (the Depths tab is gone) and nothing has grown by itself yet.
+func test_a_save_from_spec_08_loads_with_everything_kept() -> void:
+	var old: Dictionary = SaveFile.read(SPEC_08_SAVE)
+	assert_false(old.is_empty(), "the spec 08 save can be read")
+	assert_false((old["pins"] as Dictionary).is_empty(), "it has pins")
+	assert_false(old.has("growth"), "spec 08 machines did not grow")
+	assert_true(SaveFile.write(PATH, old))
+	var first: Main = _start(false)
+	var now: Dictionary = first.save_data()
+	assert_false(now.has("pins"), "the pins are dropped")
+	var same: Array[String] = ["mountain", "stock", "upgrades", "finds", "stamina", "work"]
+	same.append_array(["foreman", "settings", "view"])
+	# Spec 08b changed two things on the way: big things take 24 hits, and the Quake fist has a
+	# first part of its own, given to whoever had bought the whole.
+	_cracks_as_today(old)
+	assert_eq(now["upgrades"]["tree"]["small_quake"], 1)
+	(now["upgrades"]["tree"] as Dictionary).erase("small_quake")
+	for key: String in same:
+		assert_eq_deep(now[key], old[key])
+	for key: String in ["smashers", "haulers", "bigs", "golems", "trucks", "diggers", "catapults"]:
+		assert_eq((now[key] as Array).size(), (old[key] as Array).size(), "the same " + key)
+	for key: String in ["loads", "smasher_loads", "big_loads", "golem_loads"]:
+		assert_eq_deep(now[key], old[key])
+	var ids: PackedInt32Array = old["loose"]["ids"]
+	assert_eq(first.debris.lying_count(), ids.size(), "everything loose still lies there")
+	for key: String in ["lifts", "belts"]:
+		var machines: Array = old[key][key]
+		assert_eq((now[key][key] as Array).size(), machines.size(), "the same " + key)
+	assert_eq(first.upgrades.tree.level(&"deep_breath"), 1)
+	assert_almost_eq(first.hands.stamina.share, 0.4, 0.0001, "the fist is as tired")
 	await _plays_on_and_loads_again(first)
 
 
