@@ -65,6 +65,8 @@ static func late_game(main: Main, column: int, crew: int) -> Dictionary:
 	while main.buy(Upgrades.Item.CART):
 		pass
 	for i: int in crew - main.upgrades.gremlins():
+		# Refilled every time: the last groups cost more than a billion each.
+		main.stock.diamonds = 1_000_000_000_000
 		main.buy(Upgrades.Item.SMASHER if i % 4 == 0 else Upgrades.Item.HAULER)
 	var deep: int = -main.pit.shaft_bottom()
 	var saved: Dictionary = save_of(main, column, deep, 0)

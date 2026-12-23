@@ -348,3 +348,24 @@ worst frame, slowest 1 %, scripts per frame:
 more a frame (7.4 → 10.3 ms at zoom 1): that came with #178-#181 (machines that grow, a crew that balances itself, the fist
 that grabs), not with this step. Every stop still averages 60 fps or more; the 1-pixel stop is the tightest. #185's final
 speed check should look at the scripts first.
+
+## The end of spec 08b (#185, 2026-12-23)
+
+Same setups as at the end of spec 08: everything bought, 200 raccoons, 1920x1080, vsync off, through `tools/hidden.ps1`,
+15-20 s each. Average fps, slowest 1 %, scripts per frame:
+
+| | 4 px (1) | 3 px (0.75) | 2 px (0.5) | 1 px (0.25) | far 0.15 | far 0.054 |
+|---|---|---|---|---|---|---|
+| pit dug to the bottom, depth 12 (`dug=700 level=12 warm=40`) | 86, 21 ms, 10.2 ms | 84, 22 ms, 10.4 ms | 82, 25 ms, 10.7 ms | 70, 30 ms, 12.2 ms | 108, 19 ms, 8.5 ms | 76, 27 ms, 11.9 ms |
+| belts at full length (`dug=1400 warm=50`), another game open | 73, 27 ms | | | 63, 36 ms | | 82, 21 ms |
+
+At the bottom, zoom 1: the fist held and moved along the face (`fist=1`) 74 fps, slowest 1 % 24 ms; zooming out and in
+again and again (`zooms=1`, another game open) 71 fps, 41 ms.
+
+- The target (60 fps, as at the end of spec 08) is met at every stop, with less room than then: the scripts take about
+  3 ms more a frame (haulers digging, more chips and flying things, loads worked out more often). Timing every script
+  showed no single hot spot; most of it is the crew's own work. Nothing was changed.
+- A game running beside the bench costs a lot: with one open, runs of the same setup gave 54-68 fps; with World of
+  Warcraft, 51-59 fps and single frames of 0.8 s. Close games before believing a low number.
+- `DugMountain.late_game` had been stopping at 175 raccoons since #184 (the last groups cost more than the billion it
+  had): it now refills before every purchase.
