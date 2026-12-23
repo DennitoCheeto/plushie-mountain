@@ -459,14 +459,19 @@ func smash_rate() -> float:
 	var working: float = minf(smashers(), room)
 	var bigs: float = gear.level(Upgrades.Item.BIG) * gear.big_things(crew.big_things_per_hit)
 	bigs /= _swing_seconds() * crew.big_swing_factor
-	var flung: float = 0.0
-	var catapults: int = gear.level(Upgrades.Item.CATAPULT)
-	if catapults > 0:
-		var numbers: Dictionary = gear.rules.catapult_at(gear.level(Upgrades.Item.CATAPULT_LEVEL))
-		flung = catapults * float(numbers["things"])
-		flung /= Catapult.cycle_seconds(crew, numbers["reload"])
+	var flung: float = _flung_rate()
 	var golems: float = gear.level(Upgrades.Item.GOLEM) * _one_golem_rate()
 	return working * _one_smasher_rate() + golems + (bigs + flung) * SMASH_SHARE
+
+
+## Things all catapults fling loose per second.
+func _flung_rate() -> float:
+	var catapults: int = gear.level(Upgrades.Item.CATAPULT)
+	if catapults == 0:
+		return 0.0
+	var numbers: Dictionary = gear.rules.catapult_at(gear.level(Upgrades.Item.CATAPULT_LEVEL))
+	var flung: float = catapults * float(numbers["things"])
+	return flung / Catapult.cycle_seconds(crew, numbers["reload"])
 
 
 func _swing_seconds() -> float:
@@ -770,11 +775,13 @@ func _is_built(name: String) -> bool:
 	return machine_step != null and machine_step.build_seconds > 0.0
 
 
-## What a purchase is measured by (`_payoff`): the flow home, the income, and what is open.
+## What a purchase is measured by (`_payoff`): the flow home, the income, every job (`_jobs`) and what is
+## open.
 func _yard() -> Dictionary:
 	return {
 		"flow": flow(),
 		"income": income(),
+		"jobs": _jobs(),
 		"room": gear.room(),
 		"levels": levels(),
 		"era": gear.tree.era(),
@@ -794,8 +801,38 @@ func _open_kinds() -> Array[String]:
 	return open
 
 
+## Spec 08b §8 (PO, 2026-12-22): a purchase is judged by its own job too. Every number here is one that
+## something sold makes better, and bigger is better: a fist node makes the fist knock more loose, a helmet
+## keeps bonks away, a truck carries more.
+func _jobs() -> Dictionary[StringName, float]:
+	var diggers: int = gear.level(Upgrades.Item.DIGGER)
+	var bucket: int = gear.rules.digger_bucket(gear.level(Upgrades.Item.DIGGER_LEVEL))
+	return {
+		&"carry": gear.carry(crew.carry),
+		&"help_carry": gear.carry(crew.carry, crew.helper_load),
+		&"walk": walk_speed(),
+		&"smash": smash_rate(),
+		&"golem": _one_golem_rate(),
+		&"big_hit": gear.big_things(crew.big_things_per_hit),
+		&"pack": 1.0 / _pack_seconds(),
+		&"trucks": truck_rate(),
+		&"scoop": diggers * bucket,
+		&"fling": _flung_rate(),
+		&"fist": _fist_rate(),
+		&"fist_reach": gear.fist_radius(),
+		&"breath": stamina.full_seconds(),
+		&"rest": 1.0 / stamina.rest_seconds(),
+		&"bonk": 1.0 / gear.bonk_factor(),
+		&"daze": 1.0 / gear.daze_factor(),
+		&"hire_price": 1.0 / gear.tree.factor(&"hire_price"),
+		&"build": 1.0 / gear.tree.factor(&"build"),
+		&"finds": 1.0 / gear.factor(&"find_time"),
+	}
+
+
 ## What a purchase brought, against the yard `before` it (`_yard`), spec 08b §8: "gain", how much
-## more comes home a second or is earned (the larger, 0.02 is 2 %), and "opens", whether it opened
+## more comes home a second, is earned or gets done by its own job (the
+## largest, 0.02 is 2 %), and "opens", whether it opened
 ## something new: room for more crew, a depth, an era, or a kind of hire, vehicle or machine.
 func _payoff(before: Dictionary) -> Dictionary:
 	var now: Dictionary = _yard()
@@ -808,7 +845,12 @@ func _payoff(before: Dictionary) -> Dictionary:
 	)
 	for kind: String in now["open"]:
 		opens = opens or not kind in before["open"]
-	return {"gain": maxf(flow_gain, income_gain), "opens": opens}
+	var gain: float = maxf(flow_gain, income_gain)
+	for job: StringName in now["jobs"]:
+		var had: float = before["jobs"][job]
+		if now["jobs"][job] > had:
+			gain = maxf(gain, now["jobs"][job] / maxf(had, 1e-9) - 1.0)
+	return {"gain": gain, "opens": opens}
 
 
 ## No node of the tree is left to buy, now or later.

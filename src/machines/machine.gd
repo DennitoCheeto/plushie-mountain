@@ -13,6 +13,8 @@ extends Resource
 @export var needs: Dictionary[StringName, int] = {}
 ## Its levels, in the order they are bought.
 @export var steps: Array[MachineStep] = []
+## Each of its levels also makes junk pay more (`MachineRules.level_pays`).
+@export var levels_pay: bool = false
 
 @export_group("Vehicle")
 ## What buying one more buys, and what the next level for all of them buys: names of `Upgrades.Item`.

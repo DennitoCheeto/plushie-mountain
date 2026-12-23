@@ -101,7 +101,7 @@ func test_every_purchase_of_a_whole_game_says_something_that_can_be_written() ->
 			break
 		_payoff.model._buy(_payoff.model._cheapest_of(next), _stock)
 		bought += 1
-	assert_gt(bought, 300)
+	assert_gt(bought, 200)  # Late hires come in groups (spec 08b §8), so fewer purchases.
 	assert_eq(items, [] as Array[String])
 
 

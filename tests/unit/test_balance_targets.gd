@@ -151,7 +151,7 @@ func test_a_play_with_the_wrong_pace_is_caught() -> void:
 		model.tree_done_at = hours * 3600.0
 		var found: int = TARGETS.misses(BalanceTargets.LENGTH, model, []).size()
 		assert_eq(found, 0 if hours == 3.0 else 1, "the tree lasts %.1f hours" % hours)
-	for end: Array in [[-1.0, 3.9, 1], [3.5, 3.5, 1], [5.1, 5.0, 1], [4.0, 3.5, 1], [4.0, 3.9, 0]]:
+	for end: Array in [[-1.0, 3.9, 1], [2.7, 2.7, 1], [5.1, 5.0, 1], [4.0, 3.5, 1], [4.0, 3.9, 0]]:
 		model.empty_at = end[0] * 3600.0
 		model.bought_out_at = end[1] * 3600.0
 		var found: int = TARGETS.misses(BalanceTargets.EMPTY, model, []).size()
@@ -344,7 +344,7 @@ func test_the_play_measures_what_every_purchase_brings() -> void:
 	for name: String in ["tents", "depth_1", "workshop"]:
 		assert_has(opened, name, "opens something new")
 	gut.p("purchases that bring under 2 %%: %d of %d" % [small, bought.size()])
-	assert_gt(small, 0, "spec 08b §1: today many do (the fires)")
+	assert_eq(small, 0, "spec 08b §1: every purchase pays off")
 	var first_smasher: Dictionary = bought[bought.find_custom(_named.bind("SMASHER"))]
 	assert_gt(
 		first_smasher["gain"], 0.02, "the second smasher digs more while digging is the limit"

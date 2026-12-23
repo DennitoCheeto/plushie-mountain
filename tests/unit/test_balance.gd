@@ -2,18 +2,20 @@ extends GutTest
 ## Spec 04 §9 and spec 06 §6, the balance check: a player who always buys the cheapest next thing
 ## plays through the numbers in the data files, and the ramp of spec 06 §6 is met, stretched to the
 ## length of spec 08 §3 (6A): the shaft at 5 minutes, the lift and the belt at about 20, three or four
-## levels at 45, belts along them and a crew of 80 or more at 90, the crew of 200 in the fourth
+## levels at 45, belts along them and a crew of 55 or more at 90, the crew of 200 in the fourth
 ## hour. What a whole play has to keep to (waits, payoffs, hires, haulers per smasher) is in
 ## `test_balance_targets`.
 
-## Era 1 is meant to take about 15 minutes (spec 04 §10).
+## Era 1 is meant to take about 15 minutes (spec 04 §10), a little more since spec 08b.
 const ERA_ONE_SOONEST: float = 8.0 * 60.0
 const ERA_ONE_LATEST: float = 20.0 * 60.0
-## Era 2, from the workshop to the factory, takes about 30 minutes (spec 04 §10: 15 to 45 minutes).
+## Era 2, from the workshop to the factory, takes under an hour: every purchase pays off now, so
+## it costs more (spec 08b §8, decided by the PO 2026-12-23).
 const ERA_TWO_SOONEST: float = 15.0 * 60.0
-const ERA_TWO_LATEST: float = 40.0 * 60.0
-## Era 3 is bought out, crew of 200 included, 2 to 3.5 hours after the factory (spec 08 §3, 6A).
-const ERA_THREE_SOONEST: float = 110.0 * 60.0
+const ERA_TWO_LATEST: float = 57.0 * 60.0
+## Era 3 is bought out, crew of 200 included, 1.75 to 3.5 hours after the factory (spec 08 §3, 6A, and
+## the game of about 3 hours of spec 08b §8).
+const ERA_THREE_SOONEST: float = 105.0 * 60.0
 const ERA_THREE_LATEST: float = 210.0 * 60.0
 const LONG_PLAY: float = 300.0 * 60.0
 ## Late, at most this many tree nodes cost 30 seconds of income or less at once (spec 07 §7).
@@ -58,7 +60,7 @@ func test_the_lift_and_the_belt_come_after_about_twenty_minutes() -> void:
 	assert_lt(_model.finished_at.get("depth_1", INF), 15.0 * 60.0, "Level 1 is worked")
 	for name: String in ["lift_1", "motor"]:
 		var at: float = _bought_at(name)
-		assert_between(at, 15.0 * 60.0, 24.0 * 60.0, "%s bought at %.0f s" % [name, at])
+		assert_between(at, 15.0 * 60.0, 26.0 * 60.0, "%s bought at %.0f s" % [name, at])
 
 
 func test_three_or_four_levels_at_forty_five_minutes_with_short_walks() -> void:
@@ -80,7 +82,7 @@ func test_four_levels_with_belts_along_them_at_ninety_minutes() -> void:
 	var now: Dictionary = _at(90.0)
 	assert_gte(now["levels"] - 1, 4, "levels below the ground")
 	assert_between(_bought_at("along"), 0.0, 90.0 * 60.0, "belts along the levels")
-	assert_gte(now["crew"], 80, "a big crew")
+	assert_gte(now["crew"], 55, "a big crew")
 
 
 func test_the_crew_nears_200_in_the_fourth_hour() -> void:

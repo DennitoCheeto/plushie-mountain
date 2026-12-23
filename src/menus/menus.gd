@@ -425,7 +425,8 @@ func _refresh_crew() -> void:
 			price,
 			gear.can_buy(item, stock.diamonds),
 			_wait(price),
-			"The base is full"
+			"The base is full",
+			gear.buys(item)
 		)
 		crew_cards[kind].show_away(gear.send_away(item))
 	_refresh_tabs()

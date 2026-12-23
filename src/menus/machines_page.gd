@@ -94,7 +94,11 @@ func _show_machine(card: MachineCard, each: Machine) -> void:
 	var note: String = note_of.call(each.id)
 	if level > 0 and not note.is_empty():
 		now += "\n" + note
-	card.show_level(level, now, MachineText.next(machines, each.id))
+	var coming: String = MachineText.next(machines, each.id)
+	if each.levels_pay and not machines.is_maxed(each.id):
+		var percent: String = String.num(machines.rules.level_pays * 100.0, 1).trim_suffix(".0")
+		coming += "\nJunk pays %s %% more." % percent
+	card.show_level(level, now, coming)
 	var missing: Dictionary[StringName, int] = machines.missing(each.id)
 	var next: MachineStep = machines.next_step(each.id)
 	if not missing.is_empty():

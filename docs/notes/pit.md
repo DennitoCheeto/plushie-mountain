@@ -190,16 +190,16 @@ machine level.
   | Target | Wanted | Today (no fist) | Reached by |
   |---|---|---|---|
   | `haulers` **on** | 2-5 per smasher, every minute in which `walk` is met (now every one) | met | #145, #149 |
-  | `step` off | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | three steps just miss it (x1.20), the cart x1.03 next to a busy fist | #145, again #184 |
+| `step` off | while hauling is the limit, a hauler upgrade carries at least 1.2 times as much | the cart x1.17 next to a busy fist | #145, open |
   | `wait` **on** | next purchase within 3 min | 106 s at most | #145 |
   | `crew` **on** | at least 75 % next to a fist held down all the time, from 30 min | 94 % at 30 min | #146 |
   | `fist` **on** | rested worth 5-16 smashers, tired 0.4-1.6, every minute | 7.0-14.8, 0.6-1.2 | #146, #181 |
   | `golem` **on** | the first golem is worth 1-2 times the smashers its price would hire | met | #147 |
   | `walk` **on** | pile to belt at most 15 s once a belt runs | met | #149 |
-  | `length` **on** | the tree lasts 2.3-3.5 hours (2.5 before #183; #184 raises it again) | 2.6, 2.4 next to a busy fist | #152, again #184 |
-  | `empty` off | the mountain is empty after 3.6-5 hours, and there is something to buy for 90 % of that | 3.0 hours since #179 (3.7 before #178) | #152, again #184 |
-  | `pays` off | every purchase raises the flow home or the income by 2 %, or opens something new | 224 of 369 miss, 229 with a busy fist | #184 |
-  | `hires` off | the last 20 cost 20-60 s of income | 13-18 s since #178 | #152, again #184 |
+| `length` **on** | the tree lasts 2.5-3.5 hours | 2.9, 2.7 next to a busy fist | #152, #184 |
+| `empty` **on** | the mountain is empty after 2.8-5 hours, and there is something to buy for 90 % of that | 3.0 hours, 2.8 next to a busy fist | #152, #184 |
+| `pays` **on** | every purchase raises the flow home, the income or its own job by 2 %, or opens something new | met | #184 |
+| `hires` off | the last 20 cost 20-60 s of income | more for a group of 9 | #152, open |
   | `keep_up` **on** | no belt, lift or pipe carries less than the crew brings for over 60 s | 3 s at most | #178 |
 
 - **`pays` (#177, spec 08b §8) replaced `bottleneck`** ("no single limit over 10 minutes"), which made the limit move
@@ -269,6 +269,33 @@ machine level.
   Back racks now help **smashers** who carry (effect `rack`): haulers had too many steps.
 - **The model packed too well:** golems' bundles multiplied the hauling without end once loading took long. `_packing`
   counts bundles a second now and `_with_bundles` what they save; a bundle takes `pack_seconds` (10) in `pack_stamps` (4).
+
+# Length and prices, hiring in groups (#184, spec 08b §8)
+
+- **Result** (cheapest-first player): without the fist the tree lasts 2.9 h and the mountain is empty after 3.0 h,
+  next to a busy fist 2.7 h and 2.8 h; longest wait 3 min. The busy fist is the shorter game: tune `empty` against it.
+- **About 3 hours, not 3.7** (PO, 2026-12-23): with every purchase paying off, 3.6 h and more only fitted by making
+  the middle drag (lift at 30 min, factory at 1.5 h). The pacing bounds of `test_balance` moved with it: lift and
+  motor by 26 min, factory within 57 min of the workshop, a crew of 55 at 90 min (was 80).
+- **Hiring in groups** (`ShopRules.group_from_crew` 40, `group_size` 9): `Upgrades.buys` says how many the next
+  purchase brings, `price` is what they cost one after the other. When fewer than two groups fit, they are shared
+  between two purchases. "Send one away" still sends one; saves keep counting raccoons, so old saves need nothing.
+- **Judged by its own job** (PO, 2026-12-22): `Balance._jobs()` holds one number per thing something sold makes
+  better (bigger is better); `_payoff`'s "gain" is the best of flow, income and every job. Selling something with a
+  new kind of effect means adding its job there, or `pays` fails for it.
+- **Machine levels pay** (`MachineRules.level_pays` 0.025, `Machine.levels_pay`: lift, belts, depth belts, pipe):
+  `Machines.pays_factor` is part of `Upgrades.press_factor`. The card says "Junk pays 2.5 % more." Old saves get it
+  for the levels they own.
+- **Also changed:** `walk_speed` 200 > 256 (else the walk to the belt is too long late in the game; above about
+  257 the belt home no longer halves the first trip), `load_seconds` 39 > 37, `most_lanes` 8 > 10. Prices are
+  retuned.
+- **Targets:** `empty` and `pays` are on; `length` is 2.5-3.5 h. Still off: `hires` (late group hires cost more
+  than the 20-60 s of income wanted) and `step`.
+- **Trucks, diggers and catapults** pay off only by their own job: late they bring under 1 % of what comes home.
+- **How it was tuned:** a throwaway script scaled prices with a few factors (by price size, hires by era) and
+  hill-climbed on the targets **and the pacing tests of `test_balance` and `test_giant_depths`** (the targets alone
+  missed a lot). Then it raised the upgrades that came within reach all at once, leaving what digs and the depths
+  where they were. Verify at `step` 0.25 with both players; give `play` a limit of a few hours.
 
 # Why people are faster than the model: paid without being carried (#144)
 

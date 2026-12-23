@@ -526,32 +526,32 @@ func to_screen(world_point: Vector2) -> Vector2:
 	return (world_point - camera.position) * camera.zoom + SCREEN / 2.0
 
 
-## Buys the next level of `item` if the diamonds are there; a hire walks out of the tent.
+## Buys the next level of `item` if the diamonds are there; new hires and vehicles walk or roll out.
 func buy(item: Upgrades.Item) -> bool:
+	var had: int = upgrades.level(item)
 	if not upgrades.buy(item, stock):
 		return false
 	var door: float = crew.home_x + Camp.DOOR_X
-	match item:
-		Upgrades.Item.SMASHER:
-			_add_smasher(door).spread = randf_range(0.0, SMASHER_SPREAD)
-		Upgrades.Item.HAULER:
-			_add_hauler(door)
-		Upgrades.Item.BIG:
-			_add_big(door).spread = randf_range(0.0, SMASHER_SPREAD)
-		Upgrades.Item.GOLEM:
-			# Golems are made by the factory, out of trash, and stomp out of its door.
-			door = crew.home_x + Camp.FACTORY_X
-			_add_golem(door).spread = randf_range(0.0, SMASHER_SPREAD)
-			camp.puff_at(Vector2(Camp.FACTORY_X, -120.0), 90.0)
-		Upgrades.Item.TRUCK, Upgrades.Item.DIGGER, Upgrades.Item.CATAPULT:
-			# Vehicles roll out of the factory.
-			door = crew.home_x + Camp.FACTORY_X
-			fleet.add(item, door)
-			camp.puff_at(Vector2(Camp.FACTORY_X, -120.0), 90.0)
-		Upgrades.Item.TRUCK_LEVEL, Upgrades.Item.DIGGER_LEVEL, Upgrades.Item.CATAPULT_LEVEL:
-			# Every vehicle of the kind shows its new level at once; the flash is where they are.
-			for vehicle: Node2D in fleet.of(item):
-				effects.impact(vehicle.position + Vector2(0, -60), Truck.AMBER, 120.0)
+	for i: int in upgrades.level(item) - had:  # A group of hires walks out together.
+		match item:
+			Upgrades.Item.SMASHER:
+				_add_smasher(door).spread = randf_range(0.0, SMASHER_SPREAD)
+			Upgrades.Item.HAULER:
+				_add_hauler(door)
+			Upgrades.Item.BIG:
+				_add_big(door).spread = randf_range(0.0, SMASHER_SPREAD)
+			Upgrades.Item.GOLEM:
+				door = crew.home_x + Camp.FACTORY_X
+				_add_golem(door).spread = randf_range(0.0, SMASHER_SPREAD)
+				camp.puff_at(Vector2(Camp.FACTORY_X, -120.0), 90.0)
+			Upgrades.Item.TRUCK, Upgrades.Item.DIGGER, Upgrades.Item.CATAPULT:
+				door = crew.home_x + Camp.FACTORY_X
+				fleet.add(item, door)
+				camp.puff_at(Vector2(Camp.FACTORY_X, -120.0), 90.0)
+			Upgrades.Item.TRUCK_LEVEL, Upgrades.Item.DIGGER_LEVEL, Upgrades.Item.CATAPULT_LEVEL:
+				# Every vehicle of the kind shows its new level at once.
+				for vehicle: Node2D in fleet.of(item):
+					effects.impact(vehicle.position + Vector2(0, -60), Truck.AMBER, 120.0)
 	sounds.bump(ThingKind.Stuff.METAL, 0.6)
 	effects.impact(Vector2(door, RULES.ground_y - 60.0), Camp.WARM, 60.0)
 	_show_counts()
@@ -713,7 +713,7 @@ func _on_mega_hit(at: Vector2) -> void:
 
 ## With the shockwave, every punch sends out a ring as wide as its reach.
 func _on_punched(at: Vector2, radius: float) -> void:
-	if upgrades.has_shockwave():
+	if upgrades.tree.levels_of(&"shockwave") > 0:
 		effects.impact(at, SHOCKWAVE, radius)
 		shake.kick(ScreenShake.SHOCKWAVE)
 
