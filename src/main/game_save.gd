@@ -42,7 +42,7 @@ static func data_of(main: Main) -> Dictionary:
 		"lifts": main.lifts.to_save(id_of),
 		"belts": main.belts.to_save(id_of),
 		"growth": main.pit.growth.to_save(),
-		"view": {"centre": main.camera.position, "zoom": main.camera.zoom.x},
+		"view": main.app.view_to_save(),
 		"finds": main.finds.to_save(),
 		"stamina": main.hands.stamina.to_save(),
 		"foreman": main.mascot.talk.to_save(),

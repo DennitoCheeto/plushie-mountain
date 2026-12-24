@@ -1,19 +1,25 @@
 class_name AppMenu
 extends CanvasLayer
-## The game around the game (spec 09 §6, §7): the "Menu" button, the game menu with its options, and
-## what the options do. Esc and F11 come here from `Main`.
+## The game around the game (spec 09 §6, §7): the title screen, the "Menu" button, the game menu with
+## its options, and what the options do. Esc and F11 come here from `Main`.
 
 var main: Main
 var options: Options
 var menu: GameMenu
 var menu_button: Button
+var title: TitleScreen
 ## What "Quit" does after saving (a test sets its own).
 var quit: Callable
+## There is a game to continue.
+var has_game: bool = false
+## Where the player looked before the title screen moved the view.
+var _view: Dictionary = {}
 
 
 func _init(new_main: Main, saved: Dictionary) -> void:
 	main = new_main
 	layer = 2
+	has_game = not saved.is_empty()
 	options = Options.new(main.options_path)
 	if not options.read():
 		options.take_from_save(saved)
@@ -34,9 +40,18 @@ func _ready() -> void:
 	menu_button.offset_bottom = -Hud.MARGIN.y
 	menu_button.pressed.connect(open)
 	main.hud.add_child(menu_button)
+	title = TitleScreen.new()
+	title.visible = false
+	add_child(title)
+	title.continue_asked.connect(leave_title)
+	title.new_game_asked.connect(_new_game)
+	title.options_asked.connect(_from_title.bind(GameMenu.Page.OPTIONS))
+	title.quit_asked.connect(_quit_from_title)
 	menu = GameMenu.new(options)
 	add_child(menu)
 	menu.quit_asked.connect(save_and_quit)
+	menu.title_asked.connect(go_to_title)
+	menu.visibility_changed.connect(func() -> void: title.buttons.visible = not menu.visible)
 	menu.start_over_asked.connect(main.start_over)
 	menu.changed.connect(_on_changed)
 	menu.previewed.connect(func() -> void: main.sounds.bump(ThingKind.Stuff.METAL, 0.8))
@@ -47,11 +62,13 @@ func _ready() -> void:
 
 
 func open() -> void:
+	menu.from_title = false
 	menu.go(GameMenu.Page.MAIN)
 
 
+## The title screen or the game menu is up: the game behind takes no clicks.
 func is_open() -> bool:
-	return menu.is_open()
+	return title.visible or menu.is_open()
 
 
 ## Esc: out of the game menu's pages, then out of an open menu, and with none open into the game
@@ -59,10 +76,69 @@ func is_open() -> bool:
 func escape() -> void:
 	if menu.is_open():
 		menu.back()
+	elif title.visible:
+		return
 	elif main.menus.is_open():
 		main.menus.close()
 	else:
 		open()
+
+
+## Shows the title screen over the game, which looks at the foot of the mountain meanwhile.
+func show_title() -> void:
+	_view = view_to_save()
+	main.menus.close()
+	menu.go(GameMenu.Page.CLOSED)
+	title.offer_continue(has_game)
+	title.visible = true
+	main.hud.visible = false
+	main.zoom_to(main.pixels.nearest(main.bounds.closest))
+	main.look_at_point(Main.SCREEN / 2.0)
+
+
+func leave_title() -> void:
+	title.visible = false
+	main.hud.visible = true
+	has_game = true
+	main.zoom_to(main.pixels.nearest(_view["zoom"]))
+	main.look_at_point(_view["centre"])
+
+
+## From the game menu: the game is saved on the way.
+func go_to_title() -> void:
+	main.save()
+	has_game = true
+	show_title()
+
+
+## Where the player looks, for the save: the title screen's own view is not theirs.
+func view_to_save() -> Dictionary:
+	if title != null and title.visible:
+		return _view
+	return {"centre": main.camera.position, "zoom": main.camera.zoom.x}
+
+
+## A new game that has not been left the title screen yet is not worth a save.
+func holds_back_saving() -> bool:
+	return title.visible and not has_game
+
+
+func _new_game() -> void:
+	if has_game:
+		_from_title(GameMenu.Page.ASKING)
+	else:
+		leave_title()
+
+
+func _from_title(page: GameMenu.Page) -> void:
+	menu.from_title = true
+	menu.go(page)
+
+
+func _quit_from_title() -> void:
+	if not holds_back_saving():
+		main.save()
+	quit.call()
 
 
 func toggle_fullscreen() -> void:

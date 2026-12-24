@@ -4,6 +4,9 @@ extends Node2D
 ## smash along and carry it all home, and what rested on a removed thing falls.
 
 const TITLE: String = "Junkpaw Mountain"
+## Left on `Engine` by starting over, so the new game starts right away (a static var here would keep
+## the script loaded at exit).
+const SKIP_TITLE: StringName = &"skip_title"
 const RULES: MountainRules = preload("res://data/mountain_rules.tres")
 const SCREEN: Vector2 = Vector2(1920, 1080)
 const CREW: CrewRules = preload("res://data/crew_rules.tres")
@@ -141,6 +144,8 @@ var mascot: Mascot
 var save_path: String = ""
 ## The options' own file (`Options`); empty: not kept.
 var options_path: String = ""
+## The game opens on the title screen (the game itself does; a test sets it).
+var show_title: bool = false
 
 ## The dusk sky behind the world and the ground under it.
 var backdrop: Backdrop
@@ -172,6 +177,8 @@ func _enter_tree() -> void:
 	if save_path.is_empty() and get_tree().current_scene == self:
 		save_path = SaveFile.PATH
 		options_path = Options.PATH
+		show_title = not Engine.has_meta(SKIP_TITLE)
+		Engine.set_meta(SKIP_TITLE, null)
 
 
 func _ready() -> void:
@@ -317,6 +324,8 @@ func _ready() -> void:
 	autosave.timeout.connect(save)
 	add_child(autosave)
 	_show_counts()
+	if show_title:
+		app.show_title()
 
 
 func _process(delta: float) -> void:
@@ -559,7 +568,9 @@ func buy_node(id: StringName) -> bool:
 
 ## Writes the game to `save_path`. False when nothing was saved.
 func save() -> bool:
-	return not save_path.is_empty() and SaveFile.write(save_path, save_data())
+	if save_path.is_empty() or app.holds_back_saving():
+		return false
+	return SaveFile.write(save_path, save_data())
 
 
 ## Everything that a fresh start would not bring back (`GameSave`).
@@ -574,6 +585,7 @@ func start_over() -> void:
 	# Nothing of this game may be saved again, not even on the way out.
 	save_path = ""
 	if get_tree().current_scene == self:
+		Engine.set_meta(SKIP_TITLE, true)
 		get_tree().reload_current_scene()
 
 

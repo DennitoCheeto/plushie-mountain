@@ -103,3 +103,9 @@
 - **`Options`** is a `ConfigFile` beside the save (`options_path`, empty in tests unless set), so starting over keeps
   it. Without a file yet, shake and Foreman come from the save (`take_from_save`); saves no longer carry "settings".
 - Buttons are the "plate" looks of `frames.png` (scrap metal, `plate_go` the green main one).
+
+- **Title screen** (#205, `TitleScreen`, shown by `AppMenu`): the game runs behind it with the HUD hidden and the view
+  at the mountain's foot; the player's own view is kept for saving (`view_to_save`). Only the game itself sets
+  `Main.show_title` (tools and tests start right in the game); `Main.SKIP_TITLE` (a meta on `Engine`) carries
+  "start over" past it; a static var on `Main` made the type check fail with "resources still in use at exit". A new
+  game saves nothing while it sits on the title.
