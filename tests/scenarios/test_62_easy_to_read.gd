@@ -136,6 +136,28 @@ func test_the_mountain_pushes_the_heap_along_when_it_slides_over_it() -> void:
 	assert_eq(in_spots, 30)
 
 
+## #199: a big message never writes over the lines at the top.
+func test_a_big_message_covers_no_line_at_the_top() -> void:
+	await _start_fresh()
+	var guide: Guide = _main.guide
+	await wait_seconds(1.0)
+	assert_true(guide.next_line.visible, "there is a Next line")
+	_main._on_clock_down(Vector2.ZERO)
+	await wait_process_frames(2)
+	_assert_clear([guide.flow_bar, guide.next_line])
+	_main.hud.find_toast.show_find(&"duck", "Rubber duck", "Gives something.")
+	await wait_seconds(1.0)
+	_assert_clear([guide.flow_bar, guide.next_line, _main.hud.find_toast])
+
+
+func _assert_clear(lines: Array) -> void:
+	assert_true(_main.note_label.visible, "the message shows")
+	var note: Rect2 = _main.note_label.get_global_rect()
+	for line: Control in lines:
+		assert_false(note.intersects(line.get_global_rect()), "over %s" % line.get_class())
+	assert_almost_eq(note.get_center().x, Main.SCREEN.x / 2.0, 1.0, "in the middle")
+
+
 func test_walkway_belt_and_road_have_different_colours() -> void:
 	var metal: Dictionary = _colours(PixelArt.image(PixelArt.GRATE))
 	var belt: Dictionary = _colours(PixelArt.image(PixelArt.BELT))

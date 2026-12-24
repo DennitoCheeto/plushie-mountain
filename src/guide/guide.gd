@@ -51,6 +51,7 @@ func _ready() -> void:
 	main.hud.add_child(flow_bar)
 	flow_bar.chosen.connect(open_link)
 	main.hud.add_child(next_line)
+	main.hud.lines_at_top.append_array([flow_bar, next_line])
 	main.hud.add_child(hint_box)
 	next_line.clicked.connect(_open_next)
 	hint_box.clicked.connect(_open_fix)
