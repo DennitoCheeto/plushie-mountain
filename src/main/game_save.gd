@@ -45,7 +45,6 @@ static func data_of(main: Main) -> Dictionary:
 		"view": {"centre": main.camera.position, "zoom": main.camera.zoom.x},
 		"finds": main.finds.to_save(),
 		"stamina": main.hands.stamina.to_save(),
-		"settings": main.shake.to_save(),
 		"foreman": main.mascot.talk.to_save(),
 		"work": main.work.to_save(),
 	}

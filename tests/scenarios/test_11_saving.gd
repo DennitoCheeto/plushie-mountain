@@ -178,7 +178,6 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 		var held: MeshInstance2D = first.mountain.copy_of(cell)
 		assert_true(first.mountain.remove(cell, true))
 		carrier.carry_again(held)
-	first.shake.strength = 0.4
 	# The fist is half rested (spec 08 §4).
 	first.hands.stamina.share = 0.55
 	first.mascot.talk.say(ForemanTalk.FIRST_FIND)
@@ -273,7 +272,6 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 	assert_eq(second.mountain.grid.cracks.get(cracked, 0), 1, "the big thing is still cracked")
 	assert_eq(second.smashers[0].carried(), first.smashers[0].carried(), "the smasher carries")
 	assert_eq(second.bigs[0].carried(), first.bigs[0].carried(), "and the bear")
-	assert_almost_eq(second.shake.strength, 0.4, 0.0001, "the shake slider stays")
 	assert_eq(second.hands.stamina.share, 0.55, "the fist is as rested as it was")
 	assert_true(second.mascot.talk.said.has(ForemanTalk.FIRST_FIND), "the Foreman remembers")
 	# And it plays on: the loads arrive and are worth diamonds.
@@ -305,20 +303,19 @@ func test_start_over_asks_first_then_resets_everything() -> void:
 	var dug: Callable = func() -> bool: return first.debris.count() > 0
 	assert_true(await wait_until(dug, 20.0), "nothing was dug")
 	assert_true(first.save())
-	var corner: SettingsCorner = first.settings
-	assert_false(corner.start_over_button.is_visible_in_tree(), "hidden until settings is opened")
-	corner.settings_button.pressed.emit()
-	assert_true(corner.start_over_button.is_visible_in_tree())
-	corner.start_over_button.pressed.emit()
-	assert_true(corner.question_label.is_visible_in_tree(), "it asks first")
-	assert_string_contains(corner.question_label.text, "lost for good")
+	var menu: GameMenu = first.app.menu
+	assert_false(menu.start_over_button.is_visible_in_tree(), "hidden until the menu is opened")
+	first.app.menu_button.pressed.emit()
+	assert_true(menu.start_over_button.is_visible_in_tree())
+	menu.start_over_button.pressed.emit()
+	assert_true(menu.question_label.is_visible_in_tree(), "it asks first")
+	assert_string_contains(menu.question_label.text, "lost for good")
 	assert_true(FileAccess.file_exists(PATH), "asking changes nothing yet")
-	corner.no_button.pressed.emit()
-	assert_false(corner.question_label.is_visible_in_tree())
+	menu.no_button.pressed.emit()
+	assert_false(menu.question_label.is_visible_in_tree())
 	assert_true(FileAccess.file_exists(PATH), "no keeps everything")
-	corner.settings_button.pressed.emit()
-	corner.start_over_button.pressed.emit()
-	corner.yes_button.pressed.emit()
+	menu.start_over_button.pressed.emit()
+	menu.yes_button.pressed.emit()
 	assert_false(FileAccess.file_exists(PATH), "the save is gone")
 	assert_false(first.save(), "the old game is never saved again")
 	remove_child(first)
@@ -444,7 +441,7 @@ func test_a_save_from_spec_07_has_its_belts_and_lifts_as_machines() -> void:
 	var first: Main = _start(false)
 	var now: Dictionary = first.save_data()
 	_cracks_as_today(old)
-	for key: String in ["mountain", "stock", "finds", "foreman", "settings"]:
+	for key: String in ["mountain", "stock", "finds", "foreman"]:
 		assert_eq_deep(now[key], old[key])
 	_tree_became_machines(old["upgrades"], now["upgrades"])
 	var machines: Machines = first.upgrades.machines
@@ -477,7 +474,7 @@ func test_a_save_from_spec_07_with_everything_bought_loads_and_plays_on() -> voi
 	var first: Main = _start(false)
 	var now: Dictionary = first.save_data()
 	_cracks_as_today(old)
-	for key: String in ["mountain", "finds", "foreman", "settings", "view"]:
+	for key: String in ["mountain", "finds", "foreman", "view"]:
 		assert_eq_deep(now[key], old[key])
 	# A little more lay around than the game keeps: the ones lying longest went to the press.
 	var lying: int = (old["loose"]["ids"] as Array).size()
@@ -527,7 +524,7 @@ func test_a_save_from_spec_08_loads_with_everything_kept() -> void:
 	var now: Dictionary = first.save_data()
 	assert_false(now.has("pins"), "the pins are dropped")
 	var same: Array[String] = ["mountain", "stock", "upgrades", "finds", "stamina", "work"]
-	same.append_array(["foreman", "settings", "view"])
+	same.append_array(["foreman", "view"])
 	# Spec 08b changed two things on the way: big things take 24 hits, and the Quake fist has a
 	# first part of its own, given to whoever had bought the whole.
 	_cracks_as_today(old)

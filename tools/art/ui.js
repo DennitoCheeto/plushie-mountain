@@ -157,6 +157,12 @@ const FRAMES = {
   danger: ['#a22633', '#e43b44', '#3e2731', false],
   danger_hover: ['#e43b44', '#f6757a', '#a22633', false],
   badge: ['#e43b44', '#f6757a', '#a22633', false],
+  // Scrap metal plates (spec 09 §6, style 3): the menus' buttons, the main one green.
+  plate: ['#5a6988', '#8b9bb4', '#3a4466', true],
+  plate_hover: ['#8b9bb4', '#c0cbdc', '#5a6988', true],
+  plate_pressed: ['#3a4466', '#262b44', '#5a6988', true],
+  plate_go: ['#3e8948', '#63c74d', '#265c42', true],
+  plate_go_hover: ['#63c74d', '#c0cbdc', '#3e8948', true],
 };
 const FRAME_NAMES = Object.keys(FRAMES);
 

@@ -128,8 +128,8 @@ func test_the_buttons_and_the_first_row_are_free_and_the_game_is_behind() -> voi
 		for j: int in range(1, i):
 			var apart: bool = not parts[i].get_global_rect().intersects(parts[j].get_global_rect())
 			assert_true(apart, "two buttons overlap")
-	# The settings, the "Next" line and the flow bar are under it: a click there reaches the tree.
-	for under: Control in [_main.settings, _main.guide.next_line, _main.guide.flow_bar]:
+	# The "Menu" button, the "Next" line and the flow bar are under it: a click there reaches the tree.
+	for under: Control in [_main.app.menu_button, _main.guide.next_line, _main.guide.flow_bar]:
 		assert_lt(under.get_index(), _main.menus.get_index())
 	var window: Rect2 = _main.menus.window.get_global_rect()
 	assert_eq(window, screen)

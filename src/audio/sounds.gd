@@ -23,6 +23,8 @@ const VOICES: int = 10
 static var _bank: Dictionary[StringName, AudioStreamWAV] = {}
 
 var gate: SoundGate = SoundGate.new()
+## How loud everything is (Options), 0 to 1.
+var volume: float = 1.0
 
 var _players: Array[AudioStreamPlayer] = []
 var _next: int = 0
@@ -96,7 +98,7 @@ func _play(sound: StringName, volume_db: float, pitch: float) -> void:
 	var player: AudioStreamPlayer = _players[_next]
 	_next = (_next + 1) % _players.size()
 	player.stream = stream(sound)
-	player.volume_db = volume_db
+	player.volume_db = volume_db + linear_to_db(maxf(volume, 0.0001))
 	player.pitch_scale = pitch
 	player.play()
 	played.emit(sound)

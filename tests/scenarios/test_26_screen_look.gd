@@ -109,9 +109,9 @@ func test_the_menus_cards_and_settings_wear_pixel_frames_and_icons() -> void:
 		_main.menus.crew_cards[&"smasher"].get_theme_stylebox(&"panel"),
 		_main.menus.machines_page.cards[&"truck"].get_theme_stylebox(&"panel"),
 		_main.menus.close_button.get_theme_stylebox(&"normal"),
-		_main.settings.settings_button.get_theme_stylebox(&"normal"),
-		_main.settings.yes_button.get_theme_stylebox(&"normal"),
-		_main.settings.question_label.get_theme_stylebox(&"normal"),
+		_main.app.menu_button.get_theme_stylebox(&"normal"),
+		_main.app.menu.yes_button.get_theme_stylebox(&"normal"),
+		_main.app.menu.options_button.get_theme_stylebox(&"normal"),
 		_main.diamonds_label.get_parent().get_parent().get_theme_stylebox(&"panel"),
 		_main.percent_label.get_parent().get_theme_stylebox(&"panel"),
 	]
@@ -126,7 +126,7 @@ func test_the_menus_cards_and_settings_wear_pixel_frames_and_icons() -> void:
 	for page: Menus.Page in _main.menus.bar_buttons:
 		var icon: AtlasTexture = _main.menus.bar_buttons[page].icon as AtlasTexture
 		assert_eq(icon.atlas, PixelArt.texture(PixelArt.ICONS))
-	assert_not_null(_main.settings.settings_button.icon, "a cog")
+	assert_not_null(_main.app.menu_button.icon, "a cog")
 
 
 func test_the_open_menus_button_is_framed_in_yellow() -> void:

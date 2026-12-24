@@ -20,6 +20,7 @@ var _main: Main
 func before_each() -> void:
 	seed(114)
 	SaveFile.erase(SAVE)
+	DirAccess.remove_absolute(SAVE + ".options")
 	_main = await _start()
 	_main.stock.diamonds = RICH
 
@@ -27,6 +28,7 @@ func before_each() -> void:
 func after_each() -> void:
 	Engine.time_scale = 1.0
 	SaveFile.erase(SAVE)
+	DirAccess.remove_absolute(SAVE + ".options")
 
 
 func test_the_crews_hits_barely_shake_the_screen_but_your_fist_and_a_golem_do() -> void:
@@ -80,14 +82,15 @@ func test_the_crews_hits_barely_shake_the_screen_but_your_fist_and_a_golem_do() 
 
 
 func test_the_shake_slider_goes_from_off_to_full_and_is_saved() -> void:
-	var corner: SettingsCorner = _main.settings
+	var menu: GameMenu = _main.app.menu
 	assert_almost_eq(_main.shake.strength, 1.0, 0.001, "a new game shakes fully")
-	corner.settings_button.pressed.emit()
-	assert_true(corner.shake_slider.is_visible_in_tree(), "the slider is in the settings")
-	assert_eq(corner.shake_label.text, "Full")
-	corner.shake_slider.value = 0.0
+	_main.app.open()
+	menu.options_button.pressed.emit()
+	assert_true(menu.shake_slider.is_visible_in_tree(), "the slider is in the options")
+	assert_eq(menu.shake_label.text, "Full")
+	menu.shake_slider.value = 0.0
 	assert_almost_eq(_main.shake.strength, 0.0, 0.001)
-	assert_eq(corner.shake_label.text, "Off")
+	assert_eq(menu.shake_label.text, "Off")
 	_main.shake.full()
 	var moved: Array[bool] = [false]
 	var watch: Callable = func() -> void:
@@ -96,8 +99,8 @@ func test_the_shake_slider_goes_from_off_to_full_and_is_saved() -> void:
 	await wait_process_frames(5)
 	get_tree().process_frame.disconnect(watch)
 	assert_false(moved[0], "off: the world never moves")
-	corner.shake_slider.value = 0.5
-	assert_eq(corner.shake_label.text, "50%")
+	menu.shake_slider.value = 0.5
+	assert_eq(menu.shake_label.text, "50%")
 	assert_almost_eq(_main.shake.strength, 0.5, 0.001)
 	_main.shake.full()
 	await wait_process_frames(1)
@@ -106,8 +109,8 @@ func test_the_shake_slider_goes_from_off_to_full_and_is_saved() -> void:
 	_main.free()
 	var again: Main = await _start()
 	assert_almost_eq(again.shake.strength, 0.5, 0.001, "the slider is saved")
-	assert_almost_eq(again.settings.shake_slider.value, 0.5, 0.001, "and shown")
-	assert_eq(again.settings.shake_label.text, "50%")
+	assert_almost_eq(again.app.menu.shake_slider.value, 0.5, 0.001, "and shown")
+	assert_eq(again.app.menu.shake_label.text, "50%")
 
 
 func test_the_belt_sign_stands_above_the_belts_start_and_reads_at_every_near_stop() -> void:
@@ -152,6 +155,7 @@ func _start() -> Main:
 	made.crew.home_x = SHORT_ROAD_HOME
 	made.crew.load_seconds = GearKit.QUICK_LOAD
 	made.save_path = SAVE
+	made.options_path = SAVE + ".options"
 	add_child_autofree(made)
 	made.bonks.rules = Main.CREW.duplicate()
 	made.bonks.rules.bonk_chance = 0.0

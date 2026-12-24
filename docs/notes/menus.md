@@ -93,3 +93,13 @@
   price less than a second away at the average rate said "now" under a grey Buy button (the golem, D5).
 - **Locked pictures:** `Picture.is_round` says whether a round machine picture was drawn (half dark when locked); the
   crew and the round pictures share names (`golem`), so the name alone made the locked golem half dark, with colour.
+
+# The game menu and options (#203, spec 09 §6, §7)
+
+- **`AppMenu`** (src/main, a `CanvasLayer` above the HUD) owns the "Menu" button, the `GameMenu` and the `Options`.
+  `Main` sends Esc and F11 to it. Esc: out of a page, else close an open menu, else open the game menu; never quit.
+- **`GameMenu`** only shows and reports (`changed`, `quit_asked`, `start_over_asked`); its root stops the mouse, and
+  `Main` ignores the wheel and menu keys while it is open. The Foreman waits, the game runs on.
+- **`Options`** is a `ConfigFile` beside the save (`options_path`, empty in tests unless set), so starting over keeps
+  it. Without a file yet, shake and Foreman come from the save (`take_from_save`); saves no longer carry "settings".
+- Buttons are the "plate" looks of `frames.png` (scrap metal, `plate_go` the green main one).
