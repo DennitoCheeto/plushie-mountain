@@ -3,7 +3,7 @@ extends Node2D
 ## A massive mountain of lost things at dusk. You knock things loose by hand, a raccoon crew
 ## smash along and carry it all home, and what rested on a removed thing falls.
 
-const TITLE: String = "Lost & Found Mountain"
+const TITLE: String = "Junkpaw Mountain"
 const RULES: MountainRules = preload("res://data/mountain_rules.tres")
 const SCREEN: Vector2 = Vector2(1920, 1080)
 const CREW: CrewRules = preload("res://data/crew_rules.tres")
@@ -59,7 +59,7 @@ const PUFF_SIZE: float = 18.0
 const HELP: String = (
 	"Hold left mouse on a thing to knock it loose  ·  C crew  ·  T skill tree  ·  M machines (or click one)  ·  "
 	+ "S statues\n"
-	+ "Wheel zoom  ·  right mouse or A/D move  ·  F3 speed  ·  F11 fullscreen  ·  Esc quit"
+	+ "Wheel zoom  ·  right mouse or A/D move  ·  F3 speed  ·  F11 fullscreen  ·  Esc menu"
 )
 
 var mountain: Mountain
@@ -132,12 +132,15 @@ var statues_label: Label
 var statues_panel: PanelContainer
 var note_label: Label
 var fps_label: Label
-var settings: SettingsCorner
+## The game menu, the options and the "Menu" button.
+var app: AppMenu
 ## The Foreman, who explains the start and each big step once (spec 07 §9).
 var mascot: Mascot
 ## Where the game is saved; empty: nothing is saved or loaded. The real game uses
 ## `SaveFile.PATH`; a test sets its own file before the scene enters the tree.
 var save_path: String = ""
+## The options' own file (`Options`); empty: not kept.
+var options_path: String = ""
 
 ## The dusk sky behind the world and the ground under it.
 var backdrop: Backdrop
@@ -168,12 +171,12 @@ var _mouse_known: bool = false
 func _enter_tree() -> void:
 	if save_path.is_empty() and get_tree().current_scene == self:
 		save_path = SaveFile.PATH
+		options_path = Options.PATH
 
 
 func _ready() -> void:
 	var saved: Dictionary = {} if save_path.is_empty() else SaveFile.read(save_path)
 	stock.load_save(saved.get("stock", {}))
-	shake.load_save(saved.get("settings", {}))
 	upgrades.load_save(saved.get("upgrades", {}))
 	add_child(world)
 	Gremlin.look = Gremlin.Look.NEAR
@@ -287,7 +290,7 @@ func _ready() -> void:
 	)
 	hud.add_child(mascot)
 	menus = Menus.new(upgrades, income, stock)
-	mascot.blocked = menus.is_open
+	mascot.blocked = func() -> bool: return menus.is_open() or (app != null and app.is_open())
 	menus.item_chosen.connect(buy)
 	menus.node_chosen.connect(buy_node)
 	yard = MachineYard.new(self)
@@ -298,14 +301,8 @@ func _ready() -> void:
 	hud.find_toast.clicked.connect(menus.open.bind(Menus.Page.STATUES))
 	hud.add_child(menus)
 	guide = Guide.new(self)
-	settings = SettingsCorner.new()
-	settings.start_over.connect(start_over)
-	settings.show_shake(shake.strength)
-	settings.shake_changed.connect(func(strength: float) -> void: shake.strength = strength)
-	settings.show_foreman(mascot.talk.on)
-	settings.foreman_changed.connect(mascot.set_on)
-	hud.add_child(settings)
-	settings.pin_bottom_right(30.0)
+	app = AppMenu.new(self, saved)
+	add_child(app)
 	GameSave.load_loose(self, saved)
 	add_child(guide)
 	payoff = PayoffFloats.new(self)
@@ -378,18 +375,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key.keycode:
 		KEY_ESCAPE:
-			# Esc closes an open menu first; with none open it saves and quits.
-			if menus.is_open():
-				menus.close()
-			else:
-				save()
-				get_tree().quit()
+			app.escape()
 		KEY_F3:
 			fps_label.visible = not fps_label.visible
 		KEY_F11:
-			SettingsCorner.toggle_fullscreen()
+			app.toggle_fullscreen()
 		_:
-			if Menus.KEYS.has(key.keycode):
+			if Menus.KEYS.has(key.keycode) and not app.is_open():
 				menus.toggle(Menus.KEYS[key.keycode])
 
 
@@ -414,10 +406,10 @@ func _on_mouse_button(click: InputEventMouseButton) -> void:
 			_dragging = click.pressed
 		# Never the world behind a menu (spec 08b §7): a list passes the wheel on at its ends.
 		MOUSE_BUTTON_WHEEL_UP:
-			if click.pressed and not menus.is_open():
+			if click.pressed and not (menus.is_open() or app.is_open()):
 				step_zoom(false, click.position)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			if click.pressed and not menus.is_open():
+			if click.pressed and not (menus.is_open() or app.is_open()):
 				step_zoom(true, click.position)
 
 

@@ -427,6 +427,11 @@ const FRAME_NAMES: PackedStringArray = [
 	"danger",
 	"danger_hover",
 	"badge",
+	"plate",
+	"plate_hover",
+	"plate_pressed",
+	"plate_go",
+	"plate_go_hover",
 ]
 const ICONS: String = "res://src/art/icons.png"
 const ICON: int = 16

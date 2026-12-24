@@ -25,6 +25,8 @@ const LOOKS: Dictionary[StringName, Array] = {
 	&"go": [&"go", &"go_hover", &"button_pressed"],
 	&"on": [&"on", &"on", &"button_pressed"],
 	&"danger": [&"danger", &"danger_hover", &"button_pressed"],
+	&"plate": [&"plate", &"plate_hover", &"plate_pressed"],
+	&"plate_go": [&"plate_go", &"plate_go_hover", &"plate_pressed"],
 }
 
 static var _theme: Theme

@@ -17,6 +17,7 @@ var _mascot: Mascot
 
 func before_each() -> void:
 	SaveFile.erase(PATH)
+	DirAccess.remove_absolute(PATH + ".options")
 	_main = _start()
 	_mascot = _main.mascot
 	await wait_physics_frames(2)
@@ -73,10 +74,6 @@ func test_close_sends_him_off_and_a_line_left_alone_goes_on_by_itself() -> void:
 func test_he_never_covers_a_button_and_hides_while_a_menu_is_open() -> void:
 	assert_true(await _talking())
 	_assert_no_button_covered()
-	_main.settings.settings_button.pressed.emit()
-	await wait_physics_frames(2)
-	_assert_no_button_covered()
-	_main.settings.settings_button.pressed.emit()
 	_main.menus.open(Menus.Page.CREW)
 	await wait_physics_frames(2)
 	assert_false(_mascot.picture.visible, "a menu is open: he waits out of sight")
@@ -162,9 +159,9 @@ func test_the_first_full_pile_brings_him() -> void:
 
 func test_the_settings_switch_turns_him_off_and_it_survives_closing() -> void:
 	assert_true(await _talking())
-	assert_eq(_main.settings.foreman_button.text, "Foreman: on")
-	_main.settings.foreman_button.pressed.emit()
-	assert_eq(_main.settings.foreman_button.text, "Foreman: off")
+	assert_eq(_main.app.menu.foreman_button.text, "Foreman: on")
+	_main.app.menu.foreman_button.pressed.emit()
+	assert_eq(_main.app.menu.foreman_button.text, "Foreman: off")
 	assert_eq(_mascot.state, Mascot.State.AWAY, "he leaves at once")
 	assert_false(_mascot.picture.visible)
 	assert_false(_mascot.bubble.visible)
@@ -175,9 +172,9 @@ func test_the_settings_switch_turns_him_off_and_it_survives_closing() -> void:
 	assert_true(_main.save())
 	var second: Main = _start()
 	assert_false(second.mascot.talk.on)
-	assert_eq(second.settings.foreman_button.text, "Foreman: off")
+	assert_eq(second.app.menu.foreman_button.text, "Foreman: off")
 	assert_eq(second.mascot.state, Mascot.State.AWAY)
-	second.settings.foreman_button.pressed.emit()
+	second.app.menu.foreman_button.pressed.emit()
 	assert_true(second.mascot.talk.on)
 	second.guide.look(0.0)
 	assert_eq(second.mascot.state, Mascot.State.AWAY, "the era passed while he was off")
@@ -218,6 +215,7 @@ func test_a_game_from_before_him_is_not_explained_from_the_start() -> void:
 func _start() -> Main:
 	var main: Main = MAIN.instantiate()
 	main.save_path = PATH
+	main.options_path = PATH + ".options"
 	add_child_autofree(main)
 	main.bonks.rules = Main.CREW.duplicate()
 	main.bonks.rules.bonk_chance = 0.0

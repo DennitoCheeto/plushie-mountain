@@ -22,6 +22,8 @@ var statues_label: Label
 ## Hidden until the first statue.
 var statues_panel: PanelContainer
 var note_label: Label
+## The lines of keys at the bottom left.
+var help_label: Label
 var fps_label: Label
 var find_toast: FindToast = FindToast.new()
 ## The lines at the top that a big message stays under (the guide adds its own).
@@ -83,7 +85,8 @@ func _init(title: String, help: String) -> void:
 	bottom.offset_left = MARGIN.x
 	bottom.offset_top = -MARGIN.y
 	bottom.offset_bottom = -MARGIN.y
-	bottom.add_child(MenuStyle.label(help))
+	help_label = MenuStyle.label(help)
+	bottom.add_child(help_label)
 	note_label = MenuStyle.label("", MenuStyle.BIG_SIZE)
 	note_label.visible = false
 	add_child(note_label)
