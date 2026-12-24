@@ -10,6 +10,8 @@ signal statues_clicked
 
 const MARGIN: Vector2 = Vector2(30, 20)
 const PERCENT_WIDTH: float = 560.0
+## Room between a big message and what is above it, in screen pixels.
+const BANNER_GAP: float = 8.0
 
 var title_label: Label
 var percent_label: Label
@@ -22,6 +24,12 @@ var statues_panel: PanelContainer
 var note_label: Label
 var fps_label: Label
 var find_toast: FindToast = FindToast.new()
+## The lines at the top that a big message stays under (the guide adds its own).
+var lines_at_top: Array[Control] = [find_toast]
+
+var _note_left: float = 0.0
+## The note showing is a big message at the top (`show_banner`).
+var _banner: bool = false
 
 
 func _init(title: String, help: String) -> void:
@@ -80,6 +88,39 @@ func _init(title: String, help: String) -> void:
 	note_label.visible = false
 	add_child(note_label)
 	add_child(find_toast)
+
+
+func _process(delta: float) -> void:
+	_note_left = maxf(_note_left - delta, 0.0)
+	note_label.visible = _note_left > 0.0
+	if _banner:
+		note_label.position = _banner_spot()
+
+
+## A short note on the screen, at `at`, for `seconds`.
+func show_note(text: String, at: Vector2, seconds: float) -> void:
+	_banner = false
+	note_label.text = text
+	note_label.position = at
+	note_label.visible = true
+	_note_left = seconds
+
+
+## A big message, centred at the top, under whatever else is there (#199).
+func show_banner(text: String, seconds: float) -> void:
+	show_note(text, Vector2.ZERO, seconds)
+	_banner = true
+	note_label.reset_size()
+	note_label.position = _banner_spot()
+
+
+## Where a big message goes now.
+func _banner_spot() -> Vector2:
+	var top: float = 0.0
+	for above: Control in lines_at_top:
+		if above.visible:
+			top = maxf(top, above.get_global_rect().end.y)
+	return Vector2(roundf((Main.SCREEN.x - note_label.size.x) / 2.0), roundf(top + BANNER_GAP))
 
 
 ## The money and the statues: what came in, and how many statues of how many.

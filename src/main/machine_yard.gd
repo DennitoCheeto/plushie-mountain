@@ -113,7 +113,7 @@ func _on_finished(id: StringName) -> void:
 		var pit: Pit = _main.pit
 		_main.mountain.grid.shaft_bottom = pit.shaft_bottom()
 		var note: String = BOTTOM_NOTE if pit.depths.is_bottom(pit.levels() - 1) else DEPTH_NOTE
-		_main._show_note(note % (pit.levels() - 1), Main.ERA_NOTE_AT, Main.ERA_NOTE_SECONDS)
+		_main.hud.show_banner(note % (pit.levels() - 1), Main.ERA_NOTE_SECONDS)
 		_main.sounds.cheer(Sounds.DONE)
 		_main.spread_left = 0.0
 	_main._show_counts()

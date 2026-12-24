@@ -37,7 +37,6 @@ const CLOCK_CHEER_SECONDS: float = 3.5
 const CLOCK_CONFETTI: int = 5
 ## Shown when the building of a new era stands.
 const ERA_NOTE: String = "The %s is built! Era %d: every branch of the skill tree grows."
-const ERA_NOTE_AT: Vector2 = Vector2(420, 200)
 const ERA_NOTE_SECONDS: float = 6.0
 ## Shown when a find turns up (when one comes home, `FindToast` says so).
 const FIND_NOTE: String = "Something sparkles in the mountain! Click it to send it home."
@@ -149,7 +148,6 @@ var shake: ScreenShake = ScreenShake.new()
 ## Seconds until the crew is spread over the depths again.
 var spread_left: float = 0.0
 var _ui: CanvasLayer = CanvasLayer.new()
-var _note_left: float = 0.0
 var _menu_refresh_left: float = 0.0
 ## The right mouse button is held: moving the mouse drags the view.
 var _dragging: bool = false
@@ -353,8 +351,6 @@ func _process(delta: float) -> void:
 		_menu_refresh_left = MENU_REFRESH_SECONDS
 		rate_label.text = Income.rate_words(income.rate())
 		menus.refresh()
-	_note_left = maxf(_note_left - delta, 0.0)
-	note_label.visible = _note_left > 0.0
 	world.position = shake.tick(delta)
 
 
@@ -645,7 +641,7 @@ func press_overflow() -> void:
 ## A find sparkles in the mountain: a chime, and a word on where to look.
 func _on_find_appeared(_at: Vector2) -> void:
 	sounds.cheer(Sounds.FOUND)
-	_show_note(FIND_NOTE, ERA_NOTE_AT, ERA_NOTE_SECONDS)
+	hud.show_banner(FIND_NOTE, ERA_NOTE_SECONDS)
 
 
 ## The player clicked a find: confetti, and its statue helps from now on. It counts as removed
@@ -730,7 +726,7 @@ func _on_bonked(gremlin: Gremlin, at: Vector2) -> void:
 
 ## Your fist can't take what it points at: a word about why, next to the pointer.
 func _on_hand_note(at: Vector2, note: String) -> void:
-	_show_note(note, to_screen(at) + Vector2(24, -50), NOTE_SECONDS)
+	hud.show_note(note, to_screen(at) + Vector2(24, -50), NOTE_SECONDS)
 
 
 ## The grandfather clock came down: it strikes, confetti flies, the screen shakes and every gremlin
@@ -745,7 +741,7 @@ func _on_clock_down(at: Vector2) -> void:
 		world.add_child(Sparkle.confetti(spot))
 	for gremlin: Gremlin in everyone() + builders:
 		gremlin.cheer(CLOCK_CHEER_SECONDS)
-	_show_note(CLOCK_NOTE, ERA_NOTE_AT, ERA_NOTE_SECONDS)
+	hud.show_banner(CLOCK_NOTE, ERA_NOTE_SECONDS)
 
 
 ## A heavy thing cracked (spec 07 §6): a small orange flash and a knock; when that broke it into
@@ -765,14 +761,6 @@ func _on_heavy_broken(kind: ThingKind, at: Vector2) -> void:
 	effects.burst(at, kind.colors[0], HEAVY_CHIPS)
 	shake.kick(ScreenShake.HEAVY)
 	sounds.thud(1.0)
-
-
-## A short note on the screen, at `at`, for `seconds`.
-func _show_note(text: String, at: Vector2, seconds: float) -> void:
-	note_label.text = text
-	note_label.position = at
-	note_label.visible = true
-	_note_left = seconds
 
 
 ## The first smasher and hauler and everyone hired since, where they were when the game was saved
@@ -965,9 +953,7 @@ func _on_built(id: StringName) -> void:
 	var each: SkillNode = upgrades.tree.node(id)
 	if each.effect == &"era":
 		var era: int = upgrades.tree.era()
-		_show_note(
-			ERA_NOTE % [upgrades.tree.rules.era_name(era), era], ERA_NOTE_AT, ERA_NOTE_SECONDS
-		)
+		hud.show_banner(ERA_NOTE % [upgrades.tree.rules.era_name(era), era], ERA_NOTE_SECONDS)
 		sounds.cheer(Sounds.DONE)
 	else:
 		sounds.bump(ThingKind.Stuff.WOOD, 1.0)
