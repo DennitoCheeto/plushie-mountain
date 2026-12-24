@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-24 (spec 09 approved, test tunes accepted; next: the PO plays 08b)_
+_Last updated: 2026-12-24 (spec 09 game menu, options and title screen built; next: the PO plays it)_
 
 ## Where we are
 
@@ -57,7 +57,8 @@ screen, music.
    [03-spec-08-playtest.md](research/03-spec-08-playtest.md). The PO accepted 3.7 h then; spec 08b made it about 3 h.
 3. **Order** (PO, 2026-12-13; "rather make it good than hasty", one spec at a time): spec 09 a warm welcome (guided
    start, Foreman quests, title screen, options, music, sounds, #26; approved (#172). The PO likes the three lo-fi
-   test tunes (#201, 2026-12-24); the rest of spec 09 is built after the 08b playtest), then spec 10 the village and decorations.
+   test tunes (#201, 2026-12-24); game menu, options and title screen are built
+   (#203, #205, at the PO's wish); the rest of spec 09 is built after the 08b playtest), then spec 10 the village and decorations.
 4. Spec 07 is fully built (#113-#124). Copies of the PO's saves lie outside the repository (`Desktop/po-saves`),
    never committed.
 5. Later: the raccoon city / "BIG massive machine" direction.

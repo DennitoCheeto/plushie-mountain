@@ -111,10 +111,86 @@ func test_an_old_saves_shake_and_foreman_move_to_the_options() -> void:
 	assert_false(kept.foreman)
 
 
-func _start() -> Main:
+## Spec 09 §6 (#205): the title screen.
+func test_a_new_game_opens_on_the_title_and_saves_nothing_there() -> void:
+	_main.free()
+	_erase()
+	var main: Main = _start(true)
+	var title: TitleScreen = main.app.title
+	assert_true(title.visible)
+	assert_false(main.hud.visible, "no numbers or buttons behind it")
+	assert_false(title.continue_button.visible, "nothing to continue")
+	assert_eq(MenuStyle.look_of(title.new_game_button), &"plate_go", "the main button")
+	assert_false(main.save())
+	assert_false(FileAccess.file_exists(PATH))
+	_main = main
+	_esc()
+	_key(KEY_C)
+	assert_true(title.visible)
+	assert_false(main.app.menu.visible)
+	assert_false(main.menus.is_open())
+	title.new_game_button.pressed.emit()
+	assert_false(title.visible, "straight into the game")
+	assert_true(main.hud.visible)
+	assert_true(main.save())
+
+
+func test_continue_keeps_the_game_and_the_view() -> void:
+	_main.stock.diamonds = 555
+	_main.zoom_to(0.5)
+	var zoom: float = _main.camera.zoom.x
+	var centre: Vector2 = _main.camera.position
+	assert_true(_main.save())
+	_main.free()
+	var main: Main = _start(true)
+	var title: TitleScreen = main.app.title
+	assert_true(title.continue_button.visible)
+	assert_eq(MenuStyle.look_of(title.new_game_button), &"plate")
+	assert_true(main.save(), "a saved game is kept up while the title shows")
+	assert_eq(SaveFile.read(PATH)["view"]["zoom"], zoom, "with the player's view, not the title's")
+	title.continue_button.pressed.emit()
+	assert_false(title.visible)
+	assert_eq(main.stock.diamonds, 555)
+	assert_eq(main.camera.zoom.x, zoom)
+	assert_eq(main.camera.position, centre)
+
+
+func test_new_game_asks_first_and_options_go_back_to_the_title() -> void:
+	assert_true(_main.save())
+	_esc()
+	_main.app.menu.title_button.pressed.emit()
+	var title: TitleScreen = _main.app.title
+	var menu: GameMenu = _main.app.menu
+	assert_true(title.visible)
+	assert_false(menu.visible)
+	title.options_button.pressed.emit()
+	assert_eq(menu.page, GameMenu.Page.OPTIONS)
+	assert_false(title.buttons.visible)
+	_esc()
+	assert_false(menu.visible)
+	assert_true(title.buttons.visible)
+	title.new_game_button.pressed.emit()
+	assert_true(menu.question_label.is_visible_in_tree(), "it asks first")
+	menu.no_button.pressed.emit()
+	assert_false(menu.visible)
+	assert_true(title.visible)
+	assert_true(FileAccess.file_exists(PATH), "nothing is lost")
+
+
+func test_quit_on_the_title() -> void:
+	_main.free()
+	_erase()
+	var main: Main = _start(true)
+	main.app.title.quit_button.pressed.emit()
+	assert_eq(_quits[0], 1)
+	assert_false(FileAccess.file_exists(PATH), "nothing to save yet")
+
+
+func _start(on_title: bool = false) -> Main:
 	var main: Main = MAIN.instantiate()
 	main.save_path = PATH
 	main.options_path = OPTIONS
+	main.show_title = on_title
 	add_child_autofree(main)
 	main.app.quit = func() -> void: _quits[0] += 1
 	return main

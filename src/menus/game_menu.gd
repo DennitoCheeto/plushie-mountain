@@ -5,6 +5,8 @@ extends Control
 
 ## Quit the game.
 signal quit_asked
+## Back to the title screen.
+signal title_asked
 ## Start over, asked twice already.
 signal start_over_asked
 ## The player changed something in Options; it is in `options`.
@@ -27,10 +29,12 @@ const HANDLE_SIZE: int = 24
 const LABEL_WIDTH: float = 80.0
 
 var page: Page = Page.CLOSED
+## Opened from the title screen: leaving a page goes back there, not to the game menu.
+var from_title: bool = false
 var options: Options
 var continue_button: Button
 var options_button: Button
-var start_over_button: Button
+var title_button: Button
 var quit_button: Button
 var yes_button: Button
 var no_button: Button
@@ -74,9 +78,9 @@ func is_open() -> bool:
 	return page != Page.CLOSED
 
 
-## Esc: a page goes back to the menu, the menu closes.
+## Esc: a page goes back to the menu (or the title screen), the menu closes.
 func back() -> void:
-	go(Page.CLOSED if page == Page.MAIN else Page.MAIN)
+	go(Page.CLOSED if page == Page.MAIN or from_title else Page.MAIN)
 
 
 func go(next: Page) -> void:
@@ -129,8 +133,8 @@ func _make_main(into: VBoxContainer) -> void:
 	continue_button.pressed.connect(go.bind(Page.CLOSED))
 	options_button = _button("Options", &"plate", into)
 	options_button.pressed.connect(go.bind(Page.OPTIONS))
-	start_over_button = _button("Start over...", &"plate", into)
-	start_over_button.pressed.connect(go.bind(Page.ASKING))
+	title_button = _button("Title screen", &"plate", into)
+	title_button.pressed.connect(title_asked.emit)
 	quit_button = _button("Quit", &"plate", into)
 	quit_button.pressed.connect(quit_asked.emit)
 
@@ -176,15 +180,15 @@ func _make_options(into: VBoxContainer) -> void:
 			_changed()
 	)
 	back_button = _button("Back", &"plate_go", into)
-	back_button.pressed.connect(go.bind(Page.MAIN))
+	back_button.pressed.connect(back)
 
 
 func _make_question(into: VBoxContainer) -> void:
 	question_label = MenuStyle.label(QUESTION)
 	question_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	into.add_child(question_label)
-	no_button = _button("No, keep playing", &"plate_go", into)
-	no_button.pressed.connect(go.bind(Page.MAIN))
+	no_button = _button("No, go back", &"plate_go", into)
+	no_button.pressed.connect(back)
 	yes_button = _button("Yes, start over", &"danger", into)
 	yes_button.pressed.connect(
 		func() -> void:
