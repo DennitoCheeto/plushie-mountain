@@ -19,6 +19,7 @@ const FIST_SECONDS: float = 20.0
 
 var _main: Main
 var _model: Balance
+var _meter: PlayMeter
 var _minutes: int = 120
 var _fist: float = 0.0
 ## The fist rests whenever it is tired (`fist=best`).
@@ -91,11 +92,17 @@ func _setup() -> void:
 	_model.busy_fist = _fist > 0.0
 	_pressed = _main.stock.arrived
 	_earned = _main.stock.diamonds
+	_meter = PlayMeter.new(_main.belts, _main.lifts)
 	process_frame.connect(_on_frame)
 
 
 func _on_frame() -> void:
-	_time += _main.get_process_delta_time()
+	var delta: float = _main.get_process_delta_time()
+	_time += delta
+	var smashers: Array[Smasher] = []
+	smashers.append_array(_main.smashers)
+	smashers.append_array(_main.bigs)
+	_meter.tick(delta, smashers)
 	if _finds and _main.finds.waiting() != null:
 		_main.finds.send_home(_main.finds.waiting())
 	_count_overflow()
@@ -230,6 +237,17 @@ func _report() -> void:
 		walking += int(hauler.goal != hauler.level)
 	print("    haulers on their way to another level: %d" % walking)
 	print("    loose a second: %s | a pile takes %d, all %d, pressed over %d" % room)
+	var fill: float = _meter.belt_fill()
+	var full: String = "no motor yet" if fill < 0.0 else "%.0f %% full" % (fill * 100.0)
+	var measured: Array = [full, _meter.longest_held, _meter.grown]
+	measured.append(_meter.carrying_share() * 100.0)
+	print(
+		(
+			"    home belts %s (spec 08c: 70 %%), held at most %.0f s (60), grew %d times,"
+			+ " smashers carrying at a pile not full %.0f %% (10)"
+		)
+		% measured
+	)
 	_pressed = _main.stock.arrived
 	_earned = earned
 	_overflow = 0

@@ -17,6 +17,8 @@ extends RefCounted
 ## The stages a thing passes; the slowest is the bottleneck.
 enum Stage { DIG, HAUL, LIFT, BELT }
 
+## The jobs (`_jobs`) only the fist does.
+const FIST_JOBS: Array[StringName] = [&"fist", &"fist_reach", &"breath", &"rest"]
 const PIT_RULES: PitRules = preload("res://data/pit_rules.tres")
 const GUIDE_RULES: GuideRules = preload("res://data/guide_rules.tres")
 
@@ -763,6 +765,8 @@ func _purchase(
 		"carry": rates()[Stage.HAUL] / before[Stage.HAUL],
 		"gain": -1.0,
 		"opens": false,
+		"raise": 0.0,
+		"fist": false,
 	}
 
 
@@ -846,11 +850,13 @@ func _payoff(before: Dictionary) -> Dictionary:
 	for kind: String in now["open"]:
 		opens = opens or not kind in before["open"]
 	var gain: float = maxf(flow_gain, income_gain)
+	var fist: bool = false
 	for job: StringName in now["jobs"]:
 		var had: float = before["jobs"][job]
 		if now["jobs"][job] > had:
 			gain = maxf(gain, now["jobs"][job] / maxf(had, 1e-9) - 1.0)
-	return {"gain": gain, "opens": opens}
+			fist = fist or job in FIST_JOBS
+	return {"gain": gain, "opens": opens, "raise": income_gain, "fist": fist}
 
 
 ## No node of the tree is left to buy, now or later.
@@ -893,6 +899,9 @@ func snapshot(time: float) -> Dictionary:
 		"to_belt": walk_to_belt(),
 		"belt": has_home_belt(),
 		"gone": removed / total(),
+		"shortage": Shortage.measure(self),
+		"smasher_price": gear._hire_price(Upgrades.Item.SMASHER, gear.level(Upgrades.Item.SMASHER)),
+		"hauler_price": gear._hire_price(Upgrades.Item.HAULER, gear.level(Upgrades.Item.HAULER)),
 	}
 
 

@@ -24,6 +24,9 @@
   visible window.
 - Scenario tests about your own hands stand the gremlin still (`smasher.process_mode`), or it takes things too.
 - `tools/play.gd` plays the real game headless, much faster than real time, and compares it with the balance
+- Spec 08c targets: the model's are in `data/balance_targets.tres` (`earns`, `next_earning`, `shortage`, `hire_price`,
+  `speeds_up`; switched on by the ticket that meets them); the running game's (belt fill, junk held, carrying
+  smashers) are measured by `PlayMeter` (src/shop) and printed by the bot every minute.
   model: [pit.md](pit.md) "Why people are faster".
 - For a speed check, also turn vsync off and record the worst frame, not only the average.
 - **Merging:** a squash merge on GitHub makes the account's main email the author, and `--author-email` refuses
