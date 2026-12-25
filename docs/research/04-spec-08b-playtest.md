@@ -84,3 +84,18 @@ it needs a spec the PO approves first.
 | 07: C7, E1-E3 | The village: decorations, more to do there, the Foreman's house | spec 10, not written |
 | 06 | Living quarters that grow richer; a plot (raccoons get rich, build a city); later eras, a huge machine | wishes, no spec |
 | status.md "Open points" | Black bars in windows that are not 16:9; bought helmets no longer show on the crew | small, not built |
+
+## Causes found (replay of a copy of the save, 2026-12-25)
+
+Watched headless for 5 game minutes (58 raccoons, about 9 % removed), with what-if runs. Spec:
+[08c](../specs/08c-full-belts.md).
+
+| Points | Cause |
+|---|---|
+| 14, 20, 27 | The home belts carry about 1,000 things a second, the crew brings about 120. `Belts._backed_up` asks for growth from 200 waiting (`waiting_most` / 2); one hauler's load is 195, so single deliveries grew the lanes to 10 and the lift platform by 9 steps (38 times). |
+| 20 | Loading takes 61 s (`load_seconds` 37 x cart 1.66): about 20 of 25 haulers stand loading, and junk comes in lumps. With 10 s: 64 % more a second, smashers hardly carry. |
+| 18 | `Flow.limit` names the furthest link with anything waiting; one load is over `belt_pile` (40) and `lift_pile` (80). So it says Lift or Belt while carrying is the limit. "Next" names the next big step, unrelated to the limit. |
+| 21 | `help_from` 0.5: on average 11 of 20 smashers and 5 of 13 bears were carrying. |
+| 29, 31 | Many things on sale raise the income by 0 or only the 2.5 % of a machine level. The `pays` target accepts "its own job"; in the model carrying is the limit for the whole game, and 111 of 229 purchases raise the income by under 2 %. |
+| 24, 28 | 9 smashers 2.7M, 9 haulers 73K (the replay's next prices). Real game: +18 smashers +5 % income, +18 haulers +21 %, 9 golems +16 %, paved road +8 %. |
+| 30 | 13 bears on 6 depths, 2-3 per depth within about 200 px (`spread` up to `SMASHER_SPREAD` 170). |

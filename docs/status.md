@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-25 (spec 08b playtest: too bottlenecked; next: find the causes, then a plan)_
+_Last updated: 2026-12-25 (spec 08c drafted: full belts)_
 
 ## Where we are
 
@@ -44,18 +44,13 @@ screen, music.
 
 ## Next step
 
-1. **Spec 08b playtest (PO, 2026-12-25): not good enough yet.** Stopped at about 7 % removed, too bottlenecked.
-   All points with causes: [04-spec-08b-playtest.md](research/04-spec-08b-playtest.md). Built: #176-#185.
-   - **Top:** belts on every depth constantly full; purchases come more often the further you get, not waits of
-     5-15 min; a bottleneck can be fixed quickly and affordably.
-   - **PO decisions:** hire **one at a time again** (optional "buy 5" later; replaces groups from 40 raccoons);
-     **remove the red hint** at the top. Still standing: **a game of about 3 h** (2026-12-23); a purchase also
-     counts when its own job gets 2 % better.
-   - **Do next:** replay the save `Desktop/po-saves/late-spec08b.dat` (a copy of it, never the original) to find
-     the causes marked "open", then give the PO a plan and a spec to approve. Build nothing before that.
+1. **Spec 08b playtest (PO, 2026-12-25): not good enough yet** (too bottlenecked). Points and causes:
+   [04-spec-08b-playtest.md](research/04-spec-08b-playtest.md). Built: #176-#185.
+   - **[Spec 08c "Full belts"](specs/08c-full-belts.md) waits for the PO** (merging its PR approves it; choice 1
+     in §3). Build nothing before that. Then: issues in the order of its §11.
    - **Order (PO, 2026-12-25): balance, belts, hiring and pace first**; menus and screen after.
-   - Look at how the PO's other game "Project Frog" (ask the PO where it lies) does
-     music, its relics menu and planning.
+   - "Project Frog" lies in `Desktop/FroggyPond`: songs made by code (`tools/sound/lofi.js`), the frog book as a
+     model for the statues menu.
 2. **Spec 08 accepted** (PO, 2026-12-19; #141-#154). Its playtest, 25 points with causes:
    [03-spec-08-playtest.md](research/03-spec-08-playtest.md). The PO accepted 3.7 h then; spec 08b made it about 3 h.
 3. **Order** (PO, 2026-12-13; "rather make it good than hasty", one spec at a time): spec 09 a warm welcome (guided
