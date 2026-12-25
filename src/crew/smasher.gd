@@ -2,8 +2,8 @@ class_name Smasher
 extends Carrier
 ## A raccoon smasher (teal) with a tool: walks up to the mountain, winds up, leaps, bonks things loose and
 ## hops back, all on its own. Better tools swing faster and knock more loose. When the pile at its face
-## is big it helps carry (spec 08b §4): one after the other takes a part of a hauler's load, a little
-## slower. When the pile is full (spec 07 §5), it breaks the big things it reaches, else it carries too.
+## is full (spec 07 §5), it breaks the big things it reaches, else it helps carry (spec 08c §4): one
+## after the other takes a part of a hauler's load, a little slower.
 
 ## A thing came loose. `flyer` is its drawing, now the receiver's to animate.
 signal knocked(kind: ThingKind, flyer: MeshInstance2D)
@@ -107,13 +107,6 @@ func pile_room() -> int:
 ## True while the pile at its face is full.
 func is_face_full() -> bool:
 	return pile_room() <= 0
-
-
-## True while the pile at its face is so big that it helps carry (spec 08b §4).
-func is_pile_big() -> bool:
-	if debris == null:
-		return false
-	return debris.loose_on(level) >= pile_limit_of(rules, gear) * rules.help_from
 
 
 ## How many things it carries at once: half a hauler's load (spec 08b §4).
@@ -260,7 +253,9 @@ func _walk(delta: float) -> void:
 	if _look_left > 0.0:
 		idle_for += delta
 		return
-	if _sees_to_pile():
+	# A full pile comes first (spec 08c §4: only then it helps carry).
+	if is_face_full():
+		_at_full_face()
 		return
 	big_only = false
 	target = _find_target()
@@ -271,15 +266,6 @@ func _walk(delta: float) -> void:
 		return
 	idle_for = 0.0
 	_enter(State.WINDUP)
-
-
-## The pile at its face comes first: a full one stops it, a big one it may help to carry (spec 08b §4).
-## True when it does that instead of hitting the mountain.
-func _sees_to_pile() -> bool:
-	if is_face_full():
-		_at_full_face()
-		return true
-	return is_pile_big() and is_way_free() and _helps_carry()
 
 
 ## The pile at its face is full: a big thing in reach first, else a load to carry, else it waits.

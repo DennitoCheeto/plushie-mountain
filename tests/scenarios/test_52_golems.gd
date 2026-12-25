@@ -247,10 +247,12 @@ func test_bundles_and_golems_survive_save_and_reload() -> void:
 	golem.put_on(2)
 	golem.goal = 1
 	_lay(1, 40)
-	assert_eq(_main.debris.pack(1, _pile_x(1), 600.0, 12, 1), 12)
-	assert_eq(_main.debris.pack(1, _pile_x(1), 600.0, 12, 1), 12)
+	# Bundles as big as the golem carries.
+	var size: int = golem.capacity()
+	assert_eq(_main.debris.pack(1, _pile_x(1), 600.0, size, 1), size)
+	assert_eq(_main.debris.pack(1, _pile_x(1), 600.0, size, 1), size)
 	golem._take_bundle(_main.debris.claim(golem.get_instance_id(), 1, true))
-	assert_eq(golem.carried(), 12)
+	assert_eq(golem.carried(), size)
 	var ids: PackedInt32Array = golem.load_ids()
 	var bundle: PackedInt32Array = _ids(_main.debris.bundles_on(1)[0])
 	assert_true(_main.save())
@@ -260,7 +262,7 @@ func test_bundles_and_golems_survive_save_and_reload() -> void:
 	assert_eq([again.golems[0].level, again.golems[0].goal], [2, 1])
 	assert_eq(again.golems[0].load_ids(), ids, "what it carried")
 	assert_true(again.golems[0].has_bundle())
-	assert_eq(again.debris.loose_on(1), 40 - 12, "nothing is lost")
+	assert_eq(again.debris.loose_on(1), 40 - size, "nothing is lost")
 	assert_eq(again.debris.bundles_on(1).size(), 1)
 	assert_eq(_ids(again.debris.bundles_on(1)[0]), bundle, "the bundle that still lay there")
 

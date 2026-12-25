@@ -15,9 +15,10 @@ extends Resource
 ## Things a raccoon carries in its paws at once; a hauler's wheelbarrow or cart adds to it
 ## (`ShopRules.cart_extra_carry`).
 @export var carry: int = 3
-## Loading a hauler's whole wheelbarrow takes this long, thing by thing, however big it is (spec 08
-## §4: so every bigger load carries that much more). A smasher's paws fill at the same pace.
-@export var load_seconds: float = 12.0
+## Loading a hauler's whole wheelbarrow takes this long, thing by thing, however big it is: a few
+## seconds, so that haulers make many trips and junk goes home in a steady stream (spec 08c §4). A
+## smasher's paws fill at the same pace.
+@export var load_seconds: float = 4.0
 ## How close a lying thing must be to be picked up, in pixels.
 @export var pickup_reach: float = 60.0
 ## A face knocks things loose until this many lie there or fly to it (spec 07 §5); every thing a
@@ -30,13 +31,14 @@ extends Resource
 ## Your fist throws a handful straight into the press from at most this far away (spec 08b §5); else onto
 ## the nearest belt or lift stop of its level.
 @export var throw_home_reach: float = 1200.0
+## Your fist grabs from a pile that holds this share of its limit (spec 08b §5).
+@export var grab_from: float = 0.5
 ## The crew balances itself (spec 08b §4): a smasher or bear who helps carry brings this share of a
 ## hauler's load, and walks this many times as fast as one.
 @export var helper_load: float = 0.25
 @export var smasher_carry_pace: float = 0.8
-## They start to help once a face's pile holds this share of its limit, one every this many seconds on a
-## level, not all at once (#145).
-@export var help_from: float = 0.5
+## Smashers and bears help carry only when the pile at their face is full (spec 08c §4), one every
+## this many seconds on a level, not all at once (#145).
 @export var helper_seconds: float = 4.0
 ## With nothing to carry, a hauler knocks things loose with its bare paws, this many times as many a
 ## second as a smasher.

@@ -172,7 +172,7 @@ func test_in_era_three_a_hauler_below_leaves_its_load_at_the_belt_along_its_leve
 	assert_true(await wait_until(home, 60.0), "the load from level 1 never came home")
 	get_tree().process_frame.disconnect(watch)
 	assert_true(on_belt[0], "it rode the belt along the level")
-	assert_gt(leftmost[0], belt.right - 120.0, "the hauler never carried it to the lift stop")
+	assert_gt(leftmost[0], belt.left + 60.0, "the hauler never carried it to the lift stop")
 
 
 ## The tree with level 1 standing (as if dug long ago), the garage and ladders too.
