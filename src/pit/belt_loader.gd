@@ -36,11 +36,12 @@ func set_down(belt: Belt, things: Array, at: float) -> void:
 		while not placed and step * gap <= SET_DOWN_REACH:
 			# Outwards from where it is set down: here, a gap ahead, a gap behind, two ahead ...
 			var offset: float = ceilf(step / 2.0) * gap * (1.0 if step % 2 == 1 else -1.0)
-			placed = belt.set_down(thing, from + offset, gap, belts.lanes())
+			placed = belt.set_down(thing, from + offset, gap, belt.wide)
 			if not placed:
 				step += 1
 		if not placed:
 			rest.append(thing)
+	belts.intake.came(belt, things.size() - rest.size())
 	if not rest.is_empty():
 		belts.put(belt, rest)
 	belt.unused = 0.0

@@ -53,7 +53,6 @@ var art_on_screen: float = PixelArt.ART
 var signs: BeltSigns
 
 ## How far the belts have run, in world pixels (slides the band, spins the drums).
-var _run: float = 0.0
 ## The kinds that reached the press since the last tip, and seconds until the next.
 var _kinds: Array[StringName] = []
 var _tip_left: float = TIP_SECONDS
@@ -78,7 +77,6 @@ func _init(new_belts: Belts) -> void:
 
 
 func _process(delta: float) -> void:
-	_run += belts.speed() * belts.pit.growth.pace() * delta
 	for node: Variant in belts.take_arrived():
 		_kinds.append((node as Node).get_meta(Debris.KIND, &""))
 		(node as Node).queue_free()
@@ -340,20 +338,20 @@ func _draw_belt(belt: Belt) -> void:
 	# The band slides to the left as the belt runs: the picture starts further on.
 	var corner: Vector2 = _snap(Vector2(from, top))
 	var end: Vector2 = _snap(Vector2(to, top + band_tall))
-	var slide: float = 0.0 if not belt.is_running() else floorf(_run / PixelArt.ART)
+	var slide: float = 0.0 if not belt.is_running() else floorf(belt.run / PixelArt.ART)
 	var source: Rect2 = Rect2(
 		corner.x / PixelArt.ART + slide, 0.0, (end.x - corner.x) / PixelArt.ART, 4.0
 	)
 	var band: Texture2D = PixelArt.texture(PixelArt.BELT)
 	# Every further lane: the band again, a little behind the one before; the furthest first.
-	for lane: int in range(belts.lanes() - 1, -1, -1):
+	for lane: int in range(belt.lanes_shown() - 1, -1, -1):
 		var back: Vector2 = Vector2(0.0, -LANE_RISE * PixelArt.ART * lane)
 		# The cleats of the lanes are not in line: they would look like a fence.
 		var shifted: Rect2 = Rect2(source.position + Vector2(lane * LANE_SHIFT, 0.0), source.size)
 		draw_texture_rect_region(band, _in_art(Rect2(corner + back, end - corner)), shifted)
 	var drum: Texture2D = PixelArt.texture(PixelArt.BELT_DRUM)
 	var cell: Vector2 = Vector2(PixelArt.BELT_DRUM_CELL)
-	var spin: int = 0 if not belt.is_running() else int(_run / PixelArt.ART / 2.0) % 2
+	var spin: int = 0 if not belt.is_running() else int(belt.run / PixelArt.ART / 2.0) % 2
 	for x: float in [belt.left, belt.right]:
 		if x < from - 40.0 or x > to + 40.0:
 			continue
@@ -370,7 +368,7 @@ func _draw_crank(belt: Belt, top: float) -> void:
 	var drum: float = PixelArt.BELT_DRUM_CELL.y * PixelArt.ART
 	var hub: Vector2 = Vector2(belt.right, top + drum / 2.0)
 	var at: Vector2 = _snap(hub - cell * PixelArt.ART / 2.0)
-	var turn: int = 0 if not belt.is_running() else int(_run / PixelArt.ART / 3.0) % 4
+	var turn: int = 0 if not belt.is_running() else int(belt.run / PixelArt.ART / 3.0) % 4
 	var picture: Rect2 = Rect2(turn * cell.x, 0.0, cell.x, cell.y)
 	draw_texture_rect_region(
 		PixelArt.texture(PixelArt.BELT_CRANK), Rect2(at / PixelArt.ART, cell), picture

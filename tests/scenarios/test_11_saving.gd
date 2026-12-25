@@ -124,6 +124,9 @@ func test_closing_and_starting_continues_exactly_where_it_was() -> void:
 		assert_true(first.mountain.remove(top_cell, true))
 	# Wider belts: things ride in both lanes (spec 07 §6, #118).
 	GearKit.add(first.upgrades, &"wide_belts")
+	# Flat out, so that both lanes take things at once (a fitted belt would stay narrow for six, #213).
+	first.belts.pit.rules = first.belts.pit.rules.duplicate()
+	first.belts.pit.rules.belt_fits = false
 	first.belts.drop_home(for_belt)
 	for i: int in 3:
 		first.belts.tick(0.5)

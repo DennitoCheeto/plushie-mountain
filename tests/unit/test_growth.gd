@@ -58,16 +58,17 @@ func test_a_full_belt_home_gets_lanes_then_one_more_belt() -> void:
 	_belts.drop_home(range(30))
 	_run(_rules.grow_seconds * 2.0)
 	assert_eq(_pit.growth.of(Growth.LANE), 0, "a few waiting: nothing grows")
-	_belts.drop_home(range(_rules.waiting_most))
-	_run(STEP)
+	# One delivery, however big, is gone before the belt grows (spec 08c §5).
+	_keep_heap(_rules.grow_after * 0.9)
+	assert_false(_belts.needs_builders(), "not yet: it has to stay full")
+	_keep_heap(_rules.grow_after * 0.1 + STEP)
 	assert_true(_belts.needs_builders(), "the builders come")
 	_run(_rules.grow_seconds)
 	assert_eq(_belts.lanes(), 2, "a lane more")
 	assert_almost_eq(_belts.per_second(), 2.0 * narrow, 0.001, "and it carries twice as much")
 	_pit.growth.steps[Growth.LANE] = _rules.most_lanes
 	assert_eq(_belts.lanes(), _rules.most_lanes, "never more lanes than fit")
-	_belts.drop_home(range(_rules.waiting_most))
-	_run(_rules.grow_seconds + STEP)
+	_keep_heap(_rules.grow_after + _rules.grow_seconds + STEP)
 	assert_eq(_belts.most(), 2, "then a second belt home")
 	_run((_belts.home_x() - PRESS_X) / _rules.belt_lay_speed + STEP)
 	assert_true(_belts.home_belt(1).is_running(), "laid by the builders")
@@ -77,9 +78,10 @@ func test_a_full_lift_stop_gets_a_bigger_platform_and_with_a_pipe_a_stronger_pum
 	GearKit.give(_gear, {"level_1": 1, "level_2": 1, "lift": 1, "belt": 1})
 	_run(_rules.lift_build_seconds + 2.0 * _rules.stop_build_seconds + STEP)
 	var platform: int = _lifts.load_limit()
-	_lifts.drop(2, range(_rules.waiting_most))
-	_lifts.ran_full = true  # it went up full (#183: only then does the platform grow)
-	_run(_rules.grow_seconds + STEP)
+	for i: int in roundi((_rules.grow_after + _rules.grow_seconds) / STEP) + 2:
+		_lifts.piles[2] = range(_rules.waiting_most)
+		_lifts.ran_full = true  # it went up full (#183: only then does the platform grow)
+		_belts.tick(STEP)
 	assert_eq(_pit.growth.of(Growth.PLATFORM), 1)
 	assert_eq(_lifts.load_limit(), roundi(platform * _rules.grow_factor), "a bigger platform")
 	GearKit.give(_gear, {"level_1": 1, "level_2": 1, "lift": 1, "belt": 1, "level_belts": 1})
@@ -157,6 +159,14 @@ func test_in_the_model_the_machines_keep_up() -> void:
 func _model(rules: PitRules) -> Balance:
 	var gear: Upgrades = Upgrades.new(SHOP, TREE)
 	return Balance.new(Main.CREW, MOUNTAIN, Main.CAMP, gear, rules)
+
+
+## A full heap at the home belts for `seconds`.
+func _keep_heap(seconds: float) -> void:
+	for i: int in roundi(seconds / STEP):
+		_belts.home_pile.assign(range(_rules.waiting_most))
+		_belts.tick(STEP)
+		_belts.take_arrived()
 
 
 func _run(seconds: float) -> void:

@@ -26,6 +26,9 @@ func before_each() -> void:
 	_lifts = Lifts.new(_pit)
 	_grid = MountainGrid.new(MOUNTAIN)
 	_belts = Belts.new(_pit, _lifts, _grid, PRESS_X)
+	# These tests measure how a belt carries: flat out, not fitted to the crew (test_belts_fit).
+	_pit.rules = _rules.duplicate()
+	_pit.rules.belt_fits = false
 
 
 func test_no_belt_until_the_tree_has_one_then_the_builders_lay_it_to_the_press() -> void:

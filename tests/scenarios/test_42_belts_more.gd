@@ -81,6 +81,9 @@ func test_the_conveyor_belt_lays_a_second_and_a_third_and_wider_belts_carry_two_
 	assert_eq(heights.size(), 3, "each on its own legs")
 	var one: float = _main.belts.home_per_second()
 	GearKit.add(_main.upgrades, &"wide_belts")
+	# Flat out: a fitted belt would stay narrow for a dozen things (#213).
+	_main.pit.rules = _main.pit.rules.duplicate()
+	_main.pit.rules.belt_fits = false
 	assert_almost_eq(_main.belts.home_per_second(), 2.0 * one, 0.001, "two lanes carry twice")
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED

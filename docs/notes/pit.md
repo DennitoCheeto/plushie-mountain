@@ -336,10 +336,10 @@ machine level.
   ("Growing by themselves").
 - **What counts it:** `Belts.lanes()`, `most()`, `pipe_rate()` and `Lifts.load_limit()` add the steps to what was
   bought, so the signs, the flow bar, the cards and the balance model all see it. Levels bought are a head start.
-- **When it grows (game):** `Belts._grow_where_full`, every tick: more waits at the home belts, a running belt along a
-  depth (whose outlet takes) or all lift stops together than the machine carries in `grow_after` (15) seconds, but
-  never more than half of `waiting_most`. Lift stops grow the pump first while there is a pipe (they take turns),
-  else the platform; not while the lift stands full at the top (`top_full`: then the belt home grows).
+- **When it grows (game, #213):** `Belts._grow_where_full`: more has waited at the machine, without a break for
+  `grow_after` (15) seconds, than it carries in `grow_waiting` (5) seconds or three quarters of `waiting_most`
+  (`_stays_backed_up`); then it counts anew. One delivery never does it. Lift stops grow the pump first while there
+  is a pipe (they take turns), else the platform; not while the lift stands full at the top (`top_full`).
 - **You see it:** the builders walk to the home belts' start (`Belts.sites`) or the shaft (`Lifts.needs_builders`);
   `Conveyors` shows a rising board ("+1 lane", "+1 belt", "Bigger platform", "Stronger pump", `grown_boards`) for
   `GROWN_SECONDS`; the Machines card says "Grown by itself: 2 more lanes" (`MachineYard.grown_note`). Every lane is
@@ -380,6 +380,15 @@ machine level.
   (`_load_factor`). The model counts the road in every walk on the ground (`Balance._road_walk`).
 - **Length:** the catch and the cheap start make the game a bit shorter: the tree lasts 2.6 hours, 2.4 next to a busy
   fist. The `length` target is 2.3 hours at least until #184 (prices and length) lengthens it again.
+
+# Belts fit the crew (#213, spec 08c §5)
+
+- `Belts._fit`, every tick: what came to a pile is averaged (`_coming`, `belt_fit_seconds` 20; loads set down or caught
+  on a belt count too, `came`). The belt carries `belt_fit_share` (0.85) of that plus the pile over
+  `belt_drain_seconds` (12): `Belt.speed` and `Belt.wide` (lanes it takes things on), wider before faster, never
+  slower than `belt_min_speed`, never more than `speed()` and `lanes()`. A heap makes it run flat out.
+- `per_second()` stays what the machine can carry at most: signs, the flow bar, growth and the balance model use it.
+- Tests of how a belt carries set `belt_fits = false` on a copy of the rules; `test_belts_fit` covers the fitting.
 
 # Back-pressure: full belts and lift stops (#145)
 
@@ -469,3 +478,5 @@ machine level.
   shaft, `Pit.left_edge`) and a right one, its level's face (`Pit.right_edge`, set when it is thrown,
   needs `Debris.grid`). Before, a thing that bounced off a head to the right could land inside the junk
   past the floor, and a hauler walked there on air (`test_37_floor_underground` failed now and then).
+- A long belt never runs so slowly that a thing rides longer than `belt_ride_seconds`: with a small crew at the
+  far end, junk would otherwise take minutes to get home. In a rush (`Growth.is_rushing`) belts run flat out.

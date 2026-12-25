@@ -99,6 +99,9 @@ func test_sending_one_away_shows_nothing_and_does_not_spoil_the_next_number() ->
 func test_a_belt_that_grew_lets_the_heap_rush_home_and_the_income_jumps() -> void:
 	GearKit.give(_main.upgrades, {"big_mallet": 1, "level_1": 1, "ladders": 1, "crank_belt": 1})
 	assert_true(await wait_until(_main.belts.home_running, 10.0), "the belt was never laid")
+	# The heap does not have to lie for long before the belt grows.
+	_main.pit.rules = _main.pit.rules.duplicate()
+	_main.pit.rules.grow_after = 0.5
 	_main.belts.drop_home(_things(_main.pit.rules.waiting_most / 2 + 60))
 	# The belt is full all along before it grows: this is its usual pace.
 	var crossed: float = (_main.belts.home_x() - _main.belts.press_x) / _main.belts.speed()
