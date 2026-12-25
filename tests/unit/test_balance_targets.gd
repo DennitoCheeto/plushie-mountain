@@ -299,6 +299,65 @@ func test_a_purchase_that_brings_too_little_is_caught() -> void:
 		assert_eq(TARGETS.misses(BalanceTargets.PAYS, model, with_bad).size(), 1, str(bad))
 
 
+func test_an_upgrade_that_does_not_earn_is_caught() -> void:
+	var model: Balance = _new_model()
+	var good: Dictionary = {"at": 60.0, "name": "baskets", "raise": 0.02, "fist": false}
+	good["opens"] = false
+	var opens: Dictionary = good.merged({"raise": 0.0, "opens": true}, true)
+	var fist: Dictionary = good.merged({"raise": 0.0, "fist": true}, true)
+	assert_eq(TARGETS.misses(BalanceTargets.EARNS, model, [good, opens, fist]).size(), 0)
+	var poor: Dictionary = good.merged({"raise": 0.019}, true)
+	assert_eq(TARGETS.misses(BalanceTargets.EARNS, model, [poor]).size(), 1, "its job is no excuse")
+	model.busy_fist = true
+	assert_eq(TARGETS.misses(BalanceTargets.EARNS, model, [fist]).size(), 1, "with the fist")
+
+
+func test_a_long_time_without_earning_more_is_caught() -> void:
+	var model: Balance = _new_model()
+	var earns: Dictionary = {"at": 100.0, "name": "HAULER", "raise": 0.05}
+	var idle: Dictionary = {"at": 200.0, "name": "helmets", "raise": 0.0}
+	var soon: Dictionary = earns.merged({"at": 220.0}, true)
+	var late: Dictionary = earns.merged({"at": 221.0}, true)
+	assert_eq(TARGETS.misses(BalanceTargets.NEXT_EARNING, model, [earns, idle, soon]).size(), 0)
+	assert_eq(TARGETS.misses(BalanceTargets.NEXT_EARNING, model, [earns, idle, late]).size(), 1)
+
+
+func test_dear_hires_and_a_slowing_game_are_caught() -> void:
+	var model: Balance = _new_model()
+	var now: Dictionary = {"at": 60.0, "smasher_price": 30, "hauler_price": 10}
+	now["shortage"] = {"hires": 5, "seconds": 120.0}
+	var hire: Dictionary = {"at": 60.0, "name": "SMASHER", "price": 600, "income": 10.0}
+	model.snapshots = [now]
+	assert_eq(TARGETS.misses(BalanceTargets.HIRE_PRICE, model, [hire]).size(), 0)
+	assert_eq(TARGETS.misses(BalanceTargets.SHORTAGE, model, []).size(), 0)
+	var dear: Dictionary = hire.merged({"price": 610}, true)
+	assert_eq(TARGETS.misses(BalanceTargets.HIRE_PRICE, model, [dear]).size(), 1, "over a minute")
+	model.snapshots = [now.merged({"smasher_price": 31}, true)]
+	assert_eq(TARGETS.misses(BalanceTargets.HIRE_PRICE, model, [hire]).size(), 1, "3 haulers")
+	for short: Dictionary in [{"hires": 6, "seconds": 10.0}, {"hires": 1, "seconds": 121.0}]:
+		model.snapshots = [now.merged({"shortage": short}, true)]
+		assert_eq(TARGETS.misses(BalanceTargets.SHORTAGE, model, []).size(), 1, str(short))
+	var later: Dictionary = hire.merged({"at": 2.0 * 3600.0}, true)
+	var latest: Dictionary = hire.merged({"at": 2.0 * 3600.0 + 1.0}, true)
+	assert_eq(TARGETS.misses(BalanceTargets.SPEEDS_UP, model, [hire, later, latest]).size(), 0)
+	assert_eq(TARGETS.misses(BalanceTargets.SPEEDS_UP, model, [hire, later]).size(), 1)
+
+
+func test_a_shortage_is_measured_in_hires() -> void:
+	var model: Balance = _new_model()
+	var stock: Stock = Stock.new()
+	stock.diamonds = 100_000_000
+	GearKit.give(model.gear, {"tents": 3, "bunk_huts": 2})
+	for i: int in 6:
+		assert_true(model.gear.buy(Upgrades.Item.SMASHER, stock))
+	var short: Dictionary = Shortage.measure(model)
+	assert_gt(short["hires"], 0, "six more smashers and no hauler: carrying is short")
+	assert_eq(model.gear.level(Upgrades.Item.HAULER), 0, "nobody was really hired")
+	for i: int in short["hires"]:
+		assert_true(model.gear.buy(Upgrades.Item.HAULER, stock))
+	assert_eq(Shortage.measure(model)["hires"], 0, "that many haulers fix it")
+
+
 ## Spec 08b §4: a raccoon goes where the work is, so a better mallet, a smasher or a bear also helps while
 ## carrying is the limit (they were the purchases that did nothing), and with nothing to carry a hauler digs.
 func test_any_hire_and_any_tool_makes_the_whole_crew_stronger() -> void:
