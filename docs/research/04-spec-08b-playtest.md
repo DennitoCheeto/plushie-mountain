@@ -72,3 +72,15 @@ it needs a spec the PO approves first.
 | # | Feedback |
 |---|----------|
 | 14 | Plan properly before building, the way another game of the PO's was planned. |
+
+## Still open from earlier (listed for the PO on 2026-12-25)
+
+| From | What | State |
+|------|------|-------|
+| 07: C6 | The Foreman gets a **yellow** hard hat and the name Gus | approved in spec 09, not built |
+| 07: C1-C5, C9 | Guided tour, Foreman quests, his lines wait until read, a book, name tags (daredevil) | spec 09, not built |
+| 07: C10 | Home button (also point 13 above) | spec 09, not built |
+| 07: F4, F5, #26 | Music and recorded sounds | spec 09, not built |
+| 07: C7, E1-E3 | The village: decorations, more to do there, the Foreman's house | spec 10, not written |
+| 06 | Living quarters that grow richer; a plot (raccoons get rich, build a city); later eras, a huge machine | wishes, no spec |
+| status.md "Open points" | Black bars in windows that are not 16:9; bought helmets no longer show on the crew | small, not built |
