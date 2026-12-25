@@ -96,8 +96,7 @@ func _show_machine(card: MachineCard, each: Machine) -> void:
 		now += "\n" + note
 	var coming: String = MachineText.next(machines, each.id)
 	if each.levels_pay and not machines.is_maxed(each.id):
-		var percent: String = String.num(machines.rules.level_pays * 100.0, 1).trim_suffix(".0")
-		coming += "\nJunk pays %s %% more." % percent
+		coming += "\n" + Upgrades.pays_line(machines.rules.level_pays)
 	card.show_level(level, now, coming)
 	var missing: Dictionary[StringName, int] = machines.missing(each.id)
 	var next: MachineStep = machines.next_step(each.id)
@@ -142,7 +141,8 @@ func _show_vehicle(card: MachineCard, each: Machine) -> void:
 		count = "You have %d %s" % [gear.level(item), each.plural]
 	var wait: String = "Affordable " + income.wait_text(price - stock.diamonds)
 	card.show_offer(count, price, gear.can_buy(item, stock.diamonds), wait, each.full)
-	card.next_label.visible = false
+	card.next_label.visible = price >= 0
+	card.next_label.text = "Each one: %s" % Upgrades.pays_line(gear.rules.upgrade_pays)
 	if each.level_item.is_empty():
 		return
 	var upgrade: Upgrades.Item = level_item_of(each)

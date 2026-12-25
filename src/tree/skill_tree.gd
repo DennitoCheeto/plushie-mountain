@@ -74,6 +74,14 @@ func unbuilt(id: StringName) -> int:
 	return count
 
 
+## Every level that works, of every node.
+func built_levels() -> int:
+	var total: int = 0
+	for id: StringName in _levels:
+		total += built(id)
+	return total
+
+
 ## The era the base has reached (1: the camp). A new era starts when its building stands.
 func era() -> int:
 	return 1 + roundi(bonus(&"era"))

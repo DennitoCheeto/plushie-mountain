@@ -669,6 +669,13 @@ func next_purchases() -> Dictionary[String, int]:
 	return next
 
 
+## Set to work out prices (`tools/calibrate.gd`): the cheapest next thing is bought at
+## `pace.call(purchases so far)` seconds, and its "price" is what was earned since the one before.
+var pace: Callable = Callable()
+## No price of a paced play is under this many seconds of income: some are bought back to back.
+const PACED_LEAST_SECONDS: float = 5.0
+
+
 ## Plays until nothing is left to buy (with `whole`: until the whole mountain is home) or `limit`
 ## seconds have passed, always buying the cheapest next thing as soon as it can be paid. When all
 ## that the open levels reach is gone (`reach_end_at`), a `whole` play goes on from the far end as if
@@ -703,14 +710,19 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			if not whole or empty_at >= 0.0:
 				break
 			step = maxf(step, PLAY_ON_STEP)
-		if cheapest != "" and money >= next[cheapest]:
-			stock.diamonds = floori(money)
+		if cheapest != "" and _is_due(money, next[cheapest], bought.size(), time):
 			var price: int = next[cheapest]
+			stock.diamonds = maxi(floori(money), price)
 			var before: Dictionary[Stage, float] = rates()
 			var yard: Dictionary = _yard()
 			_buy(cheapest, stock)
-			money -= price
-			bought.append(_purchase(cheapest, price, time, time - last, before))
+			var line: Dictionary = _purchase(cheapest, price, time, time - last, before)
+			if pace.is_valid():
+				line["price"] = floori(maxf(money, income() * PACED_LEAST_SECONDS))
+				money = 0.0
+			else:
+				money -= price
+			bought.append(line)
 			if _is_built(cheapest):
 				_built_later[cheapest] = bought.size() - 1
 			else:
@@ -741,12 +753,28 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 	return bought
 
 
+func _is_due(money: float, price: int, count: int, time: float) -> bool:
+	if pace.is_valid():
+		return time >= pace.call(count)
+	return money >= price
+
+
 func _cheapest_of(next: Dictionary[String, int]) -> String:
 	var cheapest: String = ""
+	var wanted: String = ""
 	for name: String in next:
 		if cheapest == "" or next[name] < next[cheapest]:
 			cheapest = name
-	return cheapest
+		if not _hires_for_nothing(name) and (wanted == "" or next[name] < next[wanted]):
+			wanted = name
+	return cheapest if wanted == "" else wanted
+
+
+## Spec 08c §2: a player follows the Hire menu and hires for the job that is short, not for the other.
+func _hires_for_nothing(name: String) -> bool:
+	if name == "HAULER":
+		return Shortage.is_smashing_short(self)
+	return name in ["SMASHER", "BIG", "GOLEM"] and Shortage.is_carrying_short(self)
 
 
 ## One line of what `play` gives back.
@@ -756,6 +784,8 @@ func _purchase(
 	return {
 		"at": time,
 		"name": name,
+		"era": gear.tree.era(),
+		"hire_factor": gear.tree.factor(&"hire_price"),
 		"price": price,
 		"wait": wait,
 		"income": income(),

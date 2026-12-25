@@ -14,10 +14,10 @@ const MOST_HIRES: int = 30
 static func measure(model: Balance) -> Dictionary:
 	var gear: Upgrades = model.gear
 	var item: Upgrades.Item = Upgrades.Item.HAULER
-	var short: Callable = _is_carrying_short.bind(model)
-	if not _is_carrying_short(model):
+	var short: Callable = is_carrying_short.bind(model)
+	if not is_carrying_short(model):
 		item = Upgrades.Item.SMASHER
-		short = _is_smashing_short.bind(model)
+		short = is_smashing_short.bind(model)
 	var had: int = gear.level(item)
 	var earned: float = model.income()
 	var cost: float = 0.0
@@ -41,10 +41,10 @@ static func _carried(model: Balance) -> float:
 
 
 ## Piles grow.
-static func _is_carrying_short(model: Balance) -> bool:
+static func is_carrying_short(model: Balance) -> bool:
 	return _to_carry(model) > _carried(model) * SHORT_BY
 
 
 ## Piles are gone.
-static func _is_smashing_short(model: Balance) -> bool:
+static func is_smashing_short(model: Balance) -> bool:
 	return _carried(model) > _to_carry(model) * SHORT_BY

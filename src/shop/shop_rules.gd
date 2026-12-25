@@ -21,6 +21,8 @@ extends Resource
 @export var start_gremlins: int = 2
 @export var start_room: int = 6
 @export var max_gremlins: int = 200
+## Every bought upgrade makes junk pay this share more (spec 08c §3, choice A).
+@export var upgrade_pays: float = 0.025
 ## A raccoon sent away (spec 07 §10) gives back this share of what the last one of its kind cost.
 @export var send_away_share: float = 0.5
 ## The big gremlin and the junk golem: the era that opens each (a dark silhouette until then), the

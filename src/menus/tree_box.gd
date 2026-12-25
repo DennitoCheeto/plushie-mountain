@@ -43,6 +43,8 @@ func paragraphs(id: StringName) -> Array[Array]:
 	if each.levels() > 0:
 		lines.append(["Now: " + NodeText.now(tree, id), MenuStyle.INK])
 		lines.append(["Next: " + NodeText.next(tree, id), MenuStyle.INK])
+		if tree.level(id) < each.levels():
+			lines.append([Upgrades.pays_line(_map.gear.rules.upgrade_pays), MenuStyle.INK])
 	if tree.unbuilt(id) > 0:
 		var left: int = ceili(tree.seconds_left(id))
 		lines.append(["The builders are on it: %d s left" % left, Builder.PINK])

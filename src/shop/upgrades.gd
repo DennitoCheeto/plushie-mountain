@@ -246,9 +246,24 @@ func walk_factor() -> float:
 
 
 ## The press makes this many times as many diamonds of each thing: what the tree built, and a little more
-## for every machine level (`Machines.pays_factor`).
+## for every machine level (`Machines.pays_factor`) and every other upgrade (`upgrades_factor`).
 func press_factor() -> float:
-	return factor(&"press") * machines.pays_factor()
+	return factor(&"press") * machines.pays_factor() * upgrades_factor()
+
+
+## Spec 08c §3, choice A: every upgrade also makes junk pay a bit more, so none is ever wasted: each
+## level of the tree that works, each cart, vehicle and vehicle level (machines count their own).
+func upgrades_factor() -> float:
+	var bought: int = tree.built_levels()
+	for item: Item in Item.values():
+		if not is_hire(item):
+			bought += level(item)
+	return pow(1.0 + rules.upgrade_pays, bought)
+
+
+## "Junk pays 2.5 % more.", for the card of an upgrade.
+static func pays_line(share: float) -> String:
+	return "Junk pays %s %% more." % String.num(share * 100.0, 1).trim_suffix(".0")
 
 
 ## Pulling a thing loose by hand takes this many times as long.
