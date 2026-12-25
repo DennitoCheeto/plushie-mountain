@@ -53,6 +53,7 @@ screen, music.
      counts when its own job gets 2 % better.
    - **Do next:** replay the save `Desktop/po-saves/late-spec08b.dat` (a copy of it, never the original) to find
      the causes marked "open", then give the PO a plan and a spec to approve. Build nothing before that.
+   - **Order (PO, 2026-12-25): balance, belts, hiring and pace first**; menus and screen after.
    - Look at how the PO's other game "Project Frog" (ask the PO where it lies) does
      music, its relics menu and planning.
 2. **Spec 08 accepted** (PO, 2026-12-19; #141-#154). Its playtest, 25 points with causes:
