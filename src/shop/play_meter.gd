@@ -5,7 +5,7 @@ extends RefCounted
 ## break, how often a machine grew, and how many smashers carry while their pile is not full.
 
 ## Junk waits at a machine when more lies there than it carries in this many seconds.
-const HELD_AFTER: float = 2.0
+const HELD_AFTER: float = 5.0
 
 var belts: Belts
 var lifts: Lifts
@@ -67,7 +67,7 @@ func _measure_belts(delta: float) -> void:
 	for belt: Belt in belts.all:
 		if belt.home and belt.is_running():
 			things += belt.count()
-			room += belt.length() / belts.pit.rules.belt_gap * belts.lanes()
+			room += belt.length() / belts.pit.rules.belt_gap * belt.wide
 	if room > 0.0:
 		_motor_seconds += delta
 		_filled += minf(1.0, things / room) * delta

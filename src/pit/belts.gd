@@ -88,6 +88,11 @@ var pumped: int = 0
 ## Sets loads down beside the depth belts and catches what falls onto them (#183).
 var loader: BeltLoader
 
+## What came to the belts lately (the belt loader counts what it sets down there).
+var intake: BeltIntake = BeltIntake.new()
+## For how long each machine has been backed up without a break: the home belts are -1, a belt along a
+## level its level, the lifts and pipe -2.
+var _backed: Dictionary[int, float] = {}
 ## Things the pipe may still suck in (it sucks `pipe_rate` a second).
 var _pipe_due: float = 0.0
 ## What came off the home belts at the press since the last `take_arrived`.
@@ -297,11 +302,44 @@ func put(belt: Belt, things: Array) -> void:
 	else:
 		belt.pile.append_array(things)
 		belt.unused = 0.0
+		intake.came(belt, things.size())
 
 
 ## Leaves `things` at the start of the home belts, for the first with room to take.
 func drop_home(things: Array) -> void:
 	home_pile.append_array(things)
+	intake.came_to(BeltIntake.HOME, things.size())
+
+
+## Spec 08c §5: the belts run as fast and as wide as what comes to them needs, so that they look full;
+## a heap at their start speeds them up until it is gone.
+func _fit(delta: float) -> void:
+	var rules: PitRules = pit.rules
+	intake.tick(delta, rules.belt_fit_seconds)
+	var homes: int = 0
+	for belt: Belt in all:
+		homes += int(belt.home and belt.is_running())
+	var full: float = speed()
+	for belt: Belt in all:
+		var needed: float = intake.coming(belt) * rules.belt_fit_share
+		needed += pile_of(belt).size() / rules.belt_drain_seconds
+		if belt.home:
+			needed /= maxi(homes, 1)
+		# Wider before faster: another lane once the ones it has would run at more than half speed.
+		var lanes_needed: float = needed * rules.belt_gap / maxf(full * 0.5, 1.0)
+		var wide: int = clampi(ceili(lanes_needed), 1, lanes())
+		# It does not narrow for every little dip.
+		if wide < belt.wide and lanes_needed > belt.wide - 1.2:
+			wide = mini(belt.wide, lanes())
+		belt.wide = wide
+		var wanted_speed: float = needed * rules.belt_gap / wide
+		# However little comes, a long belt still brings it home in a while.
+		var least: float = maxf(rules.belt_min_speed, belt.length() / rules.belt_ride_seconds)
+		belt.speed = clampf(wanted_speed, minf(least, full), full)
+		# A heap rushes home flat out (spec 08b §3).
+		if not rules.belt_fits or pit.growth.is_rushing():
+			belt.speed = full
+			belt.wide = lanes()
 
 
 ## The pile at the end of `belt`, where things wait for room on it.
@@ -341,21 +379,24 @@ func sites() -> Array[Vector2]:
 	return spots
 
 
-## Spec 08b §4: a machine that runs full grows by itself. The home belts get a lane (or, once they
-## have all that fit, one more belt), so do the belts along the depths, the lifts a bigger platform and
-## the junk pipe a stronger pump (taking turns while both carry from the lift stops). Full means more
-## waits there than it carries in `grow_after` seconds; a belt or lift whose outlet is full waits for that.
-func _grow_where_full() -> void:
+## Spec 08b §4, 08c §5: a machine that stays full grows by itself. The home belts get a lane (or,
+## once they have all that fit, one more belt), so do the belts along the depths, the lifts a bigger
+## platform and the junk pipe a stronger pump (taking turns while both carry from the lift stops). A
+## belt or lift whose outlet is full waits for that.
+func _grow_where_full(delta: float) -> void:
 	var growth: Growth = pit.growth
-	if home_running() and _backed_up(home_pile.size(), home_per_second()):
+	var home_waits: int = home_pile.size() if home_running() else 0
+	if _stays_backed_up(-1, home_waits, home_per_second(), delta):
 		growth.want(growth.belt_step(lanes(), most()))
 	for belt: Belt in all:
-		if belt.home or not belt.is_running() or not _can_unload(belt):
+		if belt.home:
 			continue
+		var waits: int = belt.pile.size() if belt.is_running() and _can_unload(belt) else 0
 		var lane: bool = growth.belt_step(lanes(), most()) == Growth.LANE
-		if lane and _backed_up(belt.pile.size(), per_second()):
+		if _stays_backed_up(belt.level, waits, per_second(), delta) and lane:
 			growth.want(Growth.LANE)
-	if not lifts.top_full and _backed_up(lifts.waiting(), lifts.per_second() + pipe_rate()):
+	var stops: int = 0 if lifts.top_full else lifts.waiting()
+	if _stays_backed_up(-2, stops, lifts.per_second() + pipe_rate(), delta):
 		# A bigger platform only helps a lift that goes up full (#183).
 		var more_pump: bool = growth.of(Growth.PUMP) <= growth.of(Growth.PLATFORM)
 		var pump: bool = pipe_rate() > 0.0 and (more_pump or not lifts.ran_full)
@@ -365,12 +406,19 @@ func _grow_where_full() -> void:
 			growth.want(Growth.PLATFORM)
 
 
-## True when `waiting` things are more than a machine that carries `rate` a second takes in
-## `grow_after` seconds, or half of all that may wait there.
-func _backed_up(waiting: int, rate: float) -> bool:
-	if rate <= 0.0:
+## True once `waiting` things have been more than a machine that carries `rate` a second takes in
+## `grow_waiting` seconds (or three quarters of all that may wait), for `grow_after` seconds. After
+## that it counts anew: the next step waits as long again.
+func _stays_backed_up(key: int, waiting: int, rate: float, delta: float) -> bool:
+	var most_waiting: float = minf(rate * pit.rules.grow_waiting, pit.rules.waiting_most * 0.75)
+	if rate <= 0.0 or waiting <= most_waiting:
+		_backed[key] = 0.0
 		return false
-	return waiting > minf(rate * pit.rules.grow_after, pit.rules.waiting_most / 2.0)
+	_backed[key] = _backed.get(key, 0.0) + delta
+	if _backed[key] < pit.rules.grow_after:
+		return false
+	_backed[key] = 0.0
+	return true
 
 
 ## True while the builders add a lane or a belt home.
@@ -391,6 +439,8 @@ func tick(delta: float) -> void:
 				added.left = level_left(level)
 				added.right = added.left
 				all.append(added)
+	if delta > 0.0:
+		_fit(delta)
 	var lay: float = pit.rules.belt_lay_speed * delta / pit.gear.tree.factor(&"build")
 	for belt: Belt in all.duplicate():
 		if belt.home:
@@ -400,7 +450,7 @@ func tick(delta: float) -> void:
 		if belt.is_running() or belt.count() > 0:
 			_carry(belt, delta)
 	_pump(delta)
-	_grow_where_full()
+	_grow_where_full(delta)
 	pit.growth.tick_rush(delta, _waiting())
 	pit.growth.tick(delta, pit.gear.tree.factor(&"build"))
 	_worked.clear()
@@ -556,9 +606,9 @@ func _lay_along(belt: Belt, lay: float, delta: float) -> void:
 ## belt's end it goes onto the lift there or the home belt.
 func _carry(belt: Belt, delta: float) -> void:
 	var from: Array = pile_of(belt) if belt.is_running() else []
-	var off: Array = belt.advance(
-		speed() * pit.growth.pace() * delta, pit.rules.belt_gap, _can_unload(belt), from, lanes()
-	)
+	var step: float = belt.speed * pit.growth.pace() * delta
+	belt.run += step
+	var off: Array = belt.advance(step, pit.rules.belt_gap, _can_unload(belt), from, belt.wide)
 	if off.is_empty():
 		return
 	if belt.home:

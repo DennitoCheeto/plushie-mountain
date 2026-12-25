@@ -129,12 +129,12 @@ func test_the_platform_grows_only_when_the_lift_goes_up_full_and_never_overflows
 	_lifts.drop(1, range(_rules.waiting_most))
 	_lifts.drop(2, range(_rules.waiting_most))
 	_lifts.ran_full = false
-	_belts._grow_where_full()
+	_belts._grow_where_full(_rules.grow_after)
 	assert_false(
 		_pit.growth.is_growing(Growth.PLATFORM), "the trips are the limit, not the platform"
 	)
 	_lifts.ran_full = true
-	_belts._grow_where_full()
+	_belts._grow_where_full(_rules.grow_after)
 	assert_true(_pit.growth.is_growing(Growth.PLATFORM), "a full platform grows")
 	_pit.growth.steps[Growth.PLATFORM] = 200
 	assert_eq(_lifts.load_limit(), roundi(Lifts.MOST_LOAD), "however often it grew")

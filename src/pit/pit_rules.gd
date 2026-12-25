@@ -76,6 +76,17 @@ extends Resource
 @export var belt_idle_seconds: float = 45.0
 ## Before the belt gets a motor (era 2), the hand-cranked belt (era 1) runs this share of the speed.
 @export var belt_crank_factor: float = 0.35
+## A belt fits the crew (spec 08c §5): it carries about `belt_fit_share` of what came to it lately
+## (averaged over about `belt_fit_seconds`) plus what waits at it, spread over `belt_drain_seconds`,
+## never slower than `belt_min_speed` pixels a second, nor so slow that a thing rides longer than
+## `belt_ride_seconds` from one end to the other.
+## (`belt_fits` false: they always run flat out, for tests of how a belt carries).
+@export var belt_fits: bool = true
+@export var belt_fit_share: float = 0.85
+@export var belt_fit_seconds: float = 20.0
+@export var belt_drain_seconds: float = 12.0
+@export var belt_min_speed: float = 90.0
+@export var belt_ride_seconds: float = 45.0
 
 @export_group("The junk pipe")
 ## Things shoot up the junk pipe (era 3) this fast, in pixels per second.
@@ -84,9 +95,11 @@ extends Resource
 ## belts' pile.
 @export var pipe_rise: float = 220.0
 @export_group("Growing by themselves")
-## Spec 08b §4: a belt, lift stop or pipe grows once what waits at it would take it this many seconds
-## to carry (`Growth`), and never later than when half of `waiting_most` wait.
+## A machine grows once more has waited at it, without a break for `grow_after` seconds, than it
+## carries in `grow_waiting` seconds (or three quarters of `waiting_most`): one delivery is not enough
+## (spec 08c §5).
 @export var grow_after: float = 15.0
+@export var grow_waiting: float = 5.0
 ## The builders add one lane, belt, platform or pump in this many seconds.
 @export var grow_seconds: float = 6.0
 ## A belt grows to at most this many lanes side by side; then one more belt home is laid.

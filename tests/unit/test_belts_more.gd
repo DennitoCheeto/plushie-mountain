@@ -29,6 +29,9 @@ func before_each() -> void:
 	_lifts = Lifts.new(_pit)
 	_grid = MountainGrid.new(MOUNTAIN)
 	_belts = Belts.new(_pit, _lifts, _grid, PRESS_X)
+	# These tests measure how a belt carries: flat out, not fitted to the crew (test_belts_fit).
+	_pit.rules = _rules.duplicate()
+	_pit.rules.belt_fits = false
 	# These tests measure what was bought: here the machines never grow by themselves (test_growth).
 	_pit.growth.rules = _rules.duplicate()
 	_pit.growth.rules.grow_seconds = 1e9

@@ -25,6 +25,11 @@ var lanes: Array[BeltLane] = []
 ## What waits at its right end for room on the belt, first dropped first (the home belts share
 ## `Belts.home_pile` instead).
 var pile: Array = []
+## How fast it runs now, in pixels a second, and on how many lanes it takes things: it follows what
+## comes to it (`Belts`, spec 08c §5). `run` is how far its band has moved in all. None of it is saved.
+var speed: float = 0.0
+var wide: int = 1
+var run: float = 0.0
 ## Seconds since a hauler last worked on its level (a belt along a level nobody uses is taken down).
 var unused: float = 0.0
 
@@ -67,6 +72,15 @@ func lanes_used() -> PackedByteArray:
 		one.fill(i)
 		all.append_array(one)
 	return all
+
+
+## How many lanes show: those it takes things on, and any that still carry some.
+func lanes_shown() -> int:
+	var shown: int = wide
+	for i: int in range(shown, lanes.size()):
+		if lanes[i].count() > 0:
+			shown = i + 1
+	return shown
 
 
 ## Lays a thing on it, `at` from the left end, behind the others of its lane.

@@ -33,6 +33,9 @@ func test_a_full_belt_home_gets_a_lane_and_you_see_it() -> void:
 	assert_true(await wait_until(_main.belts.home_running, 10.0), "the belt was never laid")
 	var narrow: float = _main.belts.home_per_second()
 	var sign: String = _main.conveyors.signs.belt_sign()
+	_grow_soon()
+	_grow_soon()
+	_grow_soon()
 	assert_eq(_main.belts.lanes(), 1)
 	_main.belts.drop_home(_things(_main.pit.rules.waiting_most / 2 + 10))
 	var called: Callable = func() -> bool:
@@ -57,6 +60,9 @@ func test_a_full_lift_stop_gets_a_bigger_platform() -> void:
 	var rules: PitRules = Main.PIT.duplicate()
 	rules.lift_build_seconds = 1.0
 	rules.stop_build_seconds = 1.0
+	rules.grow_after = 0.5
+	rules.grow_after = 0.5
+	rules.grow_after = 0.5
 	_main.pit.rules = rules
 	GearKit.give(_main.upgrades, {"big_mallet": 1, "level_1": 1, "workshop": 1, "lift": 1})
 	var stands: Callable = func() -> bool: return _main.lifts.reaches(1)
@@ -110,6 +116,12 @@ func _start() -> Main:
 	main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	main.spread_left = 1e9
 	return main
+
+
+## The heap does not have to lie for long before the belt grows.
+func _grow_soon() -> void:
+	_main.pit.rules = _main.pit.rules.duplicate()
+	_main.pit.rules.grow_after = 0.5
 
 
 ## `count` drawings of things out of the mountain (from the top of columns far out).
