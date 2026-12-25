@@ -1,6 +1,6 @@
 # 08c — Full belts
 
-Status: **draft**. Approved once the product owner merges the pull request. Choice 1 (§3): **A** (product owner, 2026-12-25).
+Status: **approved** (product owner, 2026-12-25). Choice 1 (§3): **A** (product owner, 2026-12-25).
 Milestone: **M3**, still before the machine age. Comes before the rest of spec 09.
 Based on the [spec 08b playtest](../research/04-spec-08b-playtest.md) and its "Causes found" section.
 
