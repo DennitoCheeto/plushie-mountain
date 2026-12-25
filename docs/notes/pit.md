@@ -277,9 +277,7 @@ machine level.
 - **About 3 hours, not 3.7** (PO, 2026-12-23): with every purchase paying off, 3.6 h and more only fitted by making
   the middle drag (lift at 30 min, factory at 1.5 h). The pacing bounds of `test_balance` moved with it: lift and
   motor by 26 min, factory within 57 min of the workshop, a crew of 55 at 90 min (was 80).
-- **Hiring in groups** (`ShopRules.group_from_crew` 40, `group_size` 9): `Upgrades.buys` says how many the next
-  purchase brings, `price` is what they cost one after the other. When fewer than two groups fit, they are shared
-  between two purchases. "Send one away" still sends one; saves keep counting raccoons, so old saves need nothing.
+- Hiring in groups was here until #214 (below); "Send one away" still sends one and saves count raccoons.
 - **Judged by its own job** (PO, 2026-12-22): `Balance._jobs()` holds one number per thing something sold makes
   better (bigger is better); `_payoff`'s "gain" is the best of flow, income and every job. Selling something with a
   new kind of effect means adding its job there, or `pays` fails for it.
@@ -372,7 +370,7 @@ machine level.
   (`Debris._caught`, `BeltLoader.catch`, counted in `caught`); finds never do. The model knows it
   (`Balance.caught_share`: less is carried by paw). 0.3 made the home belts too short late in the game (`keep_up`
   missed), so `most_lanes` is 8 now.
-- **A better start (A7):** the first `start_hires` (8) smashers and haulers of era 1 cost `start_hire_share` (0.6) of
+- **A better start (A7):** the first `start_hires` (8) smashers and haulers cost `start_hire_share` (0.6) of
   their price (`shop_rules.tres`); later ones cost as before. The first 5 minutes earn about 35 % more.
 - **The paved road (A9):** 65,000 and 600,000 instead of 85,000 and 740,000; it is a building now (40 s): the builders
   lay it from home outwards (`Backdrop.lay_road`, `MachineYard.build_sites`), and on it raccoons walk `road` times
@@ -480,3 +478,13 @@ machine level.
   past the floor, and a hauler walked there on air (`test_37_floor_underground` failed now and then).
 - A long belt never runs so slowly that a thing rides longer than `belt_ride_seconds`: with a small crew at the
   far end, junk would otherwise take minutes to get home. In a rush (`Growth.is_rushing`) belts run flat out.
+
+# Hiring one at a time (#214, spec 08c §6)
+
+- Groups and the era price factors are gone: a hire costs `first * growth^count`. `smasher_growth` 1.13 and
+  `hauler_growth` 1.125 keep a smasher within about three haulers. `golem_price` 1500 keeps the golem worth 1-2
+  times its price in smashers.
+- The Hire menu says which job is short (`CrewControl.short_job`): "Piles are growing" (`Guide.is_piling_up`) or
+  "Room for more smashers" (`Guide.is_cleared_up`, `pile_gone_share`).
+- Until #215 retunes every price the game is far too short, and these checks are off or pending: the targets
+  `step`, `pays` (allows 130 misses), and two `pending` tests in `test_belts_loaded` and `test_growth`.

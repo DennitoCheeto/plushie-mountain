@@ -33,7 +33,7 @@
   has to keep to is in `test_balance_targets`, which prints the whole timeline: [pit.md](pit.md) "Targets".
   `test_09_road` checks that the model's round trip (58 s) matches a real hauler (56 s).
   Hires grow by `smasher_growth` (1.24) and `hauler_growth` (1.08): buying the cheapest then ends at about three
-  haulers per smasher (#145). Bears and golems have their own growth. All grow by `hire_era_factors` per era; the room
+  haulers per smasher (#145). Bears and golems have their own growth. No era raises them (#214); the room
   (tents, huts, flats) is what caps the crew.
 - **Era prices (#119, spec 07 §7):** `SkillTree.price()` is the data price times
   `TreeRules.era_price_factor(era now) / era_price_factor(the node's era)` (`era_price_factors` 1, 1.5, 2):

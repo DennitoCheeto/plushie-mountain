@@ -58,10 +58,8 @@ func show_level(level: int, now: String, next: String) -> void:
 	next_label.visible = not next.is_empty()
 
 
-func show_offer(
-	count: String, price: int, can_pay: bool, wait: String, full_text: String, buys: int = 1
-) -> void:
-	super(count, price, can_pay, wait, full_text, buys)
+func show_offer(count: String, price: int, can_pay: bool, wait: String, full_text: String) -> void:
+	super(count, price, can_pay, wait, full_text)
 	wait_label.visible = not wait_label.text.is_empty()
 
 
