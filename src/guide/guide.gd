@@ -138,6 +138,15 @@ func is_piling_up() -> bool:
 	return false
 
 
+## The haulers clear the faces: at every one almost nothing lies.
+func is_cleared_up() -> bool:
+	var full: float = Smasher.pile_limit_of(main.crew, main.upgrades) * rules.pile_gone_share
+	for level: int in main.pit.levels():
+		if main.debris.loose_on(level) > full:
+			return false
+	return true
+
+
 ## The levels whose pile is full (`Smasher.pile_limit_of`): nobody digs there until some is carried off.
 func full_piles() -> Array[int]:
 	var full: Array[int] = []

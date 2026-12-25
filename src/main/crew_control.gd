@@ -25,6 +25,7 @@ func _init(main: Main) -> void:
 	menus.sent_away.connect(send_away)
 	menus.work = main.work
 	menus.how_many = how_many
+	menus.short_job = short_job
 
 
 ## Sends one raccoon of the hires `item` away: its room is free, half its last price comes back,
@@ -81,3 +82,13 @@ func how_many() -> Dictionary[StringName, int]:
 	for belt: Belt in belts.all:
 		have[&"belt" if belt.home else &"level_belt"] += int(belt.is_running())
 	return have
+
+
+## Which job is short (spec 08c §6): piles at the faces that grow want haulers, faces with almost
+## nothing lying have room for more smashers.
+func short_job() -> String:
+	if _main.guide.is_piling_up():
+		return "Piles are growing"
+	if _main.guide.is_cleared_up():
+		return "Room for more smashers"
+	return ""

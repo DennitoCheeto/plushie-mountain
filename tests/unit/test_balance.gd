@@ -130,23 +130,6 @@ func test_everything_of_era_three_can_be_bought_up_to_a_crew_of_200() -> void:
 	assert_eq(_model.gear.level(Upgrades.Item.CATAPULT), Main.SHOP.catapult_most, "every catapult")
 
 
-func test_hires_cost_more_in_later_eras() -> void:
-	var gear: Upgrades = Upgrades.new(Main.SHOP, Main.TREE)
-	var first: int = gear.price(Upgrades.Item.HAULER)
-	GearKit.give(gear, {"workshop": 1})
-	var second: int = gear.price(Upgrades.Item.HAULER)
-	GearKit.give(gear, {"workshop": 1, "factory": 1})
-	var third: int = gear.price(Upgrades.Item.HAULER)
-	assert_gt(second, first, "era 2")
-	assert_gt(third, second, "era 3")
-	assert_almost_eq(
-		float(third) / Main.SHOP.hauler_price,
-		Main.SHOP.hire_era_factor(3),
-		0.5,
-		"the factor in the data"
-	)
-
-
 func test_buildings_only_work_once_they_stand() -> void:
 	var model: Balance = _new_model()
 	var stock: Stock = Stock.new()

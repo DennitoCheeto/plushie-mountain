@@ -1,6 +1,6 @@
 extends GutTest
-## Spec 08b §8 (#184): late in the game one purchase hires a group of raccoons, and every purchase is
-## judged by its own job: machine levels also make junk pay more.
+## Spec 08c §6 (#214): raccoons are hired one at a time, at prices no era makes jump. And every
+## purchase is judged by its own job (spec 08b §8): machine levels also make junk pay more.
 
 const RICH: int = 100_000_000
 
@@ -13,8 +13,6 @@ func before_each() -> void:
 	_rules = Main.SHOP.duplicate()
 	_rules.start_room = 20
 	_rules.max_gremlins = 30
-	_rules.group_from_crew = 5
-	_rules.group_size = 4
 	_gear = Upgrades.new(_rules, Main.TREE)
 	_stock = Stock.new()
 	_stock.diamonds = RICH
@@ -25,41 +23,26 @@ func _hire(times: int, item: Upgrades.Item = Upgrades.Item.HAULER) -> void:
 		assert_true(_gear.buy(item, _stock))
 
 
-func test_a_small_crew_hires_one_at_a_time() -> void:
-	_hire(2)
-	assert_eq(_gear.gremlins(), 4)
-	assert_eq(_gear.buys(Upgrades.Item.HAULER), 1)
+func test_every_purchase_hires_one_however_big_the_crew() -> void:
+	_hire(12)
+	assert_eq(_gear.level(Upgrades.Item.HAULER), 12)
+	assert_eq(_gear.price(Upgrades.Item.HAULER), _gear._hire_price(Upgrades.Item.HAULER, 12))
 
 
-func test_a_big_crew_hires_a_group_for_what_each_costs_on_its_own() -> void:
-	_hire(3)
-	assert_eq(_gear.buys(Upgrades.Item.HAULER), 4)
-	var each: int = 0
-	for i: int in 4:
-		each += _gear._hire_price(Upgrades.Item.HAULER, 3 + i)
-	assert_eq(_gear.price(Upgrades.Item.HAULER), each)
-	_stock.diamonds = each - 1
-	assert_false(_gear.buy(Upgrades.Item.HAULER, _stock), "one diamond short of the group")
-	assert_eq(_gear.level(Upgrades.Item.HAULER), 3)
-	_stock.diamonds = each
-	assert_true(_gear.buy(Upgrades.Item.HAULER, _stock))
-	assert_eq(_stock.diamonds, 0)
-	assert_eq(_gear.level(Upgrades.Item.HAULER), 7)
+func test_no_era_makes_a_hire_jump() -> void:
+	var first: int = _gear.price(Upgrades.Item.HAULER)
+	GearKit.give(_gear, {"workshop": 1, "factory": 1})
+	assert_eq(_gear.price(Upgrades.Item.HAULER), first)
 
 
-func test_no_small_rest_is_left_at_the_end_of_the_room() -> void:
-	_hire(3)
-	_hire(2)  # 13 of 20: room for 7, fewer than two groups of 4.
-	assert_eq(_gear.gremlins(), 13)
-	assert_eq(_gear.buys(Upgrades.Item.HAULER), 4, "half of what fits")
-	_hire(1)
-	assert_eq(_gear.buys(Upgrades.Item.HAULER), 3, "and the rest")
-	_hire(1)
-	assert_eq(_gear.gremlins(), 20)
-	assert_eq(_gear.price(Upgrades.Item.HAULER), -1)
+func test_a_smasher_costs_at_most_about_three_haulers() -> void:
+	for i: int in 60:
+		var smasher: int = _gear._hire_price(Upgrades.Item.SMASHER, i)
+		var hauler: int = _gear._hire_price(Upgrades.Item.HAULER, i)
+		assert_lt(float(smasher) / hauler, 3.3, "hire %d" % i)
 
 
-func test_sending_one_away_and_saving_count_every_raccoon_of_a_group() -> void:
+func test_sending_one_away_and_saving_keep_the_count() -> void:
 	_hire(4)
 	var had: int = _gear.level(Upgrades.Item.HAULER)
 	var back: int = _gear.send_away(Upgrades.Item.HAULER, _stock)

@@ -1,6 +1,6 @@
 extends GutTest
-## Spec 08b §8 (#184): the crew card sells a whole group once the crew is big, they all walk out, and a
-## lift or belt card says that its next level also makes junk pay more.
+## Spec 08c §6 (#214): the crew card hires one raccoon at a time and says calmly which job is short,
+## and a lift or belt card says that its next level also makes junk pay more.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
 const RICH: int = 100_000_000
@@ -15,8 +15,6 @@ func before_each() -> void:
 	_main.crew.load_seconds = GearKit.QUICK_LOAD
 	add_child_autofree(_main)
 	var rules: ShopRules = Main.SHOP.duplicate()
-	rules.group_from_crew = 2
-	rules.group_size = 2
 	_main.upgrades.rules = rules
 	_main.stock.diamonds = RICH
 	await wait_physics_frames(2)
@@ -33,18 +31,34 @@ func _gut_layer(shown: bool) -> void:
 		layer.visible = shown
 
 
-func test_the_card_offers_the_group_and_all_of_them_walk_out() -> void:
+func test_the_card_hires_one_and_it_walks_out() -> void:
 	_main.menus.open(Menus.Page.CREW)
 	await wait_process_frames(2)
 	var card: Card = _main.menus.crew_cards[&"hauler"]
 	var price: int = _main.upgrades.price(Upgrades.Item.HAULER)
-	assert_eq(card.buy_button.text, "Buy 2 · %s diamonds" % Short.number(price))
+	assert_eq(card.buy_button.text, "Buy · %s diamonds" % Short.number(price))
 	var had: int = _main.haulers.size()
 	card.buy_button.pressed.emit()
-	assert_eq(_main.haulers.size(), had + 2, "two walk out of the tent")
-	assert_eq(_main.upgrades.level(Upgrades.Item.HAULER), 2)
+	assert_eq(_main.haulers.size(), had + 1, "one walks out of the tent")
+	assert_eq(_main.upgrades.level(Upgrades.Item.HAULER), 1)
 	assert_eq(_main.stock.diamonds, RICH - price)
-	assert_eq(card.count_label.text, "You have 3")
+	assert_eq(card.count_label.text, "You have 2")
+
+
+func test_the_hire_menu_says_which_job_is_short() -> void:
+	_main.menus.open(Menus.Page.CREW)
+	_main.menus.refresh()
+	assert_string_contains(_main.menus.crew_label.text, "Room for more smashers")
+	var things: Array = []
+	var full: int = Smasher.pile_limit_of(_main.crew, _main.upgrades)
+	for i: int in full:
+		var cell: Vector2i = Vector2i(900 + i, _main.mountain.grid.height(900 + i) - 1)
+		things.append(_main.mountain.copy_of(cell))
+		assert_true(_main.mountain.remove(cell, true))
+	for thing: MeshInstance2D in things:
+		_main.debris.throw(thing)
+	_main.menus.refresh()
+	assert_string_contains(_main.menus.crew_label.text, "Piles are growing")
 
 
 func test_a_lift_card_says_that_junk_pays_more_and_the_shaft_does_not() -> void:

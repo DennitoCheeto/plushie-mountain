@@ -84,6 +84,8 @@ var crew_tab: StringName = &"hire"
 var work_table: WorkTable
 var work: WorkLog = WorkLog.new()
 var how_many: Callable = func() -> Dictionary[StringName, int]: return {}
+## Which job is short, in a few calm words for the Hire tab (spec 08c §6); empty: neither.
+var short_job: Callable = func() -> String: return ""
 var machines_page: MachinesPage
 var tree_map: TreeMap
 ## In the skill tree's first row: the diamonds, a button per area that jumps there, and "?", which has
@@ -411,6 +413,9 @@ func _refresh_crew() -> void:
 	elif gear.gremlins() >= gear.room():
 		var where: String = ROOM_NODES[clampi(gear.tree.era(), 1, ROOM_NODES.size()) - 1]
 		crew_label.text += "   ·   The base is full: buy Skill tree > %s." % where
+	var job: String = short_job.call()
+	if not job.is_empty():
+		crew_label.text += "   ·   %s." % job
 	for kind: StringName in CREW_ITEMS:
 		var item: Upgrades.Item = CREW_ITEMS[kind]
 		if not gear.is_open(item):
@@ -425,8 +430,7 @@ func _refresh_crew() -> void:
 			price,
 			gear.can_buy(item, stock.diamonds),
 			_wait(price),
-			"The base is full",
-			gear.buys(item)
+			"The base is full"
 		)
 		crew_cards[kind].show_away(gear.send_away(item))
 	_refresh_tabs()

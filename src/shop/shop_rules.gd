@@ -21,14 +21,6 @@ extends Resource
 @export var start_gremlins: int = 2
 @export var start_room: int = 6
 @export var max_gremlins: int = 200
-## Spec 08b §8 (PO, 2026-12-20): once this many gremlins are in the crew, one purchase hires a whole
-## group of `group_size` of them (as many as there is room for), for what they cost one after the other,
-## so that a late hire is still felt. 1: always one.
-@export var group_from_crew: int = 0
-@export var group_size: int = 1
-## Every hire costs this many times more in era 1, 2, 3, ... (the last one counts for any later
-## era): new raccoons ask for more as the yard grows (spec 06 §6).
-@export var hire_era_factors: Array[float] = [1.0]
 ## A raccoon sent away (spec 07 §10) gives back this share of what the last one of its kind cost.
 @export var send_away_share: float = 0.5
 ## The big gremlin and the junk golem: the era that opens each (a dark silhouette until then), the
@@ -189,10 +181,3 @@ func catapult_at(level: int) -> Dictionary:
 		"things": catapult_things[mini(at, catapult_things.size() - 1)],
 		"reload": catapult_reload_seconds[mini(at, catapult_reload_seconds.size() - 1)],
 	}
-
-
-## How many times more a hire costs in this era.
-func hire_era_factor(era: int) -> float:
-	if hire_era_factors.is_empty():
-		return 1.0
-	return hire_era_factors[clampi(era - 1, 0, hire_era_factors.size() - 1)]
