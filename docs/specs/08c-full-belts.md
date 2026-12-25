@@ -1,6 +1,6 @@
 # 08c — Full belts
 
-Status: **draft**. Approved once the product owner merges the pull request. Choice 1 (§3) is open until then.
+Status: **draft**. Approved once the product owner merges the pull request. Choice 1 (§3): **A** (product owner, 2026-12-25).
 Milestone: **M3**, still before the machine age. Comes before the rest of spec 09.
 Based on the [spec 08b playtest](../research/04-spec-08b-playtest.md) and its "Causes found" section.
 
@@ -28,7 +28,9 @@ You stopped at about 7 % removed: too bottlenecked. A replay of your save shows 
 4. What you buy, you feel: more junk rolls home, or each thing pays more.
 5. Nothing on screen tells you that you are doing it wrong.
 
-## 3. Choice for the product owner
+## 3. Choice (decided)
+
+**Decided (product owner, 2026-12-25): A.** B stays here for the record.
 
 **Choice 1: you buy a smashing upgrade while carrying is short (or the other way round). What happens?**
 
