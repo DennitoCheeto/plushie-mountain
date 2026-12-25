@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-24 (spec 09 game menu, options and title screen built; next: the PO plays it)_
+_Last updated: 2026-12-25 (spec 08b playtest: too bottlenecked; next: find the causes, then a plan)_
 
 ## Where we are
 
@@ -44,21 +44,23 @@ screen, music.
 
 ## Next step
 
-1. **The PO plays spec 08b** ([08b-progress-not-fires.md](specs/08b-progress-not-fires.md), playtest questions in §14).
-   All of it is built, #176-#185. Run the game from the project with local Godot (see "Open points").
-   - What it did: machines grow by themselves and the crew balances itself (1A), the fist grabs junk when too much
-     lies around (2A), every purchase shows what it brought, one board per belt, packed earth, the Depths tab is gone
-     ([pit.md](notes/pit.md), [crew.md](notes/crew.md), [guide.md](notes/guide.md)).
-   - **PO decisions:** late in the game one purchase hires a group (from 40 raccoons, 9 at once); a purchase also
-     counts when its own job gets 2 % better; **keep the pace, a game of about 3 h** (2026-12-23).
-   - #185: a spec 08 save loads with everything kept, pins dropped ([saving.md](notes/saving.md)); 200 raccoons run
-     above 60 fps at every stop ([speed.md](notes/speed.md) "The end of spec 08b").
+1. **Spec 08b playtest (PO, 2026-12-25): not good enough yet.** Stopped at about 7 % removed, too bottlenecked.
+   All points with causes: [04-spec-08b-playtest.md](research/04-spec-08b-playtest.md). Built: #176-#185.
+   - **Top:** belts on every depth constantly full; purchases come more often the further you get, not waits of
+     5-15 min; a bottleneck can be fixed quickly and affordably.
+   - **PO decisions:** hire **one at a time again** (optional "buy 5" later; replaces groups from 40 raccoons);
+     **remove the red hint** at the top. Still standing: **a game of about 3 h** (2026-12-23); a purchase also
+     counts when its own job gets 2 % better.
+   - **Do next:** replay the save `Desktop/po-saves/late-spec08b.dat` (a copy of it, never the original) to find
+     the causes marked "open", then give the PO a plan and a spec to approve. Build nothing before that.
+   - Look at how the PO's other game "Project Frog" (ask the PO where it lies) does
+     music, its relics menu and planning.
 2. **Spec 08 accepted** (PO, 2026-12-19; #141-#154). Its playtest, 25 points with causes:
    [03-spec-08-playtest.md](research/03-spec-08-playtest.md). The PO accepted 3.7 h then; spec 08b made it about 3 h.
 3. **Order** (PO, 2026-12-13; "rather make it good than hasty", one spec at a time): spec 09 a warm welcome (guided
    start, Foreman quests, title screen, options, music, sounds, #26; approved (#172). The PO likes the three lo-fi
    test tunes (#201, 2026-12-24); game menu, options and title screen are built
-   (#203, #205, at the PO's wish); the rest of spec 09 is built after the 08b playtest), then spec 10 the village and decorations.
+   (#203, #205, at the PO's wish); the rest of spec 09 waits for the answer to the 08b playtest; music in 8-bit, playtest point 3), then spec 10 the village and decorations.
 4. Spec 07 is fully built (#113-#124). Copies of the PO's saves lie outside the repository (`Desktop/po-saves`),
    never committed.
 5. Later: the raccoon city / "BIG massive machine" direction.
