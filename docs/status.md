@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-25 (spec 08c drafted: full belts)_
+_Last updated: 2026-12-25 (spec 08c approved; issues #211-#217)_
 
 ## Where we are
 
@@ -46,8 +46,9 @@ screen, music.
 
 1. **Spec 08b playtest (PO, 2026-12-25): not good enough yet** (too bottlenecked). Points and causes:
    [04-spec-08b-playtest.md](research/04-spec-08b-playtest.md). Built: #176-#185.
-   - **[Spec 08c "Full belts"](specs/08c-full-belts.md) waits for the PO** (merging its PR approves it; choice 1
-     in §3 is **A**). Build nothing before that. Then: issues in the order of its §11.
+   - **[Spec 08c "Full belts"](specs/08c-full-belts.md) approved and in the build** (choice 1 is **A**): #211 the
+     bot and measurements, #212 steady stream, #213 belts fit the crew, #214 hiring, #215 every upgrade pays,
+     #216 red line and bears, #217 speed and old saves. The PO playtests once, at the end.
    - **Order (PO, 2026-12-25): balance, belts, hiring and pace first**; menus and screen after.
    - "Project Frog" lies in `Desktop/FroggyPond`: songs made by code (`tools/sound/lofi.js`), the frog book as a
      model for the statues menu.
