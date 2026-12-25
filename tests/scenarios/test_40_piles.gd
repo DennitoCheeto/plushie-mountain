@@ -146,7 +146,6 @@ func _start() -> Main:
 	main.crew.load_seconds = GearKit.QUICK_LOAD
 	main.crew.pile_limit = LIMIT
 	# They only help once it is full, so that a test sees a full pile (earlier: `test_59`).
-	main.crew.help_from = 1.0
 	add_child_autofree(main)
 	main.bonks.rules = Main.CREW.duplicate()
 	main.bonks.rules.bonk_chance = 0.0

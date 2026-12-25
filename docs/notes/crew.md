@@ -45,11 +45,11 @@
   in `Stock.arrived`. `test_06_hauling` checks that sum every frame. The percentage and the diamonds come from
   `Stock` only, never from `MountainGrid.removed_count`.
 - **The wheelbarrow (#145, spec 08 §4, choice 1A):** every hauler pushes one from the start. A load is
-  `(carry + cart_holds(cart level)) * factors` (`Upgrades.carry`): 12 things with the wheelbarrow, the
+  `(carry + cart_holds(cart level)) * factors` (`Upgrades.carry`): 8 things with the wheelbarrow (#212), the
   carts replace it (`ShopRules.cart_extra_carry`, index 0 is the wheelbarrow). Baskets and pile
   pickers **multiply** the load (they used to add things), so a late upgrade counts as much as an early one. Back racks
   (effect `rack`, #152) add things to what a **smasher** carries when it helps out.
-- **Loading takes `load_seconds` (39, #152), however big the load is**, thing by thing (`Carrier._fetch`,
+- **Loading takes `load_seconds` (4, #212; 37 before), however big the load is**, thing by thing (`Carrier._fetch`,
   `is_loading`): a load twice as big brings home twice as much. With a time per thing, big loads hardly helped.
   A handcart takes 1.25 times as long, a wagon 1.66 (`ShopRules.cart_load_times`): they still load more a second.
 - **Only the top of a load is in the scene** (`Carrier._most_shown`, #149): the rest of `_carried` waits outside it and is
@@ -227,10 +227,10 @@
 
 ## The crew balances itself (#179, spec 08b §4)
 
-- **Smashers and bears carry earlier:** not only at a full face (`_at_full_face`) but from `CrewRules.help_from` (0.5)
-  of the limit on (`Smasher.is_pile_big`, `_sees_to_pile`), one every `helper_seconds` per level as before, and
-  only while the belt or stop takes loads (`is_way_free`). Their load is `helper_load` (0.25) of a hauler's, cart
-  and all, plus the back rack (`Upgrades.carry(bare, help)`), so baskets and carts help them too.
+- **Smashers smash (spec 08c §4, #212):** they and bears carry only at a full face (`_at_full_face`), one every
+  `helper_seconds` per level, and only while the belt or stop takes loads (`is_way_free`). Their load is
+  `helper_load` (0.25) of a hauler's, cart and all, plus the back rack (`Upgrades.carry(bare, help)`). The fist
+  still grabs from a pile that holds `CrewRules.grab_from` (0.5) of its limit.
 - **Haulers dig with bare paws:** with nothing to claim a hauler goes into `Hauler.State.DIG`: up to the face
   (`Smasher.foot_x`, each a little further back, `spread`), the cart parked behind it, one swipe as often as a smasher
   swings, worth `paw_share` (0.35) of a smasher's hit (`_paw_things`). It uses the WORK pictures. After each swipe it

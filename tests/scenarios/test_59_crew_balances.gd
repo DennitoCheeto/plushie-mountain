@@ -31,17 +31,17 @@ func after_each() -> void:
 	Engine.time_scale = 1.0
 
 
-func test_a_smasher_carries_once_the_pile_grows_long_before_it_is_full() -> void:
+## Spec 08c §4: smashers smash; they help carry only when the pile at their face is full.
+func test_a_smasher_carries_only_once_the_pile_is_full() -> void:
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	var smasher: Smasher = _main.smasher
 	Engine.time_scale = 4.0
-	_lay_heap(roundi(LIMIT * _main.crew.help_from) - 5)
-	await wait_seconds(2.0)
-	assert_ne(smasher.state, Smasher.State.CARRY, "a small pile is left to the haulers")
-	_lay_heap(5)
+	_lay_heap(LIMIT - 10)
+	await wait_seconds(1.0)
+	assert_ne(smasher.state, Smasher.State.CARRY, "a big pile is left to the haulers")
+	_lay_heap(10)
 	var carries: Callable = func() -> bool: return smasher.carried() > 0
 	assert_true(await wait_until(carries, 20.0), "it never helped carry")
-	assert_lt(_main.debris.loose_on(0), LIMIT, "and did not wait for a full pile")
 	assert_eq(smasher.capacity(), roundi(_main.hauler.capacity() * _main.crew.helper_load))
 	var before: int = _main.stock.arrived
 	var home: Callable = func() -> bool: return _main.stock.arrived > before

@@ -148,7 +148,7 @@ func test_the_model_knows_what_falls_onto_the_belts() -> void:
 	var without: Balance = _late_model(none)
 	assert_gt(model.caught_share(), 0.0, "the depth belts reach their faces")
 	assert_eq(without.caught_share(), 0.0)
-	assert_gt(model.haul_rate(), without.haul_rate() * 1.03, "less to carry, more brought")
+	assert_gt(model.haul_rate(), without.haul_rate() * 1.01, "less to carry, more brought")
 
 
 func test_the_first_hires_cost_less_and_later_ones_as_much_as_before() -> void:

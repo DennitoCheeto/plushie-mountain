@@ -352,10 +352,10 @@ func _is_on_pile(level: int) -> bool:
 
 
 ## The level whose big pile lies under `point` and can be thrown somewhere; -1 for none: then the fist
-## punches. Big is what the crew calls big too (`CrewRules.help_from`, spec 08b §4).
+## punches. Big is `CrewRules.grab_from` of the pile's limit.
 func _grab_level_at(point: Vector2) -> int:
 	var level: int = _level_at(point)
-	var big: float = Smasher.pile_limit_of(crew, gear) * crew.help_from
+	var big: float = Smasher.pile_limit_of(crew, gear) * crew.grab_from
 	if debris.loose_on(level) < big or not debris.is_pile_at(point, level):
 		return -1
 	return -1 if is_nan(_throw_x(level)) else level

@@ -205,7 +205,7 @@ func test_carts_wait_for_the_workshop_but_still_work() -> void:
 	assert_eq(hauler.cart_shown(), 0, "a wheelbarrow from the start")
 	assert_true(hauler._cart.visible)
 	var barrow: int = hauler.capacity()
-	assert_gte(barrow, Main.CREW.carry * 3, "much more than two paws hold")
+	assert_gte(barrow, Main.CREW.carry * 2, "much more than two paws hold")
 	# Carts bought before spec 04 (an old save) are still pushed.
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.upgrades.load_save({"CART": 1})
