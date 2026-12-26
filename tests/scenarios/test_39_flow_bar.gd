@@ -1,7 +1,7 @@
 extends GutTest
-## Spec 07 §2.3, §8 (#115): the flow bar. Under the counter, the chain dig > carry > lift > belt >
-## press, each with the things a second it really passed lately. The limit is red (the jam furthest
-## along the chain), and the line under the bar says what to buy. Clicking a link opens the menu that
+## Spec 07 §2.3 (#115), spec 08c §8 (#216): the flow bar. On the Work page of the Crew menu, the chain dig >
+## carry > lift > belt > press, each with the things a second it really passed lately. Nothing is marked
+## as the limit, and nothing on the screen says so. Clicking a link opens the menu that
 ## makes it faster.
 
 const RICH: int = 10_000_000
@@ -43,7 +43,7 @@ func after_each() -> void:
 	Engine.time_scale = 1.0
 
 
-func test_the_bar_sits_under_the_counter_with_every_link_measured_from_the_game() -> void:
+func test_the_bar_is_on_the_work_page_with_every_link_measured_from_the_game() -> void:
 	Engine.time_scale = 4.0
 	# Each in turn: a crew of two does not always do all three within the same few seconds.
 	var flowed: Dictionary[Flow.Link, bool] = {}
@@ -57,19 +57,19 @@ func test_the_bar_sits_under_the_counter_with_every_link_measured_from_the_game(
 	)
 	Engine.time_scale = 1.0
 	await wait_seconds(0.6)
-	assert_true(_bar.visible)
+	assert_false(_bar.is_visible_in_tree(), "not on the screen while playing")
+	_main.menus.open(Menus.Page.CREW)
+	_main.menus.show_crew_tab(&"work")
+	await wait_process_frames(2)
+	assert_true(_bar.is_visible_in_tree(), "on the Work page")
+	assert_true(_main.menus.work_table.is_ancestor_of(_bar), "part of the Work page")
+	assert_true(Menus.WINDOW.encloses(_bar.get_global_rect()), "inside the window")
 	var text: String = _bar.text()
 	for link: Flow.Link in [Flow.Link.DIG, Flow.Link.CARRY, Flow.Link.PRESS]:
 		var number: String = Flow.words(_guide.flow.rate(link))
 		assert_string_contains(text, "%s %s" % [Flow.NAMES[link], number])
 	assert_string_contains(text, "Lift -", "no lift yet")
 	assert_string_contains(text, "Belt -", "no belt yet")
-	var counter: Rect2 = _main.percent_label.get_parent().get_global_rect()
-	assert_gt(_bar.position.y, counter.end.y - 1.0, "under the counter")
-	assert_almost_eq(_bar.get_global_rect().get_center().x, counter.get_center().x, 2.0, "centred")
-	assert_gt(
-		_guide.next_line.position.y, _bar.get_global_rect().end.y - 1.0, "the Next line below"
-	)
 
 
 func test_the_numbers_count_what_really_happens() -> void:
@@ -89,29 +89,18 @@ func test_the_numbers_count_what_really_happens() -> void:
 	assert_eq(_main.loosened, dug, "laid, not dug")
 
 
-func test_the_limit_is_red_and_its_line_says_what_to_buy() -> void:
-	await wait_seconds(0.6)
-	assert_eq(_guide.flow_limit, Flow.Link.DIG, "nothing waits: digging is the limit")
-	assert_true(_is_red(Flow.Link.DIG))
-	assert_string_contains(_bar.hint_label.text, "haulers help dig. Next: Machines > Shaft")
-	# Things pile up at the faces: carrying is the limit.
+func test_no_link_is_marked_and_no_line_says_you_do_it_wrong() -> void:
 	_guide.rules.pile_full_share = 0.0
 	_main.smasher.process_mode = Node.PROCESS_MODE_DISABLED
 	_main.hauler.process_mode = Node.PROCESS_MODE_DISABLED
 	_lay(Vector2(_main.crew.home_x + 900.0, Main.RULES.ground_y + 10.0))
 	await wait_seconds(0.6)
-	assert_eq(_guide.flow_limit, Flow.Link.CARRY)
-	assert_true(_is_red(Flow.Link.CARRY), "carry is red")
-	assert_false(_is_red(Flow.Link.DIG), "dig no longer")
-	assert_string_contains(_bar.hint_label.text, "smashers help carry. Next: Machines > Shaft")
-	# A lift stands and things wait at its stops too: the lift is the limit, not the haulers.
-	await _lift_standing()
-	_guide.rules.lift_pile = 0
-	await wait_seconds(0.6)
-	assert_eq(_guide.flow_limit, Flow.Link.LIFT)
-	assert_true(_is_red(Flow.Link.LIFT), "lift is red")
-	assert_false(_is_red(Flow.Link.CARRY))
-	assert_string_contains(_bar.hint_label.text, "the builders make it bigger")
+	for link: int in _bar.cells.size():
+		var box: StyleBoxTexture = _bar.cells[link].get_theme_stylebox("panel") as StyleBoxTexture
+		assert_eq(box.region_rect, MenuStyle.frame(&"panel").region_rect, "link %d" % link)
+	for label: Label in _main.hud.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			assert_false(label.text.contains("limit"), label.text)
 
 
 func test_clicking_a_link_opens_the_menu_that_makes_it_faster() -> void:
@@ -130,13 +119,6 @@ func test_clicking_a_link_opens_the_menu_that_makes_it_faster() -> void:
 	_click(Flow.Link.PRESS)
 	assert_eq(_main.menus.page, Menus.Page.TREE, "press: the tree")
 	assert_eq(_main.menus.tree_map.blinking, &"press", "at the bigger press")
-
-
-## True when `link`'s box has the red frame.
-func _is_red(link: Flow.Link) -> bool:
-	var box: StyleBoxTexture = _bar.cells[link].get_theme_stylebox("panel") as StyleBoxTexture
-	var red: StyleBoxTexture = MenuStyle.frame(&"danger")
-	return box != null and box.region_rect == red.region_rect
 
 
 ## A left click on `link`'s box, as the player would.

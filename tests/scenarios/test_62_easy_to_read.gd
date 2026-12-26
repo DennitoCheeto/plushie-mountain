@@ -144,10 +144,10 @@ func test_a_big_message_covers_no_line_at_the_top() -> void:
 	assert_true(guide.next_line.visible, "there is a Next line")
 	_main._on_clock_down(Vector2.ZERO)
 	await wait_process_frames(2)
-	_assert_clear([guide.flow_bar, guide.next_line])
+	_assert_clear([guide.next_line])
 	_main.hud.find_toast.show_find(&"duck", "Rubber duck", "Gives something.")
 	await wait_seconds(1.0)
-	_assert_clear([guide.flow_bar, guide.next_line, _main.hud.find_toast])
+	_assert_clear([guide.next_line, _main.hud.find_toast])
 
 
 func _assert_clear(lines: Array) -> void:

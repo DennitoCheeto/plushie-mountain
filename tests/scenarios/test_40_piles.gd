@@ -48,8 +48,6 @@ func test_a_full_face_stops_digging_and_its_smasher_carries_a_load_home() -> voi
 	Engine.time_scale = 4.0
 	var full: Callable = func() -> bool: return _main.guide.full_piles().has(0)
 	assert_true(await wait_until(full, 30.0), "the pile never filled")
-	_main.guide._show_flow(0.0)
-	assert_eq(_main.guide.flow_limit, Flow.Link.CARRY, "the flow bar shows it")
 	var arrived: int = _main.stock.arrived
 	var home: Callable = func() -> bool: return _main.stock.arrived > arrived
 	assert_true(await wait_until(home, 30.0), "the smasher never carried a load home")
@@ -98,7 +96,6 @@ func test_one_more_hauler_raises_the_carry_number_and_shrinks_the_pile() -> void
 		_lay(Vector2(150.0 + (i % 40) * 8.0, Main.RULES.ground_y + 10.0))
 	Engine.time_scale = 4.0
 	await wait_seconds(24.0)
-	assert_eq(_main.guide.flow_limit, Flow.Link.CARRY, "carrying is the limit")
 	var before: Array = _phase()
 	await wait_seconds(20.0)
 	var one: Array = _phase(before)

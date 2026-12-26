@@ -117,8 +117,14 @@ func capacity() -> int:
 ## Where it stands between two hits: just in front of the foot of the mountain, or of its level's
 ## face in the pit (but not past the shaft's far wall).
 func stand_x() -> float:
-	var x: float = foot_x(mountain.grid, level) - rules.stand_off - spread - _stand_back()
-	return x if pit == null else maxf(x, pit.left_edge(level) + spread * 0.25)
+	var aside: float = _aside()
+	var x: float = foot_x(mountain.grid, level) - rules.stand_off - aside - _stand_back()
+	return x if pit == null else maxf(x, pit.left_edge(level) + aside * 0.25)
+
+
+## How far back of `stand_off` it stands, so that not all stand in one spot.
+func _aside() -> float:
+	return spread
 
 
 ## Where the foot of the mountain, or of the face on this level of the pit, is.

@@ -128,15 +128,17 @@ func test_the_buttons_and_the_first_row_are_free_and_the_game_is_behind() -> voi
 		for j: int in range(1, i):
 			var apart: bool = not parts[i].get_global_rect().intersects(parts[j].get_global_rect())
 			assert_true(apart, "two buttons overlap")
-	# The "Menu" button, the "Next" line and the flow bar are under it: a click there reaches the tree.
-	for under: Control in [_main.app.menu_button, _main.guide.next_line, _main.guide.flow_bar]:
+	# The "Menu" button and the "Next" line are under it: a click there reaches the tree.
+	for under: Control in [_main.app.menu_button, _main.guide.next_line]:
 		assert_lt(under.get_index(), _main.menus.get_index())
 	var window: Rect2 = _main.menus.window.get_global_rect()
 	assert_eq(window, screen)
 	_main.menus.open(Menus.Page.CREW)
 	await wait_process_frames(2)
 	assert_eq(_main.menus.window.get_global_rect(), Menus.WINDOW, "the others are a window")
-	assert_lt(_main.menus.get_index(), _main.guide.flow_bar.get_index(), "under the flow bar again")
+	assert_lt(
+		_main.menus.get_index(), _main.guide.next_line.get_index(), "under the Next line again"
+	)
 
 
 func test_a_bought_node_draws_its_lines_and_what_it_opens_pops_up_as_new() -> void:
@@ -225,9 +227,6 @@ func test_every_hint_names_its_menu_and_its_card_as_they_are_written_there() -> 
 		assert_eq(NextStep.title(_main.upgrades, id), "Machines > %s" % card)
 	var shaft: String = NextStep.title(_main.upgrades, Pit.SHAFT)
 	assert_string_contains(guide.crowded_words(), shaft)
-	for link: Flow.Link in Guide.LIMIT_TEXTS:
-		var next: String = NextStep.title(_main.upgrades, guide.next_id)
-		assert_string_contains(guide.limit_words(link), "Next: " + next)
 	assert_eq(NextStep.title(_main.upgrades, &"workshop"), "Skill tree > The garage")
 	assert_string_contains(_main.menus.bar_buttons[Menus.Page.TREE].text, "Skill tree")
 

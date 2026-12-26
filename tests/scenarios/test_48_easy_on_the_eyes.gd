@@ -60,9 +60,7 @@ func test_a_big_pile_never_asks_for_more_haulers() -> void:
 	_piling_up()
 	_main.stock.diamonds = RICH
 	await wait_seconds(2.0)
-	assert_eq(_guide.flow_limit, Flow.Link.CARRY)
 	assert_false(_guide.hint_box.visible, "no box")
-	assert_false(_guide.flow_bar.text().contains("Crew >"), _guide.flow_bar.text())
 
 
 func test_there_is_one_sun_at_every_zoom_stop_and_the_heaps_never_repeat() -> void:

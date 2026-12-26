@@ -195,3 +195,15 @@ static func put_on_levels(workers: Array, levels: PackedInt32Array, deepest: int
 		var worker: Gremlin = workers[i]
 		worker.put_on(clampi(levels[2 * i], 0, deepest))
 		worker.goal = clampi(levels[2 * i + 1], 0, deepest)
+
+
+## Spec 08c §8: gives every bear its own spot (`BigGremlin.apart`) among those bound for the same level
+## (`CrewRules.big_gap`),
+## so that they do not stand on top of each other.
+static func space_bears(bears: Array[BigGremlin], rules: CrewRules) -> void:
+	var there: Dictionary[int, int] = {}
+	for bear: BigGremlin in bears:
+		var at: int = there.get(bear.goal, 0)
+		there[bear.goal] = at + 1
+		var rows: int = floori(float(at) / rules.big_row)
+		bear.apart = (at % rules.big_row + rows * 0.5) * rules.big_gap

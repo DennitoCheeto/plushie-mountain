@@ -90,9 +90,9 @@ func test_crowded_faces_point_at_the_shaft_in_the_machines_menu() -> void:
 	assert_false(_main.menus.machines_page.cards[&"truck"].picked, "no other")
 
 
-## One voice (spec 08b §4): whatever the limit is, the "Next" line, the red line and the hint box name the
+## One voice (spec 08b §4): whatever the limit is, the "Next" line and the hint box name the
 ## same thing, as it is written in the menu.
-func test_the_next_line_the_red_line_and_the_box_always_name_the_same() -> void:
+func test_the_next_line_and_the_box_always_name_the_same() -> void:
 	_era_2()
 	var gear: Upgrades = _main.upgrades
 	GearKit.add(gear, &"level_1")
@@ -108,11 +108,8 @@ func test_the_next_line_the_red_line_and_the_box_always_name_the_same() -> void:
 			if full and _main.debris.lying_on(0) == 0:
 				_lay(Vector2(_main.crew.home_x + 900.0, Main.RULES.ground_y + 10.0))
 			_guide.look(_guide.rules.hint_seconds)
-			assert_eq(_guide.flow_limit, Flow.Link.CARRY if full else Flow.Link.DIG)
 			var place: String = NextStep.title(gear, _guide.next_id)
 			assert_string_contains(_guide.next_line.text(), "Next: " + place)
-			assert_string_contains(_guide.flow_bar.hint_label.text, "Next: " + place)
-			assert_false(_guide.flow_bar.hint_label.text.contains("Crew >"), "nothing else")
 			assert_eq(_guide.hint_box.visible, crowded, "a big pile blocks nobody")
 			if crowded:
 				assert_string_contains(_guide.hint_box.label.text, place)
@@ -159,8 +156,6 @@ func test_the_next_line_shows_the_next_big_step_and_opens_its_menu_there() -> vo
 
 func test_every_hint_and_the_line_use_letters_the_font_has() -> void:
 	assert_true(PixelFont.can_write(_guide.crowded_words()), _guide.crowded_words())
-	for link: Flow.Link in Guide.LIMIT_TEXTS:
-		assert_true(PixelFont.can_write(_guide.limit_words(link)), _guide.limit_words(link))
 
 
 ## Level 1 is open, with its shaft.
