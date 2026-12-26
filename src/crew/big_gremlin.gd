@@ -11,6 +11,10 @@ const PURPLE: Color = Color("#b27cff")
 ## Its heavy stride: one step of each foot.
 const BEAR_STRIDE: float = 72.0
 
+## Spec 08c §8: its own spot among the bears of its level (`Foreman.space_bears`), or -1 before it has
+## one. Not saved: unlike `spread`, it follows who else is there.
+var apart: float = -1.0
+
 
 func _init(new_mountain: Mountain, new_rules: CrewRules, new_gear: Upgrades) -> void:
 	super(new_mountain, new_rules, new_gear, PURPLE)
@@ -57,6 +61,10 @@ func _walk_factor() -> float:
 ## Its long arm reaches from further away.
 func _hit_from() -> Vector2:
 	return Vector2(HIT_FROM.x * rules.big_scale, HIT_FROM.y)
+
+
+func _aside() -> float:
+	return spread if apart < 0.0 else apart
 
 
 func _stand_back() -> float:

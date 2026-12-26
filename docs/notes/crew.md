@@ -216,12 +216,12 @@
   (`Carrier.is_way_free`), and waits there if it fills up on the way (`_goes_past`; haulers go on by foot). Else
   full belts sent the smashers of a late save all the way home: 1 in 20 was swinging. While it waits there it does
   not count as idle (the guide would send it to a level where it waits just the same).
-- **No sign (#145):** the heap itself shows a full pile, and the flow bar's red link says what is missing
-  (`Guide.limit_words`). The "PILE FULL" board is gone.
+- **No sign (#145):** the heap itself shows a full pile. The "PILE FULL" board is gone, and since #216 nothing
+  on screen says what is missing.
 - Golems bring down at most the room left on their level (`Golem.pile_room`), then pack the pile ("Golems" above).
 - The catapult waits too while the ground's pile is full (`Catapult.has_room`, #145).
 - Not limited: your fist (always yours to use, but it gets tired: "Stamina" above).
-- `test_40_piles`: the pile stops at the limit, the flow bar says so and the smasher carries home, a smasher
+- `test_40_piles`: the pile stops at the limit and the smasher carries home, a smasher
   breaks big things first, one more hauler raises the carry number and shrinks a big pile, piles and
   smasher loads survive save and reload.
 

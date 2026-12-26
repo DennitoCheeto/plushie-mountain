@@ -14,10 +14,6 @@ extends Resource
 @export var pile_gone_share: float = 0.15
 ## The work faces are crowded when there are more smashers than this many per row they can work.
 @export var crowd_per_row: float = 3.0
-## The belt is full when this many things wait at a belt's start.
-@export var belt_pile: int = 40
-## The lift is the limit when this many things wait at its stops, all levels together.
-@export var lift_pile: int = 80
 ## The flow bar's numbers count the last this many seconds.
 @export var flow_seconds: float = 10.0
 ## A line of the Foreman (spec 07 §9) shows this long when nobody clicks it, then the next one comes.

@@ -18,6 +18,8 @@ const HELP: String = (
 ## How wide the columns are at least, so that they stay put while the numbers grow.
 const WIDTHS: PackedInt32Array = [176, 70, 130, 150, 80, 80]
 
+## The chain from the mountain to the press, over the lists (spec 08c §8).
+var flow_bar: FlowBar = FlowBar.new()
 ## The income over the last minutes (spec 08b §3), under the lists.
 var income_line: IncomeLine = IncomeLine.new()
 ## Per list and kind (`ALL`: everything together), the labels of its row, in `HEADS` order.
@@ -25,7 +27,9 @@ var rows: Dictionary[WorkLog.List, Dictionary] = {}
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 18)
+	add_theme_constant_override("separation", 6)
+	flow_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	add_child(flow_bar)
 	var lists: HBoxContainer = HBoxContainer.new()
 	lists.add_theme_constant_override("separation", 24)
 	lists.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -1,8 +1,7 @@
 class_name Flow
 extends RefCounted
 ## The chain from the mountain to the press (spec 07 §2.3, §8): dig, carry, lift, belt, press. How
-## many things a second each link passed lately, measured from the game's own running totals, and
-## which link is the limit right now.
+## many things a second each link passed lately, measured from the game's own running totals.
 
 enum Link { DIG, CARRY, LIFT, BELT, PRESS }
 
@@ -46,16 +45,6 @@ func rate(link: Link) -> float:
 	if link >= first.size() or link >= last.size():
 		return 0.0
 	return maxf(0.0, float(last[link] - first[link])) / span
-
-
-## The limit: of the links in use, the one furthest along the chain with things waiting in front of
-## it (a jam further up only grows because of it). With nothing waiting anywhere, the chain keeps
-## up with the digging, so digging is the limit.
-static func limit(in_use: Array[bool], waiting: Array[bool]) -> Link:
-	for link: int in range(Link.PRESS, Link.DIG, -1):
-		if link < in_use.size() and link < waiting.size() and in_use[link] and waiting[link]:
-			return link as Link
-	return Link.DIG
 
 
 ## "40/s", "0.5/s", "1.2K/s".

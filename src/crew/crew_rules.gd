@@ -69,6 +69,10 @@ extends Resource
 @export_group("Big gremlin")
 ## How many times as big as a gremlin it is drawn.
 @export var big_scale: float = 2.6
+## Spec 08c §8: bears of one level stand this far apart, in a row of at most `big_row`; more of them
+## stand between those of the row, one half step further back.
+@export var big_gap: float = 150.0
+@export var big_row: int = 5
 ## Its swing takes this many times as long as a smasher's.
 @export var big_swing_factor: float = 2.5
 ## Things one hit knocks loose, taken from this many rows at once: a whole chunk.

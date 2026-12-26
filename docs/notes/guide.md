@@ -9,7 +9,7 @@
   sent there. With nowhere better, it keeps waiting and keeps counting.
   The 4-second `Foreman.spread` never sends anyone to a level without work for it.
 - **One voice (#179, spec 08b §4):** `NextStep.pick(gear, crowded)` is asked once a look and kept in `Guide.next_id`.
-  The "Next" line, the red line under the flow bar and the hint box all name that one thing, with
+  The "Next" line and the hint box name that one thing, with
   `NextStep.title` ("Machines > Depth belts"). Never let a hint work out its own advice.
 - **Hints** (`Hints`, pure logic): a problem shows after it lasted `hint_seconds` without a break, goes
   the moment it is gone, and comes back only after lasting that long again. Only CROWDED is left (more
@@ -32,14 +32,13 @@
   `test_guide`. Tests shorten `hint_seconds` on a copy of the rules (`test_31_never_stuck`); a level full
   of heavy things is made by swapping `mountain.grid.rules` for a copy with `heavy_per_mille = 1000`.
 
-# The flow bar (#115, spec 07 §2.3, §8)
+# The flow bar (#115, spec 07 §2.3; moved by #216, spec 08c §8)
 
-- **`FlowBar`** (src/guide/flow_bar.gd) sits centred under the counter; the "Next" line now sits under
-  the bar (`Guide._show_next` passes the bar's rect). Five clickable boxes, Dig > Carry > Lift > Belt >
-  Press, each "things a second"; a link not there yet (no lift standing, no belt running home) shows "-"
-  in grey. The limit has the red `danger` frame, and a boxed red line under the bar says what the limit is, who
-  helps there by itself, and what is next (`Guide.limit_words`: "Carrying is the limit: smashers help carry.
-  Next: Machines > Belt home").
+- **`FlowBar`** (src/guide/flow_bar.gd) is at the top of the Work page in the Crew menu (`WorkTable.flow_bar`;
+  `Guide.flow_bar` reaches it). Five clickable boxes, Dig > Carry > Lift > Belt > Press, each "things a
+  second"; a link not there yet (no lift standing, no belt running home) shows "-" in grey. **No link is
+  marked as the limit and nothing on screen says you are doing it wrong:** the red frame, the red line and
+  `Flow.limit` are gone. The "Next" line sits under the counter.
 - **Measured, not modelled:** `Flow` (src/guide/flow.gd, pure logic) samples running totals every
   `Guide.LOOK_SECONDS` and gives the rate over the last `GuideRules.flow_seconds` (10). The totals:
   `Main.loosened` (every `_on_loose`: fist, crew, vehicles), `Debris.carried` (every `take` by haulers,
@@ -47,15 +46,10 @@
   is picked up again on the ground, which is no new carrying), `Lifts.lifted` (tipped out at the top),
   `Belts.brought` (off the home belts at the press) and `Stock.arrived` (pressed, also the overflow
   pressing of spec 07 §4). None is saved: only differences count, so a loaded save starts at 0/s.
-- **The limit** (`Flow.limit`): of the links in use, the one furthest along the chain with things
-  waiting in front of it: piles at the faces (`Guide.is_piling_up`), at the
-  lift stops (`lift_pile`, 80, all levels together), at a belt (`is_belt_full`, `belt_pile`). A jam
-  further up only grows because of it. With nothing waiting, digging is the limit. The press presses
-  at once, so it is never the limit; its box opens the tree at the bigger press.
-- **Clicking** (`Guide.open_link`): dig and carry open the Crew menu, lift and belt their card in the Machines
+- **Clicking** (`Guide.open_link`): dig and carry show the Crew menu's Hire tab, lift and belt their card in the Machines
   menu, the press its tree node.
 - Since #116 a full face stops digging (see [crew.md](crew.md) "Piles"), so Dig and Carry move together
-  and the faces' piles stay near their limit; Carry is red while a face is full.
+  and the faces' piles stay near their limit.
 
 # The Foreman (#122, spec 07 §9)
 
@@ -101,3 +95,9 @@
   `Growth.pace()`; signs, flow bar and balance model keep the usual speed. Not saved.
 - **The income line:** `Income.line()`, a point per 10 s, ten minutes, drawn by `IncomeLine` on the Work page. Not
   saved: it starts afresh after loading. The Work page is nearly full (#181 made its rows closer for "Your fist").
+
+# Bears side by side (#216, spec 08c §8)
+
+`Foreman.space_bears` (each guide look) gives every bear bound for a level its own `BigGremlin.apart` (not saved):
+`CrewRules.big_gap` (150) apart, `big_row` (5) in a row, more of them half a step behind. Random spreads put
+13 bears on top of each other. Bears waiting at a lift stop are not spaced.

@@ -3,9 +3,6 @@ extends GutTest
 ## totals into things a second over the last few seconds, and names the link that holds the chain
 ## back: the one furthest along with things waiting in front of it.
 
-const ALL_IN_USE: Array[bool] = [true, true, true, true, true]
-const NO_LIFT_OR_BELT: Array[bool] = [true, true, false, false, true]
-
 
 func test_no_rate_before_two_samples() -> void:
 	var flow: Flow = Flow.new(10.0)
@@ -50,25 +47,6 @@ func test_only_differences_count() -> void:
 	assert_eq(flow.rate(Flow.Link.PRESS), 0.0, "a total that went down is never negative")
 
 
-func test_with_nothing_waiting_digging_is_the_limit() -> void:
-	assert_eq(Flow.limit(ALL_IN_USE, _waiting(false, false, false)), Flow.Link.DIG)
-
-
-func test_things_waiting_at_the_faces_make_carrying_the_limit() -> void:
-	assert_eq(Flow.limit(ALL_IN_USE, _waiting(true, false, false)), Flow.Link.CARRY)
-
-
-func test_the_limit_is_the_jam_furthest_along() -> void:
-	assert_eq(Flow.limit(ALL_IN_USE, _waiting(true, true, false)), Flow.Link.LIFT)
-	assert_eq(Flow.limit(ALL_IN_USE, _waiting(true, true, true)), Flow.Link.BELT)
-	assert_eq(Flow.limit(ALL_IN_USE, _waiting(false, true, false)), Flow.Link.LIFT)
-
-
-func test_a_link_not_there_yet_is_never_the_limit() -> void:
-	assert_eq(Flow.limit(NO_LIFT_OR_BELT, _waiting(true, true, true)), Flow.Link.CARRY)
-	assert_eq(Flow.limit(NO_LIFT_OR_BELT, _waiting(false, true, true)), Flow.Link.DIG)
-
-
 func test_numbers_are_short() -> void:
 	assert_eq(Flow.words(8.0), "8/s")
 	assert_eq(Flow.words(0.5), "0.5/s")
@@ -85,7 +63,4 @@ func test_every_name_uses_letters_the_font_has() -> void:
 func _totals(dig: int, carry: int, lift: int, belt: int, press: int) -> PackedInt64Array:
 	return PackedInt64Array([dig, carry, lift, belt, press])
 
-
 ## Waiting at the faces, the lift and the belt; never at digging or the press.
-func _waiting(faces: bool, lift: bool, belt: bool) -> Array[bool]:
-	return [false, faces, lift, belt, false]
