@@ -672,6 +672,8 @@ func next_purchases() -> Dictionary[String, int]:
 ## Set to work out prices (`tools/calibrate.gd`): the cheapest next thing is bought at
 ## `pace.call(purchases so far)` seconds, and its "price" is what was earned since the one before.
 var pace: Callable = Callable()
+## With `pace`: what a paced play buys next out of `next_purchases()`, instead of the cheapest.
+var choose: Callable = Callable()
 ## No price of a paced play is under this many seconds of income: some are bought back to back.
 const PACED_LEAST_SECONDS: float = 5.0
 
@@ -703,7 +705,7 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			next = next_purchases()
 			if first_golem < 0.0 and next.has("GOLEM"):
 				first_golem = _golem_worth()
-			cheapest = _cheapest_of(next)
+			cheapest = choose.call(next) if choose.is_valid() else _cheapest_of(next)
 		if next.is_empty() and not gear.tree.is_building() and not gear.machines.is_building():
 			if bought_out_at < 0.0:
 				bought_out_at = time

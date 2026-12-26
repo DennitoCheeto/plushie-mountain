@@ -314,14 +314,14 @@ func _hire_price(item: Item, at: int = -1) -> int:
 		Item.BIG: rules.big_gremlin_price,
 		Item.GOLEM: rules.golem_price,
 	}
-	var growth: Dictionary[Item, float] = {
-		Item.SMASHER: rules.smasher_growth,
-		Item.HAULER: rules.hauler_growth,
-		Item.BIG: rules.big_gremlin_growth,
-		Item.GOLEM: rules.golem_growth,
+	var curve: Dictionary[Item, Array] = {
+		Item.SMASHER: rules.smasher_curve,
+		Item.HAULER: rules.hauler_curve,
+		Item.BIG: rules.big_gremlin_curve,
+		Item.GOLEM: rules.golem_curve,
 	}
 	var index: int = level(item) if at < 0 else at
-	var bare: float = first[item] * pow(growth[item], index)
+	var bare: float = rules.curve_price(first[item], curve[item], index)
 	if item in [Item.SMASHER, Item.HAULER] and index < rules.start_hires:
 		bare *= rules.start_hire_share
 	return maxi(1, roundi(bare * tree.factor(&"hire_price")))

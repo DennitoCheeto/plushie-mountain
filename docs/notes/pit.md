@@ -488,3 +488,16 @@ machine level.
   "Room for more smashers" (`Guide.is_cleared_up`, `pile_gone_share`).
 - Until #215 retunes every price the game is far too short, and these checks are off or pending: the targets
   `step`, `pays` (allows 130 misses), and two `pending` tests in `test_belts_loaded` and `test_growth`.
+
+### Calibrating prices (#215, work in progress)
+
+- Hire prices are a table now (`ShopRules.curve_price`, `*_curve` every `curve_every` hires): one growth
+  factor per job could not follow an income that rises 100,000-fold.
+- `tools/calibrate.gd` plays the model with a fixed buying order (hires the way a player takes them, upgrades
+  in the order of the current prices) and writes what was earned between two purchases as the price. It
+  needs one run. A play with those prices is faster than the paced one: `hours=5.2` gives an empty mountain
+  after 2.9 h.
+- **Not good yet:** the first hour is too slow (crew 17 at 50 min), then everything comes at once; the mountain
+  is empty with 298 of 369 purchases made and a crew of 132; the targets `earns` (which also counts hires,
+  though only upgrades owe 2 %), `shortage`, `hire_price` and `keep_up` (which also count minutes after the
+  mountain is empty) still miss.

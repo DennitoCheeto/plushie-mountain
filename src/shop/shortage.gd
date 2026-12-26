@@ -48,3 +48,8 @@ static func is_carrying_short(model: Balance) -> bool:
 ## Piles are gone.
 static func is_smashing_short(model: Balance) -> bool:
 	return _carried(model) > _to_carry(model) * SHORT_BY
+
+
+## Carrying brings less than what comes loose, by however little.
+static func is_hauling_behind(model: Balance) -> bool:
+	return _to_carry(model) > _carried(model)

@@ -11,11 +11,13 @@ extends Resource
 ## their price in era 1.
 @export var start_hires: int = 0
 @export var start_hire_share: float = 1.0
-## Each hire of the same job costs this many times the one before. Haulers grow dearer about a third
-## as fast, so that whoever buys what is cheapest ends up with about three for every smasher (spec 08
-## §4).
-@export var smasher_growth: float = 1.24
-@export var hauler_growth: float = 1.08
+## What a hire costs as the crew grows (spec 08c §6): the first of a job costs its `*_price`; its
+## curve holds the price of hire `curve_every`, twice that, and so on, and in between the price rises
+## by the same factor each time. Past the last number it rises on as before. A table, not one growth
+## factor: income rises far too unevenly for that (`tools/calibrate.gd` writes it).
+@export var curve_every: int = 4
+@export var smasher_curve: Array[int] = [85, 360]
+@export var hauler_curve: Array[int] = [27, 73]
 ## Gremlins the game starts with, the room there is at the start (the skill tree adds more), and
 ## the most there can ever be.
 @export var start_gremlins: int = 2
@@ -29,10 +31,10 @@ extends Resource
 ## first one's price and how much more each next one costs.
 @export var big_gremlin_era: int = 2
 @export var big_gremlin_price: int = 400
-@export var big_gremlin_growth: float = 1.2
+@export var big_gremlin_curve: Array[int] = [1700]
 @export var golem_era: int = 3
 @export var golem_price: int = 1100
-@export var golem_growth: float = 1.2
+@export var golem_curve: Array[int] = [4700]
 
 @export_group("Vehicles")
 @export var cart_era: int = 2
@@ -183,3 +185,14 @@ func catapult_at(level: int) -> Dictionary:
 		"things": catapult_things[mini(at, catapult_things.size() - 1)],
 		"reload": catapult_reload_seconds[mini(at, catapult_reload_seconds.size() - 1)],
 	}
+
+
+## The price of the hire after `index` others of a job whose first costs `first` and whose prices go
+## on as `curve` says, before any discount.
+func curve_price(first: int, curve: Array[int], index: int) -> float:
+	if curve.is_empty():
+		return first
+	var part: int = mini(floori(float(index) / curve_every), curve.size() - 1)
+	var from: float = first if part == 0 else float(curve[part - 1])
+	var ratio: float = curve[part] / maxf(from, 1.0)
+	return from * pow(ratio, float(index - part * curve_every) / curve_every)
