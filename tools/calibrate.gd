@@ -1,67 +1,114 @@
 extends SceneTree
-## Works out every price from a timetable (spec 08c §7): the balance model buys in the order of today's
-## prices, the purchases spread over `hours` and coming faster towards the end, and each price is what
-## the yard earned since the purchase before. Writes them into data/. Run it, then run it once more
-## (the order may have moved), then check with the balance tests.
-##   Godot_..._console.exe --headless --path . -s tools/calibrate.gd -- hours=5.2
-## A play with the written prices is faster than the paced one: at 5.2 the mountain is empty after 2.9 h.
+## Works out every price from a timetable (spec 08c §7). tools/timetable.txt says when each upgrade and
+## machine level comes ("name@minute", a name once for each of its levels), `CREW_AT` how big the crew is
+## by then. The balance model buys exactly in that order at those times, and each price is what the yard
+## earned since the purchase before, so that a play that buys the cheapest next thing follows the same
+## timetable. Writes the prices into data/; then check with the balance tests.
+##   Godot_..._console.exe --headless --path . -s tools/calibrate.gd -- stretch=1.0
+## `stretch` makes every time of the timetable this many times as late.
 
 const SHOP_PATH: String = "res://data/shop_rules.tres"
 const TREE_PATH: String = "res://data/skill_tree.tres"
 const MACHINES_PATH: String = "res://data/machines.tres"
-## The nearer to 0, the more the purchases crowd towards the end.
-const EVEN: float = 0.75
-const FIRST_SECONDS: float = 15.0
-const LEAST_GROWTH: float = 1.02
+const TIMETABLE_PATH: String = "res://tools/timetable.txt"
+## [minute, raccoons]: how big the crew is when, straight lines in between.
+const CREW_AT: Array[Vector2] = [
+	Vector2(0.0, 2.0),
+	Vector2(1.0, 6.0),
+	Vector2(3.0, 11.0),
+	Vector2(8.0, 20.0),
+	Vector2(15.0, 29.0),
+	Vector2(22.0, 28.0),
+	Vector2(30.0, 36.0),
+	Vector2(45.0, 56.0),
+	Vector2(60.0, 52.0),
+	Vector2(90.0, 74.0),
+	Vector2(120.0, 90.0),
+	Vector2(150.0, 120.0),
+	Vector2(166.0, 160.0),
+	Vector2(178.0, 200.0),
+]
+## Purchases the timetable names no time for come this many seconds apart, after the last one.
+const LEFT_OVER_SECONDS: float = 5.0
+## No purchase comes more than this long after the one before, so that no price is many minutes of income
+## (something that has to wait for room or a building lets the ones after it come early).
+const LONGEST_GAP: float = 40.0
+## Haulers a smasher costs at most.
+const SMASHER_HAULERS: float = 1.8
 
-var _hours: float = 5.2
-var _count: int = 369
-## Hires among the purchases, and hires made so far.
-var _hires: int = 198
+var _stretch: float = 1.0
 var _model: Balance
-## Purchases made so far.
-var _done: int = 0
+## {"at" (seconds), "name" ("" for a hire)}, in order, the bought ones taken out.
+var _queue: Array[Dictionary] = []
+## The entry of `_queue` chosen last, and when it is due.
+var _picked: int = -1
+var _due: float = 0.0
+## When the last purchase was made.
+var _last: float = 0.0
 
 
 func _initialize() -> void:
 	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("hours="):
-			_hours = arg.get_slice("=", 1).to_float()
+		if arg.begins_with("stretch="):
+			_stretch = arg.get_slice("=", 1).to_float()
+	_read_timetable()
 	_model = Balance.new(Main.CREW, Main.RULES, Main.CAMP, Upgrades.new(Main.SHOP, Main.TREE))
-	_model.pace = _time_of
+	_model.pace = func(_done: int) -> float: return _due
 	_model.choose = _choose
-	var bought: Array[Dictionary] = _model.play(60.0 * 3600.0, 0.25, false)
-	print("%d purchases, the last after %.0f min" % [bought.size(), bought[-1]["at"] / 60.0])
+	_model.taken = _take
+	var bought: Array[Dictionary] = _model.play(60.0 * 3600.0, 0.25, true)
+	var line: Array = [bought.size(), bought[-1]["at"] / 60.0, _model.empty_at / 60.0]
+	print("%d purchases, the last after %.0f min, the mountain empty after %.0f min" % line)
 	_write(bought)
 	quit()
 
 
-## What the paced play buys: hires spread evenly among the upgrades, sooner when a job is short, and
-## always for the job that brings less; the upgrades in the order of today's prices. So the order does
-## not hang on the prices this works out, and one run is enough.
+func _read_timetable() -> void:
+	for word: String in FileAccess.get_file_as_string(TIMETABLE_PATH).split("\n"):
+		for entry: String in word.split(" ", false):
+			var at: float = entry.get_slice("@", 1).to_float() * 60.0 * _stretch
+			_queue.append({"at": at, "name": entry.get_slice("@", 0)})
+	var start: float = CREW_AT[0].y
+	var hired: int = 1
+	for i: int in range(1, CREW_AT.size()):
+		var from: Vector2 = CREW_AT[i - 1]
+		var to: Vector2 = CREW_AT[i]
+		while start + hired <= to.y:
+			var minute: float = lerpf(from.x, to.x, (start + hired - from.y) / (to.y - from.y))
+			_queue.append({"at": minute * 60.0 * _stretch, "name": ""})
+			hired += 1
+	_queue.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
+
+
+## The first entry of the timetable that can be bought now.
 func _choose(next: Dictionary[String, int]) -> String:
-	var upgrade: String = ""
-	for name: String in next:
-		if not name in BalanceTargets.HIRE_NAMES and (upgrade == "" or next[name] < next[upgrade]):
-			upgrade = name
-	var hire: String = _hire(next)
-	var hired: int = _model.gear.gremlins() - _model.gear.rules.start_gremlins
-	var behind: bool = hired * _count < _done * _hires
-	var short: bool = Shortage.is_carrying_short(_model) or Shortage.is_smashing_short(_model)
-	if hire != "" and (upgrade == "" or behind or short):
-		return hire
-	return upgrade
+	for i: int in _queue.size():
+		var name: String = _queue[i]["name"]
+		if name == "":
+			name = _hire(next)
+		if name != "" and next.has(name):
+			_picked = i
+			_due = minf(_queue[i]["at"], _last + LONGEST_GAP)
+			return name
+	_picked = -1
+	var left: Array = next.keys()
+	if left.is_empty():
+		return ""
+	_due += LEFT_OVER_SECONDS
+	return left[0]
 
 
-## Which hire a player takes: the job with fewer of them (it is the cheaper one), unless the other
-## job is short; now and then a big gremlin or a golem instead of a smasher.
+func _take(_name: String, time: float) -> void:
+	_last = time
+	if _picked >= 0:
+		_queue.remove_at(_picked)
+		_picked = -1
+
+
+## Which hire a player takes: haulers while carrying is behind, else smashers, now and then a big gremlin or a golem instead of a smasher.
 func _hire(next: Dictionary[String, int]) -> String:
 	var smashers: int = _model.gear.level(Upgrades.Item.SMASHER)
-	var hauling: bool = _model.gear.level(Upgrades.Item.HAULER) <= smashers
-	if Shortage.is_carrying_short(_model):
-		hauling = true
-	elif Shortage.is_smashing_short(_model):
-		hauling = false
+	var hauling: bool = Shortage.is_hauling_behind(_model)
 	var wanted: String = "HAULER" if hauling else "SMASHER"
 	if not hauling:
 		for other: Array in [["GOLEM", Upgrades.Item.GOLEM, 8], ["BIG", Upgrades.Item.BIG, 6]]:
@@ -70,101 +117,103 @@ func _hire(next: Dictionary[String, int]) -> String:
 	return wanted if next.has(wanted) else ""
 
 
-func _time_of(done: int) -> float:
-	_done = done
-	var share: float = float(done + 1) / _count
-	var part: float = (-EVEN + sqrt(EVEN * EVEN + 4.0 * (1.0 - EVEN) * share)) / (2.0 * (1.0 - EVEN))
-	return FIRST_SECONDS + part * _hours * 3600.0
-
-
-func _write(bought: Array[Dictionary]) -> void:
+## The prices paid, by name. They never fall (`Balance.pace`), so a player who buys the cheapest thing
+## first buys in this order, at these times.
+func _prices(bought: Array[Dictionary]) -> Dictionary[String, Array]:
 	var by_name: Dictionary[String, Array] = {}
 	for each: Dictionary in bought:
 		by_name.get_or_add(each["name"], []).append(each)
+	return by_name
+
+
+func _write(bought: Array[Dictionary]) -> void:
+	var by_name: Dictionary[String, Array] = _prices(bought)
 	var tree: String = FileAccess.get_file_as_string(TREE_PATH)
 	for node: SkillNode in Main.TREE.nodes:
 		var lines: Array = by_name.get(String(node.id), [])
 		if lines.size() != node.prices.size() or lines.is_empty():
+			if not node.prices.is_empty():
+				print("not priced: %s, %d of %d" % [node.id, lines.size(), node.prices.size()])
 			continue
 		var prices: Array[int] = []
 		for i: int in lines.size():
-			var base: float = lines[i]["price"] / Main.TREE.era_growth(node.era, lines[i]["era"])
-			prices.append(maxi(_round(base), 5 if i == 0 else prices[i - 1]))
-		tree = _set_after(tree, 'id = &"%s"' % node.id, "prices = Array[int]", "prices = Array[int](%s)" % str(prices))
+			var growth: float = Main.TREE.era_growth(node.era, lines[i]["era"])
+			prices.append(_round(lines[i]["price"] / growth))
+		var key: String = "prices = Array[int]"
+		tree = _set_after(tree, 'id = &"%s"' % node.id, key, "%s(%s)" % [key, str(prices)])
 	_store(TREE_PATH, tree)
 	var machines: String = FileAccess.get_file_as_string(MACHINES_PATH)
 	for name: String in by_name:
-		if machines.contains('id = &"%s"' % name):
-			var price: int = maxi(_round(by_name[name][0]["price"]), 5)
+		var step: MachineStep = _model.gear.machines.step_named(StringName(name))
+		if step != null:
+			var growth: float = Main.TREE.era_growth(step.era, by_name[name][0]["era"])
+			var price: int = _round(by_name[name][0]["price"] / growth)
 			machines = _set_after(machines, 'id = &"%s"' % name, "price = ", "price = %d" % price)
 	_store(MACHINES_PATH, machines)
+	_write_shop(by_name)
+
+
+func _write_shop(by_name: Dictionary[String, Array]) -> void:
 	var shop: String = FileAccess.get_file_as_string(SHOP_PATH)
-	# The first hauler and smasher keep their price. Each job has its own curve, by how many of it
-	# there are: carriers are needed in far greater numbers early on, so the tenth smasher comes much
-	# later than the tenth hauler. Bought at the same time, both cost about the same (spec 08c §6).
-	for kind: Array in [["HAULER", "hauler", Main.SHOP.hauler_price], ["SMASHER", "smasher", Main.SHOP.smasher_price]]:
-		var curve: Array[int] = _curve(by_name.get(kind[0], []), kind[2])
-		shop = _set_line(shop, kind[1] + "_curve", "Array[int](%s)" % str(curve))
-	for kind: Array in [["BIG", "big_gremlin"], ["GOLEM", "golem"]]:
-		var lines: Array = by_name.get(kind[0], [])
-		if lines.is_empty():
-			continue
-		var first: int = maxi(_round(lines[0]["price"] / lines[0]["hire_factor"]), 5)
-		shop = _set_line(shop, kind[1] + "_price", str(first))
-		shop = _set_line(shop, kind[1] + "_curve", "Array[int](%s)" % str(_curve(lines, first)))
-	for kind: Array in [["TRUCK", "truck"], ["DIGGER", "digger"], ["CATAPULT", "catapult"]]:
-		var lines: Array = by_name.get(kind[0], [])
-		if lines.is_empty():
-			continue
-		var first: int = maxi(_round(lines[0]["price"]), 5)
-		shop = _set_line(shop, kind[1] + "_price", str(first))
-		shop = _set_line(shop, kind[1] + "_growth", "%.4f" % _growth(lines, first))
-	for kind: Array in [["CART", "cart_prices"], ["TRUCK_LEVEL", "truck_level_prices"], ["DIGGER_LEVEL", "digger_level_prices"], ["CATAPULT_LEVEL", "catapult_level_prices"]]:
+	var kinds: Array[Array] = [
+		["HAULER", "hauler"],
+		["SMASHER", "smasher"],
+		["BIG", "big_gremlin"],
+		["GOLEM", "golem"],
+		["TRUCK", "truck"],
+		["DIGGER", "digger"],
+		["CATAPULT", "catapult"],
+	]
+	_cap_smashers(by_name)
+	for kind: Array in kinds:
 		var prices: Array[int] = []
 		for each: Dictionary in by_name.get(kind[0], []):
-			prices.append(maxi(_round(each["price"]), 5 if prices.is_empty() else prices[-1]))
+			# The tree's cheaper hires taken out.
+			var factor: float = each["hire_factor"] if kind[0] in BalanceTargets.HIRE_NAMES else 1.0
+			prices.append(_round(each["price"] / factor))
+		if prices.is_empty():
+			continue
+		shop = _set_line(shop, kind[1] + "_price", str(prices[0]))
+		var rest: Array[int] = prices.slice(1)
+		if rest.is_empty():
+			rest = [prices[0]]
+		shop = _set_line(shop, kind[1] + "_curve", "Array[int](%s)" % str(rest))
+	var lists: Array[Array] = [
+		["CART", "cart_prices"],
+		["TRUCK_LEVEL", "truck_level_prices"],
+		["DIGGER_LEVEL", "digger_level_prices"],
+		["CATAPULT_LEVEL", "catapult_level_prices"],
+	]
+	for kind: Array in lists:
+		var prices: Array[int] = []
+		for each: Dictionary in by_name.get(kind[0], []):
+			prices.append(_round(each["price"]))
 		if not prices.is_empty():
 			shop = _set_line(shop, kind[1], "Array[int](%s)" % str(prices))
 	_store(SHOP_PATH, shop)
 
 
-## The curve of `ShopRules.curve_price` through the paced prices of the hires `lines`, the tree's
-## cheaper hires taken out: at each point the middle price of the hires around it, never rising by
-## less than `LEAST_GROWTH` a hire.
-func _curve(lines: Array, first: float) -> Array[int]:
-	var every: int = Main.SHOP.curve_every
-	var half: int = floori(every / 2.0)
-	var curve: Array[int] = []
-	var before: float = first
-	var at: int = every
-	while at - half < lines.size():
-		var around: Array[float] = []
-		for n: int in range(at - half, mini(at + half + 1, lines.size())):
-			around.append(lines[n]["price"] / lines[n]["hire_factor"])
-		around.sort()
-		before = maxf(around[floori(around.size() / 2.0)], before * pow(LEAST_GROWTH, every))
-		curve.append(_round(before))
-		at += every
-	return curve
+## Spec 08c §6: a smasher costs at most about three haulers. The Hire menu skips the job that is not short,
+## so the two tables drift apart: each smasher costs at most `SMASHER_HAULERS` times the hauler that is next
+## when the smasher before it is bought.
+func _cap_smashers(by_name: Dictionary[String, Array]) -> void:
+	var haulers: Array = by_name.get("HAULER", [])
+	var next: int = 0
+	var since: float = 0.0
+	for each: Dictionary in by_name.get("SMASHER", []):
+		while next < haulers.size() - 1 and haulers[next]["at"] <= since:
+			next += 1
+		if not haulers.is_empty():
+			var price: float = haulers[next]["price"] / haulers[next]["hire_factor"]
+			each["price"] = minf(each["price"], SMASHER_HAULERS * price * each["hire_factor"])
+		since = each["at"]
 
 
-## The growth of `first * growth ^ n` that stays under most of the vehicles `lines` (a quarter are
-## cheaper).
-func _growth(lines: Array, first: float) -> float:
-	var slopes: Array[float] = []
-	for n: int in range(1, lines.size()):
-		slopes.append(log(maxf(lines[n]["price"] / first, 1.0)) / n)
-	if slopes.is_empty():
-		return 1.1
-	slopes.sort()
-	return maxf(exp(slopes[floori(slopes.size() / 4.0)]), 1.02)
-
-
-## Two figures that count.
+## Three figures count.
 func _round(value: float) -> int:
-	if value < 100.0:
+	if value < 1000.0:
 		return roundi(value)
-	var unit: float = pow(10.0, floorf(log(value) / log(10.0)) - 1.0)
+	var unit: float = pow(10.0, floorf(log(value) / log(10.0)) - 2.0)
 	return roundi(roundf(value / unit) * unit)
 
 

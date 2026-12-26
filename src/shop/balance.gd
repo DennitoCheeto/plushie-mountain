@@ -669,13 +669,18 @@ func next_purchases() -> Dictionary[String, int]:
 	return next
 
 
+## How much dearer each price of a paced play is than the one before, at least.
+const PACED_STEP: float = 1.002
+
 ## Set to work out prices (`tools/calibrate.gd`): the cheapest next thing is bought at
 ## `pace.call(purchases so far)` seconds, and its "price" is what was earned since the one before.
 var pace: Callable = Callable()
 ## With `pace`: what a paced play buys next out of `next_purchases()`, instead of the cheapest.
 var choose: Callable = Callable()
-## No price of a paced play is under this many seconds of income: some are bought back to back.
-const PACED_LEAST_SECONDS: float = 5.0
+## With `pace`: no price is under this; each is a little over the one before.
+var paced_floor: float = 5.0
+## With `pace`: told what was bought, and when.
+var taken: Callable = Callable()
 
 
 ## Plays until nothing is left to buy (with `whole`: until the whole mountain is home) or `limit`
@@ -712,15 +717,22 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			if not whole or empty_at >= 0.0:
 				break
 			step = maxf(step, PLAY_ON_STEP)
+		# With the mountain gone nothing comes in any more: what cannot be paid now never can.
+		var owed: float = paced_floor if pace.is_valid() else float(next.get(cheapest, 0))
+		if empty_at >= 0.0 and money < owed:
+			break
 		if cheapest != "" and _is_due(money, next[cheapest], bought.size(), time):
 			var price: int = next[cheapest]
 			stock.diamonds = maxi(floori(money), price)
 			var before: Dictionary[Stage, float] = rates()
 			var yard: Dictionary = _yard()
 			_buy(cheapest, stock)
+			if taken.is_valid():
+				taken.call(cheapest, time)
 			var line: Dictionary = _purchase(cheapest, price, time, time - last, before)
 			if pace.is_valid():
-				line["price"] = floori(maxf(money, income() * PACED_LEAST_SECONDS))
+				line["price"] = floori(money)
+				paced_floor = money * PACED_STEP + 1.0
 				money = 0.0
 			else:
 				money -= price
@@ -739,7 +751,8 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			if _built_later.has(id):
 				bought[_built_later[id]].merge(_payoff(yard_before), true)
 				_built_later.erase(id)
-		_grow(step, time)
+		if empty_at < 0.0:
+			_grow(step, time)
 		var now: Dictionary[Stage, float] = rates()
 		if time >= first_load and empty_at < 0.0:
 			var brought: float = minf(now.values().min() * step, all - removed)
@@ -757,7 +770,7 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 
 func _is_due(money: float, price: int, count: int, time: float) -> bool:
 	if pace.is_valid():
-		return time >= pace.call(count)
+		return money >= paced_floor and time >= pace.call(count)
 	return money >= price
 
 

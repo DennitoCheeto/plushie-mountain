@@ -305,8 +305,7 @@ func _bonus(effect: StringName) -> float:
 
 
 ## The next hire of this kind (or the one after `at` of them): each costs more than the one
-## before, cheaper hires (the tree) make them all cheaper, and the first few are cheaper still (spec 08b
-## §7).
+## before, and cheaper hires (the tree) make them all cheaper.
 func _hire_price(item: Item, at: int = -1) -> int:
 	var first: Dictionary[Item, int] = {
 		Item.SMASHER: rules.smasher_price,
@@ -322,8 +321,6 @@ func _hire_price(item: Item, at: int = -1) -> int:
 	}
 	var index: int = level(item) if at < 0 else at
 	var bare: float = rules.curve_price(first[item], curve[item], index)
-	if item in [Item.SMASHER, Item.HAULER] and index < rules.start_hires:
-		bare *= rules.start_hire_share
 	return maxi(1, roundi(bare * tree.factor(&"hire_price")))
 
 
@@ -331,11 +328,11 @@ func _hire_price(item: Item, at: int = -1) -> int:
 func _vehicle_price(item: Item) -> int:
 	match item:
 		Item.TRUCK:
-			return roundi(rules.truck_price * pow(rules.truck_growth, level(item)))
+			return roundi(rules.curve_price(rules.truck_price, rules.truck_curve, level(item)))
 		Item.DIGGER:
-			return roundi(rules.digger_price * pow(rules.digger_growth, level(item)))
+			return roundi(rules.curve_price(rules.digger_price, rules.digger_curve, level(item)))
 		Item.CATAPULT:
-			return roundi(rules.catapult_price * pow(rules.catapult_growth, level(item)))
+			return roundi(rules.curve_price(rules.catapult_price, rules.catapult_curve, level(item)))
 		Item.TRUCK_LEVEL, Item.DIGGER_LEVEL, Item.CATAPULT_LEVEL:
 			return rules.level_prices(LEVEL_KINDS[item])[level(item)]
 	return rules.cart_prices[level(item)]

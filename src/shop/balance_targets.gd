@@ -44,6 +44,9 @@ const ALL: Array[StringName] = [
 	SPEEDS_UP,
 ]
 
+## The share of the mountain from which it counts as gone.
+const GONE: float = 0.999
+
 ## The purchases that are hires.
 const HIRE_NAMES: Array[String] = ["SMASHER", "HAULER", "BIG", "GOLEM"]
 ## The purchases that make haulers better.
@@ -133,8 +136,8 @@ const HAULER_UPGRADES: Array[String] = [
 @export var golem_on: bool = false
 
 @export_group("Every upgrade earns (spec 08c)")
-## Every purchase raises the income by at least this share or opens something new; its own job no
-## longer counts. Fist upgrades are judged in the play with a busy fist.
+## Every upgrade (hires are judged by the shortage) raises the income by at least this share or opens
+## something new; its own job no longer counts. Fist upgrades are judged in the play with a busy fist.
 @export var earns_least: float = 0.02
 @export var earns_on: bool = false
 
@@ -204,7 +207,7 @@ func misses(target: StringName, model: Balance, bought: Array[Dictionary]) -> Ar
 		var lines: Array[String] = checks[target].call()
 		return lines
 	var found: Array[String] = []
-	for each: Dictionary in model.snapshots:
+	for each: Dictionary in _while_digging(model):
 		var miss: String = _miss(target, each)
 		if miss != "":
 			found.append("%.0f min: %s" % [each["at"] / 60.0, miss])
@@ -251,7 +254,7 @@ func _wrong_end(model: Balance) -> Array[String]:
 		return ["the mountain was never empty"]
 	if hours < empty_hours_least or hours > empty_hours_most:
 		return ["the mountain is empty after %.1f hours" % hours]
-	if model.bought_out_at < model.empty_at * buying_share:
+	if model.bought_out_at >= 0.0 and model.bought_out_at < model.empty_at * buying_share:
 		return ["nothing is left to buy after %.1f hours" % (model.bought_out_at / 3600.0)]
 	return []
 
@@ -306,7 +309,7 @@ func _small_steps(bought: Array[Dictionary]) -> Array[String]:
 func _not_earning(model: Balance, bought: Array[Dictionary]) -> Array[String]:
 	var found: Array[String] = []
 	for each: Dictionary in bought:
-		if each["opens"] or (each["fist"] and not model.busy_fist):
+		if each["opens"] or each["name"] in HIRE_NAMES or (each["fist"] and not model.busy_fist):
 			continue
 		if each["raise"] < earns_least:
 			var line: Array = [each["at"] / 60.0, each["name"], each["raise"] * 100.0]
@@ -336,7 +339,7 @@ func _dear_hires(model: Balance, bought: Array[Dictionary]) -> Array[String]:
 		if seconds > one_hire_seconds:
 			var line: Array = [each["at"] / 60.0, each["name"], seconds]
 			found.append("%.0f min: %s cost %.0f s of income" % line)
-	for now: Dictionary in model.snapshots:
+	for now: Dictionary in _while_digging(model):
 		var haulers: float = now["smasher_price"] / maxf(now["hauler_price"], 1.0)
 		if haulers > smasher_haulers:
 			var line: Array = [now["at"] / 60.0, haulers]
@@ -356,6 +359,13 @@ func _slowing_down(bought: Array[Dictionary]) -> Array[String]:
 	if last > first:
 		return []
 	return ["%d purchases in the first hour, %d in the last" % [first, last]]
+
+
+## The snapshots while there is still mountain: after it, nothing is short and nothing earns.
+func _while_digging(model: Balance) -> Array[Dictionary]:
+	return model.snapshots.filter(
+		func(now: Dictionary) -> bool: return now.get("gone", 0.0) < GONE
+	)
 
 
 func _too_far(now: Dictionary) -> bool:
