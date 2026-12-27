@@ -97,7 +97,9 @@ because **the tree went in different directions** and **every upgrade had real i
 - Each branch has a tier per era. Building the next era opens the next tier everywhere.
 - You always see the next nodes with their names and prices, and further ones as dim silhouettes, so there is
   always "the next thing I can give them".
-- **No small upgrades.** Every node is at least +25%, most are ×1.5 to ×2, and many add a new behaviour.
+- **No small upgrades.** Every node is at least +25%, most are ×1.5 to ×2, and many add a new behaviour. The
+  digging and carrying upgrades may take smaller steps, at least +8% a level, so that the game still lasts about
+  three hours with full belts (PO, 2026-12-27; spec 08c §7).
   Every node changes something you can **see**: bigger tool, faster walk, a new hut at the base.
 - Some nodes have levels (up to 5); each level shows.
 - About **45 nodes** in this spec (around 100 purchases with levels).
