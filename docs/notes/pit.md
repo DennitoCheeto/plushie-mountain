@@ -508,3 +508,11 @@ machine level.
 - **Still missing** (targets off in `data/balance_targets.tres`): `shortage` (spec 08c §10: early on and when the
   piles are gone, more than 5 hires or 2 minutes of income are needed to fix one), `haulers` (the target of
   2-6 haulers per smasher is missed late in the game), `step` (some hauler upgrades give less than x1.25, as decided).
+
+### The bot's run at the end of spec 08c (2026-12-28)
+
+`tools/play.gd -- minutes=200 finds=1` (no fist; it buys the moment it can): the mountain is empty after 155
+minutes (2.6 h; the target is 2.8-3.5), all 369 things are bought by minute 125, the longest waits for a purchase
+are 2.1 and 2.9 minutes. Home belts 64-95 % full (80 % at the end, target 70), junk held at most 41 s (60), at
+most 4 % of smashers carrying at a pile that is not full (10). A player is slower than the bot; the playtest
+decides about the length.
