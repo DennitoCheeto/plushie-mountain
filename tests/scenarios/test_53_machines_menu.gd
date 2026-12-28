@@ -4,7 +4,7 @@ extends GutTest
 ## opens its card; the places in the pit are called Depth 1, Depth 2 and so on.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 const SHORT_ROAD_HOME: float = -1500.0
 
 var _main: Main
@@ -60,20 +60,21 @@ func test_there_is_a_card_for_every_machine_and_vehicle_and_all_fit_the_window()
 
 
 func test_a_card_shows_what_it_does_now_next_and_the_price_and_its_button_buys_it() -> void:
-	_main.stock.diamonds = 49
+	var price: int = _main.upgrades.machines.price(&"shaft")
+	_main.stock.diamonds = price - 1
 	_main.menus.open(Menus.Page.MACHINES)
 	await wait_process_frames(2)
 	var shaft: MachineCard = _page.cards[&"shaft"]
 	assert_eq(shaft.count_label.text, "Level 0")
 	assert_string_contains(shaft.next_label.text, "Depth 1")
-	assert_string_contains(shaft.buy_button.text, "50")
+	assert_string_contains(shaft.buy_button.text, str(price))
 	assert_true(shaft.buy_button.disabled, "one diamond short")
 	assert_string_contains(shaft.wait_label.text, "Affordable")
 	var lift: MachineCard = _page.cards[&"lift"]
 	assert_false(lift.picture.lit, "dark until there is a shaft")
 	assert_eq(lift.wait_label.text, "Needs Shaft, level 1")
 	assert_eq(_page.cards[&"cart"].wait_label.text, "Opens in era 2: Garage")
-	_main.stock.diamonds = 50
+	_main.stock.diamonds = price
 	_main.menus.refresh()
 	assert_eq(_main.menus.bar_badges[Menus.Page.MACHINES].text, "1", "one can be bought")
 	assert_false(shaft.buy_button.disabled)
@@ -112,7 +113,9 @@ func test_every_level_of_every_machine_changes_what_the_player_sees() -> void:
 	while not machines.next_ids().is_empty():
 		var id: StringName = machines.next_ids()[0]
 		var before: Dictionary = _seen()
-		assert_true(_main.yard.level_up(id), id)
+		if not _main.yard.level_up(id):
+			fail_test("could not buy %s" % id)
+			return
 		machines.tick(1000.0)
 		assert_ne(_seen(), before, "%s level %d changed nothing" % [id, machines.level(id)])
 

@@ -2,7 +2,7 @@ extends GutTest
 ## Spec 03's purchases, moved by spec 04 (#48) into the Crew menu and the skill tree: each can be
 ## bought when affordable and visibly changes the game. Purchases are made by clicking the menus.
 
-const RICH: int = 10000000
+const RICH: int = 2_000_000_000
 
 ## Home right next to the mountain, as before spec 04.
 const SHORT_ROAD_HOME: float = 90.0

@@ -79,7 +79,8 @@ func gain(does: String) -> Gain:
 	var home: float = maxf(_more(before, &"flow"), _more(before, &"crew"))
 	if home >= LEAST:
 		return Gain.new(Kind.HOME, home)
-	for kind: Kind in [Kind.DIAMONDS, Kind.LOOSE, Kind.FIST]:
+	# Every upgrade makes junk pay a little more (spec 08c §3): what else it does is said first.
+	for kind: Kind in [Kind.LOOSE, Kind.FIST, Kind.DIAMONDS]:
 		var more: float = _more(before, StringName(Kind.keys()[kind]))
 		if more >= LEAST:
 			return Gain.new(kind, more)

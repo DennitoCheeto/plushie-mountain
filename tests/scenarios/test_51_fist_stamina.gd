@@ -6,7 +6,7 @@ extends GutTest
 const PATH: String = "user://test_fist_stamina.dat"
 const ROW: int = 3
 const SHORT_ROAD_HOME: float = 90.0
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 
 var _main: Main
 var _hands: Hands

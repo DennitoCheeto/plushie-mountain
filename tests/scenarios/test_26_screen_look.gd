@@ -6,7 +6,7 @@ extends GutTest
 ## name says raccoon, bear, fridge tower and so on: no "gremlin" is left on the screen.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 const SHORT_ROAD_HOME: float = 90.0
 
 var _main: Main

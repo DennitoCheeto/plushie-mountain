@@ -4,7 +4,7 @@ extends GutTest
 ## nodes show their price; every node and every level visibly changes the game; a price that cannot
 ## be paid yet says how long until it can.
 
-const RICH: int = 1_000_000_000
+const RICH: int = 2_000_000_000
 const SHORT_ROAD_HOME: float = 90.0
 
 var _main: Main

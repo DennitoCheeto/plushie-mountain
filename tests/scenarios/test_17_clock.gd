@@ -2,7 +2,7 @@ extends GutTest
 ## Spec 04 (#31): the grandfather clock is in view from the start; hands only crack it. Bringing it
 ## down is the first big moment: it strikes, the whole crew cheers, and then the game goes on.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = 90.0
 ## Longer than one pull.

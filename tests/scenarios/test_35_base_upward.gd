@@ -4,7 +4,7 @@ extends GutTest
 ## stack), put up with the garage, the factory and the boiler furnace; raccoons climb ladders and
 ## ride a small lift at the base to put up and live on the upper levels.
 
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying.
 const SHORT_ROAD_HOME: float = 90.0
 ## Era 3 with the factory standing, and everything before it.

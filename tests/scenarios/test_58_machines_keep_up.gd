@@ -5,7 +5,7 @@ extends GutTest
 ## save (nothing grown) loads with its machine levels.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 const PATH: String = "user://test_58_machines_keep_up.dat"
 ## Home a short way from the mountain, so that a belt is laid quickly.
 const SHORT_ROAD_HOME: float = -900.0

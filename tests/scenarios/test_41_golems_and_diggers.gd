@@ -4,7 +4,7 @@ extends GutTest
 ## not made (more about golems in test_52). A digger without a free truck scoops anyway and tips its
 ## bucket onto the nearest belt, or takes it home to the press.
 
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = 90.0
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
@@ -18,6 +18,9 @@ func before_each() -> void:
 	Engine.time_scale = 1.0
 	_main = MAIN.instantiate()
 	_main.crew = Main.CREW.duplicate()
+	# The stomp as this test was written: balance makes it rarer and narrower (#215).
+	_main.crew.stomp_seconds = 2.4
+	_main.crew.stomp_columns = 10.0
 	_main.crew.home_x = SHORT_ROAD_HOME
 	_main.crew.load_seconds = GearKit.QUICK_LOAD
 	add_child_autofree(_main)

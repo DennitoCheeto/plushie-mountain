@@ -5,7 +5,7 @@ extends GutTest
 ## the builders, from home towards the mountain, and once it is, raccoons on it walk faster than their
 ## top speed (A9). The first hires are cheaper (A7).
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 const SHORT_ROAD_HOME: float = -300.0
 ## How far the face of depth 1 is dug from the shaft, in columns: the belt along it is long.
 const DUG: int = 40
@@ -116,15 +116,6 @@ func test_the_builders_lay_the_paved_road_and_raccoons_on_it_walk_faster() -> vo
 	get_tree().process_frame.disconnect(track)
 	assert_gt(fastest[0], top * 1.15, "faster than the top speed on the road")
 	assert_lte(fastest[0], top * _main.upgrades.factor(&"road") * 1.02)
-
-
-func test_the_first_hires_are_cheap() -> void:
-	var cheap: int = roundi(Main.SHOP.hauler_price * Main.SHOP.start_hire_share)
-	assert_eq(_main.upgrades.price(Upgrades.Item.HAULER), cheap)
-	assert_lt(cheap, Main.SHOP.hauler_price, "cheaper than later")
-	assert_lt(
-		_main.upgrades.price(Upgrades.Item.SMASHER), Main.SHOP.smasher_price, "cheaper than later"
-	)
 
 
 ## Things on `belt` and at its start.

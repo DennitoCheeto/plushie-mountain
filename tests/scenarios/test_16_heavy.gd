@@ -3,7 +3,7 @@ extends GutTest
 ## and break into normal junk in the end. Hands and every tool crack them; the drill and a bear
 ## break one in a few hits. They never block a face for long.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = 90.0
 ## Longer than one pull.

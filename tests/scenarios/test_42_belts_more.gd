@@ -5,7 +5,7 @@ extends GutTest
 ## lanes; in era 3 the junk pipe brings what waits at the lift stops up past the lifts to the belts
 ## home. The flow bar shows how much the belts can carry.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = -300.0
 

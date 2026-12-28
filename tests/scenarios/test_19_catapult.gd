@@ -3,7 +3,7 @@ extends GutTest
 ## and flings its daredevil gremlin high up the mountain. Where it lands it blasts a crater: the
 ## things pour down to the foot, and the slope starts sliding. Its levels show.
 
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying.
 const SHORT_ROAD_HOME: float = 90.0
 const MAIN: PackedScene = preload("res://src/main/main.tscn")

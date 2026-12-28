@@ -5,7 +5,7 @@ extends GutTest
 ## own level to the shaft and climbs the ladder with its load. Builders put up another ladder when
 ## raccoons wait for one, and take it down when nobody climbs it.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = -300.0
 

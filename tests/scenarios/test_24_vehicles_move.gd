@@ -6,7 +6,7 @@ extends GutTest
 ## each one is a block in its colour.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about vehicles.
 const SHORT_ROAD_HOME: float = 90.0
 

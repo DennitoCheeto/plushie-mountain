@@ -246,9 +246,28 @@ func walk_factor() -> float:
 
 
 ## The press makes this many times as many diamonds of each thing: what the tree built, and a little more
-## for every machine level (`Machines.pays_factor`).
+## for every machine level (`Machines.pays_factor`) and every other upgrade (`upgrades_factor`).
 func press_factor() -> float:
-	return factor(&"press") * machines.pays_factor()
+	return factor(&"press") * machines.pays_factor() * upgrades_factor()
+
+
+## Spec 08c §3, choice A: every upgrade also makes junk pay a bit more, so none is ever wasted: each
+## level of the tree that works, each cart, vehicle and vehicle level (machines count their own).
+func upgrades_factor() -> float:
+	var bought: int = 0
+	for node: SkillNode in tree.rules.nodes:
+		# The camp stands from the start: it was never bought.
+		if node.branch != SkillNode.START:
+			bought += tree.built(node.id)
+	for item: Item in Item.values():
+		if not is_hire(item):
+			bought += level(item)
+	return pow(1.0 + rules.upgrade_pays, bought)
+
+
+## "Junk pays 2.5 % more.", for the card of an upgrade.
+static func pays_line(share: float) -> String:
+	return "Junk pays %s %% more." % String.num(share * 100.0, 1).trim_suffix(".0")
 
 
 ## Pulling a thing loose by hand takes this many times as long.
@@ -290,8 +309,7 @@ func _bonus(effect: StringName) -> float:
 
 
 ## The next hire of this kind (or the one after `at` of them): each costs more than the one
-## before, cheaper hires (the tree) make them all cheaper, and the first few are cheaper still (spec 08b
-## §7).
+## before, and cheaper hires (the tree) make them all cheaper.
 func _hire_price(item: Item, at: int = -1) -> int:
 	var first: Dictionary[Item, int] = {
 		Item.SMASHER: rules.smasher_price,
@@ -299,16 +317,14 @@ func _hire_price(item: Item, at: int = -1) -> int:
 		Item.BIG: rules.big_gremlin_price,
 		Item.GOLEM: rules.golem_price,
 	}
-	var growth: Dictionary[Item, float] = {
-		Item.SMASHER: rules.smasher_growth,
-		Item.HAULER: rules.hauler_growth,
-		Item.BIG: rules.big_gremlin_growth,
-		Item.GOLEM: rules.golem_growth,
+	var curve: Dictionary[Item, Array] = {
+		Item.SMASHER: rules.smasher_curve,
+		Item.HAULER: rules.hauler_curve,
+		Item.BIG: rules.big_gremlin_curve,
+		Item.GOLEM: rules.golem_curve,
 	}
 	var index: int = level(item) if at < 0 else at
-	var bare: float = first[item] * pow(growth[item], index)
-	if item in [Item.SMASHER, Item.HAULER] and index < rules.start_hires:
-		bare *= rules.start_hire_share
+	var bare: float = rules.curve_price(first[item], curve[item], index)
 	return maxi(1, roundi(bare * tree.factor(&"hire_price")))
 
 
@@ -316,11 +332,13 @@ func _hire_price(item: Item, at: int = -1) -> int:
 func _vehicle_price(item: Item) -> int:
 	match item:
 		Item.TRUCK:
-			return roundi(rules.truck_price * pow(rules.truck_growth, level(item)))
+			return roundi(rules.curve_price(rules.truck_price, rules.truck_curve, level(item)))
 		Item.DIGGER:
-			return roundi(rules.digger_price * pow(rules.digger_growth, level(item)))
+			return roundi(rules.curve_price(rules.digger_price, rules.digger_curve, level(item)))
 		Item.CATAPULT:
-			return roundi(rules.catapult_price * pow(rules.catapult_growth, level(item)))
+			return roundi(
+				rules.curve_price(rules.catapult_price, rules.catapult_curve, level(item))
+			)
 		Item.TRUCK_LEVEL, Item.DIGGER_LEVEL, Item.CATAPULT_LEVEL:
 			return rules.level_prices(LEVEL_KINDS[item])[level(item)]
 	return rules.cart_prices[level(item)]

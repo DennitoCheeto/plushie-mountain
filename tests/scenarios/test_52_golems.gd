@@ -287,6 +287,9 @@ func test_a_smasher_takes_what_it_can_out_of_a_bundle_and_a_truck_too() -> void:
 func _start() -> Main:
 	var main: Main = MAIN.instantiate()
 	main.crew = Main.CREW.duplicate()
+	# The stomp as this test was written: balance makes it rarer and narrower (#215).
+	main.crew.stomp_seconds = 2.4
+	main.crew.stomp_columns = 10.0
 	main.crew.home_x = SHORT_ROAD_HOME
 	main.crew.load_seconds = GearKit.QUICK_LOAD
 	main.save_path = PATH

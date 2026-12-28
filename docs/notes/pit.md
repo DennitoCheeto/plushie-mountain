@@ -488,3 +488,23 @@ machine level.
   "Room for more smashers" (`Guide.is_cleared_up`, `pile_gone_share`).
 - Until #215 retunes every price the game is far too short, and these checks are off or pending: the targets
   `step`, `pays` (allows 130 misses), and two `pending` tests in `test_belts_loaded` and `test_growth`.
+
+### Calibrating prices (#215)
+
+- `tools/timetable.txt` says at which minute each level is bought (`name@minute`); the crew curve is `CREW_AT` in
+  `tools/calibrate.gd`. The tool plays the model to that plan and writes what was earned between two purchases as
+  the price, into the tree, machines and shop rules: `godot --headless --path . -s tools/calibrate.gd -- stretch=1.025`
+  (about 3 min; `stretch=1.01` wrote the current data). Then run `test_balance` and `test_balance_targets`.
+- Hire prices are a table per job (`ShopRules.curve_price`): one growth factor could not follow an income that
+  rises 100,000-fold. A smasher costs at most about three times the hauler hired as late as it.
+- Keep every level list as long as it is: the model can only buy levels that have a price (the tool refuses to
+  shorten one). Each machine level costs more than the one before.
+- In the model the mountain is empty after 2.8-3.0 h. The real crew is slower than the model, never faster.
+- Prices never fall, so a long pause in the plan makes every later purchase dear and the last hires may not be
+  affordable before the mountain is empty. Change the plan in small steps and run the tests after each.
+- **To get about 3 h with full belts** some digging and carrying upgrades take smaller steps than +25 % (PO,
+  2026-12-27). Also turned down: the fist's biggest punches (about half), bear hits (half), golem stomps (much
+  rarer and narrower), the catapult's crater (about half) and loading (a quarter slower).
+- **Still missing** (targets off in `data/balance_targets.tres`): `shortage` (spec 08c §10: early on and when the
+  piles are gone, more than 5 hires or 2 minutes of income are needed to fix one), `haulers` (the target of
+  2-6 haulers per smasher is missed late in the game), `step` (some hauler upgrades give less than x1.25, as decided).

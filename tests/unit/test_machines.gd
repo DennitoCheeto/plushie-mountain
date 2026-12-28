@@ -92,6 +92,7 @@ func test_machines_open_with_what_they_need_and_with_their_era() -> void:
 
 
 func test_every_machine_can_be_levelled_to_its_end() -> void:
+	_stock.diamonds = 100 * RICH
 	_gear.tree.load_save({"workshop": 1, "factory": 1})
 	var bought: int = 0
 	while not _machines.next_ids().is_empty():

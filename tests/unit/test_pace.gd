@@ -63,7 +63,7 @@ func test_past_the_top_speed_loads_get_bigger_and_hits_stronger() -> void:
 	assert_almost_eq(_gear._hit_factor(), swung, 0.0001, "what is left over makes hits stronger")
 	var bare: float = Main.CREW.things_per_hit
 	assert_gt(_gear.things_per_hit(bare), slow.things_per_hit(bare), "every hit knocks more loose")
-	assert_gt(_gear.big_things(10), 10, "bears hit harder too")
+	assert_gt(_gear.big_things(100), 100, "bears hit harder too")
 
 
 func test_a_node_from_an_earlier_era_costs_more_in_a_later_one() -> void:

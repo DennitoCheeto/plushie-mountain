@@ -6,6 +6,12 @@ const TREE: TreeRules = preload("res://data/skill_tree.tres")
 const RICH: int = 10_000_000
 ## No small upgrades: every level changes its factor by at least this much.
 const SMALLEST_STEP: float = 1.25
+## The digging and carrying upgrades take smaller steps, so that the game still lasts about three hours
+## with full belts (spec 08c §7, decided by the PO 2026-12-27).
+const SMALLER_STEP: float = 1.08
+const SMALLER: Array[StringName] = [
+	&"harder_hits", &"chunk_hits", &"jackhammers", &"drill", &"baskets", &"pile_pickers"
+]
 
 var _tree: SkillTree
 var _stock: Stock
@@ -95,7 +101,8 @@ func test_every_level_is_a_real_step() -> void:
 		for value: float in node.values:
 			if node.is_factor():
 				var step: float = value / last if value > last else last / value
-				assert_gte(step, SMALLEST_STEP - 0.001, "%s: %s after %s" % [node.id, value, last])
+				var least: float = SMALLER_STEP if node.id in SMALLER else SMALLEST_STEP
+				assert_gte(step, least - 0.001, "%s: %s after %s" % [node.id, value, last])
 			else:
 				assert_gt(value, last, node.id)
 			last = value

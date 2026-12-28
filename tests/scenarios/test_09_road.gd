@@ -4,7 +4,7 @@ extends GutTest
 ## right mouse button and A/D move the view, the view never leaves the world, and zoomed all the way
 ## out the base and the whole mountain fit on screen. Your fist works at any zoom.
 
-const RICH: int = 10000000
+const RICH: int = 2_000_000_000
 
 var _main: Main
 var _mountain: Mountain

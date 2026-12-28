@@ -5,7 +5,7 @@ extends GutTest
 ## road makes raccoons on it faster again (spec 08b §7, test_63).
 
 const PATH: String = "user://test_43_top_speed.dat"
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 const SHORT_ROAD_HOME: float = -300.0
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
 const FAST: Dictionary = {

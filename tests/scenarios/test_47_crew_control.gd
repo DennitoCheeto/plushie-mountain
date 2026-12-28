@@ -4,7 +4,7 @@ extends GutTest
 ## away stays away after loading. The Depths tab with its pins went in spec 08b §7.
 
 const PATH: String = "user://test_47_crew_control.dat"
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, so a raccoon sent away is soon gone.
 const SHORT_ROAD_HOME: float = -300.0
 const MAIN: PackedScene = preload("res://src/main/main.tscn")

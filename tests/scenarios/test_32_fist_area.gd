@@ -4,7 +4,7 @@ extends GutTest
 ## punch; a click on empty air makes a small puff and nothing else. (Heavy things in the circle shake
 ## but stay: test_16 and test_17.)
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 const ROW: int = 3
 ## Home right next to the mountain, as in the other tests about your hands.
 const SHORT_ROAD_HOME: float = 90.0

@@ -3,7 +3,7 @@ extends GutTest
 ## tier in every branch; bunk huts raise the crew limit (shown as Crew 12 / 20); idle builders have
 ## little lives at the base.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = 90.0
 
