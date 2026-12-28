@@ -369,3 +369,19 @@ again and again (`zooms=1`, another game open) 71 fps, 41 ms.
   Warcraft, 51-59 fps and single frames of 0.8 s. Close games before believing a low number.
 - `DugMountain.late_game` had been stopping at 175 raccoons since #184 (the last groups cost more than the billion it
   had): it now refills before every purchase.
+
+## The end of spec 08c (#217, 2026-12-28)
+
+The setups of #185: everything bought, 200 raccoons, 1920x1080, vsync off, through `tools/hidden.ps1`, 15 s
+each, no game running. Average fps, slowest 1 %, scripts per frame:
+
+| | 4 px (1) | 3 px (0.75) | 2 px (0.5) | 1 px (0.25) | far 0.15 | far 0.054 |
+|---|---|---|---|---|---|---|
+| pit dug to the bottom, depth 12 (`dug=700 level=12 warm=40`) | 87, 26 ms, 10.2 ms | 90, 23 ms, 9.9 ms | 88, 24 ms, 10.1 ms | 76, 29 ms, 11.7 ms | 116, 18 ms, 7.9 ms | 102, 19 ms, 8.9 ms |
+| belts at full length (`dug=1400 warm=50`) | 91, 22 ms, 9.8 ms | | | 76, 30 ms, 11.5 ms | | |
+
+At the bottom, zoom 1, the fist held on the face (`fist=1`): 79 fps, slowest 1 % 25 ms. The product owner's
+spec 08b save (58 raccoons): 142 fps, 121 with the fist.
+
+- The target (60 fps) is met at every stop, with the same room as at the end of spec 08b or a little more.
+  The slowest 1 % of frames are under 60, as before. Nothing was changed.

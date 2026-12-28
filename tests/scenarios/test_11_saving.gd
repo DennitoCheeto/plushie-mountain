@@ -21,6 +21,8 @@ const SPEC_07_SAVE: String = "res://tests/data/spec07_save.dat"
 const SPEC_07_FULL_SAVE: String = "res://tests/data/spec07_full_save.dat"
 ## Written by the spec 08 game (#185), see the test that loads it.
 const SPEC_08_SAVE: String = "res://tests/data/spec08_save.dat"
+## Written by the spec 08b game.
+const SPEC_08B_SAVE: String = "res://tests/data/spec08b_save.dat"
 
 
 func before_each() -> void:
@@ -675,3 +677,29 @@ func _crew(main: Main) -> Array[Gremlin]:
 	all.append_array(main.bigs)
 	all.append_array(main.golems)
 	return all
+
+
+## Spec 08c §9 (#217): a save written by the spec 08b game (made with its code at a85e1b7, played on
+## from the spec 08 save with 8 more haulers and smashers and four machine levels; a one-off script,
+## not kept) loads with crew, tree, machines and money kept. Hires cost today's prices, and the belts
+## run for the crew.
+func test_a_save_from_spec_08b_loads_with_everything_kept_at_todays_prices() -> void:
+	var old: Dictionary = SaveFile.read(SPEC_08B_SAVE)
+	assert_false(old.is_empty(), "the spec 08b save can be read")
+	assert_true(SaveFile.write(PATH, old))
+	var first: Main = _start(false)
+	var now: Dictionary = first.save_data()
+	for key: String in ["mountain", "stock", "upgrades", "finds", "foreman", "view", "growth"]:
+		assert_eq_deep(now[key], old[key])
+	for key: String in ["smashers", "haulers", "bigs", "golems", "trucks", "diggers", "catapults"]:
+		assert_eq((now[key] as Array).size(), (old[key] as Array).size(), "the same " + key)
+	var hired: int = first.upgrades.level(Upgrades.Item.HAULER)
+	assert_eq(
+		first.upgrades.price(Upgrades.Item.HAULER),
+		first.upgrades._hire_price(Upgrades.Item.HAULER, hired),
+		"one raccoon, at today's price"
+	)
+	assert_gt(first.belts.all.size(), 0)
+	var carried: Callable = func() -> bool: return first.stock.arrived > old["stock"]["arrived"]
+	assert_true(await wait_until(carried, 60.0), "nothing came home")
+	await _plays_on_and_loads_again(first)
