@@ -1,0 +1,22 @@
+# Seconds each scenario test file took in CI; tools/test.sh uses it to split them into equal parts.
+# A file that is not listed counts as 10 s. Only files over 20 s are worth listing.
+test_06_hauling.gd 212
+test_52_golems.gd 58
+test_07_shop.gd 53
+test_22_raccoon_crew.gd 37
+test_40_piles.gd 36
+test_09_road.gd 35
+test_18_vehicles.gd 32
+test_11_saving.gd 32
+test_24_vehicles_move.gd 31
+test_10_camp.gd 31
+test_51_fist_stamina.gd 30
+test_63_belts_loaded.gd 27
+test_60_payoff.gd 26
+test_58_machines_keep_up.gd 26
+test_54_far_belts.gd 25
+test_12_menus.gd 25
+test_01_digging.gd 25
+test_16_heavy.gd 24
+test_30_belts.gd 22
+test_49_work_page.gd 21
