@@ -2,6 +2,9 @@
 
 - `tools/test.sh` runs GUT headless (`--shard=unit` or `--shard=scenarios`). `tools/check.sh` type-checks all
   scripts. Both run in Git Bash.
+- CI runs the scenario tests in four jobs (`tools/test.sh --shard=scenarios:1/4`). The files are split by the
+  seconds in `tests/scenario_times.txt`, so the jobs take about equally long; a new file counts as 10 s. When
+  one job gets much slower than the others, refresh the list from the CI log times.
 - Godot sometimes hangs at exit on Linux CI after all tests ran; `tools/test.sh` then judges the run by the
   JUnit report.
 - Lint and format (`gdlint`, `gdformat`, gdtoolkit 4.5.0) run in CI. They need Python, which is not installed

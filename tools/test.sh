@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the GUT tests headless.
-# Usage: tools/test.sh [--shard=unit|scenarios] [extra GUT options, e.g. -gselect=test_00_boot]
+# Usage: tools/test.sh [--shard=unit|scenarios|scenarios:1/4] [extra GUT options, e.g. -gselect=test_00_boot]
 set -euo pipefail
 GODOT="${GODOT:-$HOME/Tools/Godot/Godot_v4.7.2-stable_win64_console.exe}"
 # Seconds Godot may take to quit after writing the test report.
@@ -8,11 +8,27 @@ EXIT_GRACE="${EXIT_GRACE:-30}"
 REPORT="test-results/junit.xml"
 cd "$(dirname "$0")/.."
 
+# Prints the scenario files of part $1 of $2, comma separated. The slowest file goes first, each one
+# to the part with the least time so far, so the parts take about equally long.
+shard_files() {
+  local f name
+  for f in tests/scenarios/test_*.gd; do
+    name="${f##*/}"
+    echo "$(awk -v n="$name" '$1 == n { s = $2 } END { print s ? s : 10 }' tests/scenario_times.txt) $f"
+  done | LC_ALL=C sort -k1,1nr -k2,2 | awk -v part="$1" -v parts="$2" '
+    { best = 1; for (i = 2; i <= parts; i++) if (load[i] + 0 < load[best] + 0) best = i
+      load[best] += $1; if (best == part) list = list (list ? "," : "") "res://" $2 }
+    END { print list }'
+}
+
 dirs=()
 case "${1:-}" in
   --shard=unit) dirs=(-gdir=res://tests/unit); shift ;;
   --shard=scenarios) dirs=(-gdir=res://tests/scenarios); shift ;;
-  --shard=*) echo "Unknown shard: ${1#--shard=} (unit, scenarios)"; exit 2 ;;
+  --shard=scenarios:*/*)
+    part="${1#--shard=scenarios:}"
+    dirs=("-gtest=$(shard_files "${part%/*}" "${part#*/}")"); shift ;;
+  --shard=*) echo "Unknown shard: ${1#--shard=} (unit, scenarios, scenarios:1/4)"; exit 2 ;;
 esac
 
 mkdir -p test-results

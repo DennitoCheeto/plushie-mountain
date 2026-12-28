@@ -71,6 +71,8 @@ tools/          helper scripts
 4. **Tests are part of done.** Pure logic needs unit tests; every player-visible acceptance criterion gets a
    scenario test. Prove new tests can fail.
 5. **CI must be green** (lint, format, type check, tests, Windows export).
+   On the PC run only the unit tests and the scenario tests the change touches
+   (`tools/test.sh --shard=scenarios -gselect=…`); the full run is CI's job.
 6. **Product test.** After a session the player should be able to say: *"We took a real bite out of that
    mountain, my crew is much stronger, and I want to see the next thing I can give them."* Features that serve none of
    this wait.

@@ -49,7 +49,7 @@ jobs:
       - run: gdlint src tests
       - run: gdformat --check src tests
 
-  # Typecheck, unit tests and scenario tests run side by side.
+  # Typecheck, unit tests and four parts of the scenario tests run side by side.
   test:
     name: ${{ matrix.name }}
     needs: changes
@@ -65,8 +65,14 @@ jobs:
             run: tools/check.sh
           - name: Unit tests
             run: tools/test.sh --shard=unit
-          - name: Scenario tests
-            run: tools/test.sh --shard=scenarios
+          - name: Scenario tests 1
+            run: tools/test.sh --shard=scenarios:1/4
+          - name: Scenario tests 2
+            run: tools/test.sh --shard=scenarios:2/4
+          - name: Scenario tests 3
+            run: tools/test.sh --shard=scenarios:3/4
+          - name: Scenario tests 4
+            run: tools/test.sh --shard=scenarios:4/4
     steps:
       - uses: actions/checkout@v4
       - name: Cache Godot
