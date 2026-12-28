@@ -9,7 +9,7 @@ extends GutTest
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
 const PATH: String = "user://test_46_foreman.dat"
 const SPEC_05_SAVE: String = "res://tests/data/spec05_save.dat"
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 
 var _main: Main
 var _mascot: Mascot

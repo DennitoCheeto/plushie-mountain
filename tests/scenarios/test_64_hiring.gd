@@ -3,7 +3,7 @@ extends GutTest
 ## and a lift or belt card says that its next level also makes junk pay more.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 
 var _main: Main
 

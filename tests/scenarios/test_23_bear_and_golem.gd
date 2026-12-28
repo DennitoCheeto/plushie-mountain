@@ -15,6 +15,9 @@ func before_each() -> void:
 	seed(73)
 	_main = MAIN.instantiate()
 	_main.crew = Main.CREW.duplicate()
+	# The stomp as this test was written: balance makes it rarer and narrower (#215).
+	_main.crew.stomp_seconds = 2.4
+	_main.crew.stomp_columns = 10.0
 	_main.crew.home_x = SHORT_ROAD_HOME
 	_main.crew.load_seconds = GearKit.QUICK_LOAD
 	add_child_autofree(_main)

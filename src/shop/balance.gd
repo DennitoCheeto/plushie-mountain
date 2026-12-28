@@ -40,6 +40,8 @@ const TO_NEXT_BUNDLE: float = 2.4
 ## A machine that carries less than this share of what the crew brings holds junk back (a little less
 ## is only the moment before it grows).
 const HELD_SHARE: float = 0.98
+## How much dearer each price of a paced play is than the one before, at least.
+const PACED_STEP: float = 1.002
 
 var crew: CrewRules
 var mountain: MountainRules
@@ -71,6 +73,16 @@ var empty_at: float = -1.0
 ## How many times its price in smashers a golem was worth when the first one could be bought during
 ## `play` (`_golem_worth`); -1 before.
 var first_golem: float = -1.0
+## Set to work out prices (`tools/calibrate.gd`): the cheapest next thing is bought at
+## `pace.call(purchases so far)` seconds, and its "price" is what was earned since the one before.
+var pace: Callable = Callable()
+## With `pace`: what a paced play buys next out of `next_purchases()`, instead of the cheapest.
+var choose: Callable = Callable()
+## With `pace`: no price is under this; each is a little over the one before.
+var paced_floor: float = 5.0
+## With `pace`: told what was bought, and when.
+var taken: Callable = Callable()
+
 ## The longest the belts, lifts or junk pipe carried less than the crew brought during `play`, in
 ## seconds (spec 08b §4: they grow by themselves), and when that stretch began.
 var longest_held: float = 0.0
@@ -696,21 +708,33 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			next = next_purchases()
 			if first_golem < 0.0 and next.has("GOLEM"):
 				first_golem = _golem_worth()
-			cheapest = _cheapest_of(next)
+			cheapest = choose.call(next) if choose.is_valid() else _cheapest_of(next)
 		if next.is_empty() and not gear.tree.is_building() and not gear.machines.is_building():
 			if bought_out_at < 0.0:
 				bought_out_at = time
 			if not whole or empty_at >= 0.0:
 				break
 			step = maxf(step, PLAY_ON_STEP)
-		if cheapest != "" and money >= next[cheapest]:
-			stock.diamonds = floori(money)
+		# With the mountain gone nothing comes in any more: what cannot be paid now never can.
+		var owed: float = paced_floor if pace.is_valid() else float(next.get(cheapest, 0))
+		if empty_at >= 0.0 and money < owed:
+			break
+		if cheapest != "" and _is_due(money, next[cheapest], bought.size(), time):
 			var price: int = next[cheapest]
+			stock.diamonds = maxi(floori(money), price)
 			var before: Dictionary[Stage, float] = rates()
 			var yard: Dictionary = _yard()
 			_buy(cheapest, stock)
-			money -= price
-			bought.append(_purchase(cheapest, price, time, time - last, before))
+			if taken.is_valid():
+				taken.call(cheapest, time)
+			var line: Dictionary = _purchase(cheapest, price, time, time - last, before)
+			if pace.is_valid():
+				line["price"] = floori(money)
+				paced_floor = money * PACED_STEP + 1.0
+				money = 0.0
+			else:
+				money -= price
+			bought.append(line)
 			if _is_built(cheapest):
 				_built_later[cheapest] = bought.size() - 1
 			else:
@@ -725,7 +749,8 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			if _built_later.has(id):
 				bought[_built_later[id]].merge(_payoff(yard_before), true)
 				_built_later.erase(id)
-		_grow(step, time)
+		if empty_at < 0.0:
+			_grow(step, time)
 		var now: Dictionary[Stage, float] = rates()
 		if time >= first_load and empty_at < 0.0:
 			var brought: float = minf(now.values().min() * step, all - removed)
@@ -734,19 +759,35 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			sliding = lerpf(sliding, brought / step, 1.0 - exp(-step / SLIDE_SECONDS))
 			_note_gone(time, all)
 		if time >= snapshots.size() * SNAPSHOT_SECONDS:
-			snapshots.append(snapshot(time))
+			snapshots.append(BalanceSnapshot.of(self, time))
 	gear.changed.disconnect(note)
 	if not _tree_is_done():
 		tree_done_at = -1.0
 	return bought
 
 
+func _is_due(money: float, price: int, count: int, time: float) -> bool:
+	if pace.is_valid():
+		return money >= paced_floor and time >= pace.call(count)
+	return money >= price
+
+
 func _cheapest_of(next: Dictionary[String, int]) -> String:
 	var cheapest: String = ""
+	var wanted: String = ""
 	for name: String in next:
 		if cheapest == "" or next[name] < next[cheapest]:
 			cheapest = name
-	return cheapest
+		if not _hires_for_nothing(name) and (wanted == "" or next[name] < next[wanted]):
+			wanted = name
+	return cheapest if wanted == "" else wanted
+
+
+## Spec 08c §2: a player follows the Hire menu and hires for the job that is short, not for the other.
+func _hires_for_nothing(name: String) -> bool:
+	if name == "HAULER":
+		return Shortage.is_smashing_short(self)
+	return name in ["SMASHER", "BIG", "GOLEM"] and Shortage.is_carrying_short(self)
 
 
 ## One line of what `play` gives back.
@@ -756,6 +797,8 @@ func _purchase(
 	return {
 		"at": time,
 		"name": name,
+		"era": gear.tree.era(),
+		"hire_factor": gear.tree.factor(&"hire_price"),
 		"price": price,
 		"wait": wait,
 		"income": income(),
@@ -872,39 +915,6 @@ func _note_gone(time: float, all: float) -> void:
 		empty_at = time
 
 
-## How the yard stands now: {"at", "rates" (`rates`), "limit" (a `Stage`), "income", "crew",
-## "smashers", "haulers", "levels", "back" (`face_back`), "walk" (seconds a hauler on the ground walks per
-## trip, without picking up), "share" (`crew_share`), "best" (`_share_next_to_best`), "rested" and
-## "tired" (how many smashers the fist is worth), "cheap" (how many `_cheap_nodes`), "needed"
-## (`haulers_per_smasher`), "to_belt" (`walk_to_belt`), "belt" (a belt home runs), "gone" (the share
-## of the whole mountain that is home, 0 to 1)}.
-func snapshot(time: float) -> Dictionary:
-	return {
-		"at": time,
-		"rates": rates(),
-		"limit": bottleneck(),
-		"income": income(),
-		"crew": gear.gremlins(),
-		"smashers": smashers(),
-		"haulers": haulers(),
-		"levels": levels(),
-		"back": face_back(),
-		"walk": trip_seconds(0) - _load_seconds(),
-		"share": crew_share(),
-		"best": _share_next_to_best(),
-		"rested": _rested_rate() / _one_smasher_rate(),
-		"tired": _tired_rate() / _one_smasher_rate(),
-		"cheap": _cheap_nodes(PACE_SECONDS).size(),
-		"needed": haulers_per_smasher(),
-		"to_belt": walk_to_belt(),
-		"belt": has_home_belt(),
-		"gone": removed / total(),
-		"shortage": Shortage.measure(self),
-		"smasher_price": gear._hire_price(Upgrades.Item.SMASHER, gear.level(Upgrades.Item.SMASHER)),
-		"hauler_price": gear._hire_price(Upgrades.Item.HAULER, gear.level(Upgrades.Item.HAULER)),
-	}
-
-
 func _buy(name: String, stock: Stock) -> void:
 	if name in Upgrades.Item.keys():
 		gear.buy(Upgrades.Item[name], stock)
@@ -942,7 +952,7 @@ func _grow(step: float, time: float) -> void:
 		return
 	var since: float = 1.0 - _grow_check
 	_grow_check = 1.0
-	var brought: float = minf(haul_rate(), dig_rate())
+	var brought: float = minf(haul_rate(), dig_rate() + _paw_rate())
 	var short: bool = false
 	if has_lift() and levels() > 1 and _up_the_shaft_rate() < brought:
 		short = _up_the_shaft_rate() < brought * HELD_SHARE

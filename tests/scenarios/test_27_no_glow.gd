@@ -15,7 +15,7 @@ const GONE: Array[String] = [
 	"res://src/look/glow.gd",
 	"res://src/look/pen.gd",
 ]
-const RICH: int = 10_000_000  # Vehicles cost more since #184.
+const RICH: int = 2_000_000_000
 
 var _main: Main
 

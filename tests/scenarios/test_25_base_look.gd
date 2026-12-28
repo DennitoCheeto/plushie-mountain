@@ -6,7 +6,7 @@ extends GutTest
 ## light is left at the base: the light is drawn into the pictures.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying.
 const SHORT_ROAD_HOME: float = 90.0
 ## Every building of the tree, the junk picture it stands as, and how many levels it can have.

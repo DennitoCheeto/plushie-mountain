@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-26 (spec 08c: #216 built; #215 works but is not tuned)_
+_Last updated: 2026-12-27 (spec 08c: #215 built)_
 
 ## Where we are
 
@@ -47,13 +47,11 @@ screen, music.
 1. **Spec 08b playtest (PO, 2026-12-25): not good enough yet** (too bottlenecked). Points and causes:
    [04-spec-08b-playtest.md](research/04-spec-08b-playtest.md). Built: #176-#185.
    - **[Spec 08c "Full belts"](specs/08c-full-belts.md) in the build** (choice 1 is **A**). Done: #211 bot, #212
-     steady stream, #213 belts fit the crew, #214 hiring, #216 red line and bears. Open: **#215**, then #217
-     speed and old saves. The PO playtests once, at the end; until #215 the game is far too short.
-   - **#215** is on branch `feat/215-every-upgrade-pays` (WIP, pushed, not merged). Pay bonus, card texts,
-     hire prices as a table and `tools/calibrate.gd` work. The mountain is empty after 2.9 h in the model,
-     but the first hour is too slow and the end too sudden; several targets miss. Findings and next ideas:
-     "Calibrating prices" at the end of [pit.md](notes/pit.md) on that branch. Also bring back the checks
-     #214 switched off and remove the superseded `pays` and `hires` targets.
+     steady stream, #213 belts fit the crew, #214 hiring, #215 every upgrade pays (prices from
+     `tools/timetable.txt`, [pit.md](notes/pit.md) "Calibrating prices"), #216 red line and bears. Open: **#217**
+     speed and old saves. The PO playtests once, at the end.
+   - Not met: a shortage is not always fixed by 5 hires (spec 08c §10); digging and carrying upgrades take
+     smaller steps (PO, 2026-12-27).
    - **Order (PO, 2026-12-25): balance, belts, hiring and pace first**; menus and screen after.
    - "Project Frog" lies in `Desktop/FroggyPond`: songs made by code (`tools/sound/lofi.js`), the frog book as a
      model for the statues menu.

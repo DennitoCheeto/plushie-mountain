@@ -4,7 +4,7 @@ extends GutTest
 ## load into the press; more trucks drive as a convoy; a digger scoops straight into a waiting
 ## truck. Every level shows on every vehicle of its kind.
 
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is the last
 ## test here).
 const SHORT_ROAD_HOME: float = 90.0

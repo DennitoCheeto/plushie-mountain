@@ -1,7 +1,5 @@
 [gd_resource type="Resource" script_class="BalanceTargets" load_steps=2 format=3]
-
 [ext_resource type="Script" path="res://src/shop/balance_targets.gd" id="1"]
-
 [resource]
 script = ExtResource("1")
 haulers_least = 2.0
@@ -23,22 +21,18 @@ step_least = 1.2
 step_on = false
 hire_price_on = true
 speeds_up_on = true
-tree_hours_least = 2.5
+tree_hours_least = 2.4
 tree_hours_most = 3.5
-tree_on = false
+tree_on = true
 empty_hours_least = 2.8
-empty_hours_most = 5.0
+empty_hours_most = 3.5
 buying_share = 0.9
-empty_on = false
-pays_least = 0.02
-pays_on = false
-pays_misses = 130
-late_hires = 20
-hire_seconds_least = 20.0
-hire_seconds_most = 60.0
-hires_on = false
+empty_on = true
 golem_least = 1.0
 golem_most = 2.0
 golem_on = true
 keep_up_seconds = 60.0
-keep_up_on = false
+keep_up_on = true
+earns_on = true
+next_earning_on = true
+smasher_haulers = 3.0

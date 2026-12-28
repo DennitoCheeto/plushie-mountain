@@ -5,7 +5,7 @@ extends GutTest
 ## are saved.
 
 const PATH: String = "user://test_49_work_page.dat"
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = -300.0
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
@@ -217,6 +217,9 @@ func _start() -> Main:
 	var main: Main = MAIN.instantiate()
 	main.save_path = PATH
 	main.crew = Main.CREW.duplicate()
+	# The stomp as this test was written: balance makes it rarer and narrower (#215).
+	main.crew.stomp_seconds = 2.4
+	main.crew.stomp_columns = 10.0
 	main.crew.home_x = SHORT_ROAD_HOME
 	main.crew.load_seconds = GearKit.QUICK_LOAD
 	add_child_autofree(main)

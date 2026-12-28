@@ -3,7 +3,7 @@ extends GutTest
 ## (planks on packed junk) from the shaft's far wall to its face, and every raccoon and bear that
 ## stands on a level below the ground stands on that drawn floor.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = -300.0
 ## The camera looks at the shaft and the first two levels.

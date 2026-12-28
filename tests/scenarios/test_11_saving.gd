@@ -4,7 +4,7 @@ extends GutTest
 ## everything.
 
 const PATH: String = "user://test_11_saving.dat"
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, so that loads are carried within the test (the long road is
 ## test_09).
 const SHORT_ROAD_HOME: float = 90.0

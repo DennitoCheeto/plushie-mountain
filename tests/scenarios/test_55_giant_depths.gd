@@ -35,7 +35,7 @@ func test_the_shaft_is_dug_down_to_the_bottom_of_the_pit() -> void:
 		bought.append("depth_%d" % level)
 	machines.load_save({"bought": bought})
 	_main.upgrades.tree.load_save({"workshop": 1, "factory": 1})
-	_main.stock.diamonds = 10_000_000
+	_main.stock.diamonds = 2_000_000_000
 	assert_true(_main.yard.level_up(&"shaft"))
 	await wait_process_frames(2)
 	assert_eq(_main.pit.levels(), BOTTOM, "bought, but not dug yet")

@@ -4,7 +4,7 @@ extends GutTest
 ## step); it pushes off, brakes and turns round in pictures of their own; it climbs a ladder hand
 ## over hand, a bear holds the rail riding a lift, and a hauler sets its load down at a belt.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = -300.0
 ## How far a foot on the ground moves back from one walking picture to the next: two art pixels.

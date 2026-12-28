@@ -5,7 +5,7 @@ extends GutTest
 ## what was dug away.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 const SHORT_ROAD_HOME: float = -300.0
 const COLUMN: int = 60
 

@@ -5,7 +5,7 @@ extends GutTest
 ## Quake fist comes in era 2 already.
 
 const PATH: String = "user://test_61_fist_grabs.dat"
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home in view of the mountain: near enough to throw there.
 const SHORT_ROAD_HOME: float = -300.0
 const FAR_HOME: float = -4000.0

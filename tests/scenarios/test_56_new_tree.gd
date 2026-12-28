@@ -4,7 +4,7 @@ extends GutTest
 ## its button jumps there; buying a node draws the lines to what it opens, which pops up, marked NEW
 ## until looked at; the Foreman explains the tree once and again with "?"; hints name their place.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 const MANY: int = 40
 ## The room the map has in the game's window.
 const MAP_SIZE: Vector2 = Vector2(1888, 978)

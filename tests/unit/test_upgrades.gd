@@ -19,9 +19,7 @@ func test_nothing_is_bought_at_the_start() -> void:
 		assert_eq(_gear.level(item), 0)
 	assert_eq(_gear.gremlins(), _rules.start_gremlins)
 	assert_eq(_gear.room(), _rules.start_room)
-	assert_eq(
-		_gear.price(Upgrades.Item.SMASHER), roundi(_rules.smasher_price * _rules.start_hire_share)
-	)
+	assert_eq(_gear.price(Upgrades.Item.SMASHER), _rules.smasher_price)
 	assert_eq(_gear.tool_level(), 0)
 	assert_eq(_gear.helmet_level(), 0)
 	assert_eq(_gear.fist_radius(), _rules.hand_radius, "bare hands reach a little")
@@ -373,6 +371,7 @@ func test_each_truck_costs_more_up_to_a_full_convoy() -> void:
 
 
 func test_every_vehicle_level_makes_them_better() -> void:
+	_stock.diamonds = 2_000_000_000
 	_stock.diamonds = RICH * 100
 	GearKit.give(_gear, {"workshop": 1, "factory": 1})
 	assert_true(_gear.buy(Upgrades.Item.TRUCK, _stock))

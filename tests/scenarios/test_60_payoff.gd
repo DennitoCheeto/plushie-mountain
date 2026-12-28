@@ -4,7 +4,7 @@ extends GutTest
 ## and the income jumps; the Work page draws the income of the last minutes.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home a short way from the mountain, so that a belt is laid quickly.
 const SHORT_ROAD_HOME: float = -900.0
 

@@ -4,7 +4,7 @@ extends GutTest
 ## dark silhouette. A hauler hit while loading keeps what it had. The skill tree's area buttons show
 ## only once the tree is bigger than the screen.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 const MANY: int = 40
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
 

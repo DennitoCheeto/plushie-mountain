@@ -2,7 +2,7 @@ extends GutTest
 ## Spec 04 (#51): the big gremlin and the junk golem can be unlocked, hired, and do their own job;
 ## the factory is built by the builders and opens the era 3 tier in every branch.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = 90.0
 ## Everything on the way to the factory: one way out along every branch, both eras.

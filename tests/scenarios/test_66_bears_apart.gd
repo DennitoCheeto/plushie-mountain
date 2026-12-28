@@ -3,7 +3,7 @@ extends GutTest
 
 ## Home right next to the mountain, so the bears are quickly at it.
 const SHORT_ROAD_HOME: float = -300.0
-const RICH: int = 100_000_000
+const RICH: int = 2_000_000_000
 
 var _main: Main
 

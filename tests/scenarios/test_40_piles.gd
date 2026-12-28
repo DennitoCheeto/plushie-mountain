@@ -5,7 +5,7 @@ extends GutTest
 ## raises the carry number and shrinks the pile. Piles and the loads smashers carry are saved.
 
 const PATH: String = "user://test_40_piles.dat"
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about carrying (the long road is test_09).
 const SHORT_ROAD_HOME: float = -300.0
 ## A small limit, so that a test fills it quickly.

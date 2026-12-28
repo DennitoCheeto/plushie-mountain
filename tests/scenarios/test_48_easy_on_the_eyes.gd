@@ -4,7 +4,7 @@ extends GutTest
 ## the sky's heaps shows twice. The road changes with each road upgrade. What waits at a belt lies
 ## behind it as a heap that keeps growing; its board says how many wait.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 const SHORT_ROAD_HOME: float = -300.0
 
 var _main: Main

@@ -5,7 +5,7 @@ extends GutTest
 ## shows how many things a second it carries. In era 3 belts run along the levels from near the face
 ## to the lift stop, and the haulers below leave their loads at them.
 
-const RICH: int = 10_000_000
+const RICH: int = 2_000_000_000
 ## Home right next to the mountain, as in the other tests about buying (the long road is test_09).
 const SHORT_ROAD_HOME: float = -300.0
 

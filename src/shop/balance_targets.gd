@@ -12,9 +12,7 @@ const FIST: StringName = &"fist"
 const WALK: StringName = &"walk"
 const WAIT: StringName = &"wait"
 const LENGTH: StringName = &"length"
-const PAYS: StringName = &"pays"
 const EMPTY: StringName = &"empty"
-const HIRES: StringName = &"hires"
 const STEP: StringName = &"step"
 const GOLEM: StringName = &"golem"
 const KEEP_UP: StringName = &"keep_up"
@@ -32,8 +30,6 @@ const ALL: Array[StringName] = [
 	WAIT,
 	LENGTH,
 	EMPTY,
-	PAYS,
-	HIRES,
 	STEP,
 	GOLEM,
 	KEEP_UP,
@@ -43,6 +39,9 @@ const ALL: Array[StringName] = [
 	HIRE_PRICE,
 	SPEEDS_UP,
 ]
+
+## The share of the mountain from which it counts as gone.
+const GONE: float = 0.999
 
 ## The purchases that are hires.
 const HIRE_NAMES: Array[String] = ["SMASHER", "HAULER", "BIG", "GOLEM"]
@@ -102,28 +101,11 @@ const HAULER_UPGRADES: Array[String] = [
 @export var buying_share: float = 0.9
 @export var empty_on: bool = false
 
-@export_group("Every purchase pays off")
-## Every purchase raises the flow home or the income by at least this share (0.02: 2 %) once it works,
-## or opens something new (spec 08b §8). (It replaced "no single bottleneck for over 10 minutes", which
-## made the limit move from stage to stage on purpose: the fires of the spec 08 playtest.)
-@export var pays_least: float = 0.02
-@export var pays_on: bool = false
-## Until it is switched on, at most this many purchases of a play may miss it, so that no step makes it
-## worse: lower it with every step that gets closer (#179: 223 without the fist, 231 with a busy one).
-@export var pays_misses: int = 0
-
 @export_group("Machines keep up")
 ## The belts, lifts and junk pipe never carry less than the crew brings for longer than this many
 ## seconds: they grow by themselves (spec 08b §4, choice 1A).
 @export var keep_up_seconds: float = 60.0
 @export var keep_up_on: bool = false
-
-@export_group("Late hires")
-## The last `late_hires` hires cost between these many seconds of income (spec 06 §6).
-@export var late_hires: int = 20
-@export var hire_seconds_least: float = 20.0
-@export var hire_seconds_most: float = 60.0
-@export var hires_on: bool = false
 
 @export_group("The first golem")
 ## When the first golem can be bought, it knocks loose this many times as much as the smashers its
@@ -133,8 +115,8 @@ const HAULER_UPGRADES: Array[String] = [
 @export var golem_on: bool = false
 
 @export_group("Every upgrade earns (spec 08c)")
-## Every purchase raises the income by at least this share or opens something new; its own job no
-## longer counts. Fist upgrades are judged in the play with a busy fist.
+## Every upgrade (hires are judged by the shortage) raises the income by at least this share or opens
+## something new; its own job no longer counts. Fist upgrades are judged in the play with a busy fist.
 @export var earns_least: float = 0.02
 @export var earns_on: bool = false
 
@@ -150,7 +132,8 @@ const HAULER_UPGRADES: Array[String] = [
 @export var shortage_on: bool = false
 
 @export_group("Hire prices (spec 08c)")
-## One hire never costs more than these seconds of income, and a smasher at most this many haulers.
+## One hire never costs more than these seconds of income, and a smasher at most this many haulers hired
+## as late as it (the n-th of each).
 @export var one_hire_seconds: float = 60.0
 @export var smasher_haulers: float = 3.0
 @export var hire_price_on: bool = false
@@ -169,9 +152,7 @@ func is_on(target: StringName) -> bool:
 		WALK: walk_on,
 		WAIT: wait_on,
 		LENGTH: tree_on,
-		PAYS: pays_on,
 		EMPTY: empty_on,
-		HIRES: hires_on,
 		STEP: step_on,
 		GOLEM: golem_on,
 		KEEP_UP: keep_up_on,
@@ -192,8 +173,6 @@ func misses(target: StringName, model: Balance, bought: Array[Dictionary]) -> Ar
 		return _wrong_number(target, model)
 	var checks: Dictionary[StringName, Callable] = {
 		WAIT: _long_waits.bind(bought),
-		PAYS: _small_payoffs.bind(bought),
-		HIRES: _wrong_hires.bind(bought),
 		STEP: _small_steps.bind(bought),
 		EARNS: _not_earning.bind(model, bought),
 		NEXT_EARNING: _long_without_earning.bind(bought),
@@ -204,7 +183,7 @@ func misses(target: StringName, model: Balance, bought: Array[Dictionary]) -> Ar
 		var lines: Array[String] = checks[target].call()
 		return lines
 	var found: Array[String] = []
-	for each: Dictionary in model.snapshots:
+	for each: Dictionary in _while_digging(model):
 		var miss: String = _miss(target, each)
 		if miss != "":
 			found.append("%.0f min: %s" % [each["at"] / 60.0, miss])
@@ -251,7 +230,7 @@ func _wrong_end(model: Balance) -> Array[String]:
 		return ["the mountain was never empty"]
 	if hours < empty_hours_least or hours > empty_hours_most:
 		return ["the mountain is empty after %.1f hours" % hours]
-	if model.bought_out_at < model.empty_at * buying_share:
+	if model.bought_out_at >= 0.0 and model.bought_out_at < model.empty_at * buying_share:
 		return ["nothing is left to buy after %.1f hours" % (model.bought_out_at / 3600.0)]
 	return []
 
@@ -261,32 +240,6 @@ func _held_back(model: Balance) -> Array[String]:
 		return []
 	var line: Array = [model.held_from / 60.0, model.longest_held]
 	return ["%.0f min: the machines held junk back for %.0f s" % line]
-
-
-func _small_payoffs(bought: Array[Dictionary]) -> Array[String]:
-	var found: Array[String] = []
-	for each: Dictionary in bought:
-		if each["opens"]:
-			continue
-		if each["gain"] < 0.0:
-			found.append("%.0f min: %s never stood" % [each["at"] / 60.0, each["name"]])
-		elif each["gain"] < pays_least:
-			var line: Array = [each["at"] / 60.0, each["name"], each["gain"] * 100.0]
-			found.append("%.0f min: %s brings only +%.1f %%" % line)
-	return found
-
-
-func _wrong_hires(bought: Array[Dictionary]) -> Array[String]:
-	var hires: Array[Dictionary] = bought.filter(
-		func(each: Dictionary) -> bool: return each["name"] in HIRE_NAMES
-	)
-	var found: Array[String] = []
-	for each: Dictionary in hires.slice(-late_hires):
-		var seconds: float = each["price"] / each["income"]
-		if seconds < hire_seconds_least or seconds > hire_seconds_most:
-			var line: Array = [each["at"] / 60.0, each["name"], seconds]
-			found.append("%.0f min: %s cost %.0f s of income" % line)
-	return found
 
 
 func _small_steps(bought: Array[Dictionary]) -> Array[String]:
@@ -306,7 +259,7 @@ func _small_steps(bought: Array[Dictionary]) -> Array[String]:
 func _not_earning(model: Balance, bought: Array[Dictionary]) -> Array[String]:
 	var found: Array[String] = []
 	for each: Dictionary in bought:
-		if each["opens"] or (each["fist"] and not model.busy_fist):
+		if each["opens"] or each["name"] in HIRE_NAMES or (each["fist"] and not model.busy_fist):
 			continue
 		if each["raise"] < earns_least:
 			var line: Array = [each["at"] / 60.0, each["name"], each["raise"] * 100.0]
@@ -336,9 +289,9 @@ func _dear_hires(model: Balance, bought: Array[Dictionary]) -> Array[String]:
 		if seconds > one_hire_seconds:
 			var line: Array = [each["at"] / 60.0, each["name"], seconds]
 			found.append("%.0f min: %s cost %.0f s of income" % line)
-	for now: Dictionary in model.snapshots:
+	for now: Dictionary in _while_digging(model):
 		var haulers: float = now["smasher_price"] / maxf(now["hauler_price"], 1.0)
-		if haulers > smasher_haulers:
+		if haulers > smasher_haulers + 0.001:
 			var line: Array = [now["at"] / 60.0, haulers]
 			found.append("%.0f min: a smasher costs %.1f haulers" % line)
 	return found
@@ -356,6 +309,11 @@ func _slowing_down(bought: Array[Dictionary]) -> Array[String]:
 	if last > first:
 		return []
 	return ["%d purchases in the first hour, %d in the last" % [first, last]]
+
+
+## The snapshots while there is still mountain: after it, nothing is short and nothing earns.
+func _while_digging(model: Balance) -> Array[Dictionary]:
+	return model.snapshots.filter(func(now: Dictionary) -> bool: return now.get("gone", 0.0) < GONE)
 
 
 func _too_far(now: Dictionary) -> bool:

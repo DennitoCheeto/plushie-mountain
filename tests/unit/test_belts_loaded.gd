@@ -151,39 +151,6 @@ func test_the_model_knows_what_falls_onto_the_belts() -> void:
 	assert_gt(model.haul_rate(), without.haul_rate() * 1.01, "less to carry, more brought")
 
 
-func test_the_first_hires_cost_less_and_later_ones_as_much_as_before() -> void:
-	assert_gt(SHOP.start_hires, 0)
-	assert_lt(SHOP.start_hire_share, 1.0)
-	var full: Upgrades = Upgrades.new(_no_discount(), TREE)
-	for item: Upgrades.Item in [Upgrades.Item.SMASHER, Upgrades.Item.HAULER]:
-		for at: int in SHOP.start_hires + 3:
-			var now: int = _gear._hire_price(item, at)
-			var before: int = full._hire_price(item, at)
-			if at < SHOP.start_hires:
-				assert_almost_eq(
-					float(now), before * SHOP.start_hire_share, 1.0, "hire %d is cheap" % at
-				)
-			else:
-				assert_eq(now, before, "hire %d costs as much as before" % at)
-
-
-func test_the_first_minutes_earn_about_a_third_more_than_without_the_start_discount() -> void:
-	# The hire prices changed (#214): the pace is tuned again with every other price.
-	if true:
-		pending("retuned in #215")
-		return
-	var now: float = _earned(SHOP, 5.0)
-	var before: float = _earned(_no_discount(), 5.0)
-	gut.p("earned in 5 minutes: %.0f, without the start discount %.0f" % [now, before])
-	assert_between(now / before, 1.25, 1.6, "about a third more")
-
-
-func _no_discount() -> ShopRules:
-	var old: ShopRules = SHOP.duplicate()
-	old.start_hires = 0
-	return old
-
-
 func test_the_paved_road_makes_raccoons_faster_on_it_and_loads_as_big_as_before() -> void:
 	assert_eq(_gear.factor(&"road"), 1.0, "a dirt road")
 	var fast: Dictionary = {

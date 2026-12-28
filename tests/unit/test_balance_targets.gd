@@ -101,8 +101,6 @@ func test_the_targets_that_are_switched_on_hold() -> void:
 			var first: String = "met" if found.is_empty() else found[0]
 			gut.p("%s, %s: %d misses, first: %s" % [target, name, found.size(), first])
 			missed += found.size()
-			if target == BalanceTargets.PAYS:
-				assert_lte(found.size(), TARGETS.pays_misses, "%s: fewer pay off now" % name)
 			if TARGETS.is_on(target):
 				assert_eq(found.size(), 0, "%s, %s: %s" % [target, name, first])
 		if not TARGETS.is_on(target):
@@ -143,15 +141,11 @@ func test_a_play_with_the_wrong_pace_is_caught() -> void:
 	var slow: Dictionary = hire.merged({"wait": 181.0}, true)
 	assert_eq(TARGETS.misses(BalanceTargets.WAIT, model, [hire]).size(), 0)
 	assert_eq(TARGETS.misses(BalanceTargets.WAIT, model, [hire, slow]).size(), 1, "a long wait")
-	assert_eq(TARGETS.misses(BalanceTargets.HIRES, model, [hire]).size(), 0)
-	for price: int in [190, 610]:
-		var wrong: Dictionary = hire.merged({"price": price}, true)
-		assert_eq(TARGETS.misses(BalanceTargets.HIRES, model, [hire, wrong]).size(), 1, "a hire")
 	for hours: float in [-1.0, 2.2, 3.6, 3.0]:
 		model.tree_done_at = hours * 3600.0
 		var found: int = TARGETS.misses(BalanceTargets.LENGTH, model, []).size()
 		assert_eq(found, 0 if hours == 3.0 else 1, "the tree lasts %.1f hours" % hours)
-	for end: Array in [[-1.0, 3.9, 1], [2.7, 2.7, 1], [5.1, 5.0, 1], [4.0, 3.5, 1], [4.0, 3.9, 0]]:
+	for end: Array in [[-1.0, 3.0, 1], [2.7, 2.7, 1], [3.6, 3.5, 1], [3.4, 3.0, 1], [3.4, 3.2, 0]]:
 		model.empty_at = end[0] * 3600.0
 		model.bought_out_at = end[1] * 3600.0
 		var found: int = TARGETS.misses(BalanceTargets.EMPTY, model, []).size()
@@ -261,7 +255,7 @@ func test_a_busy_fist_digs_and_frees_the_smashers_to_carry() -> void:
 	var model: Balance = _new_model()
 	# A crew that carries nearly all it digs, so that nearly every smasher has to smash.
 	var stock: Stock = Stock.new()
-	stock.diamonds = 100_000_000
+	stock.diamonds = 2_000_000_000
 	GearKit.give(model.gear, {"tents": 3, "quick_feet": 1})
 	for i: int in 3:
 		assert_true(model.gear.buy(Upgrades.Item.SMASHER, stock))
@@ -287,16 +281,6 @@ func test_a_play_stops_when_nothing_is_left_to_buy_unless_it_is_whole() -> void:
 	assert_eq(model.removed, 0.0, "it stopped at once")
 	model.play(3600.0, 0.25, true)
 	assert_gt(model.removed, 0.0, "it plays on")
-
-
-func test_a_purchase_that_brings_too_little_is_caught() -> void:
-	var model: Balance = _new_model()
-	var good: Dictionary = {"at": 60.0, "name": "baskets", "gain": 0.02, "opens": false}
-	var bought: Array[Dictionary] = [good, good.merged({"gain": 0.0, "opens": true}, true)]
-	assert_eq(TARGETS.misses(BalanceTargets.PAYS, model, bought).size(), 0, "2 %, or opens")
-	for bad: Dictionary in [{"gain": 0.019}, {"gain": -1.0}]:
-		var with_bad: Array[Dictionary] = [good, good.merged(bad, true)]
-		assert_eq(TARGETS.misses(BalanceTargets.PAYS, model, with_bad).size(), 1, str(bad))
 
 
 func test_an_upgrade_that_does_not_earn_is_caught() -> void:
@@ -346,12 +330,12 @@ func test_dear_hires_and_a_slowing_game_are_caught() -> void:
 func test_a_shortage_is_measured_in_hires() -> void:
 	var model: Balance = _new_model()
 	var stock: Stock = Stock.new()
-	stock.diamonds = 100_000_000
-	GearKit.give(model.gear, {"tents": 3, "bunk_huts": 2})
-	for i: int in 6:
+	stock.diamonds = 2_000_000_000
+	GearKit.give(model.gear, {"tents": 3, "bunk_huts": 5})
+	for i: int in 3:
 		assert_true(model.gear.buy(Upgrades.Item.SMASHER, stock))
 	var short: Dictionary = Shortage.measure(model)
-	assert_gt(short["hires"], 0, "six more smashers and no hauler: carrying is short")
+	assert_gt(short["hires"], 0, "three more smashers and no hauler: carrying is short")
 	assert_eq(model.gear.level(Upgrades.Item.HAULER), 0, "nobody was really hired")
 	for i: int in short["hires"]:
 		assert_true(model.gear.buy(Upgrades.Item.HAULER, stock))
@@ -393,17 +377,13 @@ func test_any_hire_and_any_tool_makes_the_whole_crew_stronger() -> void:
 ## Spec 08b §1: what every purchase brings is measured; a building only once it stands.
 func test_the_play_measures_what_every_purchase_brings() -> void:
 	var bought: Array[Dictionary] = _plays["no fist"]["bought"]
-	var small: int = 0
 	var opened: Array[String] = []
 	for each: Dictionary in bought:
 		assert_ne(each["gain"], -1.0, each["name"] + " was measured")
-		small += int(not each["opens"] and each["gain"] < TARGETS.pays_least)
 		if each["opens"]:
 			opened.append(each["name"])
 	for name: String in ["tents", "depth_1", "workshop"]:
 		assert_has(opened, name, "opens something new")
-	gut.p("purchases that bring under 2 %%: %d of %d" % [small, bought.size()])
-	assert_lte(small, TARGETS.pays_misses, "spec 08b §1: every purchase pays off")
 	var first_smasher: Dictionary = bought[bought.find_custom(_named.bind("SMASHER"))]
 	assert_gt(
 		first_smasher["gain"], 0.02, "the second smasher digs more while digging is the limit"
