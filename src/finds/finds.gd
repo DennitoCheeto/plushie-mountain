@@ -186,8 +186,8 @@ func position_of(out: Out) -> Vector2:
 
 
 ## True while the find can be seen where `position_of` says: in the mountain, held where it shows, or
-## loose and drawn (not buried in a heap). Deep in a load, on a belt or in the lift its drawing keeps an old place that means nothing,
-## up in the sky near the world's zero point.
+## loose and drawn (not buried in a heap). Deep in a load, on a belt or in the lift its drawing keeps an
+## old place that means nothing, up in the sky near the world's zero point.
 func is_seen(out: Out) -> bool:
 	if out.node == null:
 		return not is_nan(position_of(out).x)
