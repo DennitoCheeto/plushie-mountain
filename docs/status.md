@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-29 (spec 08c played; spec 08d drafted; two lanes)_
+_Last updated: 2026-12-29 (spec 08c played; spec 08d choices made; two lanes)_
 
 ## Where we are
 
@@ -46,7 +46,7 @@ screen, music.
 
 1. **Spec 08c played (PO, 2026-12-29): more to fix** (tree prices, areas with nothing to buy, empty or racing
    belts). Points and causes: [05-spec-08c-playtest.md](research/05-spec-08c-playtest.md).
-   - **[Spec 08d "Your own path"](specs/08d-your-own-path.md) is a draft**: the PO makes choices 1-3 and merges it.
+   - **[Spec 08d "Your own path"](specs/08d-your-own-path.md) has its choices (1A, 2A, 3A)**: approved once the PO merges it.
      First step after that: replay `Desktop/po-saves/late-spec08c.dat` to see why the belts are empty.
    - **Two lanes at once (PO, 2026-12-29):** balance (spec 08d) in one chat; menu and screen fixes, then 8-bit
      music, in another.
