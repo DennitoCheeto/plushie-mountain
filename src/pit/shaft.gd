@@ -18,6 +18,10 @@ const STRUTS_IN_VIEW: int = 80
 ## The inside of the shaft: a little lighter than the deep ground around it, so that it reads as
 ## a hole lined with timber.
 const HOLE: Color = Color("#262b44")
+## The shadow under a walkway: two bands this many art pixels deep each.
+const SHADOW_DEEP: float = 3.0
+const SHADOW: Color = Color("#181425")
+const SHADOW_EDGE: Color = Color("#262b44")
 ## The ladders reach this far above the ground, to step off at the top.
 const LADDER_ABOVE: float = 24.0
 ## The rope and the sign's letters.
@@ -293,6 +297,10 @@ func _draw_walkway(level: int) -> void:
 		return
 	var tall: float = PixelArt.GRATE_TILE.y * PixelArt.ART
 	_tile(PixelArt.texture(PixelArt.GRATE), Rect2(from, y, to - from, tall))
+	# Its shadow on what is behind, darker right under it: the walkway stands out from the earth.
+	var deep: float = SHADOW_DEEP * PixelArt.ART
+	_rect_at(Rect2(from, y + tall, to - from, deep), SHADOW)
+	_rect_at(Rect2(from, y + tall + deep, to - from, deep), SHADOW_EDGE)
 	_floors[level] = Vector2(from, to)
 	var strut: Texture2D = PixelArt.texture(PixelArt.STRUT)
 	var below: float = y + tall

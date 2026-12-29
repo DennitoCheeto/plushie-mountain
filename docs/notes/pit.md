@@ -516,3 +516,8 @@ minutes (2.6 h; the target is 2.8-3.5), all 369 things are bought by minute 125,
 are 2.1 and 2.9 minutes. Home belts 64-95 % full (80 % at the end, target 70), junk held at most 41 s (60), at
 most 4 % of smashers carrying at a pile that is not full (10). A player is slower than the bot; the playtest
 decides about the length.
+
+## The belt signs' warning (#235)
+
+- The red "!" shows only when longer depth belts can be bought now (`BeltSigns.can_lengthen`); the pointed board says
+  in one line what helps (`help_line`). More lines do not fit under the walkway of the depth above (`test_62`).

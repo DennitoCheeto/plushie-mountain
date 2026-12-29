@@ -102,7 +102,7 @@ func _process(delta: float) -> void:
 		if is_nan(at.x):
 			_forget(out)
 			continue
-		if twinkle:
+		if twinkle and is_seen(out):
 			_add_twinkle(at + Vector2(randf_range(-30, 30), randf_range(-30, 30)) * grow, grow)
 	for flight: Flight in _flights.duplicate():
 		_fly(flight, delta, twinkle)
@@ -185,6 +185,15 @@ func position_of(out: Out) -> Vector2:
 	return grid.centre(out.cell)
 
 
+## True while the find can be seen where `position_of` says: in the mountain, loose, or held where it
+## shows. Deep in a load, on a belt or in the lift its drawing keeps an old place that means nothing,
+## up in the sky near the world's zero point.
+func is_seen(out: Out) -> bool:
+	if out.node == null:
+		return not is_nan(position_of(out).x)
+	return is_instance_valid(out.node) and (out.node.is_inside_tree() or debris.is_loose(out.node))
+
+
 ## A drawing of a thing came loose (or was laid down again from a save): if it is a find, it is
 ## followed from now on.
 func track(node: MeshInstance2D) -> void:
@@ -211,7 +220,7 @@ func click(point: Vector2) -> bool:
 	var reach: float = maxf(CLICK_REACH, CLICK_SCREEN / zoom)
 	for out: Out in _out:
 		var at: Vector2 = position_of(out)
-		if not is_nan(at.x) and at.distance_to(point) <= reach:
+		if is_seen(out) and at.distance_to(point) <= reach:
 			return send_home(out)
 	return false
 
@@ -315,7 +324,7 @@ func _draw() -> void:
 	var pixel: float = PixelArt.ART * roundf(_grow())
 	for out: Out in _out:
 		var at: Vector2 = position_of(out)
-		if is_nan(at.x):
+		if not is_seen(out):
 			continue
 		for i: int in GLINTS.size():
 			var picture: int = glint_picture(i)
