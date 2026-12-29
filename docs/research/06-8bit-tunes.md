@@ -11,3 +11,6 @@ not good".
 | 2 | Tune 3 is not good | Replace it |
 
 The rest of the music waits until three tunes are accepted.
+
+**Model for the next round** (PO, same day): "Take notes from Project Frogball. The music there sounds so great." Read
+as the frog project (`Desktop/FroggyPond`): the new tunes should learn from how its music sounds and is built.
