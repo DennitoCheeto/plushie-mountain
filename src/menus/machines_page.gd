@@ -31,6 +31,7 @@ func _init(new_gear: Upgrades, new_income: Income, new_stock: Stock) -> void:
 	stock = new_stock
 	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_grid.columns = COLUMNS
+	_grid.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
 	_grid.add_theme_constant_override("h_separation", GAP)
 	_grid.add_theme_constant_override("v_separation", ROW_GAP)
 	add_child(_grid)

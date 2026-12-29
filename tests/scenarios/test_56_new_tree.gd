@@ -135,7 +135,8 @@ func test_the_buttons_and_the_first_row_are_free_and_the_game_is_behind() -> voi
 	assert_eq(window, screen)
 	_main.menus.open(Menus.Page.CREW)
 	await wait_process_frames(2)
-	assert_eq(_main.menus.window.get_global_rect(), Menus.WINDOW, "the others are a window")
+	assert_eq(_main.menus.window.get_global_rect(), Menus.WINDOW, "Crew is a window")
+	_main.menus.close()
 	assert_lt(
 		_main.menus.get_index(), _main.guide.next_line.get_index(), "under the Next line again"
 	)

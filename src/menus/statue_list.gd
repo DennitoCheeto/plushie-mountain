@@ -10,6 +10,7 @@ const NOT_YET_HINT: String = "Still somewhere in the mountain. Keep digging!"
 const PAIR_LEFT: String = "The other one is still out there: find it for more."
 ## The picture, this many screen pixels per art pixel; unfound ones in the darkest colour.
 const PICTURE_SCALE: int = 4
+const HINT_WIDTH: float = 600.0
 const DARK: Color = Color("#3a4466")
 
 var statues: Statues
@@ -82,6 +83,9 @@ func _entry(kind: StringName) -> HBoxContainer:
 	lines.add_child(name_label)
 	var hint: Label = MenuStyle.label("", MenuStyle.TEXT_SIZE)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Without a width of its own, a wrapping label first asks for a letter a line, and the window
+	# grows past the screen.
+	hint.custom_minimum_size.x = HINT_WIDTH
 	lines.add_child(hint)
 	pictures[kind] = picture
 	names[kind] = name_label

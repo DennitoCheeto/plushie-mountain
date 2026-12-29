@@ -21,9 +21,12 @@
 - **Menus:** `Menus` (src/menus) is the bar along the bottom plus one window with three pages; one page at a
   time, the game keeps running. It reads `stock` itself, so it is never stale when opened; `Main` refreshes
   it every 0.5 s and after every purchase. `TreeMap` drags with either mouse button and emits `chosen` for a
-  click that did not drag. Esc closes a menu before it quits. The skill tree fills the whole screen: while it is
-  open `Menus` is the front child of the `Hud` (`_fit_window`), so the flow bar, the "Next" line and the settings
-  lie under it; the menu buttons stay in its first row.
+  click that did not drag. Esc closes a menu before it quits. While any page is open `Menus` is the front child
+  of the `Hud` (`_fit_window`), so the "Next" line, the hints and the Foreman lie under it. The skill tree,
+  Machines and the statues (`FULL_PAGES`) fill the screen, with the diamonds top left and the menu buttons and
+  the X in the first row (#233); Crew is a window.
+- **A wrapping label needs a width** (`custom_minimum_size.x`): without one it first asks for a letter a line,
+  and its container grows past the screen (the statue window was 7540 pixels high).
 - **"in 40 s":** `Income` counts diamonds per second over the last minute (`Main` feeds it in
   `_on_delivered` and ticks it in `_process`).
 - **Balance check:** `Balance` (src/shop) models the economy and plays a player who always buys the
