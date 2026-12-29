@@ -1,10 +1,11 @@
 class_name BeltSigns
 extends Node2D
 ## The signs of the belts and the junk pipe (spec 08b §6). At each belt's start stands one small board:
-## an arrow, or a "!" when the belt is too short for its face and longer belts can be bought now. Pointing at the belt's start shows one
-## bigger board with everything about it, in front of the crew: what it carries a second, how many things
-## wait, how much further the face is. One board at a time, never over another depth. Pointing at the
-## junk pipe's top shows the pipe's. When a machine grew by itself a board says so above it and rises.
+## an arrow, or a "!" when the belt is too short for its face and longer belts can be bought now.
+## Pointing at the belt's start shows one bigger board with everything about it, in front of the crew:
+## what it carries a second, how many things wait, how much further the face is. One board at a time,
+## never over another depth. Pointing at the junk pipe's top shows the pipe's. When a machine grew by
+## itself a board says so above it and rises.
 ## All boards are wood with pixel letters.
 
 ## On the small board.

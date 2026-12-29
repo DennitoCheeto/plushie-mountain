@@ -239,7 +239,7 @@ func is_pile_at(point: Vector2, level: int) -> bool:
 	if lying_on(level) == 0:
 		return false
 	var floor_y: float = floor_of(level)
-	if point.y > floor_y + UNDER_PILE or point.y < floor_y - rise_of(SHOWN_PER_SPOT) - OVER_PILE:
+	if point.y > floor_y + UNDER_PILE or point.y < floor_y - _rise_of(SHOWN_PER_SPOT) - OVER_PILE:
 		return false
 	for bundle: Bundles.Bundle in _bundles.on(level):
 		if absf(bundle.at.x - point.x) <= OVER_PILE and point.y >= floor_y - 2.0 * OVER_PILE:
@@ -247,7 +247,7 @@ func is_pile_at(point: Vector2, level: int) -> bool:
 	for side: int in [0, -1, 1]:
 		var x: float = point.x + side * SPOT
 		var here: Array = _spots.get(floori(x / SPOT) * 128 + level, [])
-		if not here.is_empty() and point.y >= floor_y - rise_of(here.size()) - OVER_PILE:
+		if not here.is_empty() and point.y >= floor_y - _rise_of(here.size()) - OVER_PILE:
 			return true
 	return false
 
@@ -662,7 +662,7 @@ func _move(bit: Bit, delta: float) -> bool:
 	bit.rotation += bit.spin * delta
 	bit.size = move_toward(bit.size, LYING_SCALE, delta * 0.4)
 	var floor_y: float = bit.floor_y
-	if bit.speed.y > 0.0 and bit.position.y > bit.floor_y - rise_of(SHOWN_PER_SPOT):
+	if bit.speed.y > 0.0 and bit.position.y > bit.floor_y - _rise_of(SHOWN_PER_SPOT):
 		# It comes down on the heap that lies there.
 		floor_y -= heap_height(bit.position.x, bit.level)
 	var down: bool = bit.position.y > floor_y and bit.speed.y > 0.0
@@ -784,14 +784,14 @@ func _settle(here: Array) -> void:
 
 
 ## How high above the floor the thing at `index` in its spot is drawn.
-static func rise_of(index: int) -> float:
+static func _rise_of(index: int) -> float:
 	return maxi(0, mini(index, SHOWN_PER_SPOT - 1) - FLAT + 1) * RISE
 
 
 ## How high the heap at `x` on this level is: the next thing that comes down there lands on it.
 func heap_height(x: float, level: int) -> float:
 	var here: Array = _spots.get(floori(x / SPOT) * 128 + level, [])
-	return rise_of(here.size())
+	return _rise_of(here.size())
 
 
 ## True when this loose thing is drawn: it flies, or lies on top of its spot.
@@ -824,7 +824,7 @@ func _place(node: MeshInstance2D, index: int) -> void:
 	if not _slots.has(id):
 		return
 	var pose: Transform2D = node.transform
-	pose.origin.y -= rise_of(index)
+	pose.origin.y -= _rise_of(index)
 	_batches[node.mesh.get_instance_id()].place(_slots[id], pose)
 
 
