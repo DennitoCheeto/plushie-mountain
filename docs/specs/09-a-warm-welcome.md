@@ -50,7 +50,7 @@ whole game, and **a real game around it**: title screen, game menu, options, mus
 
 ## 3. Choices for the product owner
 
-**Decided (product owner, 2026-12-16): 1A, 2A, 3A, 4A, 5B, 6C, 7A, 8A**, with three things to look at first: where
+**Decided (product owner, 2026-12-16): 1A, 2A, 3A, 4A, 5B, 6C, 7A, 8A** (6C became 8-bit on 2026-12-29, §14), with three things to look at first: where
 the quest sits, the button styles and the name (§14). The other options stay here for the record. ⭐ is what Claude recommended.
 
 ### Choice 1: how does the guided start work? (C1, C2)
@@ -111,6 +111,7 @@ The page plays a short sample of each.
 | **A** ⭐ Cozy chiptune | Soft square and triangle waves like an old console, slow and warm. Fits the pixel look. |
 | **B** Music box | Bells and a soft marimba. Gentle, like a toy. |
 | **C** Lo-fi | Slow warm chords and a quiet drum beat. Something to work along to. |
+| **D** 8-bit (added 2026-12-29, picked) | The sound of an old console: square and triangle waves, noise drums, catchy tunes. |
 
 ### Choice 7: where does the music come from?
 
@@ -228,17 +229,15 @@ These are mock-ups drawn over the real game; spacing and the logo are finished w
 
 ## 8. Music
 
-(Written for choices 6C and 7A.)
+(Written for 8-bit music. It replaces lo-fi, 6C: asked for in the 08b playtest. The six tunes were supplied by the
+product owner on 2026-12-29.)
 
-- **Lo-fi:** slow warm chords, a soft melody and a quiet drum beat with a little swing, like the sample on the choices
-  page, all made by the game's own sound maker.
-
-- **A tune for the title and one per era** (three today; eras 4+ bring their own). Each runs a few minutes before it
-  loops, so a loop is never noticed in an hour. It fades between eras.
-- **First a listening test:** before the rest is written, the product owner hears 3 short tunes in the chosen style
-  as files in a PR and says yes or no. It is the one quick look during this spec (as the tree pictures were in spec 08).
+- **8-bit:** soft console-style melodies over a band of scrap (bucket, tin cans, trash can lid, bottles, a spring).
+- **Six looping tunes, by place:** title screen, eras 1, 2 and 3, down in the pit, and the menu pages. An era plays
+  its own tune first and then takes turns with those of the eras before it. A change of place fades over.
+- Their notes are in `tools/sound/raccoon_music.py`, which writes the sound files the game plays.
 - Quiet under the sounds; it never drowns out a big crack or an avalanche.
-- Made in code, so nothing to list in the credits; with choice 7B every track goes in `docs/art/credits.md`.
+- Listed in `docs/art/credits.md`, with the sound set used for the quiet pad behind them.
 
 ## 9. Sounds
 
@@ -279,7 +278,7 @@ These are mock-ups drawn over the real game; spacing and the logo are finished w
 - [ ] Esc never quits at once; the game menu has Continue, Options, The book, Title screen, Quit
 - [ ] Options has music and sound volume, fullscreen, shake, the Foreman, the keys line and the tour; they are kept
       in their own file and survive "New game"
-- [ ] Music plays on the title and in each era (choices 6, 7); the product owner accepted 3 tunes before the rest
+- [ ] Music plays on the title and in each era (choices 6, 7); the product owner supplied the six tunes
 - [ ] Every sound listed in §9 plays; with 200 raccoons at work no kind plays more than its limit at once
 - [ ] Every recorded sound or track is in `docs/art/credits.md` with its source and licence
 - [ ] A spec 08b save loads with nothing lost; save, reload and compare test
@@ -287,11 +286,10 @@ These are mock-ups drawn over the real game; spacing and the logo are finished w
 
 ## 12. Build order
 
-The product owner playtests at the end, ideally with a **first-time player** again. One quick look on the way: the
-3 tunes (step 8). PRs with something new to see come with a clip, with sound to hear as a file.
+The product owner playtests at the end, ideally with a **first-time player** again. PRs with something new to see come with a clip, with sound to hear as a file.
 
 The quick looks, each a few pictures or sounds to pick from: the quest's place (before step 6), the button styles
-(before step 3), the 3 tunes (step 8) and the name check (any time).
+(before step 3), the name check (any time).
 
 1. **The Foreman stays:** lines wait, menus pause him, yellow hat, his name.
 2. **Name tags** and the daredevil's introduction; the home button.
@@ -300,7 +298,7 @@ The quick looks, each a few pictures or sounds to pick from: the quest's place (
 5. **The book.**
 6. **Quests:** the "Next" line becomes his quest; rewards in the balance check.
 7. **The tour.**
-8. **Music:** 3 tunes for the listening test, then the rest.
+8. **Music:** the six tunes by place (#248).
 9. **Sounds:** recorded hits and the limits (closes #26).
 10. **Final check:** old saves, speed with sound, all criteria.
 
@@ -315,6 +313,8 @@ The quick looks, each a few pictures or sounds to pick from: the quest's place (
 
 - **1A** learn by doing; **3A** the Foreman is called Gus; **4A** the mountain, alive, behind the title; **6C** lo-fi
   music; **7A** written for the game; **8A** recorded hits, made-in-code clicks.
+- **Music changed to 8-bit** (2026-12-29; asked for in the 08b playtest): it replaces 6C. The three lo-fi test tunes
+  had been liked, but the music of the game is 8-bit. The product owner supplied the six tunes.
 - **2A** the "Next" line becomes his quest, **but not in the middle of the screen** and not as one more thing to look
   at: "I like the approach of that, but I don't like that it's also in the middle of the screen." Where it sits is
   picked in pictures first (§5).
