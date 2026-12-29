@@ -574,15 +574,6 @@ func lets_help(level: int, pause: float) -> bool:
 	return true
 
 
-## True while this thing is loose here: lying, flying or thrown by your fist.
-func is_loose(node: MeshInstance2D) -> bool:
-	if node.has_meta(LYING):
-		return true
-	if _flying.any(func(bit: Bit) -> bool: return bit.node == node):
-		return true
-	return _handfuls.any(func(handful: Handful) -> bool: return node in handful.things)
-
-
 ## Takes this one loose thing away, flying or lying (a clicked find). It is the caller's from now
 ## on. False when it is not loose here.
 func pick(node: MeshInstance2D) -> bool:

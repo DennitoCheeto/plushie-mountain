@@ -185,13 +185,13 @@ func position_of(out: Out) -> Vector2:
 	return grid.centre(out.cell)
 
 
-## True while the find can be seen where `position_of` says: in the mountain, loose, or held where it
-## shows. Deep in a load, on a belt or in the lift its drawing keeps an old place that means nothing,
+## True while the find can be seen where `position_of` says: in the mountain, held where it shows, or
+## loose and drawn (not buried in a heap). Deep in a load, on a belt or in the lift its drawing keeps an old place that means nothing,
 ## up in the sky near the world's zero point.
 func is_seen(out: Out) -> bool:
 	if out.node == null:
 		return not is_nan(position_of(out).x)
-	return is_instance_valid(out.node) and (out.node.is_inside_tree() or debris.is_loose(out.node))
+	return is_instance_valid(out.node) and (out.node.is_inside_tree() or debris.is_shown(out.node))
 
 
 ## A drawing of a thing came loose (or was laid down again from a save): if it is a find, it is
