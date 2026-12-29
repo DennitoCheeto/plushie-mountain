@@ -477,7 +477,8 @@ machine level.
   needs `Debris.grid`). Before, a thing that bounced off a head to the right could land inside the junk
   past the floor, and a hauler walked there on air (`test_37_floor_underground` failed now and then).
 - A long belt never runs so slowly that a thing rides longer than `belt_ride_seconds`: with a small crew at the
-  far end, junk would otherwise take minutes to get home. In a rush (`Growth.is_rushing`) belts run flat out.
+  far end, junk would otherwise take minutes to get home.
+  A loaded lift never waits at a stop for what trickles in (#240): a belt feeding it kept it parked for minutes.
 
 # Hiring one at a time (#214, spec 08c §6)
 

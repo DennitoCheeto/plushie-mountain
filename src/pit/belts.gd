@@ -21,8 +21,6 @@ const MOST_LANES: int = 10
 
 ## The builders add a lane or a belt home on this much ground left of where the home belts start.
 const GROW_SITE: float = 160.0
-## The machines whose new levels let what waits rush through (`Growth.rush`).
-const RUSHERS: Array[StringName] = [&"belt", &"depth_belts", &"lift", &"pipe"]
 
 var pit: Pit
 var lifts: Lifts
@@ -107,26 +105,6 @@ func _init(new_pit: Pit, new_lifts: Lifts, new_grid: MountainGrid, new_press_x: 
 	grid = new_grid
 	press_x = new_press_x
 	loader = BeltLoader.new(self)
-	pit.growth.grown.connect(_rush.unbind(1))
-	pit.gear.machines.leveled.connect(_on_leveled)
-
-
-func _on_leveled(id: StringName) -> void:
-	if id in RUSHERS:
-		_rush()
-
-
-## A limit was lifted: the heaps waiting at the belts and lift stops rush through (spec 08b §3).
-func _rush() -> void:
-	pit.growth.rush(_waiting())
-
-
-## How many things wait at all belts and lift stops together.
-func _waiting() -> int:
-	var count: int = home_pile.size() + lifts.waiting()
-	for belt: Belt in all:
-		count += belt.pile.size()
-	return count
 
 
 ## How many home belts there are: the hand-cranked belt (era 1), or the Conveyor belt's levels (the
@@ -336,8 +314,7 @@ func _fit(delta: float) -> void:
 		# However little comes, a long belt still brings it home in a while.
 		var least: float = maxf(rules.belt_min_speed, belt.length() / rules.belt_ride_seconds)
 		belt.speed = clampf(wanted_speed, minf(least, full), full)
-		# A heap rushes home flat out (spec 08b §3).
-		if not rules.belt_fits or pit.growth.is_rushing():
+		if not rules.belt_fits:
 			belt.speed = full
 			belt.wide = lanes()
 
@@ -451,7 +428,6 @@ func tick(delta: float) -> void:
 			_carry(belt, delta)
 	_pump(delta)
 	_grow_where_full(delta)
-	pit.growth.tick_rush(delta, _waiting())
 	pit.growth.tick(delta, pit.gear.tree.factor(&"build"))
 	_worked.clear()
 
@@ -606,7 +582,7 @@ func _lay_along(belt: Belt, lay: float, delta: float) -> void:
 ## belt's end it goes onto the lift there or the home belt.
 func _carry(belt: Belt, delta: float) -> void:
 	var from: Array = pile_of(belt) if belt.is_running() else []
-	var step: float = belt.speed * pit.growth.pace() * delta
+	var step: float = belt.speed * delta
 	belt.run += step
 	var off: Array = belt.advance(step, pit.rules.belt_gap, _can_unload(belt), from, belt.wide)
 	if off.is_empty():
@@ -628,7 +604,7 @@ func _carry(belt: Belt, delta: float) -> void:
 func _pump(delta: float) -> void:
 	var up: Array = []
 	for level: int in streams:
-		streams[level].move(pit.rules.pipe_speed * pit.growth.pace() * delta, 0.0, true, up)
+		streams[level].move(pit.rules.pipe_speed * delta, 0.0, true, up)
 	if not up.is_empty():
 		drop_home(up)
 		pumped += up.size()
@@ -638,7 +614,7 @@ func _pump(delta: float) -> void:
 		return
 	if home_full:
 		return
-	var rate: float = pipe_rate() * pit.growth.pace()
+	var rate: float = pipe_rate()
 	# Never more than a moment's worth at once: empty stops do not save up suction.
 	_pipe_due = minf(_pipe_due + rate * delta, maxf(1.0, rate * 0.1))
 	while _pipe_due >= 1.0:

@@ -2,20 +2,18 @@ class_name PayoffFloats
 extends Node
 ## Shows after every purchase what it brought (spec 08b §3, `Payoff`): small words rise from its card or
 ## its node in the tree, and from its place in the yard once the menu is closed. What the builders put
-## up first says so on the card, and shows what it brought when it stands. While a machine that just
-## grew or was levelled up lets the waiting heap through (`Growth.rush`), dust flies where the belts
-## home start.
+## up first says so on the card, and shows what it brought when it stands.
 
 ## The yard is looked at this often, in seconds: what a purchase brought is measured against that.
 const LOOK_SECONDS: float = 2.0
 const BUILDERS_TEXT: String = "The builders are on it"
 ## What a hire or vehicle says when the yard has no use for it yet.
 const READY_TEXT: String = "Ready when there is work"
-const DUST_SECONDS: float = 0.15
-const DUST_SIZE: float = 60.0
 ## The words start this far above a card's button, a node's ring and the ground in the yard.
 const ABOVE: float = 10.0
 const ABOVE_GROUND: float = 280.0
+## What shows at the start of the home belts: the belts and what feeds them.
+const AT_THE_BELTS: Array[StringName] = [&"belt", &"depth_belts", &"lift", &"pipe"]
 ## Who comes out of the den; golems and vehicles come out of the factory.
 const FROM_THE_DEN: Array[Upgrades.Item] = [
 	Upgrades.Item.SMASHER, Upgrades.Item.HAULER, Upgrades.Item.BIG, Upgrades.Item.CART
@@ -28,7 +26,6 @@ var in_yard: RisingWords
 
 var _main: Main
 var _left: float = 0.0
-var _dust_left: float = 0.0
 
 
 func _init(main: Main) -> void:
@@ -62,11 +59,6 @@ func _process(delta: float) -> void:
 	if _left <= 0.0:
 		_left = LOOK_SECONDS
 		_look()
-	_dust_left -= delta
-	if _main.pit.growth.is_rushing() and _dust_left <= 0.0 and _main.belts.home_running():
-		_dust_left = DUST_SECONDS
-		var at: Vector2 = Vector2(_main.belts.home_x(), Main.RULES.ground_y - 40.0)
-		_main.effects.impact(at, Effects.DUST, DUST_SIZE, 0.6)
 
 
 func _look() -> void:
@@ -155,7 +147,7 @@ func yard_at(place: StringName) -> Vector2:
 		x = _main.pit.shaft_left()
 	elif place == MachineYard.LIFT:
 		x = _main.lifts.middle(0)
-	elif place in Belts.RUSHERS:
+	elif place in AT_THE_BELTS:
 		x = _main.belts.home_x()
 	elif Camp.SPOTS.has(place):
 		x = home + float(Camp.SPOTS[place][1])

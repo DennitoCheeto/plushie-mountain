@@ -264,13 +264,13 @@ func load_save(data: Dictionary, thing_of: Callable) -> void:
 func _run(lift: Lift, delta: float) -> void:
 	if lift.at != float(lift.target):
 		var stop: float = pit.level_y(lift.target)
-		var y: float = move_toward(floor_y(lift), stop, speed() * pit.growth.pace() * delta)
+		var y: float = move_toward(floor_y(lift), stop, speed() * delta)
 		lift.at = float(lift.target) if is_equal_approx(y, stop) else pit.depths.levels_down(y)
 		if lift.at == float(lift.target):
 			_swap(lift)
 			lift.wait = pit.rules.lift_stop_seconds
 		return
-	lift.wait = maxf(0.0, lift.wait - delta * pit.growth.pace())
+	lift.wait = maxf(0.0, lift.wait - delta)
 	if lift.wait > 0.0:
 		return
 	var next: int = _next_stop(lift)
@@ -308,12 +308,11 @@ func _next_stop(lift: Lift) -> int:
 
 
 ## Where a loaded lift at `here` goes: on, while there is room on the platform, to where more waits on its
-## way up (#183, A6), else to the top.
+## way up (#183, A6), else to the top. It never stays for what trickles in while it stands (#240: a belt
+## feeding its stop kept it parked for minutes while the other stops filled up).
 func _loaded_stop(lift: Lift, here: int) -> int:
 	if lift.load.size() >= load_limit():
 		return 0
-	if here > 0 and waiting_at(here) > 0:
-		return here
 	for level: int in range(here - 1, 0, -1):
 		if waiting_at(level) > 0 and not _bound_for(level, lift):
 			return level
