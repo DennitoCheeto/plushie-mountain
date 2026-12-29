@@ -1,7 +1,7 @@
 class_name BeltSigns
 extends Node2D
 ## The signs of the belts and the junk pipe (spec 08b §6). At each belt's start stands one small board:
-## an arrow, or a "!" when the belt is too short for its face. Pointing at the belt's start shows one
+## an arrow, or a "!" when the belt is too short for its face and longer belts can be bought now. Pointing at the belt's start shows one
 ## bigger board with everything about it, in front of the crew: what it carries a second, how many things
 ## wait, how much further the face is. One board at a time, never over another depth. Pointing at the
 ## junk pipe's top shows the pipe's. When a machine grew by itself a board says so above it and rises.
@@ -13,6 +13,11 @@ const SHORT_OF: String = "!"
 ## How much further the face is, on the belt's board and on its card.
 const TOO_SHORT: String = "The face is %s further on"
 const WAITING: String = "%s waiting"
+## What is up and what will help, below `TOO_SHORT`.
+const CARRIED: String = "The crew carries it to the belt"
+const BUY_LONGER: String = "Longer belts: Machines > Depth belts"
+const LATER: String = "Longer belts come in era %d: %s"
+const DEPTH_BELTS: StringName = &"depth_belts"
 ## At every near zoom stop each pixel of the letters is at least this many screen pixels (bigger letters
 ## further out), as on the menus.
 const SCREEN_PIXELS: float = 2.0
@@ -104,6 +109,23 @@ static func short_text(missing: float) -> String:
 	return "" if missing <= 0.0 else TOO_SHORT % Short.number(roundi(missing))
 
 
+## What helps with a belt that is too short, said calmly in one line: where to buy longer belts, from
+## which era on, or else that the crew carries the rest anyway.
+func help_line() -> String:
+	var gear: Upgrades = belts.pit.gear
+	var next: MachineStep = gear.machines.next_step(DEPTH_BELTS)
+	if can_lengthen():
+		return BUY_LONGER
+	if next != null and next.era > gear.tree.era():
+		return LATER % [next.era, gear.tree.rules.era_name(next.era)]
+	return CARRIED
+
+
+## A longer depth belt can be bought in this era.
+func can_lengthen() -> bool:
+	return belts.pit.gear.machines.is_open(DEPTH_BELTS)
+
+
 ## How many things a second the junk pipe sucks up.
 func pipe_sign() -> String:
 	return "%d/s" % roundi(belts.pipe_rate())
@@ -111,12 +133,14 @@ func pipe_sign() -> String:
 
 ## What is on the small board of `belt`.
 func small_sign(belt: Belt) -> String:
-	return RUNS if short_sign(belt).is_empty() else SHORT_OF
+	return SHORT_OF if can_lengthen() and not short_sign(belt).is_empty() else RUNS
 
 
 ## Everything about `belt`, a line each.
 func details(belt: Belt) -> String:
 	var lines: Array[String] = [belt_sign(), waiting_sign(belt), short_sign(belt)]
+	if not short_sign(belt).is_empty():
+		lines.append(help_line())
 	return "\n".join(lines.filter(func(line: String) -> bool: return not line.is_empty()))
 
 

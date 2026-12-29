@@ -56,3 +56,6 @@
   stand): walk to a statue, lay a flower (`offered` -> `Shrine.offer`), then bow and dance. When a statue
   lands, every idle builder comes over at once. Haulers and smashers never idle, so they do not worship.
 - The balance check does not count statues (they only make it faster). Sharp eyes (You, era 2) is in it.
+
+- **Sparkles only where the find can be seen** (#235, `Finds.is_seen`): a drawing taken out of the scene (deep in a load,
+  on a belt, in the lift) keeps an old place near the world's zero point, up in the sky.
