@@ -289,8 +289,9 @@ func drop_home(things: Array) -> void:
 	intake.came_to(BeltIntake.HOME, things.size())
 
 
-## Spec 08c §5: the belts run as fast and as wide as what comes to them needs, so that they look full;
-## a heap at their start speeds them up until it is gone.
+## Spec 08d choice 1A: a belt always runs at the speed its level gives (`speed`); only a change of
+## that speed is eased in. How many lanes it takes things on follows what comes to it (spec 08c §5),
+## so that few things look like a full belt and not like a thin one.
 func _fit(delta: float) -> void:
 	var rules: PitRules = pit.rules
 	intake.tick(delta, rules.belt_fit_seconds)
@@ -299,24 +300,22 @@ func _fit(delta: float) -> void:
 		homes += int(belt.home and belt.is_running())
 	var full: float = speed()
 	for belt: Belt in all:
-		var needed: float = intake.coming(belt) * rules.belt_fit_share
-		needed += pile_of(belt).size() / rules.belt_drain_seconds
+		# A new or loaded belt starts at its speed.
+		if belt.speed <= 0.0:
+			belt.speed = full
+		belt.speed = move_toward(belt.speed, full, rules.belt_ease * delta)
+		if not rules.belt_fits:
+			belt.wide = lanes()
+			continue
+		var needed: float = intake.coming(belt) + pile_of(belt).size() / rules.belt_drain_seconds
 		if belt.home:
 			needed /= maxi(homes, 1)
-		# Wider before faster: another lane once the ones it has would run at more than half speed.
-		var lanes_needed: float = needed * rules.belt_gap / maxf(full * 0.5, 1.0)
+		var lanes_needed: float = needed * rules.belt_gap / maxf(full * rules.belt_lane_fill, 1.0)
 		var wide: int = clampi(ceili(lanes_needed), 1, lanes())
 		# It does not narrow for every little dip.
 		if wide < belt.wide and lanes_needed > belt.wide - 1.2:
 			wide = mini(belt.wide, lanes())
 		belt.wide = wide
-		var wanted_speed: float = needed * rules.belt_gap / wide
-		# However little comes, a long belt still brings it home in a while.
-		var least: float = maxf(rules.belt_min_speed, belt.length() / rules.belt_ride_seconds)
-		belt.speed = clampf(wanted_speed, minf(least, full), full)
-		if not rules.belt_fits:
-			belt.speed = full
-			belt.wide = lanes()
 
 
 ## The pile at the end of `belt`, where things wait for room on it.
