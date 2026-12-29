@@ -62,7 +62,7 @@ const PUFF_SIZE: float = 18.0
 const HELP: String = (
 	"Hold left mouse on a thing to knock it loose  ·  C crew  ·  T skill tree  ·  M machines (or click one)  ·  "
 	+ "S statues\n"
-	+ "Wheel zoom  ·  right mouse or A/D move  ·  F3 speed  ·  F11 fullscreen  ·  Esc menu"
+	+ "Wheel zoom  ·  right mouse or A/D move  ·  H home  ·  F3 speed  ·  F11 fullscreen  ·  Esc menu"
 )
 
 var mountain: Mountain
@@ -123,6 +123,8 @@ var camera: Camera2D = Camera2D.new()
 var bounds: ViewBounds
 ## The zoom stops the view rests on (whole screen pixels per art pixel).
 var pixels: PixelZoom
+## The Home button and key H.
+var home: HomeView
 ## Balance of the crew. A test may swap in a copy (a short road) before the scene enters the tree.
 var crew: CrewRules = CREW
 ## Everything on the screen above the world; its labels, for short.
@@ -308,6 +310,7 @@ func _ready() -> void:
 	hud.find_toast.clicked.connect(menus.open.bind(Menus.Page.STATUES))
 	hud.add_child(menus)
 	guide = Guide.new(self)
+	home = HomeView.new(self)
 	app = AppMenu.new(self, saved)
 	add_child(app)
 	GameSave.load_loose(self, saved)
@@ -385,6 +388,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	match key.keycode:
 		KEY_ESCAPE:
 			app.escape()
+		KEY_H:
+			if not app.is_open():
+				home.toggle()
 		KEY_F3:
 			fps_label.visible = not fps_label.visible
 		KEY_F11:

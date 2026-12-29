@@ -112,3 +112,8 @@
   `Main.show_title` (tools and tests start right in the game); `Main.SKIP_TITLE` (a meta on `Engine`) carries
   "start over" past it; a static var on `Main` made the type check fail with "resources still in use at exit". A new
   game saves nothing while it sits on the title.
+
+# Home (#234, spec 09 §5)
+
+- `HomeView` (src/main) is the Home button and key H: the camp's fire in the middle of the view, a second press back
+  to where the player was. Seen from far out it first comes in to 2 screen pixels per art pixel.
