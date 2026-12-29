@@ -4,6 +4,10 @@ extends CanvasLayer
 ## its options, and what the options do. Esc and F11 come here from `Main`.
 
 const HOME_GAP: float = 16.0
+## This far below the ground, the middle of the view is down in the pit.
+const PIT_DEPTH: float = 120.0
+## The last era with tunes of its own.
+const LAST_TUNED_ERA: int = 3
 
 var main: Main
 var options: Options
@@ -12,6 +16,7 @@ var menu_button: Button
 ## The house: back to the base, and again back to where you were (spec 09 §5).
 var home_button: Button
 var title: TitleScreen
+var music: Music
 ## What "Quit" does after saving (a test sets its own).
 var quit: Callable
 ## There is a game to continue.
@@ -45,6 +50,8 @@ func _ready() -> void:
 	menu_button.pressed.connect(open)
 	main.hud.add_child(menu_button)
 	_add_home_button()
+	music = Music.new()
+	add_child(music)
 	title = TitleScreen.new()
 	title.visible = false
 	add_child(title)
@@ -81,6 +88,25 @@ func _add_home_button() -> void:
 	home_button.offset_bottom = -Hud.MARGIN.y
 	home_button.pressed.connect(main.home.toggle)
 	main.hud.add_child(home_button)
+
+
+## The music follows the player. Under the game menu it goes on as it was.
+func _process(_delta: float) -> void:
+	if not menu.is_open() or title.visible:
+		music.go(music_place())
+
+
+## Where the player is, as far as the music is concerned.
+func music_place() -> StringName:
+	if title.visible:
+		return &"title"
+	if main.menus.is_open():
+		return &"tree"
+	# From far out the whole world is in view: that is not being down there.
+	var near: bool = main.camera.zoom.x >= main.pixels.zoom_of(HomeView.LEAST_PIXELS) * 0.999
+	if near and main.camera.position.y > Main.RULES.ground_y + PIT_DEPTH:
+		return &"pit"
+	return StringName("era_%d" % mini(main.upgrades.tree.era(), LAST_TUNED_ERA))
 
 
 func open() -> void:
@@ -180,6 +206,7 @@ func apply() -> void:
 	main.shake.strength = options.shake
 	main.mascot.set_on(options.foreman)
 	main.sounds.volume = options.sound_volume
+	music.volume = options.music_volume
 	main.hud.help_label.visible = options.keys_line
 
 

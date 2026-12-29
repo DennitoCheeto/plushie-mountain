@@ -55,8 +55,8 @@ screen, music.
      prices"), which 08d replaces.
    - "Project Frog" lies in `Desktop/FroggyPond`: songs made by code (`tools/sound/lofi.js`), the frog book as a
      model for the statues menu.
-   - Lane 2: menu and screen fixes built (#233-#235; zoom "jumpy" still to ask about). Music is to be 8-bit:
-     spec 09 change and three test tunes wait for the PO (#239).
+   - Lane 2: menu and screen fixes built (#233-#235; zoom "jumpy" still to ask about). The PO's six 8-bit tunes play
+     by place (#248); the spec 09 line for them waits for the PO (#239).
 2. **Spec 08 accepted** (PO, 2026-12-19; #141-#154). Its playtest, 25 points with causes:
    [03-spec-08-playtest.md](research/03-spec-08-playtest.md). The PO accepted 3.7 h then; spec 08b made it about 3 h.
 3. **Order** (PO, 2026-12-13; "rather make it good than hasty", one spec at a time): spec 09 a warm welcome (guided
