@@ -101,6 +101,12 @@ func fits_on_screen() -> bool:
 	return whole.size.x * furthest() <= size.x and whole.size.y * furthest() <= size.y
 
 
+## Back to the whole tree, as when it was first opened.
+func show_whole() -> void:
+	_untouched = true
+	centre()
+
+
 ## Moves the map so that this node is in the middle.
 func look_at_node(id: StringName) -> void:
 	_untouched = false
