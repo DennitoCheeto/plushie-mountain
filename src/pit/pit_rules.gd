@@ -76,17 +76,17 @@ extends Resource
 @export var belt_idle_seconds: float = 45.0
 ## Before the belt gets a motor (era 2), the hand-cranked belt (era 1) runs this share of the speed.
 @export var belt_crank_factor: float = 0.35
-## A belt fits the crew (spec 08c §5): it carries about `belt_fit_share` of what came to it lately
-## (averaged over about `belt_fit_seconds`) plus what waits at it, spread over `belt_drain_seconds`,
-## never slower than `belt_min_speed` pixels a second, nor so slow that a thing rides longer than
-## `belt_ride_seconds` from one end to the other.
-## (`belt_fits` false: they always run flat out, for tests of how a belt carries).
+## A belt always runs at the speed its level gives (spec 08d choice 1A); a new speed is eased in at
+## this many pixels a second, each second.
+@export var belt_ease: float = 100.0
+## How many lanes it takes things on follows what came to it lately (averaged over about
+## `belt_fit_seconds`) plus what waits at it, spread over `belt_drain_seconds`: one more lane once the
+## ones it has would be more than `belt_lane_fill` full. (`belt_fits` false: always all lanes, for
+## tests of how a belt carries).
 @export var belt_fits: bool = true
-@export var belt_fit_share: float = 0.85
+@export var belt_lane_fill: float = 0.7
 @export var belt_fit_seconds: float = 20.0
 @export var belt_drain_seconds: float = 12.0
-@export var belt_min_speed: float = 90.0
-@export var belt_ride_seconds: float = 45.0
 
 @export_group("The junk pipe")
 ## Things shoot up the junk pipe (era 3) this fast, in pixels per second.

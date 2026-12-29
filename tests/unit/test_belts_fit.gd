@@ -1,13 +1,13 @@
 extends GutTest
-## Spec 08c §5 (#213): a belt fits the crew. It runs as fast and as wide as what comes to it needs, so
-## that it looks full, and a heap at its start makes it run flat out until the heap is gone.
+## Spec 08d choice 1A (#241): a belt always runs at the speed its level gives, and only a change of it
+## is eased in. It takes things on as many lanes as what comes to it needs (spec 08c §5).
 
 const TREE: TreeRules = preload("res://data/skill_tree.tres")
 const SHOP: ShopRules = preload("res://data/shop_rules.tres")
 const MOUNTAIN: MountainRules = preload("res://data/mountain_rules.tres")
 const STEP: float = 0.05
 const PRESS_X: float = -1000.0
-## Spec 08c §10: the home belts are at least this full on average.
+## The home belts are at least this full when plenty comes.
 const FULL_ENOUGH: float = 0.7
 
 var _belts: Belts
@@ -24,23 +24,40 @@ func before_each() -> void:
 		_belts.tick(STEP)
 
 
-func test_it_runs_as_fast_as_what_comes_needs_and_looks_full() -> void:
+func test_it_runs_at_its_speed_however_little_comes() -> void:
 	var belt: Belt = _belts.home_belt(0)
-	var meter: PlayMeter = PlayMeter.new(_belts, _belts.lifts)
-	_feed(8.0, 90.0, null)
-	assert_lt(belt.speed, _belts.speed() * 0.6, "little comes: it runs slowly")
-	assert_eq(belt.wide, 1, "and narrow")
-	_feed(8.0, 90.0, meter)
-	assert_gt(meter.belt_fill(), FULL_ENOUGH, "full, not a thing here and there")
-	_feed(30.0, 90.0, null)
+	_feed(2.0, 60.0, null)
+	assert_almost_eq(belt.speed, _belts.speed(), 0.001, "as fast as its level, not slower")
+	assert_eq(belt.wide, 1, "narrow")
+	_feed(90.0, 60.0, null)
+	assert_almost_eq(belt.speed, _belts.speed(), 0.001, "and never faster")
 	assert_gte(belt.wide, 2, "more comes: it gets wider")
-	assert_lt(_belts.home_pile.size(), 30.0 * 6.0, "and it keeps up")
-	meter = PlayMeter.new(_belts, _belts.lifts)
-	_feed(30.0, 60.0, meter)
-	assert_gt(meter.belt_fill(), FULL_ENOUGH, "still full")
+	var meter: PlayMeter = PlayMeter.new(_belts, _belts.lifts)
+	_feed(90.0, 30.0, meter)
+	assert_gt(meter.belt_fill(), FULL_ENOUGH, "full")
 
 
-func test_a_heap_makes_it_run_flat_out_until_it_is_gone() -> void:
+func test_a_new_belt_level_speeds_it_up_gently() -> void:
+	var belt: Belt = _belts.home_belt(0)
+	var before: float = _belts.speed()
+	_belts.tick(STEP)
+	var saved: Dictionary = _gear.machines.to_save()
+	saved["bought"].append("rollers_1")
+	_gear.machines.load_save(saved)
+	var after: float = _belts.speed()
+	assert_gt(after, before * 1.2, "a level is something you see")
+	var most_step: float = 0.0
+	var last: float = belt.speed
+	for i: int in roundi(10.0 / STEP):
+		_belts.tick(STEP)
+		most_step = maxf(most_step, belt.speed - last)
+		assert_lte(belt.speed, after + 0.001)
+		last = belt.speed
+	assert_almost_eq(belt.speed, after, 0.001, "it gets there")
+	assert_lte(most_step, _rules.belt_ease * STEP + 0.001, "never with a jump")
+
+
+func test_a_heap_takes_all_lanes_but_no_more_speed() -> void:
 	var belt: Belt = _belts.home_belt(0)
 	_belts.drop_home(range(2000))
 	_belts.tick(STEP)

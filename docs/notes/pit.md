@@ -379,14 +379,15 @@ machine level.
 - **Length:** the catch and the cheap start make the game a bit shorter: the tree lasts 2.6 hours, 2.4 next to a busy
   fist. The `length` target is 2.3 hours at least until #184 (prices and length) lengthens it again.
 
-# Belts fit the crew (#213, spec 08c §5)
+# Belts run at their speed (#241, spec 08d choice 1A)
 
-- `Belts._fit`, every tick: what came to a pile is averaged (`_coming`, `belt_fit_seconds` 20; loads set down or caught
-  on a belt count too, `came`). The belt carries `belt_fit_share` (0.85) of that plus the pile over
-  `belt_drain_seconds` (12): `Belt.speed` and `Belt.wide` (lanes it takes things on), wider before faster, never
-  slower than `belt_min_speed`, never more than `speed()` and `lanes()`. A heap makes it run flat out.
-- `per_second()` stays what the machine can carry at most: signs, the flow bar, growth and the balance model use it.
-- Tests of how a belt carries set `belt_fits = false` on a copy of the rules; `test_belts_fit` covers the fitting.
+- A belt always runs at `speed()` (its levels); `Belts._fit` only eases a change in (`belt_ease` px/s each
+  second), so a belt never races (the rush went in #240).
+- Lanes follow the crew (spec 08c §5): what came to a pile is averaged (`_coming`, `belt_fit_seconds` 20; loads set
+  down or caught on a belt count too) plus the pile over `belt_drain_seconds` (12); one more lane once the ones in
+  use would be more than `belt_lane_fill` (0.7) full. With little junk a belt looks thinner (PO's choice).
+- `per_second()` is what the machine can carry at most: signs, the flow bar, growth and the balance model use it.
+- Tests of how a belt carries set `belt_fits = false` on a copy of the rules (all lanes); `test_belts_fit` covers this.
 
 # Back-pressure: full belts and lift stops (#145)
 

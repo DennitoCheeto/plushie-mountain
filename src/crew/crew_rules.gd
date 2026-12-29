@@ -58,7 +58,7 @@ extends Resource
 
 @export_group("Bonks")
 ## Chance that a thing coming down on a head bonks it.
-@export var bonk_chance: float = 0.45
+@export var bonk_chance: float = 0.225
 ## A thing must come down at least this fast to hurt, in pixels per second.
 @export var bonk_fall_speed: float = 120.0
 ## How long a bonked gremlin sees stars after it has landed.

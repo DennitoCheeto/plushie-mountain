@@ -47,7 +47,7 @@ screen, music.
 1. **Spec 08d "Your own path" is being built** ([spec](specs/08d-your-own-path.md), from the
    [08c playtest](research/05-spec-08c-playtest.md)). The PO plays after step 3 (prices, #242).
    - Step 1 done (#240): the empty belts were the rush and a lift parked at a stop
-     ([06-empty-belts.md](research/06-empty-belts.md)). Next: belt speed and bonks (#241), prices (#242), then
+     ([06-empty-belts.md](research/06-empty-belts.md)). Step 2 done (#241): belts always run at their level's speed, bonks half as often. Next: prices (#242), then
      bot styles (#243) and the fist at the start, old saves, speed (#244).
    - **Two lanes at once (PO, 2026-12-29):** balance (spec 08d) in one chat; menu and screen fixes, then 8-bit
      music, in another.
