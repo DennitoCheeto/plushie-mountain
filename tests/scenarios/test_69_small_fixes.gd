@@ -46,7 +46,9 @@ func test_the_belt_warns_only_when_longer_belts_can_be_bought() -> void:
 	var signs: BeltSigns = _main.conveyors.signs
 	var machines: Machines = _main.upgrades.machines
 	assert_false(signs.can_lengthen(), "nothing built yet")
-	GearKit.give(_main.upgrades, {"level_1": 1, "lift": 1, "crank_belt": 1, "belt": 2, "level_belts": 1})
+	GearKit.give(
+		_main.upgrades, {"level_1": 1, "lift": 1, "crank_belt": 1, "belt": 2, "level_belts": 1}
+	)
 	assert_true(machines.level(DEPTH_BELTS) > 0)
 	assert_false(signs.can_lengthen(), "longer belts come with the factory")
 	assert_string_contains(signs.help_line(), "era 3")
