@@ -17,6 +17,8 @@ var shake: float = 1.0
 var foreman: bool = true
 ## The lines of keys at the bottom left.
 var keys_line: bool = true
+## How loud the music is, 0 to 1. The tunes are loud beside the game's sounds, so it starts low.
+var music_volume: float = 0.3
 
 
 func _init(new_path: String = "") -> void:
@@ -36,6 +38,7 @@ func read() -> bool:
 	shake = clampf(float(file.get_value(SECTION, "shake", 1.0)), 0.0, 1.0)
 	foreman = bool(file.get_value(SECTION, "foreman", true))
 	keys_line = bool(file.get_value(SECTION, "keys_line", true))
+	music_volume = clampf(float(file.get_value(SECTION, "music_volume", 0.3)), 0.0, 1.0)
 	return true
 
 
@@ -49,6 +52,7 @@ func write() -> void:
 	file.set_value(SECTION, "shake", shake)
 	file.set_value(SECTION, "foreman", foreman)
 	file.set_value(SECTION, "keys_line", keys_line)
+	file.set_value(SECTION, "music_volume", music_volume)
 	var put: Error = file.save(path)
 	if put != OK:
 		push_warning("Could not save the options to %s: %s" % [path, error_string(put)])

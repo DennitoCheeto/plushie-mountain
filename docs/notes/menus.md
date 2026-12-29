@@ -117,3 +117,11 @@
 
 - `HomeView` (src/main) is the Home button and key H: the camp's fire in the middle of the view, a second press back
   to where the player was. Seen from far out it first comes in to 2 screen pixels per art pixel.
+
+## Music (#248)
+
+`Music` (`src/audio/music.gd`, a child of `AppMenu`) plays the six tunes in `src/audio/music/`. `AppMenu.music_place()`
+says where the player is: title screen, an open page (Tree, Machines...), down in the pit, or the era (1-3; later
+eras play era 3's tunes until they have their own). Under the game menu the music goes on as it was. Tunes loop
+without a seam: keep them OGG, do not trim or convert. Their source is `tools/sound/raccoon_music.py`
+(it needs Python and fluidsynth; the game does not).

@@ -40,7 +40,9 @@ var yes_button: Button
 var no_button: Button
 var back_button: Button
 var question_label: Label
+var music_slider: HSlider
 var sound_slider: HSlider
+var music_label: Label
 var sound_label: Label
 var shake_slider: HSlider
 var shake_label: Label
@@ -94,6 +96,8 @@ func go(next: Page) -> void:
 
 ## Shows what `options` says without telling anyone it changed.
 func show_options() -> void:
+	music_slider.set_value_no_signal(options.music_volume)
+	music_label.text = slider_words(options.music_volume)
 	sound_slider.set_value_no_signal(options.sound_volume)
 	sound_label.text = slider_words(options.sound_volume)
 	shake_slider.set_value_no_signal(options.shake)
@@ -140,6 +144,13 @@ func _make_main(into: VBoxContainer) -> void:
 
 
 func _make_options(into: VBoxContainer) -> void:
+	music_slider = _slider(into, "Music")
+	music_label = music_slider.get_meta(&"words")
+	music_slider.value_changed.connect(
+		func(value: float) -> void:
+			options.music_volume = value
+			_changed()
+	)
 	sound_slider = _slider(into, "Sounds")
 	sound_label = sound_slider.get_meta(&"words")
 	sound_slider.value_changed.connect(
