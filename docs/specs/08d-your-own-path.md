@@ -1,6 +1,6 @@
 # 08d — Your own path
 
-Status: **draft**. Approved once the product owner has made the choices (§3) and merges the pull request.
+Status: **choices made** (product owner, 2026-12-29: 1A, 2A, 3A). Approved once the product owner merges the pull request.
 Milestone: **M3**, still before the machine age.
 Based on the [spec 08c playtest](../research/05-spec-08c-playtest.md), points 1-9.
 
@@ -19,7 +19,7 @@ Based on the [spec 08c playtest](../research/05-spec-08c-playtest.md), points 1-
 
 ## 3. Choices for the product owner
 
-⭐ is what Claude recommends.
+**Decided (product owner, 2026-12-29): 1A, 2A and 3A.** The other options stay for the record. ⭐ is what Claude recommended.
 
 **Choice 1: what does a faster belt look like?**
 
