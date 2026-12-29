@@ -210,3 +210,10 @@ func _key(code: Key) -> void:
 	key.keycode = code
 	key.pressed = true
 	_main._unhandled_input(key)
+
+
+func test_a_game_that_was_never_set_starts_with_the_sound_at_half() -> void:
+	assert_eq(_main.app.options.sound_volume, 0.5)
+	assert_eq(_main.sounds.volume, 0.5)
+	assert_eq(_main.app.menu.sound_slider.value, 0.5)
+	assert_eq(_main.app.menu.sound_label.text, "50%")
