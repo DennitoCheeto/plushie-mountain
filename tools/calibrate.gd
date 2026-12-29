@@ -33,8 +33,25 @@ const LEFT_OVER_SECONDS: float = 5.0
 ## No purchase comes more than this long after the one before, so that no price is many minutes of income
 ## (something that has to wait for room or a building lets the ones after it come early).
 const LONGEST_GAP: float = 40.0
-## Haulers a smasher costs at most.
-const SMASHER_HAULERS: float = 2.8
+## The least and most a level costs, as a factor of the level before (spec 08d §4: 2 to 5).
+const LADDER_LEAST: float = 2.1
+const LADDER_MOST: float = 4.8
+## These are priced by the hire curve (`_price_hires`), not by the timetable.
+const HIRED_BY_CURVE: Array[String] = ["SMASHER", "HAULER", "GOLEM"]
+## Haulers a smasher costs.
+const SMASHER_HAULERS: float = 2.5
+## The hire curve: how many there are, what one costs in seconds of income and how much more each
+## one costs than the one before.
+const HIRES: int = 196
+const HIRE_SECONDS: float = 8.0
+const HIRE_STEP_LEAST: float = 1.04
+const HIRE_STEP_MOST: float = 1.18
+## The first golem knocks loose this many times as much as the smashers its price would hire, and each
+## further golem costs this many times the one before.
+const GOLEM_WORTH: float = 1.3
+const GOLEM_STEP: float = 2.0
+## Smashers a player has hired when the golems come.
+const GOLEM_AT: int = 29
 
 var _stretch: float = 1.0
 var _model: Balance
@@ -45,6 +62,8 @@ var _picked: int = -1
 var _due: float = 0.0
 ## When the last purchase was made.
 var _last: float = 0.0
+## How many smashers a golem is worth when it can first be had.
+var _golem_smashers: float = 0.0
 
 
 func _initialize() -> void:
@@ -56,6 +75,7 @@ func _initialize() -> void:
 	_model.pace = func(_done: int) -> float: return _due
 	_model.choose = _choose
 	_model.taken = _take
+	_model.keeps_price = func(name: String) -> bool: return name in HIRED_BY_CURVE
 	var bought: Array[Dictionary] = _model.play(60.0 * 3600.0, 0.25, true)
 	var line: Array = [bought.size(), bought[-1]["at"] / 60.0, _model.empty_at / 60.0]
 	print("%d purchases, the last after %.0f min, the mountain empty after %.0f min" % line)
@@ -82,6 +102,8 @@ func _read_timetable() -> void:
 
 ## The first entry of the timetable that can be bought now.
 func _choose(next: Dictionary[String, int]) -> String:
+	if _golem_smashers == 0.0 and next.has("GOLEM"):
+		_golem_smashers = _model._one_golem_rate() / _model._one_smasher_rate()
 	for i: int in _queue.size():
 		var name: String = _queue[i]["name"]
 		if name == "":
@@ -105,7 +127,8 @@ func _take(_name: String, time: float) -> void:
 		_picked = -1
 
 
-## Which hire a player takes: haulers while carrying is behind, else smashers, now and then a big gremlin or a golem instead of a smasher.
+## Which hire a player takes: haulers while carrying is behind, else smashers, now and then a big
+## gremlin or a golem instead of a smasher.
 func _hire(next: Dictionary[String, int]) -> String:
 	var smashers: int = _model.gear.level(Upgrades.Item.SMASHER)
 	var hauling: bool = Shortage.is_hauling_behind(_model)
@@ -137,31 +160,27 @@ func _write(bought: Array[Dictionary]) -> void:
 			continue
 		var prices: Array[int] = []
 		for i: int in lines.size():
-			var growth: float = Main.TREE.era_growth(node.era, lines[i]["era"])
-			prices.append(_round(lines[i]["price"] / growth))
+			prices.append(_round(lines[i]["price"]))
+		prices = _ladder(prices)
 		var key: String = "prices = Array[int]"
 		tree = _set_after(tree, 'id = &"%s"' % node.id, key, "%s(%s)" % [key, str(prices)])
 	_store(TREE_PATH, tree)
 	var machines: String = FileAccess.get_file_as_string(MACHINES_PATH)
-	# Each level of a machine costs more than the one before, in the order of its levels.
+	# A machine's levels are one ladder too, in the order it is built.
 	for machine: Machine in _model.gear.machines.rules.machines:
-		var last: int = 0
+		var prices: Array[int] = []
 		for step: MachineStep in machine.steps:
-			var price: int = step.price
-			if by_name.has(String(step.id)):
-				var lines: Array = by_name[String(step.id)]
-				var growth: float = Main.TREE.era_growth(step.era, lines[0]["era"])
-				price = _round(lines[0]["price"] / growth)
-			if price <= last:
-				price = _round(last * 1.02)
-			last = price
-			var anchor: String = 'id = &"%s"' % step.id
-			machines = _set_after(machines, anchor, "price = ", "price = %d" % price)
+			var lines: Array = by_name.get(String(step.id), [])
+			prices.append(step.price if lines.is_empty() else _round(lines[0]["price"]))
+		prices = _ladder(prices)
+		for i: int in machine.steps.size():
+			var anchor: String = 'id = &"%s"' % machine.steps[i].id
+			machines = _set_after(machines, anchor, "price = ", "price = %d" % prices[i])
 	_store(MACHINES_PATH, machines)
-	_write_shop(by_name)
+	_write_shop(by_name, bought)
 
 
-func _write_shop(by_name: Dictionary[String, Array]) -> void:
+func _write_shop(by_name: Dictionary[String, Array], bought: Array[Dictionary]) -> void:
 	var shop: String = FileAccess.get_file_as_string(SHOP_PATH)
 	var kinds: Array[Array] = [
 		["HAULER", "hauler"],
@@ -172,20 +191,27 @@ func _write_shop(by_name: Dictionary[String, Array]) -> void:
 		["DIGGER", "digger"],
 		["CATAPULT", "catapult"],
 	]
-	_cap_smashers(by_name)
 	var haulers: Array[int] = []
+	var smashers: Array[int] = []
+	_price_hires(bought, haulers, smashers)
 	for kind: Array in kinds:
 		var prices: Array[int] = []
 		for each: Dictionary in by_name.get(kind[0], []):
 			# The tree's cheaper hires taken out.
 			var factor: float = each["hire_factor"] if kind[0] in BalanceTargets.HIRE_NAMES else 1.0
 			prices.append(_round(each["price"] / factor))
+		if kind[0] == "SMASHER":
+			prices = smashers
+		elif kind[0] == "HAULER":
+			prices = haulers
+		elif kind[0] == "GOLEM":
+			for i: int in prices.size():
+				prices[i] = _round(_first_golem(smashers) * pow(GOLEM_STEP, i))
+		else:
+			# A further vehicle or big gremlin costs the same factor more every time.
+			prices = _ladder(prices, HIRE_STEP_LEAST)
 		if prices.is_empty():
 			continue
-		if kind[0] == "SMASHER":
-			_cap_by_place(prices, haulers)
-		if kind[0] == "HAULER":
-			haulers = prices
 		shop = _set_line(shop, kind[1] + "_price", str(prices[0]))
 		var rest: Array[int] = prices.slice(1)
 		if rest.is_empty():
@@ -204,27 +230,67 @@ func _write_shop(by_name: Dictionary[String, Array]) -> void:
 		if prices.size() < (Main.SHOP.get(kind[1]) as Array).size():
 			print("not priced: %s, %d bought" % [kind[0], prices.size()])
 		elif not prices.is_empty():
-			shop = _set_line(shop, kind[1], "Array[int](%s)" % str(prices))
+			shop = _set_line(shop, kind[1], "Array[int](%s)" % str(_ladder(prices)))
 	_store(SHOP_PATH, shop)
 
 
-## Spec 08c §6: a smasher costs about three haulers at most: at most `SMASHER_HAULERS` times the first
-## hauler that costs more than the smasher before it (the hauler a cheapest-first player has next).
-func _cap_smashers(by_name: Dictionary[String, Array]) -> void:
-	var before: float = 0.0
-	for each: Dictionary in by_name.get("SMASHER", []):
-		for hauler: Dictionary in by_name.get("HAULER", []):
-			var price: float = hauler["price"] / hauler["hire_factor"]
-			if price >= before:
-				each["price"] = minf(each["price"], SMASHER_HAULERS * price * each["hire_factor"])
+## What the smashers cost that knock loose as much as a golem does, less `GOLEM_WORTH`.
+func _first_golem(smashers: Array[int]) -> float:
+	var left: float = _golem_smashers / GOLEM_WORTH
+	var price: float = 0.0
+	var level: int = GOLEM_AT
+	while left > 0.0:
+		# `smashers` begins with the first one's price.
+		price += minf(1.0, left) * smashers[level]
+		left -= 1.0
+		level += 1
+	return price
+
+
+## Spec 08d §5: the n-th hauler costs `HIRE_SECONDS` of what the yard earns when about 2n raccoons
+## stand in it, never a jump (each `HIRE_STEP_LEAST` to `HIRE_STEP_MOST` times the one before), and
+## the n-th smasher `SMASHER_HAULERS` times as much.
+func _price_hires(bought: Array[Dictionary], haulers: Array[int], smashers: Array[int]) -> void:
+	var before: float = Main.SHOP.hauler_price
+	for n: int in HIRES:
+		var minute: float = _minute_of(2.0 * n + 3.0)
+		var income: float = 0.0
+		for each: Dictionary in bought:
+			if each["at"] > minute * 60.0 * _stretch:
 				break
-		before = each["price"] / each["hire_factor"]
+			income = maxf(income, each["income"])
+		var price: float = clampf(
+			income * HIRE_SECONDS, before * HIRE_STEP_LEAST, before * HIRE_STEP_MOST
+		)
+		if n == 0:
+			price = before
+		before = price
+		haulers.append(_round(price))
+		smashers.append(_round(price * SMASHER_HAULERS))
 
 
-## Spec 08c §6: the n-th smasher costs at most about three times the n-th hauler.
-func _cap_by_place(smashers: Array[int], haulers: Array[int]) -> void:
-	for i: int in mini(smashers.size(), haulers.size()):
-		smashers[i] = mini(smashers[i], floori(2.9 * haulers[i]))
+## The minute the `raccoons`-th raccoon is planned for.
+func _minute_of(raccoons: float) -> float:
+	for i: int in range(1, CREW_AT.size()):
+		var from: Vector2 = CREW_AT[i - 1]
+		var to: Vector2 = CREW_AT[i]
+		if raccoons <= to.y:
+			return lerpf(from.x, to.x, clampf((raccoons - from.y) / (to.y - from.y), 0.0, 1.0))
+	return CREW_AT[-1].x
+
+
+## Spec 08d §4: one upgrade's own ladder: the next level costs the same factor more every time,
+## between `least` and `LADDER_MOST`. The first price is what the timetable gave; the factor
+## is what brings the last level closest to the timetable's.
+func _ladder(prices: Array[int], least: float = LADDER_LEAST) -> Array[int]:
+	if prices.size() < 2:
+		return prices
+	var factor: float = pow(float(prices[-1]) / prices[0], 1.0 / (prices.size() - 1))
+	factor = clampf(factor, least, LADDER_MOST)
+	var ladder: Array[int] = []
+	for i: int in prices.size():
+		ladder.append(_round(prices[0] * pow(factor, i)))
+	return ladder
 
 
 ## Three figures count.

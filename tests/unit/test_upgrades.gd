@@ -1,7 +1,7 @@
 extends GutTest
 ## Hires, room, vehicles and what the bought skill tree nodes do to the crew, without a scene.
 
-const RICH: int = 10_000_000
+const RICH: int = 100_000_000
 
 var _rules: ShopRules
 var _gear: Upgrades

@@ -158,9 +158,9 @@ func price(id: StringName) -> int:
 	return -1 if next == null else step_price(next)
 
 
-## What a level costs in this era: one left over from an earlier era costs more, like a tree node.
+## What a level costs: its own price, in any era (spec 08d §4).
 func step_price(each: MachineStep) -> int:
-	return roundi(each.price * tree.rules.era_growth(each.era, tree.era()))
+	return each.price
 
 
 func can_level(id: StringName, diamonds: int) -> bool:

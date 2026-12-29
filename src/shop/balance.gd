@@ -82,6 +82,9 @@ var choose: Callable = Callable()
 var paced_floor: float = 5.0
 ## With `pace`: told what was bought, and when.
 var taken: Callable = Callable()
+## A paced play (`pace`) asks this whether a purchase keeps its own price (name -> bool): it is paid
+## as it stands and the rest of the money stays.
+var keeps_price: Callable = Callable()
 
 ## The longest the belts, lifts or junk pipe carried less than the crew brought during `play`, in
 ## seconds (spec 08b §4: they grow by themselves), and when that stretch began.
@@ -719,7 +722,7 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 		var owed: float = paced_floor if pace.is_valid() else float(next.get(cheapest, 0))
 		if empty_at >= 0.0 and money < owed:
 			break
-		if cheapest != "" and _is_due(money, next[cheapest], bought.size(), time):
+		if cheapest != "" and _is_due(money, cheapest, next[cheapest], bought.size(), time):
 			var price: int = next[cheapest]
 			stock.diamonds = maxi(floori(money), price)
 			var before: Dictionary[Stage, float] = rates()
@@ -728,7 +731,7 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 			if taken.is_valid():
 				taken.call(cheapest, time)
 			var line: Dictionary = _purchase(cheapest, price, time, time - last, before)
-			if pace.is_valid():
+			if pace.is_valid() and not _keeps(cheapest):
 				line["price"] = floori(money)
 				paced_floor = money * PACED_STEP + 1.0
 				money = 0.0
@@ -766,10 +769,16 @@ func play(limit: float, step: float = 0.25, whole: bool = false) -> Array[Dictio
 	return bought
 
 
-func _is_due(money: float, price: int, count: int, time: float) -> bool:
+func _is_due(money: float, name: String, price: int, count: int, time: float) -> bool:
+	if pace.is_valid() and _keeps(name):
+		return money >= price and time >= pace.call(count)
 	if pace.is_valid():
 		return money >= paced_floor and time >= pace.call(count)
 	return money >= price
+
+
+func _keeps(name: String) -> bool:
+	return keeps_price.is_valid() and keeps_price.call(name)
 
 
 func _cheapest_of(next: Dictionary[String, int]) -> String:

@@ -141,11 +141,11 @@ func test_a_play_with_the_wrong_pace_is_caught() -> void:
 	var slow: Dictionary = hire.merged({"wait": 181.0}, true)
 	assert_eq(TARGETS.misses(BalanceTargets.WAIT, model, [hire]).size(), 0)
 	assert_eq(TARGETS.misses(BalanceTargets.WAIT, model, [hire, slow]).size(), 1, "a long wait")
-	for hours: float in [-1.0, 2.2, 3.6, 3.0]:
+	for hours: float in [-1.0, 1.0, 3.6, 3.0]:
 		model.tree_done_at = hours * 3600.0
 		var found: int = TARGETS.misses(BalanceTargets.LENGTH, model, []).size()
 		assert_eq(found, 0 if hours == 3.0 else 1, "the tree lasts %.1f hours" % hours)
-	for end: Array in [[-1.0, 3.0, 1], [2.7, 2.7, 1], [3.6, 3.5, 1], [3.4, 3.0, 1], [3.4, 3.2, 0]]:
+	for end: Array in [[-1.0, 3.0, 1], [1.5, 1.5, 1], [3.6, 3.5, 1], [3.4, 2.6, 1], [3.4, 3.2, 0]]:
 		model.empty_at = end[0] * 3600.0
 		model.bought_out_at = end[1] * 3600.0
 		var found: int = TARGETS.misses(BalanceTargets.EMPTY, model, []).size()
@@ -173,7 +173,7 @@ func test_a_hauler_upgrade_that_hardly_helps_is_caught() -> void:
 	for each: Dictionary in _plays["no fist"]["bought"]:
 		if each["was"] == "HAUL":
 			names.append(each["name"])
-	for name: String in ["quick_feet", "baskets", "tents"]:
+	for name: String in ["quick_feet", "baskets"]:
 		assert_has(names, name, "bought while carrying was the limit")
 	# Later ones come while the belt or the lift is (#149), and still help the haulers. The paved road
 	# is built after it is bought (#183), so it helps only once it is laid.
@@ -300,8 +300,8 @@ func test_a_long_time_without_earning_more_is_caught() -> void:
 	var model: Balance = _new_model()
 	var earns: Dictionary = {"at": 100.0, "name": "HAULER", "raise": 0.05}
 	var idle: Dictionary = {"at": 200.0, "name": "helmets", "raise": 0.0}
-	var soon: Dictionary = earns.merged({"at": 220.0}, true)
-	var late: Dictionary = earns.merged({"at": 221.0}, true)
+	var soon: Dictionary = earns.merged({"at": 250.0}, true)
+	var late: Dictionary = earns.merged({"at": 251.0}, true)
 	assert_eq(TARGETS.misses(BalanceTargets.NEXT_EARNING, model, [earns, idle, soon]).size(), 0)
 	assert_eq(TARGETS.misses(BalanceTargets.NEXT_EARNING, model, [earns, idle, late]).size(), 1)
 

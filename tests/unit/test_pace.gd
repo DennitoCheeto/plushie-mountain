@@ -66,29 +66,13 @@ func test_past_the_top_speed_loads_get_bigger_and_hits_stronger() -> void:
 	assert_gt(_gear.big_things(100), 100, "bears hit harder too")
 
 
-func test_a_node_from_an_earlier_era_costs_more_in_a_later_one() -> void:
-	var rules: TreeRules = Main.TREE
-	var two: float = rules.era_price_factor(2) / rules.era_price_factor(1)
-	assert_gt(two, 1.0, "era 2 costs more than era 1 in the data")
+func test_no_price_changes_with_the_era() -> void:
 	var bare: int = _gear.tree.node(&"quick_feet").prices[0]
-	assert_eq(_gear.tree.price(&"quick_feet"), bare, "era 1, its own era")
 	var ladders: int = _gear.machines.step_named(&"ladders_1").price
-	assert_eq(_gear.machines.price(&"lift"), ladders, "a machine's level too")
-	GearKit.give(_gear, {"workshop": 1})
-	assert_eq(_gear.tree.price(&"quick_feet"), roundi(bare * two), "era 2")
-	assert_eq(_gear.machines.price(&"lift"), roundi(ladders * two), "era 2")
-	var huts: int = _gear.tree.node(&"bunk_huts").prices[0]
-	assert_eq(_gear.tree.price(&"bunk_huts"), huts, "an era 2 node in era 2")
-	GearKit.give(_gear, {"workshop": 1, "factory": 1})
-	var three: float = rules.era_price_factor(3) / rules.era_price_factor(1)
-	assert_eq(_gear.tree.price(&"quick_feet"), roundi(bare * three), "era 3")
-	assert_gt(three, two)
-	var stock: Stock = Stock.new()
-	stock.diamonds = roundi(bare * three) - 1
-	assert_false(_gear.buy_node(&"quick_feet", stock), "the old price is not enough")
-	stock.diamonds += 1
-	assert_true(_gear.buy_node(&"quick_feet", stock), "the new price is")
-	assert_eq(stock.diamonds, 0)
+	for bought: Dictionary in [{}, {"workshop": 1}, {"workshop": 1, "factory": 1}]:
+		GearKit.give(_gear, bought)
+		assert_eq(_gear.tree.price(&"quick_feet"), bare, str(bought))
+		assert_eq(_gear.machines.price(&"lift"), ladders, str(bought))
 
 
 ## A find whose statue makes the crew walk faster.

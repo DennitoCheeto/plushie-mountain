@@ -38,11 +38,8 @@
   Hires grow by `smasher_growth` (1.24) and `hauler_growth` (1.08): buying the cheapest then ends at about three
   haulers per smasher (#145). Bears and golems have their own growth. No era raises them (#214); the room
   (tents, huts, flats) is what caps the crew.
-- **Era prices (#119, spec 07 §7):** `SkillTree.price()` is the data price times
-  `TreeRules.era_price_factor(era now) / era_price_factor(the node's era)` (`era_price_factors` 1, 1.5, 2):
-  a node left over from an earlier era costs more later, like hires. A data price is what it costs in the
-  node's own era: the era 2 levels meant for era 3 (3rd belt, 3rd Faster belts, Bigger platform) are listed
-  lower and cost a third more there.
+- **A price is the data price (#242, spec 08d §4):** no era raises it (the #119 era markup is gone). Every
+  upgrade has its own ladder; see [pit.md](pit.md) "Calibrating prices".
 - **Pace rules in the balance check (#119):** from the workshop on, at most 3 tree nodes may cost 30 s of
   income or less at once (`Balance._cheap_nodes`, each purchase's `"cheap"`): the cheapest-first player
   never saves, so this is how "5-10 nodes at once" shows. And the crew without the fist: digging is never

@@ -156,7 +156,7 @@ func test_era_three_puts_a_belt_where_haulers_work_and_lengthens_it_as_the_face_
 	assert_almost_eq(belt.length(), _belts.reach(), 0.01, "as far as it reaches")
 	_set_tree({"level_1": 1, "lift": 1, "belt": 1, "level_belts": 1, "long_belts": 1})
 	assert_gt(_belts.reach(), _rules.belt_reach, "longer belts")
-	_dig(1, face + 250)
+	_dig(1, face + 500)
 	_work(1, (_belts.reach() - _rules.belt_reach) / _rules.belt_lay_speed + 1.0)
 	assert_almost_eq(belt.length(), _belts.reach(), 0.01, "and the builders lengthen it")
 
