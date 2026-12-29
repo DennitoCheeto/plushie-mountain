@@ -76,7 +76,7 @@ func test_a_belt_that_is_too_short_says_so_at_its_end_and_on_its_card() -> void:
 	var machines: Machines = _main.upgrades.machines
 	var saved: Dictionary = machines.to_save()
 	for i: int in 4:
-		saved["bought"].erase("longer_%d" % (17 - i))
+		saved["bought"].erase("longer_%d" % (6 - i))
 	machines.load_save(saved)
 	page.refresh()
 	var missing: String = Short.number(roundi(_main.belts.short_by(0)))

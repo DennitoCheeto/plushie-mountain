@@ -104,8 +104,23 @@ func test_every_machine_can_be_levelled_to_its_end() -> void:
 		assert_false(_gear.machines.level_up(id, _stock), id)
 		assert_eq(MachineText.next(_machines, id), "", id)
 	assert_eq(
-		bought, 58, "18 old tree nodes (32), 15 more belts (#149), 6 depths and 5 more (#150)"
+		bought,
+		47,
+		"18 old tree nodes (32), 15 more belts (#149), 6 depths (#150); 6 longer belts (#242)"
 	)
+
+
+## Spec 08d (#242): "Longer belts" has 6 levels instead of 17; an 08c save keeps what it reached.
+func test_a_save_with_the_old_longer_belts_keeps_the_longest_reach() -> void:
+	var old: PackedStringArray = []
+	for i: int in 17:
+		old.append("longer_%d" % (i + 1))
+	_machines.load_save({"bought": old})
+	var saved: Dictionary = _machines.to_save()
+	assert_eq(saved["bought"].size(), 6, "the levels that are left")
+	assert_has(Array(saved["bought"]), "longer_6", "the far end")
+	_machines.load_save(saved)
+	assert_eq(_machines.to_save(), saved, "saved and loaded again")
 
 
 func test_a_depth_works_only_once_it_is_dug_and_quick_builders_dig_faster() -> void:

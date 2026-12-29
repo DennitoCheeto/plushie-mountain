@@ -108,13 +108,13 @@ func is_maxed(id: StringName) -> bool:
 	return node(id) == null or level(id) >= node(id).levels()
 
 
-## What the next level costs, or -1 when every level is bought. A node from an earlier era costs
-## more in a later one (`TreeRules.era_price_factors`).
+## What the next level costs, or -1 when every level is bought: its own price, in any era (spec 08d
+## §4).
 func price(id: StringName) -> int:
 	if is_maxed(id):
 		return -1
 	var each: SkillNode = node(id)
-	return roundi(each.prices[level(id)] * rules.era_growth(each.era, era()))
+	return each.prices[level(id)]
 
 
 func can_buy(id: StringName, diamonds: int) -> bool:

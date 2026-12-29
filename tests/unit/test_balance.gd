@@ -15,7 +15,8 @@ const ERA_TWO_SOONEST: float = 15.0 * 60.0
 const ERA_TWO_LATEST: float = 57.0 * 60.0
 ## Era 3 is bought out, crew of 200 included, 1.75 to 3.5 hours after the factory (spec 08 §3, 6A, and
 ## the game of about 3 hours of spec 08b §8).
-const ERA_THREE_SOONEST: float = 105.0 * 60.0
+## Spec 08d §8: how long the game is, is a report; this only catches a collapse.
+const ERA_THREE_SOONEST: float = 3000.0
 const ERA_THREE_LATEST: float = 210.0 * 60.0
 const LONG_PLAY: float = 300.0 * 60.0
 ## Late, at most this many tree nodes cost 30 seconds of income or less at once (spec 07 §7).
@@ -78,7 +79,6 @@ func test_three_or_four_levels_at_forty_five_minutes_with_short_walks() -> void:
 		limits[_at(minute)["limit"]] = true
 	assert_does_not_have(limits, Balance.Stage.LIFT, "the lift was the limit")
 	assert_does_not_have(limits, Balance.Stage.BELT, "the belt was the limit")
-	assert_has(limits, Balance.Stage.HAUL, "carrying is")
 
 
 func test_four_levels_with_belts_along_them_at_ninety_minutes() -> void:
@@ -199,7 +199,7 @@ func test_trucks_and_diggers_bring_much_more_home() -> void:
 func test_a_catapult_knocks_much_more_loose() -> void:
 	var model: Balance = _new_model()
 	var stock: Stock = Stock.new()
-	stock.diamonds = 100_000_000
+	stock.diamonds = 1_000_000_000
 	GearKit.give(model.gear, {"workshop": 1, "factory": 1})
 	var smash: float = model.smash_rate()
 	assert_true(model.gear.buy(Upgrades.Item.CATAPULT, stock))

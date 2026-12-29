@@ -47,12 +47,13 @@ screen, music.
 1. **Spec 08d "Your own path" is being built** ([spec](specs/08d-your-own-path.md), from the
    [08c playtest](research/05-spec-08c-playtest.md)). The PO plays after step 3 (prices, #242).
    - Step 1 done (#240): the empty belts were the rush and a lift parked at a stop
-     ([06-empty-belts.md](research/06-empty-belts.md)). Step 2 done (#241): belts always run at their level's speed, bonks half as often. Next: prices (#242), then
-     bot styles (#243) and the fist at the start, old saves, speed (#244).
+     ([06-empty-belts.md](research/06-empty-belts.md)). Step 2 done (#241): belts always run at their level's
+     speed, bonks half as often. **Step 3 done (#242): new prices; the PO plays now.** The model now says about
+     2 h (tree 93 min, mountain 119), shorter than the 3 h aim: more content would stretch it, not dearer prices.
+     Next, after the playtest: bot styles (#243), then the fist at the start, old saves, speed (#244).
    - **Two lanes at once (PO, 2026-12-29):** balance (spec 08d) in one chat; menu and screen fixes, then 8-bit
      music, in another.
-   - Spec 08c is built (#211-#217); prices come from `tools/timetable.txt` ([pit.md](notes/pit.md) "Calibrating
-     prices"), which 08d replaces.
+   - Spec 08c is built (#211-#217); prices: [pit.md](notes/pit.md) "Calibrating prices".
    - "Project Frog" lies in `Desktop/FroggyPond`: songs made by code (`tools/sound/lofi.js`), the frog book as a
      model for the statues menu.
    - Lane 2: menu and screen fixes built (#233-#235; zoom "jumpy" still to ask about). The PO's six 8-bit tunes play
