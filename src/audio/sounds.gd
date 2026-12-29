@@ -24,7 +24,7 @@ static var _bank: Dictionary[StringName, AudioStreamWAV] = {}
 
 var gate: SoundGate = SoundGate.new()
 ## How loud everything is (Options), 0 to 1.
-var volume: float = 1.0
+var volume: float = Options.START_VOLUME
 
 var _players: Array[AudioStreamPlayer] = []
 var _next: int = 0

@@ -6,10 +6,12 @@ extends RefCounted
 ## Where the game keeps them.
 const PATH: String = "user://options.cfg"
 const SECTION: String = "options"
+## How loud a game starts that was never set (PO, spec 08c playtest).
+const START_VOLUME: float = 0.5
 
 var path: String = ""
 ## How loud the sounds are, 0 to 1.
-var sound_volume: float = 1.0
+var sound_volume: float = START_VOLUME
 var mute_in_background: bool = false
 var fullscreen: bool = false
 ## How much the screen shakes, 0 to 1.
@@ -30,7 +32,7 @@ func read() -> bool:
 	var file: ConfigFile = ConfigFile.new()
 	if file.load(path) != OK:
 		return false
-	sound_volume = clampf(float(file.get_value(SECTION, "sound_volume", 1.0)), 0.0, 1.0)
+	sound_volume = clampf(float(file.get_value(SECTION, "sound_volume", START_VOLUME)), 0.0, 1.0)
 	mute_in_background = bool(file.get_value(SECTION, "mute_in_background", false))
 	fullscreen = bool(file.get_value(SECTION, "fullscreen", false))
 	shake = clampf(float(file.get_value(SECTION, "shake", 1.0)), 0.0, 1.0)

@@ -50,6 +50,7 @@ screen, music.
      ([pit.md](notes/pit.md) "Calibrating prices"); 60 fps holds and a spec 08b save plays on ([speed.md](notes/speed.md)).
      **Next: the PO plays it** (spec 08c §13), from the project with local Godot. The bot played it
      through: belts full as asked, mountain empty after 2.6 h (target 2.8-3.5, a player is slower), all bought at 2.1 h.
+     Playtest points: [05-spec-08c-playtest.md](research/05-spec-08c-playtest.md).
    - Not met: a shortage is not always fixed by 5 hires (spec 08c §10); digging and carrying upgrades take
      smaller steps (PO, 2026-12-27).
    - **Order (PO, 2026-12-25): balance, belts, hiring and pace first**; menus and screen after.
