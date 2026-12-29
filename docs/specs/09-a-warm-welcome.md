@@ -50,7 +50,7 @@ whole game, and **a real game around it**: title screen, game menu, options, mus
 
 ## 3. Choices for the product owner
 
-**Decided (product owner, 2026-12-16): 1A, 2A, 3A, 4A, 5B, 6C, 7A, 8A**, with three things to look at first: where
+**Decided (product owner, 2026-12-16): 1A, 2A, 3A, 4A, 5B, 6C, 7A, 8A** (6C became 8-bit on 2026-12-29, §14), with three things to look at first: where
 the quest sits, the button styles and the name (§14). The other options stay here for the record. ⭐ is what Claude recommended.
 
 ### Choice 1: how does the guided start work? (C1, C2)
@@ -111,6 +111,7 @@ The page plays a short sample of each.
 | **A** ⭐ Cozy chiptune | Soft square and triangle waves like an old console, slow and warm. Fits the pixel look. |
 | **B** Music box | Bells and a soft marimba. Gentle, like a toy. |
 | **C** Lo-fi | Slow warm chords and a quiet drum beat. Something to work along to. |
+| **D** 8-bit (added 2026-12-29, picked) | The sound of an old console: square and triangle waves, noise drums, catchy tunes. |
 
 ### Choice 7: where does the music come from?
 
@@ -228,17 +229,18 @@ These are mock-ups drawn over the real game; spacing and the logo are finished w
 
 ## 8. Music
 
-(Written for choices 6C and 7A.)
+(Written for 8-bit music and choice 7A. It replaces lo-fi, 6C: asked for in the 08b playtest.)
 
-- **Lo-fi:** slow warm chords, a soft melody and a quiet drum beat with a little swing, like the sample on the choices
-  page, all made by the game's own sound maker.
-
+- **8-bit:** the four voices of an old console: two square waves for the tune and its chords, a stepped triangle for
+  the bass and noise for the drums. Each tune has its own tempo, sound, beat and form, so no two feel alike.
+- **Made the way the frog project makes its songs:** every song is written as notes and chords in a script
+  (`tools/sound/chiptune.js`), which turns it into a sound file that the game plays. A song always comes out the same.
 - **A tune for the title and one per era** (three today; eras 4+ bring their own). Each runs a few minutes before it
   loops, so a loop is never noticed in an hour. It fades between eras.
 - **First a listening test:** before the rest is written, the product owner hears 3 short tunes in the chosen style
   as files in a PR and says yes or no. It is the one quick look during this spec (as the tree pictures were in spec 08).
 - Quiet under the sounds; it never drowns out a big crack or an avalanche.
-- Made in code, so nothing to list in the credits; with choice 7B every track goes in `docs/art/credits.md`.
+- Written for the game and made in code, so nothing to list in the credits.
 
 ## 9. Sounds
 
@@ -315,6 +317,8 @@ The quick looks, each a few pictures or sounds to pick from: the quest's place (
 
 - **1A** learn by doing; **3A** the Foreman is called Gus; **4A** the mountain, alive, behind the title; **6C** lo-fi
   music; **7A** written for the game; **8A** recorded hits, made-in-code clicks.
+- **Music changed to 8-bit** (2026-12-29; asked for in the 08b playtest): it replaces 6C. The three lo-fi test tunes
+  had been liked, but the music of the game is 8-bit, made like the frog project's songs.
 - **2A** the "Next" line becomes his quest, **but not in the middle of the screen** and not as one more thing to look
   at: "I like the approach of that, but I don't like that it's also in the middle of the screen." Where it sits is
   picked in pictures first (§5).
