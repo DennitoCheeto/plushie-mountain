@@ -3,10 +3,14 @@ extends CanvasLayer
 ## The game around the game (spec 09 §6, §7): the title screen, the "Menu" button, the game menu with
 ## its options, and what the options do. Esc and F11 come here from `Main`.
 
+const HOME_GAP: float = 16.0
+
 var main: Main
 var options: Options
 var menu: GameMenu
 var menu_button: Button
+## The house: back to the base, and again back to where you were (spec 09 §5).
+var home_button: Button
 var title: TitleScreen
 ## What "Quit" does after saving (a test sets its own).
 var quit: Callable
@@ -40,6 +44,7 @@ func _ready() -> void:
 	menu_button.offset_bottom = -Hud.MARGIN.y
 	menu_button.pressed.connect(open)
 	main.hud.add_child(menu_button)
+	_add_home_button()
 	title = TitleScreen.new()
 	title.visible = false
 	add_child(title)
@@ -59,6 +64,23 @@ func _ready() -> void:
 	# Only the game itself changes the window; a test keeps its own.
 	if options.fullscreen and get_tree().current_scene == main:
 		_show_fullscreen()
+
+
+## Left of the "Menu" button.
+func _add_home_button() -> void:
+	home_button = MenuStyle.button("Home (H)")
+	home_button.icon = MenuStyle.icon(&"home")
+	MenuStyle.dress(home_button)
+	home_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	home_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	home_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var right: float = Hud.MARGIN.x + menu_button.get_combined_minimum_size().x + HOME_GAP
+	home_button.offset_left = -right
+	home_button.offset_right = -right
+	home_button.offset_top = -Hud.MARGIN.y
+	home_button.offset_bottom = -Hud.MARGIN.y
+	home_button.pressed.connect(main.home.toggle)
+	main.hud.add_child(home_button)
 
 
 func open() -> void:

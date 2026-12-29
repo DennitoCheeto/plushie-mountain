@@ -189,7 +189,7 @@ function frame(cv, x0, y0, [fill, lit, shade, rivets]) {
 // ---------------------------------------------------------------- icons
 // 16 x 16 art pixels each, outlined.
 const ICON = 16;
-const ICON_NAMES = ['crew', 'tree', 'vehicles', 'diamond', 'statue', 'settings'];
+const ICON_NAMES = ['crew', 'tree', 'vehicles', 'diamond', 'statue', 'settings', 'home'];
 
 // Puts a dark outline around everything drawn in the cell at (x0, y0).
 function outline(cv, x0, y0, w, h) {
@@ -277,6 +277,17 @@ const ICONS = {
     }
     // The hole: no pixels, so the outline goes round its edge too.
     for (const [dx, dy] of [[7, 7], [8, 7], [7, 8], [8, 8]]) cv.px[(y + dy) * cv.w + x + dx] = null;
+    outline(cv, x, y, ICON, ICON);
+  },
+  // A little house: a red roof, wooden walls and a dark door.
+  home(cv, x, y) {
+    for (let row = 0; row < 6; row++) {
+      for (let xx = 7 - row; xx <= 8 + row; xx++) cv.set(x + xx, y + 2 + row, xx < 8 ? P.red[2] : P.red[1]);
+    }
+    for (let yy = 8; yy <= 13; yy++) {
+      for (let xx = 4; xx <= 11; xx++) cv.set(x + xx, y + yy, xx < 8 ? P.wood[3] : P.wood[2]);
+    }
+    for (let yy = 10; yy <= 13; yy++) { cv.set(x + 7, y + yy, P.wood[0]); cv.set(x + 8, y + yy, P.wood[0]); }
     outline(cv, x, y, ICON, ICON);
   },
 };
