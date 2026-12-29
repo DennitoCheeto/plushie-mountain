@@ -1,7 +1,7 @@
 extends GutTest
 ## Spec 08b §3 (#180): the payoff made visible, in the real game. A small number rises from the card and,
-## once the menu is closed, from the place in the yard; a belt that grew lets the waiting heap rush home
-## and the income jumps; the Work page draws the income of the last minutes.
+## once the menu is closed, from the place in the yard; a belt that grew does not race
+## (spec 08d); the Work page draws the income of the last minutes.
 
 const MAIN: PackedScene = preload("res://src/main/main.tscn")
 const RICH: int = 2_000_000_000
@@ -96,26 +96,20 @@ func test_sending_one_away_shows_nothing_and_does_not_spoil_the_next_number() ->
 	assert_eq(_floats.in_yard.texts(), [first] as Array[String])
 
 
-func test_a_belt_that_grew_lets_the_heap_rush_home_and_the_income_jumps() -> void:
+func test_a_belt_that_grew_does_not_race() -> void:
 	GearKit.give(_main.upgrades, {"big_mallet": 1, "level_1": 1, "ladders": 1, "crank_belt": 1})
 	assert_true(await wait_until(_main.belts.home_running, 10.0), "the belt was never laid")
 	# The heap does not have to lie for long before the belt grows.
 	_main.pit.rules = _main.pit.rules.duplicate()
 	_main.pit.rules.grow_after = 0.5
 	_main.belts.drop_home(_things(_main.pit.rules.waiting_most / 2 + 60))
-	# The belt is full all along before it grows: this is its usual pace.
-	var crossed: float = (_main.belts.home_x() - _main.belts.press_x) / _main.belts.speed()
-	assert_true(await wait_until(_main.pit.growth.is_rushing, 10.0), "it never grew")
-	await wait_seconds(0.5)
-	var usual: float = _main.belts.home_per_second()
-	var waited: int = _main.belts.home_pile.size()
-	var before: int = _main.stock.diamonds
-	var arrived: int = _main.stock.arrived
-	await wait_seconds(3.0)
-	assert_lt(_main.belts.home_pile.size(), waited / 3, "the heap is nearly gone")
-	var rate: float = (_main.stock.arrived - arrived) / 3.0
-	assert_gt(rate, 2.0 * usual, "%.0f a second, %.1f s after the start" % [rate, crossed])
-	assert_gt(_main.stock.diamonds, before)
+	var grown: Callable = func() -> bool: return _main.pit.growth.of(Growth.LANE) > 0
+	assert_true(await wait_until(grown, 20.0), "it never grew")
+	# Spec 08d choice 2A: no burst of speed after it.
+	var belt: Belt = _main.belts.home_belt(0)
+	var run: float = belt.run
+	await wait_seconds(2.0)
+	assert_lt(belt.run - run, _main.belts.speed() * 2.2, "it runs no faster than it can")
 
 
 func test_the_work_page_draws_the_income_of_the_last_minutes() -> void:

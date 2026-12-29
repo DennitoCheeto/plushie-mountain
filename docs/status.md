@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-29 (spec 08c played; spec 08d choices made; two lanes)_
+_Last updated: 2026-12-29 (spec 08d being built: lane 1; menus and music: lane 2)_
 
 ## Where we are
 
@@ -44,10 +44,11 @@ screen, music.
 
 ## Next step
 
-1. **Spec 08c played (PO, 2026-12-29): more to fix** (tree prices, areas with nothing to buy, empty or racing
-   belts). Points and causes: [05-spec-08c-playtest.md](research/05-spec-08c-playtest.md).
-   - **[Spec 08d "Your own path"](specs/08d-your-own-path.md) has its choices (1A, 2A, 3A)**: approved once the PO merges it.
-     First step after that: replay `Desktop/po-saves/late-spec08c.dat` to see why the belts are empty.
+1. **Spec 08d "Your own path" is being built** ([spec](specs/08d-your-own-path.md), from the
+   [08c playtest](research/05-spec-08c-playtest.md)). The PO plays after step 3 (prices, #242).
+   - Step 1 done (#240): the empty belts were the rush and a lift parked at a stop
+     ([06-empty-belts.md](research/06-empty-belts.md)). Next: belt speed and bonks (#241), prices (#242), then
+     bot styles (#243) and the fist at the start, old saves, speed (#244).
    - **Two lanes at once (PO, 2026-12-29):** balance (spec 08d) in one chat; menu and screen fixes, then 8-bit
      music, in another.
    - Spec 08c is built (#211-#217); prices come from `tools/timetable.txt` ([pit.md](notes/pit.md) "Calibrating

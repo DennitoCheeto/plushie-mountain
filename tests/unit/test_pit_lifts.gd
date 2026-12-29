@@ -194,6 +194,24 @@ func test_a_lift_waits_loaded_at_the_top_until_there_is_room() -> void:
 	assert_eq(_lifts.take_unloaded().size(), _lifts.load_limit(), "now it tips it out")
 
 
+## #240: a belt along the depth keeps dripping onto the stop where the loaded lift stands.
+func test_a_loaded_lift_does_not_stay_for_what_trickles_in() -> void:
+	_standing_lift()
+	_lifts.drop(1, range(3))
+	var lift: Lift = _lifts.all[0]
+	var seconds: float = 0.0
+	var next: int = 100
+	while _lifts.lifted == 0 and seconds < 20.0:
+		_lifts.tick(STEP)
+		seconds += STEP
+		# One thing every 0.2 s, faster than the lift stands at its stop.
+		if roundi(seconds / STEP) % 4 == 0:
+			_lifts.drop(1, [next])
+			next += 1
+	assert_gt(_lifts.lifted, 0, "it never came up: %d on board" % lift.load.size())
+	assert_lt(seconds, 6.0, "%.1f s" % seconds)
+
+
 func _set_tree(levels: Dictionary) -> void:
 	GearKit.give(_gear, levels)
 

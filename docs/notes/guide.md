@@ -90,9 +90,8 @@
   closed. Two at one place within 0.8 s add up. A building says "The builders are on it" and shows its number once it
   stands. `_look` (about 1 ms) renews the "before" every 2 s. **Whatever changes the yard without being a purchase
   must call `_look`**, as sending away, statues and growing do, or the next number counts it too.
-- **The rush** (`Growth.rush`): when a machine grew or got a new level and at least `rush_from` (40) things wait, belts,
-  lifts and pipe run `rush_factor` (4) times as fast until nothing waits, `rush_seconds` (8) at most. Only movement uses
-  `Growth.pace()`; signs, flow bar and balance model keep the usual speed. Not saved.
+- **No rush any more** (spec 08d, #240): spec 08b ran everything 4 times as fast after a machine grew, which flushed
+  the belts empty ([research/06-empty-belts.md](../research/06-empty-belts.md)).
 - **The income line:** `Income.line()`, a point per 10 s, ten minutes, drawn by `IncomeLine` on the Work page. Not
   saved: it starts afresh after loading. The Work page is nearly full (#181 made its rows closer for "Your fist").
 
