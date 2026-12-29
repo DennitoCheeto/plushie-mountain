@@ -21,7 +21,7 @@ const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
 // form: [part, bars]; a part's bars take the part's chords and melody in turn.
 const SONGS = [
   {
-    id: 'tune-1-junkyard-morning', title: 'Junkyard Morning', bpm: 100, swing: 0.0, duty: 0.25, arp: 16, drums: 'march',
+    id: 'tune-1-junkyard-morning', title: 'Junkyard Morning', bpm: 100, shift: -5, swing: 0.0, duty: 0.25, arp: 16, drums: 'march',
     form: [['intro', 4], ['a', 8], ['b', 8], ['a', 8], ['outro', 2]],
     parts: {
       intro: { chords: ['C', 'G', 'Am', 'F'], melody: ['- - - - - - - -', '- - - - - - - -', '- - - - - - - -', '- - - - - - G4 B4'] },
@@ -39,7 +39,7 @@ const SONGS = [
     },
   },
   {
-    id: 'tune-2-scrap-shuffle', title: 'Scrap Shuffle', bpm: 116, swing: 0.3, duty: 0.125, arp: 8, drums: 'shuffle',
+    id: 'tune-2-scrap-shuffle', title: 'Scrap Shuffle', bpm: 112, shift: -4, swing: 0.3, duty: 0.25, arp: 8, drums: 'shuffle',
     form: [['intro', 4], ['a', 8], ['b', 8], ['a', 8], ['outro', 2]],
     parts: {
       intro: { chords: ['Dm7', 'Dm7', 'G7', 'G7'], melody: ['- - - - - - - -', '- - - - - - - -', '- - - - - - - -', '- - - - A4 C5 D5 -'] },
@@ -57,21 +57,21 @@ const SONGS = [
     },
   },
   {
-    id: 'tune-3-dusk-shift', title: 'Dusk Shift', bpm: 76, swing: 0.12, duty: 0.5, arp: 8, drums: 'soft',
-    form: [['intro', 4], ['a', 8], ['b', 8], ['a', 4], ['outro', 2]],
+    id: 'tune-3-conveyor-hop', title: 'Conveyor Hop', bpm: 108, shift: -5, swing: 0.15, duty: 0.5, arp: 8, drums: 'march',
+    form: [['intro', 4], ['a', 8], ['b', 8], ['a', 8], ['outro', 2]],
     parts: {
-      intro: { chords: ['Am', 'F', 'C', 'G'], melody: ['- - - - - - - -', '- - - - - - - -', '- - - - - - - -', '- - - - - - E4 G4'] },
+      intro: { chords: ['G', 'G', 'C', 'D'], melody: ['- - - - - - - -', '- - - - - - - -', '- - - - - - - -', '- - - - D4 - F#4 -'] },
       a: {
-        chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'Dm', 'E'],
-        melody: ['A4 . . C5 E5 . . .', 'F5 . . E5 C5 . A4 .', 'G4 . . C5 E5 . D5 C5', 'D5 . . . - . B4 .',
-          'A4 . . C5 E5 . A5 .', 'G5 . F5 . C5 . . .', 'D5 . F5 . A5 . G5 F5', 'E5 . . . . . - .'],
+        chords: ['G', 'C', 'G', 'D', 'G', 'C', 'D', 'G'],
+        melody: ['G4 - B4 - D5 . B4 -', 'C5 - E5 - C5 . - .', 'G4 - B4 - D5 . E5 D5', 'A4 . . . - . D4 -',
+          'G4 - B4 - D5 . B4 -', 'C5 - E5 - G5 . E5 -', 'F#5 . E5 . D5 . A4 .', 'G4 . . . - - - -'],
       },
       b: {
-        chords: ['F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'E'],
-        melody: ['A5 . . . C6 . A5 .', 'G5 . . . D5 . . .', 'G5 . . E5 B4 . E5 .', 'C5 . . . . . E5 .',
-          'F5 . . A5 . . G5 F5', 'G5 . . B5 . . A5 G5', 'E5 . . . G5 . C5 .', 'B4 . . . G#4 . . .'],
+        chords: ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'D'],
+        melody: ['E5 . . D5 B4 . . .', 'C5 . . B4 G4 . . .', 'B4 . D5 . G5 . . D5', 'F#5 . E5 . D5 . . .',
+          'E5 . . G5 E5 . B4 .', 'C5 . . E5 C5 . G4 .', 'A4 . C5 . E5 . C5 .', 'D5 . . . - . D4 F#4'],
       },
-      outro: { chords: ['F', 'Am'], melody: ['C5 . . . E5 . C5 .', 'A4 . . . . . . .'] },
+      outro: { chords: ['D', 'G'], melody: ['A4 - C5 - B4 - A4 -', 'G4 . . . . . . .'] },
     },
   },
 ];
@@ -144,13 +144,13 @@ function render(song) {
       const steps = song.arp;
       const tones = [...chord.shape, 12];
       for (let k = 0; k < steps; k++) {
-        const n = 60 + chord.root + tones[k % tones.length];
+        const n = 60 + song.shift + chord.root + tones[k % tones.length];
         add(out, time(bar, (k * 8) / steps), eighth * (8 / steps) * 0.9, pulse(hz(n), 0.125, name === 'intro' ? 0.11 : 0.065, { decay: 6 }));
       }
       // The bass: root and fifth.
       const low = 36 + chord.root + (chord.root > 7 ? -12 : 0) + 12 * (chord.root < 3 ? 1 : 0);
       const walk = song.drums === 'soft' ? [[0, 3.5, 0], [4, 3.5, 7]] : [[0, 1.5, 0], [2, 1, 12], [4, 1.5, 7], [6, 1, 12]];
-      for (const [e, len, up] of walk) add(out, time(bar, e), len * eighth, triangle(hz(low + up), 0.3));
+      for (const [e, len, up] of walk) add(out, time(bar, e), len * eighth, triangle(hz(low + up + (low + song.shift >= 31 ? song.shift : 0)), 0.3));
       if (!calm || (name === 'intro' && b >= 2)) for (const [e, voice, sec] of BEATS[song.drums]()) add(out, time(bar, e), sec, voice);
       // The tune, with a quiet echo three eighths later.
       const notes = part.melody[b % part.melody.length].split(' ');
@@ -158,7 +158,7 @@ function render(song) {
         if (notes[e] === '.' || notes[e] === '-') continue;
         let len = 1;
         while (notes[e + len] === '.') len++;
-        const f = hz(midi(notes[e]));
+        const f = hz(midi(notes[e]) + song.shift);
         const sec = len * eighth * 0.92;
         add(out, time(bar, e), sec, pulse(f, song.duty, 0.2, { vibrato: 0.006, decay: 2.5 }));
         add(out, time(bar, e) + 3 * eighth, sec, pulse(f, song.duty, 0.055, { decay: 2.5 }));
@@ -172,7 +172,7 @@ function render(song) {
 function wav(file, samples) {
   // Take the sharpest edge off the pulse waves, then level the loudest sample.
   let last = 0, peak = 0;
-  const soft = samples.map((v) => (last += 0.65 * (v - last)));
+  const soft = samples.map((v) => (last += 0.45 * (v - last)));
   for (const v of soft) peak = Math.max(peak, Math.abs(v));
   const n = soft.length, b = Buffer.alloc(44 + n);
   b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVE', 8); b.write('fmt ', 12);
