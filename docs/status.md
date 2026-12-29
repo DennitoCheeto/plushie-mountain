@@ -2,7 +2,7 @@
 
 > Read this at the start of every session. **Keep it under one page.** Update it in the same PR as the work.
 
-_Last updated: 2026-12-28 (spec 08c: built)_
+_Last updated: 2026-12-29 (spec 08c played; spec 08d drafted; two lanes)_
 
 ## Where we are
 
@@ -44,15 +44,14 @@ screen, music.
 
 ## Next step
 
-1. **Spec 08b playtest (PO, 2026-12-25): not good enough yet** (too bottlenecked). Points and causes:
-   [04-spec-08b-playtest.md](research/04-spec-08b-playtest.md). Built: #176-#185.
-   - **[Spec 08c "Full belts"](specs/08c-full-belts.md) is built** (choice 1 is **A**; #211-#217). Prices come from `tools/timetable.txt`
-     ([pit.md](notes/pit.md) "Calibrating prices"); 60 fps holds and a spec 08b save plays on ([speed.md](notes/speed.md)).
-     **Next: the PO plays it** (spec 08c §13), from the project with local Godot. The bot played it
-     through: belts full as asked, mountain empty after 2.6 h (target 2.8-3.5, a player is slower), all bought at 2.1 h.
-   - Not met: a shortage is not always fixed by 5 hires (spec 08c §10); digging and carrying upgrades take
-     smaller steps (PO, 2026-12-27).
-   - **Order (PO, 2026-12-25): balance, belts, hiring and pace first**; menus and screen after.
+1. **Spec 08c played (PO, 2026-12-29): more to fix** (tree prices, areas with nothing to buy, empty or racing
+   belts). Points and causes: [05-spec-08c-playtest.md](research/05-spec-08c-playtest.md).
+   - **[Spec 08d "Your own path"](specs/08d-your-own-path.md) is a draft**: the PO makes choices 1-3 and merges it.
+     First step after that: replay `Desktop/po-saves/late-spec08c.dat` to see why the belts are empty.
+   - **Two lanes at once (PO, 2026-12-29):** balance (spec 08d) in one chat; menu and screen fixes, then 8-bit
+     music, in another.
+   - Spec 08c is built (#211-#217); prices come from `tools/timetable.txt` ([pit.md](notes/pit.md) "Calibrating
+     prices"), which 08d replaces.
    - "Project Frog" lies in `Desktop/FroggyPond`: songs made by code (`tools/sound/lofi.js`), the frog book as a
      model for the statues menu.
 2. **Spec 08 accepted** (PO, 2026-12-19; #141-#154). Its playtest, 25 points with causes:
